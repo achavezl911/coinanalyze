@@ -134,6 +134,9 @@ dice cual es. Un .escrito sin cierre es de una corrida que se corto: se deshace 
 Si en la base hay menos grandes de las apuntadas, no se deshace nada. Al acabar deja al lado .deshecho, con cuantos minutos
 de la copia siguen sin volver (0: todos volvieron). Nada borra las copias: «coin-op repone-cinta», sin mas, las lista.
 
+UNA ORDEN CADA VEZ (CIN-3). Una corrida con carpeta de copias toma antes su cerrojo (CERROJO), el mismo para esta herramienta,
+orderflow_bordes.py y la corrida diaria (orderflow_diaria.py). Si lo tiene otra, dice cual y se va con 1 sin tocar nada.
+
 Bybit y Binance publican el fichero de un dia al dia siguiente; OKX, esa misma noche. Un dia (o, en las fuentes que paginan, un activo) que ahora no se
 puede hacer -sin publicar, un codigo HTTP de error, la fuente que no contesta, una bajada cortada- se dice (PENDIENTE,
 con su motivo), no certifica nada y la corrida sigue con los demas; otra corrida lo completa sin duplicar (lo repuesto
@@ -167,6 +170,7 @@ import argparse
 import asyncio
 import base64
 import contextlib
+import fcntl
 import gzip
 import hashlib
 import http.client
@@ -270,6 +274,7 @@ SALTO = 500
 # Las copias de lo que se borra. Dentro de /var/lib/coinalyze, que es de root: la carpeta la crea systemd para el usuario del
 # servicio (StateDirectory en el verbo repone-cinta de deploy/140/coin-op), como las de las demas unidades del proyecto.
 CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-cinta")
+CERROJO = ".en-marcha"    # en esa carpeta. Lo suelta el nucleo cuando muere el proceso, muera como muera
 RESERVA = 2**30          # lo que tiene que quedar libre tras la copia: es el disco de la base
 # Los ficheros de binance_usdm (158 MB el de BTC del 2026-12-05). No en /tmp, que puede estar en memoria.
 CARPETA_BAJADAS = Path("/var/tmp")
@@ -482,6 +487,32 @@ class Invalido(RuntimeError):
         self.dia, self.motivo = dia, motivo
 
 
+class Ocupada(RuntimeError):
+    """Otra orden de la cinta esta en marcha."""
+
+
+@contextlib.contextmanager
+def una_orden(carpeta: Path | None, quien: str) -> Iterator[None]:
+    """Mientras dura, ninguna otra orden de la cinta. Sin carpeta (una lectura fuera de la puerta) no hay cerrojo que tomar."""
+    if carpeta is None or not carpeta.is_dir():
+        yield
+        return
+    with os.fdopen(os.open(carpeta / CERROJO, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640), "r+") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Ocupada(f"hay otra orden de la cinta en marcha ({f.read(200).strip() or 'no dice cual'}); no se hace nada") from None
+        f.truncate(0)
+        f.write(f"{quien}, desde las {datetime.now(UTC):%Y-%m-%d %H:%MZ}\n")
+        f.flush()
+        yield
+
+
+def de_la_orden(args: argparse.Namespace) -> Path | None:
+    """La carpeta de las copias de una orden: la de la puerta y, a mano, la de siempre si escribe."""
+    return Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe or os.environ.get("STATE_DIRECTORY") else None
+
+
 class SinCopia(RuntimeError):
     """No hay donde guardar la copia de lo que se va a borrar: no se borra."""
 
@@ -545,6 +576,8 @@ def _bolsa(host: str) -> str:
 
 
 class Red:
+    solo_ficheros = False           # CIN-3: True en la corrida diaria, que no le pide nada a ninguna API (orderflow_diaria.py)
+
     def __init__(self, intentos: int = 8) -> None:
         self.intentos = intentos
         self.peticiones = 0
@@ -977,7 +1010,7 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
                 sitio.write(linea.strip() + "\n")
         if not n:
             raise ValueError("no trae ninguna operacion")
-        if venue == "bybit_spot":
+        if venue == "bybit_spot" and not getattr(red, "solo_ficheros", False):
             faltas.append((ultima_ms, ini_dia + 86_400_000 - 1,
                            f"fichero del {d}: acaba en la {numero - 1}, y no dice que sea la ultima del dia"))
     except (UnicodeError, OSError, EOFError, zlib.error, http.client.HTTPException) as e:
@@ -996,6 +1029,10 @@ def _bybit(red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[F
     inst = OF.MERCADOS[venue].instrumentos[activo]
     dia = datetime.fromtimestamp(ini / 1000, UTC).date()
     while dia <= datetime.fromtimestamp((fin - 1) / 1000, UTC).date():
+        if getattr(red, "solo_ficheros", False):
+            yield from _bybit_en_disco(red, venue, inst, dia, ini, fin, faltas)
+            dia += timedelta(days=1)
+            continue
         with tempfile.SpooledTemporaryFile(max_size=EN_MEMORIA, mode="w+", encoding="utf-8") as sitio:
             try:
                 cab, ultima = _valida_bybit(red, venue, inst, dia, ini, fin, sitio, faltas)
@@ -1009,10 +1046,34 @@ def _bybit(red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[F
         dia += timedelta(days=1)
 
 
+class _Nada:
+    """Donde _valida_bybit deja las filas cuando el fichero ya esta en el disco y se va a leer otra vez."""
+
+    def write(self, _: str) -> None:
+        pass
+
+
+def _bybit_en_disco(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int, faltas: list[Falta]) -> Iterator[OF.Op]:
+    """Un dia de `_bybit` con el fichero ya bajado (red.lineas lo da las veces que haga falta): se lee dos veces, una para validarlo entero
+    y otra para darlo, y no se escribe descomprimido (el mayor son mas de 1 GB)."""
+    try:
+        cab, ultima = _valida_bybit(red, venue, inst, dia, ini, fin, _Nada(), faltas)
+        it = red.lineas(URL_BYBIT[venue].format(i=inst, d=dia.isoformat()))
+    except Pendiente as p:
+        raise Pendiente(f"{dia.isoformat()}: {p}") from p
+    next(it)
+    for linea in it:
+        ts, x = _fila_bybit(venue, inst, dia.isoformat(), cab, linea)
+        if ini <= ts < fin:
+            yield from _vivo(venue, {"topic": f"publicTrade.{inst}", "data": [{"T": ts, **x}]})
+    _mira_el_final(dia, ultima, fin)
+
+
 def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op | Nota]:
     """Los dos ficheros, cada minuto contra su vela. El numero de fila de bybit_spot no basta: lo pone quien escribe el fichero, y una
-    operacion perdida antes de numerar no deja salto (18 de 25 corridas de la auditoria escribian un minuto corto)."""
-    return con_prueba(_bybit, red, venue, activo, ini, fin, siempre=True)
+    operacion perdida antes de numerar no deja salto (18 de 25 corridas de la auditoria escribian un minuto corto).
+    La corrida diaria (red.solo_ficheros) no puede pedir la vela, que solo la da la API: lo prueba comparando con lo oido el dia entero."""
+    return con_prueba(_bybit, red, venue, activo, ini, fin, siempre=not getattr(red, "solo_ficheros", False))
 
 
 def _mira_el_final(dia: date, ultima: int, fin: int, desfase: timedelta = timedelta(0)) -> None:
@@ -1399,9 +1460,10 @@ DOC = {
     "deribit_perp": URL_DERIBIT, "bybit_linear": "https://public.bybit.com/trading/",
     "bybit_spot": "https://public.bybit.com/spot/"}
 DOC_USDM = URL_USDM.split("{")[0]                         # la otra fuente de binance_usdm
+DOC_SPOT = URL_BINANCE_SPOT.split("{")[0]                 # la de binance_spot, que solo usa la corrida diaria
 # Los venues con dos fuentes: en que clave de recovery_metadata.repone van los tramos de la segunda, y su direccion. deribit_perp ya solo
 # se lee de la segunda; de la primera (DOC) quedan minutos repuestos antes de LR8-C, y su fila lo sigue diciendo.
-OTRA = {"binance_usdm": ("del_fichero", DOC_USDM), "deribit_perp": ("del_historico", URL_DERIBIT_HIST)}
+OTRA = {"binance_usdm": ("del_fichero", DOC_USDM), "binance_spot": ("del_fichero", DOC_SPOT), "deribit_perp": ("del_historico", URL_DERIBIT_HIST)}
 
 
 # ------------------------------------------------------------------------------------------- lo puro: que y como
@@ -1605,15 +1667,17 @@ class Grupo:
 
 
 async def _grupos(db: Any, venue: str, activo: str, minutos: list[datetime], n: int, ahora: datetime,
-                  dias: DiasUsdm) -> list[Grupo]:
+                  dias: DiasUsdm, ficheros: bool = False) -> list[Grupo]:
     """En binance_usdm, cada hueco sale de la API si lo da entero, con los N minutos de su contraste, y si no del fichero de cada uno de
     sus dias. Lo decide la hora de lo que se pide: que la API falle no lo cambia. Lo que necesita un hueco nunca es anterior a lo que
     necesita el de antes, asi que los del fichero van siempre delante. deribit_perp, entero de su servidor historico. En OKX, cada dia suyo,
-    de su fichero."""
+    de su fichero. Con `ficheros`, los de CON_FICHERO, siempre de el."""
     if venue in SIN_CUENTA:
         return [Grupo(ms, True, fuente_de(venue, ms[0], ahora, dias)) for ms in _por_dias(minutos, venue)]
     if venue in URL_BYBIT:
         return [Grupo(ms, True) for ms in _por_dias(minutos, venue)]
+    if ficheros:
+        return [Grupo(ms, True, dias.ops) for ms in _por_dias(minutos, venue)]
     if venue == "deribit_perp":
         return [Grupo(minutos, lee=fuente_de(venue, minutos[0], ahora, dias))]
     if venue != "binance_usdm":
@@ -2314,9 +2378,11 @@ def _aplaza(inf: dict, log: Callable[[str], None], venue: str, activo: str, minu
 
 async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta: datetime, *, contraste_n: int,
                  escribe: bool, ahora: datetime | None = None, log: Callable[[str], None] = print,
-                 copias: Path | None = None, por_horas: bool = False, lista: dict[str, list[datetime]] | None = None) -> dict:
+                 copias: Path | None = None, por_horas: bool = False, lista: dict[str, list[datetime]] | None = None,
+                 activo: str | None = None, ficheros: DiasUsdm | None = None) -> dict:
     """`copias`: la carpeta de las copias. El mandato la da siempre que escribe; sin ella no se guarda ninguna.
-    `por_horas`: el contraste no sale de [desde, hasta). `lista`: {venue: minutos}, de lo que hay en [desde, hasta) solo esos."""
+    `por_horas`: el contraste no sale de [desde, hasta). `lista`: {venue: minutos}, de lo que hay en [desde, hasta) solo esos.
+    `activo`: solo ese. `ficheros`: los diarios de un venue de CON_FICHERO (dias_de), de quien llama, y todo sale de ellos."""
     venues = tuple(venues)
     corrida = f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}"
     ahora = ahora or datetime.now(UTC)
@@ -2329,6 +2395,8 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
     cob = {(f["venue"], f["symbol"], f["ts"]): (f["segundos"], f["definitivo"])
            for f in await db.fetch(COB_SQL, list(venues), desde, hasta)}
     elegidos = elige(gaps, cob, desde, hasta, ahora)
+    if activo:
+        elegidos = {(v, a): ms for (v, a), ms in elegidos.items() if a == activo}
     if lista is not None:
         elegidos = {(v, a): suyos for (v, a), ms in elegidos.items() if (suyos := [m for m in ms if m in set(lista.get(v, ()))])}
         for v in venues:
@@ -2345,7 +2413,7 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
         raise ValueError("--escribe exige un contraste previo (--contraste N, N >= 1)")
     with contextlib.closing(DiasUsdm()) as de_usdm, contextlib.closing(DiasOkx(ahora)) as de_okx:
         for venue in venues:
-            dias = de_okx if venue in SIN_CUENTA else de_usdm
+            dias = ficheros or (de_okx if venue in SIN_CUENTA else de_usdm)
             mios = {}
             for a, ms in ((a, ms) for (v, a), ms in elegidos.items() if v == venue):
                 if pronto := {m: x for m in ms if (x := aun_no(venue, m, ahora))}:
@@ -2358,8 +2426,8 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
                 log(f"{venue}: su fichero trae cada ejecucion suelta y el canal en vivo junta varias: se reponen las celdas y las ordenes, y "
                     "ninguna grande; esos minutos quedan marcados (cuenta_ajena), y quien da las grandes lo dice")
             if contraste_n:
-                grupos = {a: await _grupos(db, venue, a, ms, contraste_n, ahora, dias) for a, ms in sorted(mios.items())}
-                for activo, gs in grupos.items() if venue in OTRA else ():
+                grupos = {a: await _grupos(db, venue, a, ms, contraste_n, ahora, dias, ficheros is not None) for a, ms in sorted(mios.items())}
+                for activo, gs in grupos.items() if venue in OTRA and (venue != "binance_spot" or ficheros) else ():
                     log(f"{venue} {activo}: {sum(len(g.minutos) for g in gs if g.lee)} minutos salen del "
                         + ("servidor historico" if venue == "deribit_perp" else "fichero diario")
                         + f" y {sum(len(g.minutos) for g in gs if not g.lee)} de la API")
@@ -2514,7 +2582,7 @@ class Tramo:
     dicho: bool = False
 
     def __str__(self) -> str:
-        fuente = "" if self.venue not in OTRA else ", de la API" if self.lee is None else \
+        fuente = "" if self.venue not in OTRA or self.venue == "binance_spot" and self.lee is None else ", de la API" if self.lee is None else \
             ", del fichero diario" if self.fichero else ", del servidor historico"
         return f"{self.venue} {self.activo}: hueco {_rango(self.minutos[0], self.minutos[-1] + MINUTO)}{fuente}"
 
@@ -2636,7 +2704,7 @@ def _de_otra(venue: str, repone: dict) -> set[datetime]:
 def _fuente(venue: str, repone: dict) -> str:
     """De donde sale lo repuesto de una fila de data_gap: con minutos de las dos fuentes de su venue, las dos."""
     n = len(_de_otra(venue, repone))
-    otra = n > 0 or venue == "binance_usdm" and "rechazos" in repone         # solo se rechazan ficheros
+    otra = n > 0 or venue in ("binance_usdm", "binance_spot") and "rechazos" in repone         # solo se rechazan ficheros
     api = repone["repuestos"] > n or not otra
     return " + ".join([DOC[venue]] * api + ([OTRA[venue][1]] if otra else []))
 
@@ -3146,6 +3214,15 @@ def main() -> int:
     ap.add_argument("--deshace", type=Path, metavar="COPIA", help="la copia .jsonl.gz de un dia que dejo --escribe")
     ap.add_argument("--parte", action="store_true", help="parte los huecos repuestos a medias que siguen enteros; no baja nada")
     args = ap.parse_args()
+    try:
+        with una_orden(de_la_orden(args), "repone-cinta"):
+            return _corre(ap, args)
+    except Ocupada as e:
+        print(e)
+        return 1
+
+
+def _corre(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     if args.deshace:
         if args.desde or args.hasta or args.venue or args.parte or args.lista or args.grandes:
             ap.error("--deshace va solo: el dia y el venue los dice la copia")

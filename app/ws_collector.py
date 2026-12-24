@@ -75,8 +75,8 @@ REALTIME_MAX_EVENT_AGE_SECONDS = 15.0
 def admite_desde_ms() -> int:
     """El primer event_ms que el tiempo real admite ahora mismo.
 
-    Es la UNICA frontera del plazo de llegada: `add` la usa para admitir y `_retira_cerradas_locked` para soltar el
-    acumulador. Con dos cifras distintas volveria Z2-07: una operacion admitida sobre una ventana ya olvidada.
+    Es la UNICA frontera del plazo de llegada: con ella una ventana de 5 s sale -basta con que una suya llegue a tiempo- y
+    `_retira_cerradas_locked` la aparta. Las demas de esa ventana entran por tarde que lleguen (`_ventana_locked`, L73T-N6).
     """
     return int((time.time() - REALTIME_MAX_EVENT_AGE_SECONDS) * 1000)
 
@@ -145,6 +145,8 @@ class BucketStore:
     def __init__(self, max_bucket_minutes: int = 20, max_buckets_per_key: int = 30) -> None:
         self.minute: dict[tuple[str, str, int], Bucket] = {}
         self.realtime: dict[tuple[str, str, int], RtBucket] = {}
+        # Ventanas de 5 s que no se escriben ahora: las ya escritas, por si les llega algo tarde, y las que solo tienen tardias (CAP-1).
+        self._aparte: dict[tuple[str, str, int], RtBucket] = {}
         self._mas_vieja = math.inf  # el inicio mas antiguo de las dos memorias en la ultima `_prune_locked`
         self.totales = {"realtime": Totales(5), "minute": Totales(60)}  # que ventanas entran en el total de los dos (COMB1)
         self.lock = asyncio.Lock()
@@ -166,32 +168,47 @@ class BucketStore:
                 abre = True
                 minuto = self.minute[(symbol, exchange, minute_ts)] = Bucket()
             minuto.add(usd_value, is_buy, WHALE_TRADE_THRESHOLD[symbol])
-            if event_ms >= admite_desde_ms():
-                ventana = self.realtime.get((symbol, exchange, rt_ts))
-                if ventana is None:
-                    abre = True
-                    self._retira_cerradas_locked()
-                    ventana = self.realtime[(symbol, exchange, rt_ts)] = RtBucket()
-                ventana.add(usd_value, is_buy, price, event_ms, WHALE_TRADE_THRESHOLD[symbol])
-            else:
-                self.totales["realtime"].fuera((symbol, exchange, rt_ts))
+            ventana = self.realtime.get((symbol, exchange, rt_ts))
+            if ventana is None:
+                ventana, sale = self._ventana_locked((symbol, exchange, rt_ts), event_ms)
+                abre = abre or sale
+            ventana.add(usd_value, is_buy, price, event_ms, WHALE_TRADE_THRESHOLD[symbol])
             if abre or self._mas_vieja < int(time.time()) - self.max_bucket_minutes * 60:
                 self._prune_locked()
 
+    def _ventana_locked(self, clave: tuple[str, str, int], event_ms: int) -> tuple[RtBucket, bool]:
+        """La ventana de 5 s de una operacion cuando no esta entre las que se escriben, y si desde ahora lo esta.
+
+        Sale si la operacion llega en su plazo. Y si no, tambien cuando la ventana ya tiene fila, o su mercado entro en el total como
+        cero: lo escrito era corto, y el volcado siguiente lo rehace entero (L73T-N6). Si no, lo suyo se guarda aparte: con que una
+        llegue a tiempo, la fila sale con todas."""
+        aparte = self._aparte.pop(clave, None)
+        if event_ms >= admite_desde_ms() or (aparte is not None and aparte.confirmada >= 0) or self.totales["realtime"].fue_cero(clave):
+            self._retira_cerradas_locked()
+            ventana = self.realtime[clave] = RtBucket() if aparte is None else aparte
+            return ventana, True
+        self.totales["realtime"].fuera(clave)
+        ventana = self._aparte[clave] = RtBucket() if aparte is None else aparte
+        return ventana, False
+
     def _retira_cerradas_locked(self) -> None:
-        """Suelta las ventanas de 5 s a las que ya no puede llegarles nada y cuya ultima revision esta confirmada.
+        """Aparta las ventanas de 5 s cerradas hace mas del plazo y cuya ultima revision esta confirmada, y olvida las apartadas a las que
+        ya no puede llegarles nada (escucha.ATRASO_MAX_MS, con la gracia de los minutos).
 
         Mientras una operacion suya siga siendo admisible, el acumulador se queda aunque ya este escrito: la siguiente
         se suma al total y no a un acumulador vacio (Z2-07). Por (simbolo, venue) hay a lo sumo 4 ventanas dentro del
         plazo, las que empiezan en (ahora-20 s, ahora], y las cerradas que esperan su ultimo volcado; si la base no
         contesta, estas llegan al tope de siempre (TRADESTORE_MAX_BUCKET_MINUTES y TRADESTORE_MAX_BUCKETS_PER_KEY).
-        Se llama al abrir una ventana, que es cuando la memoria crece, y en cada volcado; no en cada operacion.
+        Se llama al abrir una ventana, que es cuando la memoria crece, y en cada volcado; no en cada operacion. Las apartadas
+        no las recorre nadie: son unas 30 por (simbolo, venue), en el orden en que se apartaron.
         """
         admite = admite_desde_ms()
         for key in [
             k for k, b in self.realtime.items() if (k[2] + 5) * 1000 <= admite and b.revision == b.confirmada
         ]:
-            del self.realtime[key]
+            self._aparte[key] = self.realtime.pop(key)
+        while self._aparte and (key := next(iter(self._aparte)))[2] + 5 <= admite / 1000 - LATE_TRADE_GRACE_SECONDS:
+            del self._aparte[key]
 
     def _prune_locked(self) -> None:
         """Olvida lo que pasa de los dos topes: la edad (max_bucket_minutes) y las ventanas por clave.
@@ -274,7 +291,7 @@ class BucketStore:
 
 
 STORE = BucketStore()
-LAST_EVENT_MONOTONIC = {"binance": 0.0, "bybit": 0.0}
+LAST_EVENT_MONOTONIC = {"binance": 0.0, "bybit": 0.0}  # de cuando es la ultima que se leyo, y no cuando se leyo (L73T-N7)
 
 
 def spot_pairs(symbols: tuple[str, ...]) -> tuple[str, ...]:
@@ -535,7 +552,7 @@ async def binance_consumer(symbols: tuple[str, ...]) -> None:
                     await STORE.add(symbol, "binance", ts_ms, price, qty, is_buy)
                     if escucha.oye(symbol, ts_ms, data.get("a", "")):
                         LOGGER.info("binance_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
-                    LAST_EVENT_MONOTONIC["binance"] = time.monotonic()
+                    LAST_EVENT_MONOTONIC["binance"] = oido.reloj_de(ts_ms, LAST_EVENT_MONOTONIC["binance"])
         except asyncio.CancelledError:
             escucha.corte()
             raise
@@ -608,7 +625,7 @@ async def bybit_consumer(symbols: tuple[str, ...]) -> None:
                         await STORE.add(symbol, "bybit", ts_ms, price, qty, is_buy)
                         if escucha.oye(symbol, ts_ms, numero):
                             LOGGER.info("bybit_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
-                        LAST_EVENT_MONOTONIC["bybit"] = time.monotonic()
+                        LAST_EVENT_MONOTONIC["bybit"] = oido.reloj_de(ts_ms, LAST_EVENT_MONOTONIC["bybit"])
         except asyncio.CancelledError:
             escucha.corte()
             raise

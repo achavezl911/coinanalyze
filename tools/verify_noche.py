@@ -29,25 +29,42 @@ CONTRATO (P1)
       # resumen V R N
     rc= el de verify, 124 (tope; las filas ya escritas se quedan) o ARBOL. arbol= el que declara verify (verify:187); head=
     el commit de repo/ y head_fecha= su fecha (el vigia compara head= con la punta de repo/). Sin rotacion (~9 KB/dia).
+  Detalle (NOC-1): noche/detalle/<nombre de la tabla>.<check>.txt (640), uno por cada check que no salio VERDE, para saber de
+    dia que dijo un rojo de madrugada. La primera linea, sus cifras; detras, su salida:
+      # verify-noche-detalle check= estado= rc= segundos= carga1=ini/fin fecha=
+    verify deja la salida en crudo en un directorio 700 junto al cerrojo (/run, memoria: nunca en disco) y aqui pasa por
+    harness/bin/busca-secretos ANTES de escribirse: la linea sospechosa se cambia por «[linea oculta: <clase>]», y una clave
+    privada, por entero. Pasa dos veces: linea a linea, y con cada linea pegada a las que la siguen, por si un salto de linea
+    parte un token. Lo que no se pudo pasar por el filtro no se guarda y se dice. 200 KB por check como mucho: lo primero y
+    lo ultimo, con lo que falta en medio. Se guardan 30 noches: lo mas viejo que escribio este programa (el nombre Y la primera
+    linea) se borra; las tablas y lo de cualquier otro no se tocan. Si no se puede escribir, la noche sigue y la tabla lo dice
+    con una linea «# detalle: ...»; con el disco lleno la tabla va antes que el detalle.
   Salida: 0 si escribio la tabla (sea cual sea el rc de verify), 1 si no.
 Formato y lectura viven aqui una sola vez (P5): tabla(), lee_tabla(), ultima_tabla(); la clave verify_noche de
 tools/vigia143.py los usa. Biblioteca estandar y nada mas: corre con el python del sistema (python3 -I).
 Uso: python3 -I tools/verify_noche.py [--srv D] [--vista D] [--cwd D] [--constancia D] [--lock F] [--tope S]
      [--espera-max S] [--paso S] [--ocupa P]
+     python3 -I tools/verify_noche.py --detalle K113 [--noche AAAA-MM-DD]   lo que dijo un check esa noche (por omision, la
+     ultima que tenga algo de el); como root, que los ficheros son suyos. 0 si lo habia, 1 si no.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
+import errno
 import fcntl
 import fnmatch
+import itertools
 import os
 import pathlib
 import re
+import shutil
 import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -71,6 +88,14 @@ FILA = re.compile(r"^(.{22,}?) (VERDE|ROJO |NOMED)(?: (.*))?$")  # harness/bin/v
 RESUMEN = re.compile(r"^\d+ VERDE +\d+ ROJO +\d+ NOMED\b")  # verify:187
 MEDIDO = re.compile(r" medido como \S+ en (\S+)")
 TIEMPO = re.compile(r"^(\d+)\t(.+)$")  # verify:67 «segundos<TAB>id»
+
+DETALLE = re.compile(r"^(verify-(\d{4}-\d{2}-\d{2})(?:-\d{4}|-\d{6})?)\.([A-Za-z0-9_()~.-]+)\.txt(\.parcial)?$")
+FIRMA = "# verify-noche-detalle "
+DETALLE_MAX = 200 * 1024  # bytes de un fichero de detalle, con su primera linea y el aviso del corte
+DETALLE_NOCHES = 30
+FILTRO = RAIZ / "harness/bin/busca-secretos"
+FILTRO_TOPE = 60  # segundos para un check
+FILTRO_TOTAL = 300  # y para toda la noche: la unidad mata a las 2 h 45 min
 
 
 def _limpio(s: str) -> str:
@@ -146,7 +171,252 @@ def ultima_tabla(noche: pathlib.Path) -> tuple[pathlib.Path, dict] | None:
     return mejor
 
 
+# Que es una linea que busca-secretos ya senalo: el solo dice cual es. En su orden; la ultima es lo que queda.
+CLASES = ((re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "clave privada"),
+          (re.compile(r"ghp_|github_pat_|gh[a-z]_[A-Za-z0-9]{16}"), "token de GitHub"),
+          (re.compile(r"AKIA[0-9A-Z]{12}"), "clave de AWS"),
+          (re.compile(r"sk-[A-Za-z0-9-]{20}"), "clave de una API de modelos"),
+          (re.compile(r"://[^/\s:@]*:[^/\s@]+@"), "URL con contrasena"),
+          (re.compile(r"(?i)authorization"), "cabecera de autorizacion"),
+          (re.compile(r"(^|\D)\d{8,10}:[A-Za-z0-9_-]{35}"), "llave de un bot"),
+          (re.compile(r"(?i)^\s*(password|machine\s.*\spassword)\s"), "linea de netrc"),
+          (re.compile(""), "valor de una credencial"))
+TAMBIEN = re.compile(r"gh[a-z]_[A-Za-z0-9]{16,}")  # el de una sesion de gh (gho_): busca-secretos solo conoce ghp_
+
+# UN TOKEN PARTIDO POR UN SALTO DE LINEA (NOC-1, C3). busca-secretos mira linea a linea: de un token en dos lineas podian
+# quedar a la vista las dos. Se le da una segunda vuelta con cada linea pegada a las que la siguen.
+SALTO = re.compile(rb"\r*\n|\r+")  # un \r suelto tambien parte la linea
+DELANTE = re.compile(r"[\s|>+]*")  # lo que una salida doblada, sangrada o una traza pone antes de lo que sigue
+TROZO = re.compile(r"[A-Za-z0-9_/+.=@%~:-]+")  # de que esta hecho el trozo de un token
+ACABA = re.compile(r"[A-Za-z0-9_/+.=@%~:-]{6,}\s*$")  # la linea acaba en algo que puede seguir en la siguiente
+LEGIBLE = 12  # los signos de un token que pueden quedar a la vista, entre todos sus trozos
+PARTES = 5  # lineas en que puede venir partido
+MIRA = 64  # signos pegados con los que ya se conoce cualquiera (el que mas pide, la llave de un bot: 35)
+MAS_LARGO = 256  # y los que puede ocupar lo que le queda
+TRAMO = 400  # de una linea muy larga, lo que se pega: su final, o su principio
+BLOQUE = 50_000  # pegadas que van al filtro de una vez: con medio millon de lineas cortas, todas juntas son 1,8 GB
+
+
+def _sigue(linea: str) -> str:
+    return linea[DELANTE.match(linea).end():].rstrip()
+
+
+def _finales(linea: str) -> list[str]:
+    """Su ultima palabra, las dos ultimas y las tres ultimas: donde puede empezar otro token en una linea que ya se tapa."""
+    palabras = [m.start() for m in re.finditer(r"\S+", linea[-TRAMO:])]
+    return [linea[-TRAMO:][x:].rstrip() for x in palabras[:-4:-1]]
+
+
+def _primero(linea: str) -> str:
+    return m[0][:TRAMO] if (m := TROZO.match(_sigue(linea))) else ""
+
+
+def _pegadas(lineas: list[str], malas: set[int], sabidos: set[str]):
+    """(primera, ultima, texto) de cada linea pegada a las que la siguen. Dos maneras: sin nada entre ellas (el salto parte el
+    valor) y con un espacio en una de las juntas (cayo donde lo habia: «Bearer» y su valor). De una linea que ya se tapa (malas)
+    se pega solo su final, o su primer trozo si va detras; si ese trozo ya es el secreto (sabidos), pegarlo no dice nada nuevo y
+    culparia a la vecina."""
+    for n, linea in enumerate(lineas, 1):
+        if n in malas:
+            principios = [x for x in _finales(linea) if x not in sabidos]
+        else:  # el signo de delante, para que el corte no haga pasar lo de en medio por un principio de linea
+            a = linea.rstrip()
+            principios = [a if len(a) <= TRAMO else "\u2026" + a[-TRAMO:]] if a else []
+        for a in principios:
+            sin, con, largo, k = a, [], 0, n
+            while largo < MIRA and (k == n or k not in malas) and k < min(n + PARTES - 1, len(lineas)):
+                k += 1
+                s = _primero(lineas[k - 1]) if k in malas else _sigue(lineas[k - 1])[:TRAMO]
+                if not s or (k in malas and s in sabidos):
+                    break
+                sin, con = sin + s, [*(x + s for x in con), f"{sin} {s}"]
+                yield from ((n, k, x) for x in (sin, *con))
+                largo += len(s)
+
+
+def partidas(lineas: list[str], malas: set[int], vistas: list[tuple[int, int, str]], acaban: set[int]) -> dict[int, str]:
+    """{linea: clase} de las que hay que tapar ademas de `malas`. vistas: lo pegado que resulto ser un secreto; de cada uno vale
+    el tramo mas corto (el que no lleva otro dentro). acaban: las de `malas` cuyo secreto llega al final de la linea. Detras de
+    una linea tapada que acaba en un trozo se tapa lo que le siga, hasta que a la vista queden LEGIBLE signos como mucho."""
+    corta = {}
+    for a, z, texto in vistas:
+        if z < corta.get(a, (len(lineas) + 1, ""))[0]:
+            corta[a] = (z, texto)
+    tapadas, dentro = {}, len(lineas) + 1
+    for a in sorted(corta, reverse=True):
+        z, texto = corta[a]
+        if z < dentro:
+            dentro = z
+            clase = next(c for r, c in CLASES if r.search(texto))
+            tapadas |= {n: clase for n in range(a, z + 1) if n not in malas}
+    for n in sorted(acaban | set(tapadas)):
+        if not ACABA.search(lineas[n - 1][-TRAMO:]):  # entera tardaria el cuadrado de su largo
+            continue
+        suyas, k = [], n + 1
+        while sum(x for _, x in suyas) < MAS_LARGO and k <= len(lineas) and k not in malas and k not in tapadas:
+            s = _sigue(lineas[k - 1])
+            m = TROZO.match(s)
+            suyas.append((k, len(m[0]) if m else 0))
+            if not m or m[0] != s:
+                break
+            k += 1
+        ve = 0
+        while suyas and ve + suyas[-1][1] <= LEGIBLE:
+            ve += suyas.pop()[1]
+        clase = tapadas.get(n) or next(c for r, c in CLASES if r.search(lineas[n - 1]))
+        tapadas |= {x: clase for x, _ in suyas}
+    return tapadas
+
+
+def tapa(texto: str, senaladas: set[int], rotas: dict[int, str] | None = None) -> str:
+    """El texto con las lineas senaladas (desde 1) cambiadas por su clase, y las rotas (partidas) por la que traen. Una clave
+    privada se tapa hasta su END, o hasta el final si no lo tiene: busca-secretos solo senala su cabecera."""
+    sale, clave, rotas = [], False, rotas or {}
+    for n, linea in enumerate(texto.split("\n"), 1):
+        if clave:
+            clave = "-----END " not in linea
+        elif n in senaladas or n in rotas or TAMBIEN.search(linea):
+            clase = rotas.get(n) or next(c for r, c in CLASES if r.search(linea))
+            clave = clase == "clave privada" and "-----END " not in linea
+            sale.append(f"[linea oculta: {clase}]")
+        else:
+            sale.append(linea)
+    return "\n".join(sale)
+
+
+def recorta(cabeza: str, cuerpo: str, tope: int = DETALLE_MAX) -> bytes:
+    """cabeza y cuerpo en UTF-8, en `tope` bytes como mucho: si no caben, el principio y el final del cuerpo y lo que falta."""
+    a, b = cabeza.encode(), cuerpo.encode()
+    if len(a) + len(b) <= tope:
+        return a + b
+    cabe = tope - len(a) - 100  # el aviso
+    ini, fin = b[:cabe - cabe // 2].decode("utf-8", "ignore").encode(), b[-(cabe // 2):].decode("utf-8", "ignore").encode()
+    return a + ini + f"\n[... cortado: faltan {len(b) - len(ini) - len(fin)} de {len(b)} bytes ...]\n".encode() + fin
+
+
 # ---- borde ----
+def _senaladas(texto: str, donde: pathlib.Path, tope: float) -> set[int] | None:
+    """Las lineas que senala harness/bin/busca-secretos; None si no se pudo mirar."""
+    f = donde / "filtro"
+    try:
+        f.write_text(texto, encoding="utf-8", newline="")
+        r = subprocess.run(["bash", str(FILTRO), str(f)], capture_output=True, timeout=tope, check=False, cwd=donde)
+        lineas = {int(x) for x in re.findall(rb"^   .*:(\d+)$", r.stdout, re.M)}
+        return lineas if r.returncode == (1 if lineas else 0) else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    finally:
+        f.unlink(missing_ok=True)
+
+
+def _filtra(texto: str, donde: pathlib.Path, queda) -> str | None:
+    """El texto sin lo que parece un secreto, entero o partido en varias lineas; None si alguna de las dos vueltas no se pudo
+    dar. queda: los segundos que hay para cada vuelta, la segunda con todos sus bloques."""
+    malas = _senaladas(texto, donde, queda())
+    if malas is None:
+        return None
+    lineas = texto.split("\n")
+    malas |= {n for n, x in enumerate(lineas, 1) if TAMBIEN.search(x)}
+    hasta = time.monotonic() + queda()
+
+    def secretos(textos: list[str]) -> set[str] | None:
+        rotas = _senaladas("\n".join(textos), donde, max(0.1, hasta - time.monotonic()))
+        return None if rotas is None else {x for n, x in enumerate(textos, 1) if n in rotas or TAMBIEN.search(x)}
+
+    finales = {n: _finales(lineas[n - 1]) for n in malas}
+    sabidos = secretos(sorted({x for n in malas for x in (*finales[n], _primero(lineas[n - 1]))} - {""}))
+    if sabidos is None:
+        return None
+    vistas, pegadas = [], _pegadas(lineas, malas, sabidos)
+    while bloque := list(itertools.islice(pegadas, BLOQUE)):
+        malos = secretos(list(dict.fromkeys(x for *_, x in bloque)))
+        if malos is None:
+            return None
+        vistas += [p for p in bloque if p[2] in malos]
+    return tapa(texto, malas, partidas(lineas, malas, vistas, {n for n in malas if not sabidos.isdisjoint(finales[n])}))
+
+
+def _propios(d: pathlib.Path) -> list[tuple[str, re.Match]]:
+    """Los ficheros de detalle que escribio este programa: por el nombre y por la primera linea."""
+    sale = []
+    for n in sorted(os.listdir(d)):
+        m = DETALLE.match(n)
+        if m:
+            with contextlib.suppress(OSError), open(os.open(d / n, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+                if stat.S_ISREG(os.fstat(f.fileno()).st_mode) and f.read(len(FIRMA)) == FIRMA.encode():
+                    sale.append((n, m))
+    return sale
+
+
+def _borra_viejos(d: pathlib.Path, hoy: datetime) -> None:
+    limite = f"{hoy - timedelta(days=DETALLE_NOCHES - 1):%Y-%m-%d}"
+    for n, m in _propios(d):
+        if m.group(2) < limite:
+            (d / n).unlink(missing_ok=True)
+
+
+def _guarda_detalles(crudo: pathlib.Path, d: pathlib.Path, base: str, inicio: datetime) -> tuple[list[pathlib.Path], list[str]]:
+    """-> (lo escrito, lo que hay que decir en la tabla). No lanza por el disco: la noche va antes que su detalle."""
+    hechos, notas = [], []
+    pendientes = sorted(x for x in crudo.iterdir() if x.is_file())
+    if not pendientes and not os.path.lexists(d):
+        return [], []
+    try:
+        _abre_dir(d, False)
+        _borra_viejos(d, inicio)
+    except OSError as e:
+        return [], [f"detalle: no se guardo ninguno, no puedo escribir en {d} ({type(e).__name__}: {e.strerror or e})"]
+    hasta = time.monotonic() + FILTRO_TOTAL
+    for f in pendientes:
+        try:
+            datos, _, cuerpo = f.read_bytes().partition(b"\n")
+            f.unlink()  # la memoria de /run, cuanto antes
+            estado, rc, seg, c0, c1 = datos.decode().split("\t")
+            # lo que no es UTF-8 y los signos de control (un ESC mueve la pantalla de quien lo lee), escritos: \xff
+            texto = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", lambda m: f"\\x{ord(m[0]):02x}",
+                           SALTO.sub(b"\n", cuerpo).decode("utf-8", "backslashreplace"))
+            texto = _filtra(texto, crudo, lambda: max(0.1, min(FILTRO_TOPE, hasta - time.monotonic())))
+            if texto is None:
+                texto = "[no se guarda: no se pudo mirar si llevaba un secreto]\n"
+                notas.append(f"detalle: {f.name} no se pudo pasar por busca-secretos y no se guardo lo que dijo")
+            nombre = re.sub(r"[^A-Za-z0-9_()~.-]", "_", f.name)
+            cabeza = (f"{FIRMA}check={nombre} estado={estado} rc={rc} segundos={seg} carga1={c0}/{c1} fecha={_z(inicio)}\n")
+            destino = d / f"{base}.{nombre}.txt"
+            while os.path.lexists(destino):  # dos nombres que solo se distinguen en un signo raro
+                destino = destino.with_name(f"{destino.name[:-4]}~.txt")
+            _escribe(pathlib.Path(f"{destino}.parcial"), recorta(cabeza, texto), 0o640)
+            os.replace(f"{destino}.parcial", destino)
+            hechos.append(destino)
+        except (OSError, ValueError) as e:
+            with contextlib.suppress(OSError, UnboundLocalError):
+                os.unlink(f"{destino}.parcial")
+            notas.append(f"detalle: no se guardo el de {f.name} ({type(e).__name__}: {getattr(e, 'strerror', None) or e})")
+    return hechos, notas
+
+
+def muestra(check: str, dia: str | None, dirs: tuple[pathlib.Path, ...]) -> int:
+    """Escribe en la salida lo que dijo `check` (entero o su numero: K113) la noche `dia`, o la ultima en que dijo algo."""
+    vistos = []
+    for d in dirs:
+        try:
+            vistos += [(m.group(2), d / n) for n, m in _propios(d) if not m.group(4) and
+                       (m.group(3) == check or m.group(3).startswith((f"{check}-", f"{check}~")))]
+        except FileNotFoundError:
+            continue
+        except OSError as e:
+            print(f"verify-noche: no puedo leer {d} ({e.strerror}): los detalles son de root", file=sys.stderr)
+            return 1
+    dia = dia or max((x[0] for x in vistos), default=None)
+    suyos = [p for x, p in vistos if x == dia]
+    if not suyos:
+        print(f"verify-noche: no hay detalle de {check}" + (f" en la noche del {dia}" if dia else "") + ": o salio VERDE, o no "
+              f"corrio, o es de hace mas de {DETALLE_NOCHES} noches (o no eres root: los ficheros son suyos)", file=sys.stderr)
+        return 1
+    for p in suyos:
+        sys.stdout.write(p.read_text(encoding="utf-8", errors="replace"))
+    return 0
+
+
 def ajeno(ruta: str) -> str | None:
     """El primer componente de la ruta canonica que otro usuario puede cambiar; None si la cadena es segura (de root o de
     quien ejecuta, sin escritura de grupo ni de otros salvo un directorio con bit pegajoso): harness/bin/_entorno."""
@@ -260,20 +530,22 @@ def _abre_dir(d: pathlib.Path, padres: bool) -> None:
         raise PermissionError(f"{d}: lo puede cambiar otro usuario por {x}")
 
 
-def _escribe(parcial: pathlib.Path, texto: str) -> None:
-    """Crea parcial (O_EXCL|O_NOFOLLOW: ni pisa ni sigue un enlace), y escribe y pone 644 SOLO por el descriptor: si
+def _escribe(parcial: pathlib.Path, texto: str | bytes, modo: int = 0o644) -> None:
+    """Crea parcial (O_EXCL|O_NOFOLLOW: ni pisa ni sigue un enlace), y escribe y pone el modo SOLO por el descriptor: si
     alguien cambia el nombre por un enlace a medias, lo que se toca sigue siendo el fichero que se creo."""
-    fd = os.open(parcial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
-    with open(fd, "w", encoding="utf-8") as f:
-        os.fchmod(fd, 0o644)
-        f.write(texto)
+    fd = os.open(parcial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, modo)
+    with open(fd, "wb") as f:
+        os.fchmod(fd, modo)
+        f.write(texto.encode() if isinstance(texto, str) else texto)
 
 
-def _corre(verify: pathlib.Path, cwd: pathlib.Path, out: pathlib.Path, err: pathlib.Path, tope: float) -> int:
+def _corre(verify: pathlib.Path, cwd: pathlib.Path, out: pathlib.Path, err: pathlib.Path, tope: float,
+           crudo: pathlib.Path | None = None) -> int:
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
     with open(os.open(out, flags, 0o644), "wb") as fo, open(os.open(err, flags, 0o644), "wb") as fe:
         p = subprocess.Popen([str(verify)], stdin=subprocess.DEVNULL, stdout=fo, stderr=fe, cwd=cwd,
-                             env={**os.environ, "VERIFY_TIEMPOS": "1", "PYTHONSAFEPATH": "1"}, start_new_session=True)
+                             env={**os.environ, "VERIFY_TIEMPOS": "1", "PYTHONSAFEPATH": "1",
+                                  "VERIFY_DETALLE": str(crudo or "")}, start_new_session=True)
         try:
             return p.wait(tope)
         except subprocess.TimeoutExpired:
@@ -305,7 +577,14 @@ def main(argv: list[str] | None = None, arbol=arbol_congelado) -> int:
     a.add_argument("--espera-max", type=float, default=ESPERA_MAX)
     a.add_argument("--paso", type=float, default=PASO)
     a.add_argument("--ocupa", action="append", help=f"patron de proceso que hace esperar (por omision: {OCUPA})")
+    a.add_argument("--detalle", metavar="CHECK", help="no corre nada: escribe lo que dijo ese check (K113) y acaba")
+    a.add_argument("--noche", metavar="AAAA-MM-DD", type=lambda s: f"{datetime.strptime(s, '%Y-%m-%d'):%Y-%m-%d}",
+                   help="con --detalle, que noche; sin ella, la ultima que tenga algo de ese check")
     o = a.parse_args(argv)
+    if o.noche and not o.detalle:  # sin esto empezaria una pasada entera, de una hora
+        a.error("--noche dice de que noche es el detalle y pide --detalle CHECK; una pasada se corre sin ninguno de los dos")
+    if o.detalle:
+        return muestra(o.detalle, o.noche, (o.srv / "harness/estado/noche/detalle",))
     os.umask(0o022)
     try:
         _abre_dir(o.lock.parent, False)
@@ -331,6 +610,7 @@ def main(argv: list[str] | None = None, arbol=arbol_congelado) -> int:
     if motivo:  # la constancia, a un sitio de root: NUNCA a un harness que pueda ser de otro
         noche = o.constancia
     inicio = datetime.now(UTC).replace(microsecond=0)
+    crudo, detalles = None, []
     try:
         _abre_dir(noche, motivo is not None)
         base = noche / f"verify-{inicio:%Y-%m-%d}"
@@ -355,16 +635,34 @@ def main(argv: list[str] | None = None, arbol=arbol_congelado) -> int:
             if re.fullmatch(r"[0-9a-f]{40} \d+\n?", h.stdout):
                 cab["head"], ct = h.stdout.split()
                 cab["head_fecha"] = _z(datetime.fromtimestamp(int(ct), UTC))
-            rc = _corre(o.srv / "harness/bin/verify", o.cwd, out, err, o.tope)
+            notas = []
+            try:  # 700, y en la memoria de /run: lo que hay dentro aun no ha pasado por el filtro
+                crudo = pathlib.Path(tempfile.mkdtemp(prefix="detalle-", dir=o.lock.parent))
+            except OSError as e:
+                notas.append(f"detalle: no se guardo ninguno, no hay donde recogerlo ({type(e).__name__}: {e.strerror or e})")
+            rc = _corre(o.srv / "harness/bin/verify", o.cwd, out, err, o.tope, crudo)
             salida, tiempos = out.read_bytes(), err.read_bytes()
-            notas = [f"tope de {int(o.tope)} s: verify se mato a medias"] if rc == 124 else []
         fin = datetime.now(UTC).replace(microsecond=0)
         cab.update(fin=_z(fin), duracion_s=int((fin - inicio).total_seconds()), rc=rc,
                    carga1=f"{carga:.2f}/{os.getloadavg()[0]:.2f}")
+        if crudo is not None:
+            detalles, dichas = _guarda_detalles(crudo, noche / "detalle", base.name, inicio)
+            notas += dichas
+        if rc == 124:
+            notas.insert(0, f"tope de {int(o.tope)} s: verify se mato a medias")
         texto = tabla(cab, ayer, salida, tiempos, notas)
         destino = pathlib.Path(f"{base}.tsv")
         parcial = pathlib.Path(f"{base}.tsv.parcial")
-        _escribe(parcial, texto)
+        try:
+            _escribe(parcial, texto)
+        except OSError as e:
+            if not detalles or e.errno not in (errno.ENOSPC, errno.EDQUOT):
+                raise
+            for p in (parcial, *detalles):  # la tabla va antes: es lo que leen el vigia y la puerta
+                p.unlink(missing_ok=True)
+            notas.append("detalle: borrado el de esta noche, el disco lleno no dejaba escribir la tabla")
+            texto = tabla(cab, ayer, salida, tiempos, notas)
+            _escribe(parcial, texto)
         if os.path.lexists(destino):
             raise FileExistsError(str(destino))
         os.replace(parcial, destino)
@@ -373,6 +671,9 @@ def main(argv: list[str] | None = None, arbol=arbol_congelado) -> int:
     except OSError as e:
         print(f"verify-noche: no escribi la tabla en {noche} ({type(e).__name__}: {e})", flush=True)
         return 1
+    finally:
+        if crudo is not None:
+            shutil.rmtree(crudo, ignore_errors=True)
     r = lee_tabla(texto)["resumen"]
     print(f"verify-noche: {destino} rc={rc} resumen {r[0]} VERDE {r[1]} ROJO {r[2]} NOMED", flush=True)
     return 0

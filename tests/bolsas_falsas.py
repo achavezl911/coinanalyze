@@ -48,6 +48,8 @@ class Bolsas:
     mudas: set[str] = field(default_factory=set)
     pedidos: list[str] = field(default_factory=list)
     puerto: int = 0
+    codigos: dict[str, int] = field(default_factory=dict)             # CIN-3: {trozo de la ruta: el codigo HTTP con que contesta}
+    cortados: set[str] = field(default_factory=set)                   # trozos de ruta cuyo fichero esta publicado a medias
     hechos: dict[str, bytes | None] = field(default_factory=dict)      # un zip lleva la hora a la que se hizo
 
     def pon(self, v: str, activo: str, ops: list[Una]) -> None:
@@ -158,7 +160,13 @@ def sirve(monkeypatch: Any) -> Iterator[Bolsas]:
         def do_GET(self) -> None:
             ruta, _, q = self.path.partition("?")
             b.pedidos.append(self.path)
+            if codigo := next((c for x, c in b.codigos.items() if x in ruta), 0):
+                self.send_response(codigo)
+                self.end_headers()
+                return
             cuerpo = b.contesta(ruta, dict(urllib.parse.parse_qsl(q)))
+            if cuerpo and any(x in ruta for x in b.cortados):
+                cuerpo = cuerpo[:len(cuerpo) // 2]
             if cuerpo is None:
                 self.send_response(404)
                 self.end_headers()
@@ -187,5 +195,6 @@ def sirve(monkeypatch: Any) -> Iterator[Bolsas]:
     try:
         yield b
     finally:
+        monkeypatch.setattr(R.urllib.request, "urlopen", abre)       # dos seguidas en una prueba: cada una, la suya
         s.shutdown()
         s.server_close()

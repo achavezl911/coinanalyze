@@ -15,3 +15,4 @@ coinalyze-bot-vigia.service	sin_banco	128M	-	-	-	-	a ojo, sin medida (deploy/140
 coinalyze-recupera.service	sin_banco	256M	-	-	-	-	a ojo, sin medida (deploy/140/coinalyze-recupera.service:26)
 coinalyze-scalp.service	sin_banco	512M	-	-	-	-	a ojo, sin medida (deploy/systemd/coinalyze-scalp.service:32)
 coinalyze-derivados.service	sin_banco	128M	0	-	-	-	deploy/140/coinalyze-derivados.service:5-6 (VmHWM 51 MB en 143 el 2026-12-14, x2,5 y sin swap; F2 PR 9, lote 1)
+coinalyze-cinta.service	sin_banco	256M	-	-	-	-	deploy/140/coinalyze-cinta.service:8-10 (87 MiB de pico en el UCS el 2026-12-24 con un fichero de 513 MB, x3; una corrida entera de los seis no se ha medido)

@@ -616,6 +616,15 @@ def main() -> int:
     ap.add_argument("--venue", action="append", choices=sorted(OF.VENUES_CELDA), help="uno o varios; por defecto los nueve")
     ap.add_argument("--escribe", action="store_true")
     args = ap.parse_args()
+    try:
+        with R.una_orden(R.de_la_orden(args), "bordes-cinta"):
+            return _corre(ap, args)
+    except R.Ocupada as e:
+        print(e)
+        return 1
+
+
+def _corre(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     if args.lista:
         if args.dia or args.desde or args.hasta or args.venue or args.todo:
             ap.error("--lista va sola: los venues y los minutos los dice ella")

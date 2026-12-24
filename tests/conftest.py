@@ -3,15 +3,17 @@
 `TEST_DATABASE_URL` apunta a una base con sql/schema.sql YA cargado (el paso «Create disposable test
 database» de ci.yml lo carga UNA vez por corrida). En serie se usa tal cual, como siempre.
 
-Con pytest-xdist (`-n N`) cada proceso `gwK` copia esa base con `CREATE DATABASE <base>_gwK TEMPLATE
+Con pytest-xdist (`-n N`) cada proceso `gwK` copia esa base con `CREATE DATABASE <base>_p<pid>_gwK TEMPLATE
 <base>` -una copia de ficheros, el esquema no se vuelve a ejecutar- y reescribe `TEST_DATABASE_URL`
 antes de recoger las pruebas: los `_dsn()` de cada fichero y los subprocesos que la heredan van a la
 copia del proceso. Por que una base por proceso y no la compartida: los candados consultivos
 (pg_advisory_lock de los tests de takeover) y lo que una prueba escribe en `public` son de la BASE;
-dos procesos sobre la misma se pisarian. La copia se borra al acabar el proceso.
+dos procesos sobre la misma se pisarian. La copia se borra al acabar el proceso, y se hace de nuevo cuando el
+proceso pasa a otro fichero y el anterior la dejo cambiada (PRU-1, tests/base_limpia.py).
 
 La base de origen no puede tener a NADIE conectado mientras se copia (Postgres lo exige): por eso la
-copia se hace aqui, antes de la primera prueba, y el proceso coordinador no abre ninguna conexion.
+copia se hace aqui, antes de la primera prueba, y el proceso coordinador no abre ninguna conexion a ella (a
+`postgres` si: tira las copias de procesos muertos, al empezar y al acabar).
 
 Tambien activa, solo en la CI, la cuenta de pruebas saltadas (tests/saltadas.py, L18). Y cierra la red: ninguna prueba, ni los python
 que arranca, sale de esta maquina (tests/red_cerrada/sin_red.py, PROV-1).
@@ -95,15 +97,31 @@ def pytest_configure(config: pytest.Config) -> None:
     os.environ["RECUPERA_PUBLICO"] = "0"
     proceso = os.environ.get("PYTEST_XDIST_WORKER")
     dsn = os.environ.get("TEST_DATABASE_URL")
-    if not proceso or not dsn:
+    if not dsn:
         return
+    if not proceso:
+        if config.getoption("dist", "no") != "no" and config.getoption("tx", None):  # el que reparte con xdist
+            import base_limpia  # aqui dentro: test_l18_saltadas copia este fichero sin lo demas
+
+            asyncio.run(base_limpia.barre(_con_base(dsn, "postgres"), menos=urllib.parse.urlsplit(dsn).path.lstrip("/")))
+            config.pluginmanager.register(base_limpia.Resume(), "base-limpia-pru1")
+        return
+    import base_limpia
+
     origen = urllib.parse.urlsplit(dsn).path.lstrip("/")
     if not re.fullmatch(r"[A-Za-z0-9_]+", origen) or not re.fullmatch(r"gw[0-9]+", proceso):
         raise pytest.UsageError(f"TEST_DATABASE_URL con un nombre de base que no se copia: {origen!r}")
-    destino = f"{origen}_{proceso}"
-    asyncio.run(_copia(dsn, origen, destino))
+    destino = base_limpia.nombre_de_copia(origen, os.getpid(), proceso)
+
+    async def copia() -> None:
+        await _copia(dsn, origen, destino)
+        await base_limpia.firma_copia(_con_base(dsn, "postgres"), destino)
+
+    asyncio.run(copia())
     _CLONADA["origen"], _CLONADA["destino"] = dsn, destino
     os.environ["TEST_DATABASE_URL"] = _con_base(dsn, destino)
+    config.pluginmanager.register(
+        base_limpia.Vigila(config, _con_base(dsn, destino), copia), "base-limpia-pru1")
 
 
 @pytest.fixture(autouse=True)
@@ -176,6 +194,11 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         asyncio.run(_borra(_CLONADA["origen"], _CLONADA["destino"]))
         os.environ["TEST_DATABASE_URL"] = _CLONADA.pop("origen")
         _CLONADA.clear()
+    elif config.pluginmanager.hasplugin("base-limpia-pru1"):  # el que reparte: sus procesos ya acabaron, bien o mal
+        import base_limpia
+
+        dsn = os.environ["TEST_DATABASE_URL"]
+        asyncio.run(base_limpia.barre(_con_base(dsn, "postgres"), menos=urllib.parse.urlsplit(dsn).path.lstrip("/")))
 
 
 @pytest.fixture(autouse=True)

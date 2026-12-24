@@ -37,7 +37,8 @@ LOS BRAZOS (cualquiera pone ROJO; uno sin canal es NO MEDIDO y un ROJO de otro m
   (R) el raton   cada gesto mueve lo que manda y nada mas (I-01, I-02, I-03, I-04, I-05, I-06, I-07, I-08)
   (E) el aspecto E-01 (fondo y contraste), E-02 (comprador y vendedor con dE2000 >= 20 en vision normal y en las tres
                  simulaciones de Machado 2009; el mismo comprador en /libro y en la mesa), E-03, E-04
-NO MEDIDO: sin la pagina, o la pagina anterior a OF-6a («FALTA DESPLEGAR») · sin Chromium · sin dato · sin canal.
+NO MEDIDO: sin la pagina, o la pagina anterior a OF-6a («FALTA DESPLEGAR») · sin Chromium · sin dato · sin canal · la pagina
+no esta lista a los 60 s porque una peticion suya sigue sin respuesta (con todas contestadas, ROJO).
 Uso: K113-raton.py juzga (el entorno lo pone K113-el-raton-y-el-aspecto.sh)
 """
 
@@ -73,6 +74,8 @@ HASTA = os.environ.get("K113_HASTA", "")
 ESPERA_VELA_S = float(os.environ.get("K113_ESPERA_VELA", "75"))
 CUENTA_VIVO = os.environ.get("K113_CUENTA_VIVO", "")  # bancos R3: un fichero, una linea JSON por llamada de juzga_vivo
 ASIENTA_S = 5 + 2  # bancos R2: un latido del vivo (VIVO_S, static/flujo/flujo-app.js:19) y 2 s: lo que el teclado espera
+APLICA_S = 2  # NOC-1: lo que se le da a la pagina para pintar una respuesta que acaba de llegar por la red
+SIN_RESPUESTA_S = 10  # NOC-1 (W1): lo que lleva pedida una peticion para decir que el servidor no la contesta; menos es un latido
 RUTA_FP, RUTA_SES, RUTA_PERFIL = "/api" + "/orderflow/footprint", "/api" + "/orderflow/sesiones", "/api" + "/orderflow/perfil"
 # LO DECIDIDO, escrito aqui y no leido de la pagina (la investigacion, P2 de la 148 y OF-2):
 EJE_P, EJE_T, CABEZA, FILA_RES = 76, 20, 16, 18
@@ -316,7 +319,7 @@ COSECHA = r"""
   const caja = (id) => { const e = document.getElementById(id); if (!e) return null; const r = e.getBoundingClientRect();
     return [r.left, r.top, r.width, r.height]; };
   const menu = document.getElementById('menu-eje');
-  return {pin: window.FLUJO_PINTADO || null, cruz: window.FLUJO_CRUZ || null, ficha: window.FLUJO_FICHA || null,
+  return {ahora: Date.now(), pin: window.FLUJO_PINTADO || null, cruz: window.FLUJO_CRUZ || null, ficha: window.FLUJO_FICHA || null,
           regla: window.FLUJO_REGLA || null, tpo: window.FLUJO_TPO || null, ind: window.FLUJO_INDICADORES || null,
           hitos: {listo: h.listo, vista: h.vista, aplicadas: h.aplicadas || [], arranques: h.arranques, of6a: h.of6a},
           textos: window.__K113, hash: location.hash, lienzo: caja('lienzo'), ind_caja: caja('lienzo-ind'),
@@ -391,9 +394,9 @@ class Vista:
             if m == "Network.requestWillBeSent" and "/api" + "/orderflow/" in p["request"]["url"]:
                 u = urllib.parse.urlparse(p["request"]["url"])
                 self.red[p["requestId"]] = {"ruta": u.path, "q": {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()},
-                                            "estado": None, "cuerpo": None, "t": p.get("timestamp")}
+                                            "estado": None, "cuerpo": None, "t": p.get("timestamp"), "muro": p.get("wallTime")}
             elif m == "Network.loadingFinished" and p.get("requestId") in self.red:
-                self.red[p["requestId"]]["fin"] = True
+                self.red[p["requestId"]].update(fin=True, fin_t=p.get("timestamp"))
             elif m == "Network.responseReceived" and p.get("requestId") in self.red:
                 self.red[p["requestId"]]["estado"] = p["response"]["status"]
         self.vistos = len(self.s.eventos)
@@ -434,6 +437,20 @@ class Vista:
                 if e.get("method") == "Runtime.exceptionThrown"]
 
 
+def sin_respuesta(eventos: list, ahora: float) -> list[str]:
+    """NOC-1 (W1): las rutas que la pagina pidio hace SIN_RESPUESTA_S o mas y de las que no ha llegado nada, ni cabecera ni
+    fallo. El latido del precio (la cinta con limit=1, una por segundo) no cuenta: estar lista no depende de el."""
+    vivas = {}
+    for e in eventos:
+        p, m = e.get("params", {}), e.get("method")
+        if m == "Network.requestWillBeSent":
+            vivas[p["requestId"]] = (urllib.parse.urlparse(p["request"]["url"]), p.get("wallTime"))
+        elif m in ("Network.responseReceived", "Network.loadingFinished", "Network.loadingFailed"):
+            vivas.pop(p.get("requestId"), None)
+    return sorted({u.path for u, t in vivas.values() if t is not None and ahora - t >= SIN_RESPUESTA_S
+                   and not (u.path == "/api/orderflow/cinta" and urllib.parse.parse_qs(u.query).get("limit") == ["1"])})
+
+
 async def abre(K, vista: str, ancho: int, alto: int, cab: dict, recorrido) -> dict:
     """Abre la vista, espera a que este pintada y le pasa el recorrido de gestos; devuelve lo cosechado."""
     with K.Chromium(ancho, alto) as c:
@@ -462,6 +479,8 @@ async def abre(K, vista: str, ancho: int, alto: int, cab: dict, recorrido) -> di
             out = {"vista": vista, "pantalla": [ancho, alto], "listo": listo, "pasos": []}
             if listo:
                 await recorrido(v, out)
+            else:
+                out["sin_respuesta"] = sin_respuesta(s.eventos, time.time())
             out["excepciones"] = v.excepciones()
             await s.cierra()
     return out
@@ -919,6 +938,13 @@ def monotonia(J: Juez, pref: str, nombre: str, pa: dict, pb: dict) -> None:
                          f"{(pb.get('escala') or {}).get('fuente')} px; F-09: acercar no esconde)")
 
 
+def desde_que_llego(c: dict, x: dict) -> float:
+    """NOC-1: los segundos que hacia, al mirar la pagina, que la respuesta `x` habia llegado entera; infinito si no se sabe."""
+    if None in (c.get("ahora"), x.get("muro"), x.get("t"), x.get("fin_t")):
+        return math.inf
+    return c["ahora"] / 1000 - (x["muro"] + x["fin_t"] - x["t"])
+
+
 def juzga_vivo(c: dict, e: dict, J: Juez, pref: str) -> None:
     """(V) y su cuenta (bancos R3): con que se juzgo «la linea se mueve con el eje» en esta llamada."""
     r = {"pref": pref, "llegadas": 0, "vivo": False, "fuera": "?", "lo": None, "hi": None, "y": None, "yq": None}
@@ -952,6 +978,10 @@ def _juzga_vivo(c: dict, e: dict, J: Juez, pref: str, r: dict) -> None:  # noqa:
             J.mal("V", pref, f"la linea esta en {vivo.get('texto')} y no llego ninguna operacion de la cinta (lo ausente no es un precio)")
         return
     if not vivo:
+        # NOC-1: la red se lee DESPUES que la pagina, y una respuesta recien llegada puede no estar pintada (la primera de la
+        # vista, con la maquina cargada). Se juzga en la cosecha siguiente; si no se pinta nunca, sigue siendo un ROJO.
+        if desde_que_llego(c, llegadas[0]) < APLICA_S:
+            return
         J.mal("V", pref, f"llegaron {len(llegadas)} respuestas de la cinta con operaciones y no hay precio en vivo")
         return
     ult = llegadas[-1]
@@ -980,7 +1010,12 @@ def _juzga_vivo(c: dict, e: dict, J: Juez, pref: str, r: dict) -> None:  # noqa:
     if edad > 11 and vivo.get("estado") != "sin vivo":
         J.mal("V", pref, f"la ultima operacion de {ref} tiene {edad:.0f} s y la etiqueta dice «{vivo.get('aviso')}»: no avisa "
                          "de que no hay vivo")
-    if edad < 7 and vivo.get("estado") != "vivo":
+    # NOC-1: la edad que ve la pagina CRECE mientras la respuesta siguiente no llega (una peticion lenta de mas de 7 s), y si
+    # la ultima acaba de llegar puede estar pintada todavia la anterior: «sin vivo» es entonces lo que tiene que decir.
+    vistas = [ult, *(llegadas[-2:-1] if desde_que_llego(c, ult) < APLICA_S else [])]
+    pintadas = [(ms(x["cuerpo"]["as_of"]) - ms(x["cuerpo"]["operaciones"][0]["ts"])) / 1000 + d
+                for x in vistas if math.isfinite(d := desde_que_llego(c, x))]
+    if max([edad, *pintadas]) < 7 and vivo.get("estado") != "vivo":
         J.mal("V", pref, f"la ultima operacion de {ref} tiene {edad:.1f} s y la etiqueta dice «{vivo.get('aviso')}»")
 
 
@@ -1644,7 +1679,9 @@ def juzga() -> int:
             continue
         if out["excepciones"]:
             J.mal("P", pref, f"la pagina lanzo {len(out['excepciones'])} excepcion(es): {out['excepciones'][0]}")
-        if not out["listo"]:
+        if not out["listo"] and out.get("sin_respuesta"):  # NOC-1 (W1): espera al servidor; no es la pagina la que falla
+            nomed.append(f"(P) {pref}: la pagina no estaba lista a los 60 s y seguia sin respuesta {', '.join(out['sin_respuesta'])}")
+        elif not out["listo"]:
             J.mal("P", pref, "la pagina no pinto su vista")
         brazos = sorted(b for b, x in J.malos.items() if len(x) > antes[b])
         if e["hasta"]:

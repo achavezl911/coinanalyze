@@ -85,7 +85,7 @@ def test_resultado_del_despliegue_y_unidades_por_nombre(tmp_path, camino):
     r = _despliega(b, ESCENA="hueco")
     assert r.returncode == 0, r.stderr[-2000:]
     unidades = [*SERVICIOS, *PARTOF] if completo else ["coinalyze-api", *PARTOF]
-    reiniciadas = sorted([*unidades, "coinalyze-recupera.timer"] if completo else unidades)
+    reiniciadas = sorted([*unidades, "coinalyze-recupera.timer", "coinalyze-cinta.timer"] if completo else unidades)
     res = _resultado(b)
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", res.pop("ts"))
     assert res == {"candidato": NUEVO, "anterior": VIEJO, "resultado": "ok", "motivo": "smoke OK",
@@ -110,7 +110,7 @@ def test_el_rollback_manual_reinicia_todas_las_instaladas(tmp_path):
     assert _rollback(b).returncode == 0
     res = _resultado(b)
     assert res["camino"] == "completo"
-    assert res["reiniciadas"] == sorted([*SERVICIOS, *PARTOF, "coinalyze-recupera.timer"])
+    assert res["reiniciadas"] == sorted([*SERVICIOS, *PARTOF, "coinalyze-recupera.timer", "coinalyze-cinta.timer"])
     assert f"restart {' '.join((*SERVICIOS, *PARTOF))}" in _log(b, "systemctl.log").splitlines()
 
 
