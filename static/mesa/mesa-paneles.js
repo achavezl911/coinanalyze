@@ -95,7 +95,17 @@ function pintarScan(sobre, nodo) {
 }
 
 /* --------------------------------------------------------- matriz de delta */
-function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
+/* La cobertura SERVIDA de la ventana, y de que pata falta. Esta columna decia «anidada», que no es una cobertura. */
+function coberturaDe(f) {
+  if (esNada(f.coverage_status)) return 'sin dato';
+  if (f.coverage_status === 'complete') return 'completa';
+  const faltan = [['spot', f.spot_coverage_status], ['futuros', f.futures_coverage_status]]
+    .filter(([, v]) => v !== 'complete').map(([pata]) => pata);
+  const palabra = { partial: 'parcial', unavailable: 'sin filas' }[f.coverage_status] || f.coverage_status;
+  return palabra + (faltan.length ? ': ' + faltan.join(' y ') : '');
+}
+
+function pintarMatriz(sobre, nodo, nodoPie) {
   const caja = vaciar(nodo);
   if (!sobre.ok) return fallo(caja, sobre);
   // `/api/scalp/delta-matrix` DEVUELVE UNA LISTA PELADA, no un objeto con `rows`. Medido
@@ -139,10 +149,7 @@ function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
     const c0 = el('td', 'acento ' + clase, f.window || '?');
     r.appendChild(c0);
 
-    const cob = el('td');
-    if (esNada(f.spot_delta) && esNada(f.fut_delta)) cob.appendChild(el('span', 'nd', 'N/D'));
-    else cob.textContent = f.windows_are_nested === false ? 'independiente' : 'anidada';
-    r.appendChild(cob);
+    r.appendChild(el('td', esNada(f.coverage_status) ? 'nd' : null, coberturaDe(f)));
 
     // CADA CELDA SIN MEDIDA ES N/D, NUNCA 0. `spot_delta` llega null en las ventanas cortas.
     const celdaNum = (v, f2, comprador) => {
@@ -179,12 +186,12 @@ function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
   t.appendChild(tb);
   caja.appendChild(t);
 
-  if (nodoVenue) nodoVenue.textContent = sobre.datos.symbol || '';
   if (nodoPie) {
     vaciar(nodoPie).textContent =
       filas.length +
       ' ventanas servidas por /api/scalp/delta-matrix · as_of ' +
       ((filas[0] && filas[0].as_of) || 'N/D') +
+      (filas[0].windows_are_nested ? ' · anidadas: cada ventana contiene a las más cortas' : '') +
       ' · el CUADRANTE es DERIVADO (el signo de Δ spot combinado con el de Δ futuros), no un ' +
       'campo del backend · las celdas sin medida dicen N/D, no 0';
   }
@@ -222,7 +229,6 @@ function panelLibro(sobre) {
   const filasLibro = Array.isArray(d.rows) ? d.rows : [];
   const comb =
     filasLibro.find((r) => r.exchange === 'combined') ||
-    d.combined ||
     filasLibro[0] ||
     d;
   const venues = filasLibro.map((r) => r.exchange).filter((x) => x && x !== 'combined');
@@ -562,16 +568,26 @@ function panelLiquidaciones(sobre) {
   const p = panel('Liquidaciones · densidad por precio', 'binance + bybit');
   if (!sobre || !sobre.ok) return fallo(p, sobre || { http: 0, motivo: 'no pedido' });
   const d = sobre.datos;
-  const niveles = d.levels || d.rows || [];
-  if (!niveles.length) return hueco(p, 'liquidaciones', 'la ruta contesto sin niveles');
+  if (d.available === false) return hueco(p, 'liquidaciones', 'sin dato: ' + (d.reason || 'la ruta no dice por qué'));
+  const niveles = d.levels || [];
+  // LA VENTANA Y SI SE OYO ENTERA van delante de las cifras: sin ellas, 12 niveles parecen el mapa de siempre.
+  const ventana = 'últimos ' + (esNada(d.window_minutes) ? 'N/D' : num(d.window_minutes, 0)) + ' min, hasta las ' + horaUTC(d.window_end);
+  const entera = d.feed_alive === true;
+  const falta = 'canal ' + (d.feed_status || 'sin estado') + (d.feed_reason ? ' (' + d.feed_reason + ')' : '');
+  if (!niveles.length) {
+    return hueco(p, 'liquidaciones', entera ? 'ninguna en los ' + ventana : 'sin dato en los ' + ventana + ' · ' + falta);
+  }
+  pie(p, ventana + ' · los ' + niveles.slice(0, 12).length + ' niveles mayores de ' +
+    (esNada(d.buckets_total) ? 'N/D' : num(d.buckets_total, 0)));
+  if (!entera) p.appendChild(noSe('rancio', falta + ': esto es lo que se oyó, un mínimo'));
   const t = el('table', 'rejilla');
   const tr = el('tr');
   ['precio', 'largos', 'cortos'].forEach((h) => tr.appendChild(el('th', null, h)));
   t.appendChild(tr);
   niveles.slice(0, 12).forEach((n) => {
     const r = el('tr');
-    r.appendChild(el('td', null, precio(n.price ?? n.level ?? n.bucket) || 'N/D'));
-    [n.long_liq ?? n.long_usd ?? n.longs, n.short_liq ?? n.short_usd ?? n.shorts].forEach((v, i) => {
+    r.appendChild(el('td', null, precio(n.price) || 'N/D'));
+    [n.long_liq, n.short_liq].forEach((v, i) => {
       const td = el('td');
       const s = usd(v);
       if (s === null) td.appendChild(el('span', 'nd', 'N/D'));
@@ -634,7 +650,7 @@ function panelMacro(sobre) {
   if (!sobre || !sobre.ok) return fallo(p, sobre || { http: 0, motivo: 'no pedido' });
   const d = sobre.datos;
   // TRAMPA 5 del operador: las claves son title/event_at/importance/source.
-  const up = ((d.event_risk || {}).upcoming) || d.upcoming || [];
+  const up = (d.event_risk || {}).upcoming || [];
   if (!up.length) return hueco(p, 'calendario', 'la ruta contesto sin eventos proximos');
   const t = el('table', 'rejilla');
   const tr = el('tr');
@@ -649,9 +665,6 @@ function panelMacro(sobre) {
     t.appendChild(r);
   });
   p.appendChild(t);
-  if (d.etf_note || (d.notes && d.notes.length)) {
-    pie(p, d.etf_note || d.notes.join(' · '));
-  }
   return p;
 }
 
@@ -685,7 +698,7 @@ function pintarFollow(sobre, nodo) {
     const est = String(s.state || '').toLowerCase();
     const ev = el(
       'span',
-      'ev ' + (est === 'activo' ? 'ev-vivo' : est === 'vigilando' ? 'ev-backtest' : 'ev-noeval'),
+      'ev ' + (est === 'activo' ? 'ev-vivo' : est === 'vigilancia' ? 'ev-backtest' : 'ev-noeval'),
       (s.state || 'N/D').toUpperCase()
     );
     td.appendChild(ev);
@@ -698,6 +711,10 @@ function pintarFollow(sobre, nodo) {
 }
 
 /* ------------------------------------------------------------------ LEARN */
+function horaUTC(iso) {
+  return esNada(iso) ? 'sin hora' : String(iso).slice(11, 16) + ' UTC';
+}
+
 function pintarLearn(sobre, nodo) {
   const caja = vaciar(nodo);
   if (!sobre.ok) return fallo(caja, sobre);
@@ -710,13 +727,10 @@ function pintarLearn(sobre, nodo) {
   if (!filas.length) return hueco(caja, 'learn', 'ninguna decisión guardada ' + ventana);
   const t = el('table', 'rejilla');
   const tr = el('tr');
-function horaUTC(iso) {
-  return esNada(iso) ? 'sin hora' : String(iso).slice(11, 16) + ' UTC';
-}
-
   ['fecha (UTC)', 'sabido en t0', 'confianza', 'lógica'].forEach((h) => tr.appendChild(el('th', null, h)));
   t.appendChild(tr);
-  filas.slice(0, 12).forEach((f) => {
+  // La ruta los da del mas viejo al mas nuevo: las ultimas 12, con la ultima arriba.
+  filas.slice(-12).reverse().forEach((f) => {
     const r = el('tr');
     const sabido = f.evidence || {}; // el veredicto que se guardo con el marco, tal cual
     [f.observed_at ? String(f.observed_at).slice(0, 19).replace('T', ' ') : null, sabido.state, sabido.confidence,

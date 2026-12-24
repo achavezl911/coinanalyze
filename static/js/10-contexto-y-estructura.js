@@ -352,7 +352,7 @@ function textoEn(id, texto, clase) {
 
 // Un hueco NO es un cero. Cuando una celda no tiene dato se pinta vacia y se marca, para que
 // nadie la lea como «ese dia no se pago funding»: no se midio, que es otra cosa.
-function celdaHeat(valor, escala, sufijo, factor) {
+function celdaHeat(valor, escala, sufijo, factor, coste = false) {
   const div = document.createElement('div');
   div.className = 'heat-celda';
   if (valor === null || valor === undefined || valor.pct_8h === undefined && valor.chg_pct === undefined) {
@@ -363,9 +363,10 @@ function celdaHeat(valor, escala, sufijo, factor) {
   }
   const v = valor.pct_8h !== undefined ? valor.pct_8h : valor.chg_pct;
   const f = escala > 0 ? Math.max(-1, Math.min(1, v / escala)) : 0;
-  div.style.background = f >= 0
-    ? `rgba(47,213,138,${(0.10 + 0.55 * f).toFixed(3)})`
-    : `rgba(255,105,120,${(0.10 + 0.55 * -f).toFixed(3)})`;
+  // `coste`: en el funding lo positivo lo pagan los largos, y va en rojo como en el resto de las paginas (claseFunding).
+  div.style.background = (coste ? f <= 0 : f >= 0)
+    ? `rgba(47,213,138,${(0.10 + 0.55 * Math.abs(f)).toFixed(3)})`
+    : `rgba(255,105,120,${(0.10 + 0.55 * Math.abs(f)).toFixed(3)})`;
   // Se PINTA escalado -el FUNDING en milesimas de % por 8 h; el de OI entra con factor 1 y no
   // se escala- para que quepan pocos caracteres. El dato no cambia: el `title` lleva el valor
   // crudo con su unidad.
@@ -394,7 +395,7 @@ function celdaHeat(valor, escala, sufijo, factor) {
   return div;
 }
 
-function pintaHeat(idCaja, filas, simbolos, campo, sufijo, factor) {
+function pintaHeat(idCaja, filas, simbolos, campo, sufijo, factor, coste = false) {
   const caja = $(idCaja);
   if (!caja) return { vacias: 0, total: 0 };
   caja.replaceChildren();
@@ -442,7 +443,7 @@ function pintaHeat(idCaja, filas, simbolos, campo, sufijo, factor) {
       total++;
       const v = f.valores[s];
       if (!v) vacias++;
-      tabla.append(celdaHeat(v, escala, sufijo, factor));
+      tabla.append(celdaHeat(v, escala, sufijo, factor, coste));
     }
   }
   caja.append(tabla);
@@ -479,14 +480,14 @@ function renderCarry(m) {
   const simbolos = m.simbolos || [];
   // MILESIMAS DE % POR 8 H, y rotulado en el encabezado, en la ventana y en cada celda.
   const f = pintaHeat('heat-funding', m.funding_por_dia || [], simbolos, 'pct_8h',
-                      ' % por 8 h', 1000);
+                      ' % por 8 h', 1000, true);
   textoEn('heat-funding-sub', `milésimas de % por 8 h · ${servido}`);
   textoEn('heat-funding-note',
     `Cada celda es el funding medio del día en MILÉSIMAS DE % POR PERÍODO DE 8 H: «6.74» son `
     + `0.00674 %. «≈0» es un valor distinto de cero que redondea a cero, no un cero. `
     + `El valor crudo está en el título de cada celda. `
     + `${f.total - f.vacias} de ${f.total} celdas con dato; `
-    + `${f.vacias} sin medir, y van vacías —no a cero—. Verde: pagan los largos.`);
+    + `${f.vacias} sin medir, y van vacías —no a cero—. Rojo: pagan los largos.`);
 
   // El de OI NO se escala: sus valores ya son cortos y estan en % de verdad.
   const o = pintaHeat('heat-oi', m.oi_por_dia || [], simbolos, 'chg_pct', ' %', 1);
@@ -610,9 +611,9 @@ function renderPortada(res, matriz) {
   textoEn('portada-honestidad',
     (v.no_es_prediccion || '')
     + (mudas.length
-        ? ` · ${mudas.length} de ${pruebas.length} prueba(s) NO se pudieron medir: `
+        ? ` · ${mudas.length} de ${pruebas.length} prueba(s) no votan: `
           + mudas.map(p => `${p.prueba.replace(/_/g, ' ')} (${p.no_vota_porque || 'sin motivo declarado'})`).join(' · ')
-        : ' · las ' + pruebas.length + ' pruebas se pudieron medir.'));
+        : ' · votan las ' + pruebas.length + ' pruebas.'));
 }
 
 // ---------------- Que estructura estaba ocurriendo en un tramo ----------------

@@ -325,7 +325,7 @@ function renderDaily(result) {
       acumulado.title = corte.frase;
     }
     td(tr, money(row.oi_chg_usd), signClass(row.oi_chg_usd));
-    td(tr, rate(row.fr_avg), signClass(-asNumber(row.fr_avg)));
+    td(tr, rate(row.fr_avg), claseFunding(row.fr_avg));
     body.append(tr);
   }
   const note = $('daily-sources');
