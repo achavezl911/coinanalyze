@@ -19,9 +19,9 @@ Handler `scalp_liquidations` · `app/rutas/scalp.py:246` (cuerpo hasta la 249) �
 
 | campo | de donde sale |
 |---|---|
-| `matrix` | literal en app/scalp_logic.py:5851 |
-| `recent` | literal en app/scalp_logic.py:5851 |
-| `symbol` | literal en app/scalp_logic.py:5851 |
+| `matrix` | literal en app/scalp_logic.py:5852 |
+| `recent` | literal en app/scalp_logic.py:5852 |
+| `symbol` | literal en app/scalp_logic.py:5852 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -43,7 +43,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.scalp_liquidations` — `app/scalp_logic.py:5793`
+- `app.scalp_logic.scalp_liquidations` — `app/scalp_logic.py:5794`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
 

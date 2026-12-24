@@ -13,14 +13,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_ols_slope`](#-ols-slope) | 498 | 4 | **0** | 0 | **4** |
 | [`_rotations`](#-rotations) | 510 | 4 | **0** | 0 | **4** |
 | [`range_validate_read`](#range-validate-read) | 562 | 4 | **0** | 0 | **4** |
-| [`_atr_pct`](#-atr-pct) | 104 | 1 | **0** | 0 | **1** |
-| [`_clamp`](#-clamp) | 100 | 1 | **0** | 0 | **1** |
-| [`_effort_result`](#-effort-result) | 128 | 1 | **0** | 0 | **1** |
+| [`_atr_pct`](#-atr-pct) | 105 | 1 | **0** | 0 | **1** |
+| [`_clamp`](#-clamp) | 101 | 1 | **0** | 0 | **1** |
+| [`_effort_result`](#-effort-result) | 129 | 1 | **0** | 0 | **1** |
 | [`_narrative`](#-narrative) | 421 | 1 | **0** | 0 | **1** |
-| [`_oi_behaviour`](#-oi-behaviour) | 208 | 1 | **0** | 0 | **1** |
-| [`_percentile`](#-percentile) | 121 | 1 | **0** | 0 | **1** |
-| [`_rejection`](#-rejection) | 194 | 1 | **0** | 0 | **1** |
-| [`zone_character_read`](#zone-character-read) | 220 | 1 | **0** | 0 | **1** |
+| [`_oi_behaviour`](#-oi-behaviour) | 209 | 1 | **0** | 0 | **1** |
+| [`_percentile`](#-percentile) | 122 | 1 | **0** | 0 | **1** |
+| [`_rejection`](#-rejection) | 195 | 1 | **0** | 0 | **1** |
+| [`zone_character_read`](#zone-character-read) | 221 | 1 | **0** | 0 | **1** |
 
 ## _atr_abs
 
@@ -154,7 +154,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _atr_pct
 
-`app/zones.py:104` · clave completa `app.zones._atr_pct`
+`app/zones.py:105` · clave completa `app.zones._atr_pct`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -177,7 +177,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _clamp
 
-`app/zones.py:100` · clave completa `app.zones._clamp`
+`app/zones.py:101` · clave completa `app.zones._clamp`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -200,7 +200,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _effort_result
 
-`app/zones.py:128` · clave completa `app.zones._effort_result`
+`app/zones.py:129` · clave completa `app.zones._effort_result`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -246,7 +246,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _oi_behaviour
 
-`app/zones.py:208` · clave completa `app.zones._oi_behaviour`
+`app/zones.py:209` · clave completa `app.zones._oi_behaviour`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -269,7 +269,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _percentile
 
-`app/zones.py:121` · clave completa `app.zones._percentile`
+`app/zones.py:122` · clave completa `app.zones._percentile`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -292,7 +292,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _rejection
 
-`app/zones.py:194` · clave completa `app.zones._rejection`
+`app/zones.py:195` · clave completa `app.zones._rejection`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -315,7 +315,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## zone_character_read
 
-`app/zones.py:220` · clave completa `app.zones.zone_character_read`
+`app/zones.py:221` · clave completa `app.zones.zone_character_read`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

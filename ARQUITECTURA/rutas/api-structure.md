@@ -19,12 +19,12 @@ Handler `structure` · `app/rutas/estructura.py:549` (cuerpo hasta la 552) · de
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | literal en app/scalp_logic.py:1221 |
-| `as_of` | literal en app/scalp_logic.py:1219 |
-| `bias_method` | literal en app/scalp_logic.py:1226 |
-| `distinct_from` | literal en app/scalp_logic.py:1230 |
-| `layers` | literal en app/scalp_logic.py:1220 |
-| `symbol` | literal en app/scalp_logic.py:1218 |
+| `alignment` | literal en app/scalp_logic.py:1230 |
+| `as_of` | literal en app/scalp_logic.py:1228 |
+| `bias_method` | literal en app/scalp_logic.py:1235 |
+| `distinct_from` | literal en app/scalp_logic.py:1239 |
+| `layers` | literal en app/scalp_logic.py:1229 |
+| `symbol` | literal en app/scalp_logic.py:1227 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,10 +35,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1107`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:305`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:486`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:525`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
@@ -67,28 +67,32 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+18 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1062`
+- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1070`
 
-<details><summary>Alcanzables de forma indirecta (12)</summary>
+<details><summary>Alcanzables de forma indirecta (16)</summary>
 
-- `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:998`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:969`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:979`
-- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1042`
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:945`
-- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:963`
-- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1007`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.metrics.current_nyse_start` — `app/metrics.py:64`
+- `app.oi_monedas._finito` — `app/oi_monedas.py:26`
+- `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
+- `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
+- `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1006`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:977`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:987`
+- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1050`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4482`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2601`
+- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:953`
+- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:971`
+- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1015`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2607`
 
 </details>
 
@@ -116,7 +120,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:155`, `harness/checks/K43-foto-unica.sh:217` | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:451` | — |
-| **tests** | — | `tests/test_l26v_veredicto_postgres.py:520` |
+| **tests** | — | `tests/test_l26v_veredicto_postgres.py:521` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -159,8 +163,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.oi_monedas.precio_de_barra_sql` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._contiguous_measured_suffix` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._complete_tail_values` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |

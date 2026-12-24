@@ -44,9 +44,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_verdict_outcome` — `sql/schema.sql:2633`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:868`
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:869`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:711`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:712`
 
 ## Funciones que la componen
 
@@ -55,8 +55,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:106`
-- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:97`
+- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:107`
+- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:98`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`

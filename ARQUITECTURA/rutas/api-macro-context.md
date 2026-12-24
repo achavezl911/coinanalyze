@@ -19,13 +19,13 @@ Handler `macro_context_endpoint` · `app/rutas/contexto.py:348` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:1997 |
-| `conditional_note` | literal en app/scalp_logic.py:2002 |
-| `metrics` | literal en app/scalp_logic.py:2000 |
-| `session_date` | literal en app/scalp_logic.py:1999 |
-| `sessions` | literal en app/scalp_logic.py:1998 |
-| `symbol` | literal en app/scalp_logic.py:1996 |
-| `tension` | literal en app/scalp_logic.py:2001 |
+| `as_of` | literal en app/scalp_logic.py:2007 |
+| `conditional_note` | literal en app/scalp_logic.py:2012 |
+| `metrics` | literal en app/scalp_logic.py:2010 |
+| `session_date` | literal en app/scalp_logic.py:2009 |
+| `sessions` | literal en app/scalp_logic.py:2008 |
+| `symbol` | literal en app/scalp_logic.py:2006 |
+| `tension` | literal en app/scalp_logic.py:2011 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -36,31 +36,35 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1107`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:305`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:486`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:525`
 
 ## Funciones que la componen
 
-10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1952`
+- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1961`
 
-<details><summary>Alcanzables de forma indirecta (8)</summary>
+<details><summary>Alcanzables de forma indirecta (12)</summary>
 
-- `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1912`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1902`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1874`
-- `app.scalp_logic._regime` — `app/scalp_logic.py:1883`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.metrics.current_nyse_start` — `app/metrics.py:64`
+- `app.oi_monedas._finito` — `app/oi_monedas.py:26`
+- `app.oi_monedas.cambio_de_sesion` — `app/oi_monedas.py:51`
+- `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
+- `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
+- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1921`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2601`
+- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1911`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1883`
+- `app.scalp_logic._regime` — `app/scalp_logic.py:1892`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2607`
 
 </details>
 
@@ -132,9 +136,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic._pct_rank` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.oi_monedas.cambio_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic.macro_context` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._conditional_outcome` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._forward_returns` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-scalp_logic.md) |

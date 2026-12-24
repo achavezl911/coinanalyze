@@ -19,23 +19,23 @@ Handler `volume_profile_endpoint` · `app/rutas/estructura.py:219` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3977 |
-| `available` | literal en app/scalp_logic.py:3978 |
-| `note` | literal en app/scalp_logic.py:3988 |
-| `session` | literal en app/scalp_logic.py:3979 |
-| `session.hvn` | literal en app/scalp_logic.py:3927 |
-| `session.lvn` | literal en app/scalp_logic.py:3928 |
-| `session.poc` | literal en app/scalp_logic.py:3924 |
-| `session.vah` | literal en app/scalp_logic.py:3925 |
-| `session.val` | literal en app/scalp_logic.py:3926 |
-| `symbol` | literal en app/scalp_logic.py:3976 |
-| `vwap` | literal en app/scalp_logic.py:3980 |
-| `vwap.bands` | literal en app/scalp_logic.py:3983 |
-| `vwap.distinct_from` | literal en app/scalp_logic.py:3986 |
-| `vwap.market` | literal en app/scalp_logic.py:3984 |
-| `vwap.session_convention` | literal en app/scalp_logic.py:3985 |
-| `vwap.utc_day` | literal en app/scalp_logic.py:3981 |
-| `vwap.weekly` | literal en app/scalp_logic.py:3982 |
+| `as_of` | literal en app/scalp_logic.py:3995 |
+| `available` | literal en app/scalp_logic.py:3996 |
+| `note` | literal en app/scalp_logic.py:4006 |
+| `session` | literal en app/scalp_logic.py:3997 |
+| `session.hvn` | literal en app/scalp_logic.py:3945 |
+| `session.lvn` | literal en app/scalp_logic.py:3946 |
+| `session.poc` | literal en app/scalp_logic.py:3942 |
+| `session.vah` | literal en app/scalp_logic.py:3943 |
+| `session.val` | literal en app/scalp_logic.py:3944 |
+| `symbol` | literal en app/scalp_logic.py:3994 |
+| `vwap` | literal en app/scalp_logic.py:3998 |
+| `vwap.bands` | literal en app/scalp_logic.py:4001 |
+| `vwap.distinct_from` | literal en app/scalp_logic.py:4004 |
+| `vwap.market` | literal en app/scalp_logic.py:4002 |
+| `vwap.session_convention` | literal en app/scalp_logic.py:4003 |
+| `vwap.utc_day` | literal en app/scalp_logic.py:3999 |
+| `vwap.weekly` | literal en app/scalp_logic.py:4000 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -61,14 +61,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3932`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3950`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3895`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2601`
+- `app.scalp_logic._profile` — `app/scalp_logic.py:3913`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2607`
 
 </details>
 

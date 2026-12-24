@@ -71,7 +71,7 @@ Llamadas directas del handler:
 - `app.db._ingest_required_max_ages` — `app/db.py:49`
 - `app.db.ai_context_required_max_ages` — `app/db.py:65`
 - `app.db.required_heartbeat_failures` — `app/db.py:172`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
 
 </details>
 

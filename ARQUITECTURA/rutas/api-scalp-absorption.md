@@ -32,7 +32,7 @@ LEE:
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1285`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1286`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -47,17 +47,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5700`
+- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5701`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:151`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:194`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:175`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4482`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2601`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:159`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:202`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:183`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2607`
 
 </details>
 

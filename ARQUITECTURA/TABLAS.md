@@ -38,7 +38,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 6 | 43 | 0 |
+| [`ohlcv`](#ohlcv) | 6 | 44 | 0 |
 | [`oi_bybit`](#oi-bybit) | 4 | 3 | 0 |
 | [`open_interest`](#open-interest) | 4 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -233,10 +233,10 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1106`
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:304`
-- `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:485`
-- `app.daily_agg.pon_sesion` — **UPDATE** en `app/daily_agg.py:524`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1107`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:305`
+- `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:486`
+- `app.daily_agg.pon_sesion` — **UPDATE** en `app/daily_agg.py:525`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 28 rutas lo notan:**
 
@@ -275,7 +275,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:868`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:869`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -289,7 +289,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:711`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:712`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -622,7 +622,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1285`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1286`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -676,7 +676,7 @@ La escriben:
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:290`
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:291`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 44 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -710,6 +710,7 @@ La escriben:
 - [`/api/rango/estructura`](rutas/api-rango-estructura.md)
 - [`/api/reference-levels`](rutas/api-reference-levels.md)
 - [`/api/scalp/alerts`](rutas/api-scalp-alerts.md)
+- [`/api/scalp/delta-matrix`](rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
@@ -950,7 +951,7 @@ La escriben:
 
 La escriben:
 
-- `app.signal_replay.persist_signal_replay_frame` — **INSERT** en `app/signal_replay.py:113`
+- `app.signal_replay.persist_signal_replay_frame` — **INSERT** en `app/signal_replay.py:114`
 
 **Si cambia el contenido o el esquema de `signal_replay_frame`, estas 1 rutas lo notan:**
 
@@ -1027,7 +1028,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1198`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:1110`, `app/daily_agg.py:752`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:1111`, `app/daily_agg.py:753`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1273`, `app/libro.py:1551`
 - `libro_foto` — la escriben 1: `app/libro.py:1269`
@@ -1038,7 +1039,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:194`, `app/opciones_oi.py:63`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:273`, `app/opciones_oi.py:68`
-- `open_interest_daily` — la escriben 3: `app/daily_agg.py:943`, `app/daily_agg.py:943`, `app/daily_agg.py:981`
+- `open_interest_daily` — la escriben 3: `app/daily_agg.py:944`, `app/daily_agg.py:944`, `app/daily_agg.py:982`
 - `orderflow_celda` — la escriben 8: `app/orderflow.py:1019`, `app/orderflow.py:1024`, `app/orderflow.py:786`, `app/orderflow.py:789`
 - `orderflow_celda_hora` — la escriben 5: `app/orderflow.py:1051`, `app/orderflow.py:1070`, `app/orderflow.py:1111`, `app/orderflow.py:1554`
 - `orderflow_cobertura` — la escriben 11: `app/orderflow.py:1027`, `app/orderflow.py:1034`, `app/orderflow.py:1116`, `app/orderflow.py:1173`

@@ -8,17 +8,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_hechos`](#-hechos) | 257 | 1 | **0** | 0 | **1** |
-| [`_prueba`](#-prueba) | 124 | 1 | **0** | 0 | **1** |
-| [`_pruebas`](#-pruebas) | 128 | 1 | **0** | 0 | **1** |
-| [`_redondea`](#-redondea) | 52 | 1 | **0** | 0 | **1** |
-| [`_ventana`](#-ventana) | 64 | 1 | **0** | 0 | **1** |
-| [`_veredicto`](#-veredicto) | 276 | 1 | **0** | 0 | **1** |
-| [`estructura_de_rango`](#estructura-de-rango) | 331 | 1 | **0** | 0 | **1** |
+| [`_hechos`](#-hechos) | 262 | 1 | **0** | 0 | **1** |
+| [`_prueba`](#-prueba) | 129 | 1 | **0** | 0 | **1** |
+| [`_pruebas`](#-pruebas) | 133 | 1 | **0** | 0 | **1** |
+| [`_redondea`](#-redondea) | 54 | 1 | **0** | 0 | **1** |
+| [`_ventana`](#-ventana) | 66 | 1 | **0** | 0 | **1** |
+| [`_veredicto`](#-veredicto) | 281 | 1 | **0** | 0 | **1** |
+| [`estructura_de_rango`](#estructura-de-rango) | 336 | 1 | **0** | 0 | **1** |
 
 ## _hechos
 
-`app/rango.py:257` · clave completa `app.rango._hechos`
+`app/rango.py:262` · clave completa `app.rango._hechos`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -41,7 +41,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _prueba
 
-`app/rango.py:124` · clave completa `app.rango._prueba`
+`app/rango.py:129` · clave completa `app.rango._prueba`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -64,7 +64,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _pruebas
 
-`app/rango.py:128` · clave completa `app.rango._pruebas`
+`app/rango.py:133` · clave completa `app.rango._pruebas`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -87,7 +87,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _redondea
 
-`app/rango.py:52` · clave completa `app.rango._redondea`
+`app/rango.py:54` · clave completa `app.rango._redondea`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -110,7 +110,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _ventana
 
-`app/rango.py:64` · clave completa `app.rango._ventana`
+`app/rango.py:66` · clave completa `app.rango._ventana`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -133,7 +133,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _veredicto
 
-`app/rango.py:276` · clave completa `app.rango._veredicto`
+`app/rango.py:281` · clave completa `app.rango._veredicto`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -156,7 +156,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## estructura_de_rango
 
-`app/rango.py:331` · clave completa `app.rango.estructura_de_rango`
+`app/rango.py:336` · clave completa `app.rango.estructura_de_rango`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

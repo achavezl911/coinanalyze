@@ -19,12 +19,12 @@ Handler `context_metadata_endpoint` · `app/rutas/contexto.py:305` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `calc_version` | literal en app/scalp_logic.py:4017 |
-| `feeds` | literal en app/scalp_logic.py:4019 |
-| `generated_at` | literal en app/scalp_logic.py:4018 |
-| `note` | literal en app/scalp_logic.py:4021 |
-| `symbol` | literal en app/scalp_logic.py:4016 |
-| `venues_note` | literal en app/scalp_logic.py:4020 |
+| `calc_version` | literal en app/scalp_logic.py:4035 |
+| `feeds` | literal en app/scalp_logic.py:4037 |
+| `generated_at` | literal en app/scalp_logic.py:4036 |
+| `note` | literal en app/scalp_logic.py:4039 |
+| `symbol` | literal en app/scalp_logic.py:4034 |
+| `venues_note` | literal en app/scalp_logic.py:4038 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -42,7 +42,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.context_metadata` — `app/scalp_logic.py:3992`
+- `app.scalp_logic.context_metadata` — `app/scalp_logic.py:4010`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
 

@@ -37,10 +37,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1107`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:305`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:486`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:525`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -51,7 +51,7 @@ LEE:
 
 ## Funciones que la componen
 
-21 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+23 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -61,25 +61,27 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1464`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1473`
 
-<details><summary>Alcanzables de forma indirecta (15)</summary>
+<details><summary>Alcanzables de forma indirecta (17)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics.current_nyse_start` — `app/metrics.py:63`
+- `app.metrics.current_nyse_start` — `app/metrics.py:64`
+- `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
+- `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1458`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.zones._atr_pct` — `app/zones.py:104`
-- `app.zones._clamp` — `app/zones.py:100`
-- `app.zones._effort_result` — `app/zones.py:128`
+- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1467`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
+- `app.zones._atr_pct` — `app/zones.py:105`
+- `app.zones._clamp` — `app/zones.py:101`
+- `app.zones._effort_result` — `app/zones.py:129`
 - `app.zones._narrative` — `app/zones.py:421`
-- `app.zones._oi_behaviour` — `app/zones.py:208`
-- `app.zones._percentile` — `app/zones.py:121`
-- `app.zones._rejection` — `app/zones.py:194`
-- `app.zones.zone_character_read` — `app/zones.py:220`
+- `app.zones._oi_behaviour` — `app/zones.py:209`
+- `app.zones._percentile` — `app/zones.py:122`
+- `app.zones._rejection` — `app/zones.py:195`
+- `app.zones.zone_character_read` — `app/zones.py:221`
 
 </details>
 
@@ -151,12 +153,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
+| `app.oi_monedas.monedas_sql` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.fin_servido` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

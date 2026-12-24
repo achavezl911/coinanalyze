@@ -30,7 +30,7 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 | `reason` | literal en app/interpretation.py:487 |
 | `sessions` | literal en app/interpretation.py:486 |
 | `source` | literal en app/interpretation.py:591 |
-| `symbol` | literal en app/scalp_logic.py:1769 |
+| `symbol` | literal en app/scalp_logic.py:1778 |
 | `warning` | literal en app/interpretation.py:592 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -57,7 +57,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1753`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1762`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
