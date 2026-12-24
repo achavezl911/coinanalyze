@@ -11,6 +11,11 @@ from typing import Any
 
 from app.metrics import optional_finite
 
+# La tasa que se paga cuando nadie esta amontonado: 0.01 % cada 8 horas. fr_close y fr_avg vienen en esa misma unidad, puntos
+# porcentuales por periodo de 8 h (app/carry.py). Se compara con seis decimales, los del proveedor: la media de 288
+# marcas de 0.01 puede salir 0.010000000000000002.
+FUNDING_BASE_PCT_8H = 0.01
+
 
 def barras_de_sesiones(filas: list[Any], n: int) -> list[dict[str, Any]]:
     """Barras de n sesiones SEGUIDAS, de la mas vieja a la mas nueva: el maximo mas alto, el minimo mas bajo y el ultimo
@@ -77,3 +82,36 @@ def motivo_sin_invalidacion(marco: str, det: dict[str, Any]) -> str:
     if estado == "mixed":
         return f"la estructura de {marco} es mixta: no hay lado que invalidar"
     return f"sin barras de {marco} para medir la estructura"
+
+
+def voto_funding(metrica: dict[str, Any] | None) -> tuple[int, str, str]:
+    """(voto, estado, por que) del funding en el balance de fondo, con la media de la ultima sesion y su percentil.
+
+    Estar en lo alto de su propia historia no es estar amontonado: con el maximo del mes en la tasa base, una media por
+    DEBAJO de ella salia en el percentil 80 y votaba SHORT. Vota SHORT si ademas pasa de la tasa base; y «negativo» se
+    dice solo de un numero negativo.
+    """
+    percentil = optional_finite((metrica or {}).get("percentile"))
+    tasa = optional_finite((metrica or {}).get("value"))
+    if percentil is None or tasa is None:
+        return 0, "unavailable", "Sin funding medido en la última sesión"
+    cifra = f"{tasa:.6f}".rstrip("0").rstrip(".")
+    lectura = f"Funding medio de la última sesión {cifra} % cada 8 h, percentil {percentil:.0f} de sus sesiones"
+    if percentil >= 80:
+        if round(tasa, 6) > FUNDING_BASE_PCT_8H:
+            return -1, "signal", f"{lectura}: alto y sobre la tasa base ({FUNDING_BASE_PCT_8H} %), longs amontonados"
+        return 0, "neutral", f"{lectura}: alto para él, pero no pasa de la tasa base ({FUNDING_BASE_PCT_8H} %); no vota"
+    if percentil <= 20:
+        signo = "negativo, los shorts pagan" if tasa < 0 else "bajo, sin ser negativo"
+        return 1, "signal", f"{lectura}: {signo}; espacio para subir"
+    return 0, "neutral", f"{lectura}: en su zona normal; no vota"
+
+
+def lectura_funding(tasa: float | None, media_8h: float | None) -> str | None:
+    """Quien paga ahora. Pagar la tasa base o menos no es un sesgo. None sin tasa, o sin una sola en su periodo de 8 h."""
+    if tasa is None or media_8h is None:
+        return None
+    if tasa > 0:
+        return ("longs pagan (sesgo largo apalancado)" if round(tasa, 6) > FUNDING_BASE_PCT_8H
+                else f"longs pagan la tasa base ({FUNDING_BASE_PCT_8H} %) o menos: sin sesgo")
+    return "shorts pagan (sesgo corto)" if tasa < 0 else "neutro"

@@ -541,19 +541,20 @@ async def test_verdict_api_and_ai_label_every_row_and_never_reach_past_the_previ
         await _verdict(conn, date(2026, 8, 1), "daily-verdict-v1")
         await _verdict(conn, date(2026, 8, 2), "daily-verdict-v4")
         await _verdict(conn, date(2026, 8, 3), "daily-verdict-v5")
+        await _verdict(conn, date(2026, 8, 4), "daily-verdict-v6")
         monkeypatch.setattr(api.app.state, "pool", _PoolContext(conn), raising=False)
         current = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 90)
         old = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 90, "daily-verdict-v1")
         ai_current = await verdict_history(conn, SYMBOL, 90)
-        assert current["logic_version"] == "daily-verdict-v5"
-        # L26-V: la v4 rellena detras de la v5, cada fila con su etiqueta; la v1 no entra si no se pide.
-        assert [row["logic_version"] for row in current["rows"]] == ["daily-verdict-v5", "daily-verdict-v4"]
-        assert current["sessions_by_logic_version"] == {"daily-verdict-v5": 1, "daily-verdict-v4": 1}
+        assert current["logic_version"] == "daily-verdict-v6"
+        # L26-V y PAN-1: la v5 y la v4 rellenan detras de la v6, cada fila con su etiqueta; la v1 no entra si no se pide.
+        assert [row["logic_version"] for row in current["rows"]] == ["daily-verdict-v6", "daily-verdict-v5", "daily-verdict-v4"]
+        assert current["sessions_by_logic_version"] == {"daily-verdict-v6": 1, "daily-verdict-v5": 1, "daily-verdict-v4": 1}
         assert {row["logic_version"] for row in old["rows"]} == {
             "daily-verdict-v1"
         }
-        assert [row["logic_version"] for row in ai_current["series"]] == ["daily-verdict-v4", "daily-verdict-v5"]
-        assert ai_current["sessions_by_logic_version"] == {"daily-verdict-v5": 1, "daily-verdict-v4": 1}
+        assert [row["logic_version"] for row in ai_current["series"]] == ["daily-verdict-v4", "daily-verdict-v5", "daily-verdict-v6"]
+        assert ai_current["sessions_by_logic_version"] == {"daily-verdict-v6": 1, "daily-verdict-v5": 1, "daily-verdict-v4": 1}
     finally:
         await _drop(conn, schema)
 

@@ -572,7 +572,7 @@ async def verdict_history(conn: asyncpg.Connection, symbol: str, limit: int = 90
         "prospectiva desde PR21 y no reconstruye veredictos legacy ni el estado exacto al "
         "cierre; una serie corta NO alcanza para inferir tasa de acierto. "
         f"logic_version es la regla en vigor y sessions cuenta la serie entera: mientras {versiones[0]} tenga menos "
-        f"sesiones que las pedidas la completan las de {versiones[1]}, que es otra regla. Cada fila lleva la suya, "
+        f"sesiones que las pedidas la completan las de {' y '.join(versiones[1:])}, cada una con otra regla. Cada fila lleva la suya, "
         "sessions_by_logic_version dice cuantas hay de cada una y una tasa se calcula dentro de una sola version.",
     }
 

@@ -1068,7 +1068,7 @@
      }
     }
    },
-   "rough_token_estimate": 23094,
+   "rough_token_estimate": 23873,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1819,7 +1819,7 @@
      }
     }
    },
-   "rough_token_estimate": 39816,
+   "rough_token_estimate": 41297,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2287,7 +2287,7 @@
        }
       }
      },
-     "rough_token_estimate": 23094,
+     "rough_token_estimate": 23873,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -6125,13 +6125,13 @@
      "logic_version,metrics_snapshot_ts,observed_at,reference_price_at,regime_label,session_date,session_end_at,setup_id,setup_name,setup_state,swing_bias,swing_conviction": "texto"
     }
    },
-   "sessions_by_logic_version": {"daily-verdict-v4,daily-verdict-v5": "num"}
+   "sessions_by_logic_version": {"daily-verdict-v4,daily-verdict-v5,daily-verdict-v6": "num"}
   },
   "vacia": {
    "coverage": {"served_window": "null"},
    "logic_version,note,symbol": "texto",
    "rows": "[]",
-   "sessions_by_logic_version": {"daily-verdict-v4,daily-verdict-v5": 0}
+   "sessions_by_logic_version": {"daily-verdict-v4,daily-verdict-v5,daily-verdict-v6": 0}
   }
  },
  "volatility": {

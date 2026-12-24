@@ -105,14 +105,14 @@ async def test_verdict_api_defaults_to_current_logic_cohort(monkeypatch: pytest.
     conn = CaptureConnection()
     monkeypatch.setattr(api.app.state, "pool", PoolContext(conn), raising=False)
     result = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 25)
-    # L26-V: sin parametro, la version en vigor y, mientras no llegue a lo pedido, la anterior.
+    # L26-V: sin parametro, la version en vigor y, mientras no llegue a lo pedido, las anteriores (PAN-1: v5 y v4).
     assert "logic_version=ANY($2::text[])" in conn.query
     assert "ORDER BY array_position($2::text[],logic_version),session_date DESC LIMIT $3" in conn.query
     assert "daily_verdict_outcome" in conn.query
     assert "daily_session_agg" not in conn.query
     assert "OFFSET" not in conn.query
-    assert conn.args == (SYMBOL, [DAILY_VERDICT_LOGIC_VERSION, "daily-verdict-v4"], 25, 1)
-    assert result["logic_version"] == "daily-verdict-v5"
+    assert conn.args == (SYMBOL, [DAILY_VERDICT_LOGIC_VERSION, "daily-verdict-v5", "daily-verdict-v4"], 25, 1)
+    assert result["logic_version"] == "daily-verdict-v6"
 
 
 @pytest.mark.asyncio
@@ -130,11 +130,11 @@ async def test_verdict_api_explicit_version_is_exactly_one_cohort(
 async def test_ai_verdict_history_uses_current_then_previous_cohort_and_outcomes() -> None:
     conn = CaptureConnection()
     result = await verdict_history(conn, SYMBOL, 90)
-    assert conn.args == (SYMBOL, 90, [DAILY_VERDICT_LOGIC_VERSION, "daily-verdict-v4"], 1)
+    assert conn.args == (SYMBOL, 90, [DAILY_VERDICT_LOGIC_VERSION, "daily-verdict-v5", "daily-verdict-v4"], 1)
     assert "logic_version=ANY($3::text[])" in conn.query
     assert "daily_verdict_outcome" in conn.query
     assert "daily_session_agg" not in conn.query
-    assert result["logic_version"] == "daily-verdict-v5"
+    assert result["logic_version"] == "daily-verdict-v6"
 
 
 @pytest.mark.asyncio
@@ -146,8 +146,8 @@ async def test_outcome_materializer_uses_exact_calendar_targets_and_v2_projectio
     assert "target.session_coverage_version=2" in conn.query
     assert "target.updated_at IS NOT NULL" in conn.query
     assert "OFFSET" not in conn.query
-    # L26-V: v4 y v5. Los resultados v4 que faltaban al subir de version siguen venciendo.
-    assert conn.args == (["daily-verdict-v4", "daily-verdict-v5"], 1, [7, 14])
+    # L26-V y PAN-1: v4, v5 y v6. Los resultados que faltaban al subir de version siguen venciendo.
+    assert conn.args == (["daily-verdict-v4", "daily-verdict-v5", "daily-verdict-v6"], 1, [7, 14])
 
 
 def test_daily_cycle_attempts_outcomes_after_projection_refresh() -> None:
@@ -176,7 +176,8 @@ def test_pr24_version_boundaries_and_regime_guards() -> None:
     assert SESSION_COVERAGE_VERSION == 2
     assert LIQUIDATION_COVERAGE_VERSION == 1
     # L26-V: v5 es OTRA regla. Subirla mueve la lista Y la pareja con el regimen 3 del CHECK de la base.
-    assert DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v5"
+    # PAN-1: v6 cambia de donde salen dos votos; su sitio en el CHECK espera al operador (PAN1-N1).
+    assert DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v6"
     assert DAILY_VERDICT_OUTCOME_VERSION == 1
     assert DAILY_VERDICT_OUTCOME_HORIZONS == (7, 14)
     # K64 advanced the live writer to evidence_version=7; the historical

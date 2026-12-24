@@ -53,7 +53,9 @@ def _bloques(sin=(), estructura="mixed"):
     metricas = []
     for clave, nombre in (("fr_avg", "Funding (posicionamiento)"),
                           ("cvd_spot_usd", "CVD spot vs 1 anio")):
-        metricas.append({"key": clave, "percentile": 50.0 if hay(nombre) else None})
+        # La fila real trae la cifra y su percentil: PAN-1 mira las dos para votar.
+        medido = hay(nombre)
+        metricas.append({"key": clave, "percentile": 50.0 if medido else None, "value": 0.01 if medido else None})
     ventana = VENTANA_MEDIDA if hay("Manos silenciosas") else VENTANA_VACIA
     return {
         "structure_detail": {"horizons": {"1d": {"state": e}, "3d": {"state": e}}},

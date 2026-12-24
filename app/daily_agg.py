@@ -81,26 +81,31 @@ LIQUIDATION_COVERAGE_VERSION = 1
 # UNA ETIQUETA, UNA REGLA. v5 (2026-12-22) lee distinto que v4 en scalp_logic: niveles y velas con un solo corte
 # exacto; delta anulado por una perdida declarada, cubos de 5 s cerrados y absorcion neutral que no confirma ni
 # contradice; fuerza relativa con k+1 cierres y juzgada sin redondear; ni un empate de pivotes ni una ausencia cuentan
-# como lectura medida. Ninguna fila v4 se recalcula ni se re-etiqueta. AL SUBIRLA OTRA VEZ: la lista Y la pareja con el
-# regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check (sql/schema.sql); con la lista sola la base
-# rechaza la fila y el ciclo diario se para.
-DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v5"
-DAILY_VERDICT_LOGIC_VERSION_ANTERIOR = "daily-verdict-v4"
+# como lectura medida. v6 (2026-12-24, PAN-1): la estructura de 1d y 3d sale de barras de sesiones con su maximo y su
+# minimo, y el funding vota SHORT solo por encima de la tasa base. Ninguna fila anterior se recalcula ni se re-etiqueta.
+# AL SUBIRLA OTRA VEZ: la lista Y la pareja con el regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check
+# (sql/schema.sql); con la lista sola la base rechaza la fila y el ciclo diario se para. v6 NO esta en ninguna de las dos
+# (PAN-1 no tocaba el esquema): la base la acepta, sin comprobar su regimen, que lo elige persist_verdicts (PAN1-N1).
+DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v6"
+DAILY_VERDICT_LOGIC_VERSION_ANTERIOR = "daily-verdict-v5"
 DAILY_VERDICT_OUTCOME_VERSION = 1
 DAILY_VERDICT_OUTCOME_HORIZONS = (7, 14)
 # De que versiones se siguen escribiendo los resultados pendientes. Un veredicto v4 vence a +7 y +14 sesiones, cuando la
 # version en vigor ya es otra: mirando solo la vigente, los que faltaban al subir a v5 no se escribirian nunca. El
 # resultado cuelga de su snapshot_id y lleva por tanto la version de SU veredicto. Al subir la version se SUMA aqui.
-DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS = ("daily-verdict-v4", "daily-verdict-v5")
+DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS = (
+    "daily-verdict-v4", DAILY_VERDICT_LOGIC_VERSION_ANTERIOR, DAILY_VERDICT_LOGIC_VERSION)
 
 
 def versiones_de_veredicto(pedida: str | None = None) -> list[str]:
-    """Que versiones sirve un lector, por orden: la pedida sola; sin pedir ninguna, la vigente y luego la anterior.
+    """Que versiones sirve un lector, por orden: la pedida sola; sin pedir ninguna, la vigente y luego las anteriores.
 
-    La anterior solo RELLENA: entra mientras la vigente tenga menos sesiones que las pedidas (el LIMIT de la consulta
-    va detras de este orden). Son dos reglas distintas: cada fila lleva su logic_version y ninguna tasa junta las dos.
+    Las anteriores solo RELLENAN: entran mientras la vigente tenga menos sesiones que las pedidas (el LIMIT de la consulta
+    va detras de este orden). Van todas las que aun reciben resultados y no solo la de antes: v5 duro dos sesiones, y con
+    ella sola el panel perdia de golpe las de v4. Son reglas distintas: cada fila lleva su logic_version y ninguna tasa
+    las junta.
     """
-    return [pedida] if pedida is not None else [DAILY_VERDICT_LOGIC_VERSION, DAILY_VERDICT_LOGIC_VERSION_ANTERIOR]
+    return [pedida] if pedida is not None else list(reversed(DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS))
 
 
 def sesiones_por_version(filas: list[dict[str, Any]], versiones: list[str]) -> dict[str, int]:
