@@ -477,6 +477,10 @@ async def rellena_con_lo_nuestro(conn, uniones: list[dict], *, ahora: datetime, 
 # sale al dia siguiente y no gasta cupo; 3) la API publica de Binance, solo largos y cortos: para las velas no hay (su klines es otra
 # cifra). Cada fila lo dice en recovered_by y, con los buckets, en recovery_metadata. Nada guardado se sustituye, y si el proveedor da
 # despues otra cifra la nuestra se queda (sin_pisar_captura) y la diferencia se cuenta en el latido (`contraste_publico`).
+# LO ARCHIVADO (CER-1). De largos y cortos el proveedor no publica a SOL uno de cada diez buckets, ni 26 h despues; se archivaban a los
+# 5 minutos (source_response_absence) y nada volvia a mirarlos, aunque el fichero diario los trae. Cuando ese dia ya ha cerrado son
+# candidatos, sin esperar al cuarto del plazo -el proveedor ya contesto sin ellos- y solo con el fichero, nunca con la API. Como mucho
+# INTENTOS_FICHERO veces cada fila, separadas ESPERA_MALO; despues se queda archivada, con el motivo en recovery_metadata.fichero_publico.
 # LA RED: esta maquina sale por la misma direccion que la captura en vivo, y un veto ahi pierde mas de lo que esto repara. Una peticion
 # cada PAUSA_PUBLICO_S, sin reintentos, y al primer 403, 418 o 429 no se pide mas hasta la corrida siguiente.
 PARTE_DEL_PLAZO = 4
@@ -485,6 +489,8 @@ PETICIONES_PUBLICO = 30  # por corrida; un dia de una moneda son dos: el sha256 
 OCTETOS_PUBLICO = 400 * 2**20  # por corrida; caben dos dias como el peor de BTC (158 MB el 2026-12-05): el suyo y el de antes
 TOPE_PUBLICO_S = 240.0  # desde la primera: pasado esto no se empieza otra. Lo que tarde antes el proveedor no cuenta
 ESPERA_MALO = timedelta(hours=6)  # un fichero que no vale, o al que le faltan operaciones, no se vuelve a bajar cada media hora
+ARCHIVADOS_POR_CORRIDA = 10  # ficheros; con dos peticiones cada uno, dejan sitio a las filas abiertas y no gastan el presupuesto entero
+SIN_SALIR = timedelta(days=3)  # un fichero que no esta tres dias despues de su dia cuenta como intento; antes, aun puede salir
 MIRA_CINTA = timedelta(days=3)  # orderflow_cinta guarda hoy y ayer (UTC)
 MARGEN_CINTA = timedelta(minutes=5)  # a cada lado, para dar con la operacion de antes y la de despues
 URL_METRICS = "https://data.binance.vision/data/futures/um/daily/metrics/{p}/{p}-metrics-{d}.zip"
@@ -793,8 +799,24 @@ async def _publico(conn, pub: Publico, *, ahora: datetime, permitidos) -> dict:
 
     async def faltan(serie, propio=None) -> dict[str, set[datetime]]:
         h = HORIZONTE[(serie.feed, serie.granularity)]
-        return await buckets_que_faltan(conn, serie, simbolos=permitidos, desde=desde, hasta=hasta, toca=lambda s, t, _: (
-            t + h - ahora < h / PARTE_DEL_PLAZO or bool(propio and propio(s, t))))
+        return await buckets_que_faltan(conn, serie, simbolos=permitidos, desde=desde, hasta=hasta, toca=lambda s, t, archivado: (
+            not archivado and (t + h - ahora < h / PARTE_DEL_PLAZO or bool(propio and propio(s, t)))))
+
+    async def archivados(serie) -> list[tuple[date, str, set[datetime]]]:
+        """Lo que el proveedor no publico y aun se puede mirar en el fichero de su dia: (dia, simbolo, buckets), lo mas nuevo primero."""
+        por: dict[tuple[date, str], set[datetime]] = {}
+        for symbol, buckets in (await buckets_que_faltan(conn, serie, simbolos=permitidos, desde=desde, hasta=hasta,
+                                                         toca=lambda _s, t, archivado: archivado and t.date() < ahora.date())).items():
+            for t in buckets:
+                por.setdefault((t.date(), symbol), set()).add(t)
+        return [(dia, symbol, por[dia, symbol]) for dia, symbol in sorted(por, reverse=True)]
+
+    async def no_esta(serie, symbol: str, dia: date, clave: str, motivo: str) -> None:
+        """Un intento gastado de las filas archivadas de ese dia. Con el fichero apuntado como malo, el siguiente es dentro de ESPERA_MALO."""
+        ini = datetime(dia.year, dia.month, dia.day, tzinfo=UTC)
+        await DG.apunta_intento_fichero(conn, serie.feed, serie.exchange, serie.market, symbol, serie.granularity, ini,
+                                        ini + timedelta(days=1), motivo)
+        pub.malos[clave] = ahora.isoformat()
 
     async def pon(serie, symbol: str, por: str, quiere: set[datetime], barras: Barras, **prueba) -> None:
         """Lo de `quiere` que esta en `barras`, a su tabla; y lo quita de `quiere`."""
@@ -807,7 +829,7 @@ async def _publico(conn, pub: Publico, *, ahora: datetime, permitidos) -> dict:
             hechos.setdefault(symbol, set()).update(barras)
         quiere.difference_update(barras)  # `-=` con unas claves de dict haria otro conjunto, y se pediria lo ya puesto
 
-    async def del_fichero(serie, symbol: str, quiere: set[datetime]) -> None:
+    async def del_fichero(serie, symbol: str, quiere: set[datetime], archivado: bool = False) -> None:
         paso = serie.cadencia // MINUTO
         for dia in sorted({t.date() for t in quiere}):
             clave = f"{symbol} aggTrades {dia}"
@@ -819,16 +841,50 @@ async def _publico(conn, pub: Publico, *, ahora: datetime, permitidos) -> dict:
                     t + i * MINUTO for t in suyos for i in range(paso)})
             except OR.Pendiente as e:
                 avisos.append(f"{clave}: {e}")
+                if archivado and "sin publicar" in str(e) and ahora.date() - dia > SIN_SALIR:
+                    await no_esta(serie, symbol, dia, clave, str(e))
                 continue
             except OR.Invalido as e:
                 avisos.append(f"{clave}: {e}")
                 pub.malos[clave] = ahora.isoformat()
+                if archivado:
+                    await no_esta(serie, symbol, dia, clave, str(e))
                 continue
             barras = minutos if paso == 1 else {t: v for t in suyos if (v := vela_de_cinco(t, minutos))}
             await pon(serie, symbol, AGGTRADES_POR, suyos, barras, source=OR.URL_USDM.format(i=FUTURES_PAIR_MAP[symbol], d=dia))
             if suyos - barras.keys():
                 avisos.append(f"{clave}: {len(suyos - barras.keys())} vela(s) sin todas sus operaciones")
                 pub.malos[clave] = ahora.isoformat()
+                if archivado:
+                    await no_esta(serie, symbol, dia, clave, "al fichero le faltan operaciones de esas velas")
+
+    async def de_metrics(symbol: str, dia: date, quiere: set[datetime], archivado: bool = False) -> None:
+        """Los largos y cortos de `quiere` que trae el fichero `metrics` de ese dia, si su hora se puede creer."""
+        par = FUTURES_PAIR_MAP[symbol]
+        clave, url = f"{symbol} metrics {dia}", URL_METRICS.format(p=par, d=dia)
+        if dia >= ahora.date() or pub.red.parada or pub.es_malo(clave, ahora):
+            return
+        sello, crudo = io.BytesIO(), io.BytesIO()
+        try:
+            for u, sitio in ((url + ".CHECKSUM", sello), (url, crudo)):
+                if await asyncio.to_thread(pub.red.baja, u, sitio) is None:
+                    raise OR.Pendiente("sin publicar")
+            lecturas = lee_metrics(crudo.getvalue(), sello.getvalue(), par, dia)
+        except (OR.Pendiente, ValueError) as e:
+            avisos.append(f"{clave}: {e}")
+            if isinstance(e, ValueError):
+                pub.malos[clave] = ahora.isoformat()
+            if archivado and (isinstance(e, ValueError) or "sin publicar" in str(e) and ahora.date() - dia > SIN_SALIR):
+                await no_esta(CUENTAS, symbol, dia, clave, str(e))
+            return
+        if motivo := await _testigo(conn, symbol, dia, lecturas):
+            avisos.append(f"{clave}: {motivo}")
+            if archivado:
+                await no_esta(CUENTAS, symbol, dia, clave, motivo)
+            return
+        await pon(CUENTAS, symbol, METRICS_POR, quiere, {t: v[0] for t, v in lecturas.items() if v[0]}, source=url)
+        if archivado and quiere:
+            await no_esta(CUENTAS, symbol, dia, clave, "el fichero de ese dia tampoco trae esas lecturas")
 
     for symbol, quiere in (await faltan(VELAS_1M)).items():
         en_cinta = sorted(t for t in quiere if t >= ahora - MIRA_CINTA)
@@ -846,26 +902,8 @@ async def _publico(conn, pub: Publico, *, ahora: datetime, permitidos) -> dict:
         await del_fichero(VELAS_5M, symbol, {t for t in quiere if t + h - ahora < h / PARTE_DEL_PLAZO})
 
     for symbol, quiere in (await faltan(CUENTAS)).items():
-        par = FUTURES_PAIR_MAP[symbol]
         for dia in sorted({t.date() for t in quiere}):
-            clave, url = f"{symbol} metrics {dia}", URL_METRICS.format(p=par, d=dia)
-            if dia >= ahora.date() or pub.red.parada or pub.es_malo(clave, ahora):
-                continue
-            sello, crudo = io.BytesIO(), io.BytesIO()
-            try:
-                for u, sitio in ((url + ".CHECKSUM", sello), (url, crudo)):
-                    if await asyncio.to_thread(pub.red.baja, u, sitio) is None:
-                        raise OR.Pendiente("sin publicar")
-                lecturas = lee_metrics(crudo.getvalue(), sello.getvalue(), par, dia)
-            except (OR.Pendiente, ValueError) as e:
-                avisos.append(f"{clave}: {e}")
-                if isinstance(e, ValueError):
-                    pub.malos[clave] = ahora.isoformat()
-                continue
-            if motivo := await _testigo(conn, symbol, dia, lecturas):
-                avisos.append(f"{clave}: {motivo}")
-                continue
-            await pon(CUENTAS, symbol, METRICS_POR, quiere, {t: v[0] for t, v in lecturas.items() if v[0]}, source=url)
+            await de_metrics(symbol, dia, quiere)
         clave = f"{symbol} API"
         if quiere and not pub.red.parada and not pub.es_malo(clave, ahora):
             try:
@@ -874,6 +912,13 @@ async def _publico(conn, pub: Publico, *, ahora: datetime, permitidos) -> dict:
                 avisos.append(f"{clave}: {e}")
                 if isinstance(e, ValueError):
                     pub.malos[clave] = ahora.isoformat()
+
+    # Detras de lo abierto, que es lo que caduca: lo que el proveedor no publico nunca.
+    quedan = ARCHIVADOS_POR_CORRIDA
+    for serie in (VELAS_1M, VELAS_5M, CUENTAS):
+        for dia, symbol, quiere in (await archivados(serie))[:quedan]:
+            quedan -= 1
+            await (de_metrics(symbol, dia, quiere, True) if serie is CUENTAS else del_fichero(serie, symbol, quiere, True))
 
     cuenta["sesiones_rehechas"] = await _rehace_sesiones(conn, hechos, ahora)
     for aviso in avisos:
