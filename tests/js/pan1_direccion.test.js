@@ -139,6 +139,27 @@ test('barreras · sin las cuentas por lado no se dice FUERTE ni un cero', () => 
   assert.match(pinta(null), /SIN NIVEL/);
 });
 
+// ------------------------------------------------------------------------------------------------ 6 · los diez niveles
+test('libro · el mayor de diez niveles: a menos de dos ticks no hay nada que ver', () => {
+  const fila = (symbol, mid, ticks, tick) => ({ symbol, mid_px: mid, d: ticks * tick / mid * 100 });
+  const di = f => app.mayorDeDiez(f, f.d);
+  for (const [s, mid, tick] of [['BTCUSDT_PERP.A', 48000.05, 0.1], ['ETHUSDT_PERP.A', 1485.995, 0.01], ['SOLUSDT_PERP.A', 57.445, 0.01]]) {
+    for (const t of [0.5, 1.5]) assert.equal(di(fila(s, mid, t, tick)), 'pegado al precio: nada que ver', `${s} ${t}`);
+    for (const t of [2, 2.5, 9.5]) assert.match(di(fila(s, mid, t, tick)), new RegExp(`^a [\\d.]+% \\(${String(t).replace('.', '\\.')} ticks\\)$`), `${s} ${t}`);
+    // la foto redondea a seis decimales: el borde no se mueve
+    assert.match(app.mayorDeDiez({ symbol: s, mid_px: mid }, Math.round(2 * tick / mid * 1e8) / 1e6), /\(2 ticks\)/);
+  }
+  assert.equal(app.mayorDeDiez({ symbol: 'BTCUSDT_PERP.A', mid_px: 48000 }, null), 'sin dato');
+  assert.equal(app.mayorDeDiez({ symbol: 'BTCUSDT_PERP.A' }, 0.05), 'a 0.05%', 'sin precio medio no se cuenta en ticks');
+  assert.equal(app.mayorDeDiez({ symbol: 'XRPUSDT_PERP.A', mid_px: 2 }, 0.05), 'a 0.05%');
+});
+
+test('libro · la tabla lo pinta en sus dos columnas', () => {
+  app.renderOrderbook({ rows: [{ exchange: 'binance', symbol: 'SOLUSDT_PERP.A', mid_px: 57.445, spread_bps: 1.7, imbalance_l1: 0.5, imbalance_l5: 0.5, imbalance_l10: 0.5, wall_up_pct: 0.0008704, wall_down_pct: 0.0783358 }], freshness: { status: 'fresh', age_seconds: 1 } });
+  const celdas = en('orderbook-body').children[0].children.map(c => c.textContent);
+  assert.deepEqual(celdas.slice(-2), ['pegado al precio: nada que ver', 'a 0.0783% (4.5 ticks)']);
+});
+
 // ------------------------------------------------------------------------------------------------ 2 · el panel de la Mesa
 test('mesa · un nivel que el cierre ya cruzo dice «ya rota»; el que falta, N/D', () => {
   const m = mesa.cargaMesa().ctx;
