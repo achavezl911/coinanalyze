@@ -20,6 +20,7 @@ import pytest
 from lr6_bolsa import Mundo, Tarde
 
 from app import orderflow as of
+from app import orderflow_cobertura as oc
 from app.escucha import RACHA_MIN, RENUMERA, SALTOS_TOPE, Escucha, Numeros
 
 M = 1_797_930_000  # 2026-12-22 09:00:00Z
@@ -373,6 +374,56 @@ def test_5_muchos_saltos_no_llenan_la_memoria_ni_se_callan():
     assert c.tramos()[0] == (1000, 1051.001) and c.tramos()[-1][1] == 1001 + SALTOS_TOPE + 49 + 0.001
     c.sigue(1001, 1, 5000, 1000.5)  # de las juntadas ya no se sabe cual falta: no se cierran
     assert len(c.faltan) == SALTOS_TOPE
+
+
+# ------------------------------------------------------------------------------------------------- 6 · los mensajes que no se entienden
+@pytest.mark.parametrize("raw,clase", [
+    ('{"event":"notice","msg":"WebSocket port 8443 will be retired soon.","code":"64010","connId":"57a2"}', "notice 64010"),
+    ('{"event":"error","code":"60012","msg":"Invalid request: secreto","connId":"a"}', "error 60012"),
+    ('{"event":"subscribe","arg":{"channel":"trades","instId":"BTC-USDT"},"connId":"57a277e3"}', None),
+    ('{"arg":{"channel":"trades","instId":"XRP-USDT"},"data":[]}', "trades"),
+    ('{"success":true,"ret_msg":"subscribe","conn_id":"d","op":"subscribe"}', None),
+    ('{"success":false,"ret_msg":"error:handler not found","conn_id":"d","op":"subscribe"}', "subscribe fallo"),
+    ('{"type":"subscriptions","channels":[]}', None), ('{"type":"last_match","trade_id":1}', None),
+    ('{"type":"error","message":"rate limit exceeded"}', "error"),
+    ('{"action":"snapshot","arg":{"channel":"trade","instId":"BTCUSDT"},"data":[]}', None),
+    ('{"event":"error","arg":{"channel":"trade"},"code":30001,"msg":"x"}', "error trade 30001"),
+    ('{"jsonrpc":"2.0","id":1,"result":["trades.BTC-PERPETUAL.100ms"]}', None),
+    ('{"jsonrpc":"2.0","id":1,"error":{"message":"bad","code":11050}}', "11050 fallo"),
+    ('{"jsonrpc":"2.0","method":"subscription","params":{"channel":"ticker.BTC-PERPETUAL.agg2","data":{}}}', None),
+    ('{"stream":"btcusdt@aggTrade","data":{"e":"otra","s":"BTCUSDT"}}', "btcusdt@aggTrade"),
+    ("[1,2]", "json list"), ("{}", "sin clase"), ("<html>secreto", "no es json"),
+    (json.dumps({"event": "x y;\n<b>" + "z" * 400}), "xyb" + "z" * 29)])
+def test_6_la_clase_y_nunca_el_contenido(raw, clase):
+    assert oc.clase_rara(raw) == clase
+
+
+def test_6_una_linea_por_episodio(monkeypatch, caplog):
+    """OKX avisa tres veces seguidas y otra vez once minutos despues; y una operacion que no se puede leer se dice por su error."""
+    aviso = '{"event":"notice","msg":"secreto","code":"64008"}'
+    f = ritmo(hasta=M + 900, btc=2)
+    m = suelto(f)
+    planta = {M + 61.25, M + 61.3, M + 61.35, M + 725.25}
+    m += [(t, "BTC", [(t, 1)]) for t in planta] + [(M + 100.25, "BTC", [(M + 100.25, 2)])]
+
+    def crudo(x: str) -> str:
+        return aviso if '"tradeId": "1"' in x else x.replace('"px": "', '"px": "roto') if '"tradeId": "2"' in x else x
+
+    with caplog.at_level(logging.WARNING), pytest.raises(AssertionError):  # Mundo exige que no haya mal formados: aqui hay uno
+        Dado(monkeypatch, "okx_swap", m, dura=900, inicio=M - 26, crudo=crudo)
+    raros = [x for x in caplog.messages if "mensaje_raro" in x]
+    assert raros == ["orderflow_mensaje_raro venue=okx_swap clase=notice 64008",
+                     "orderflow_mensaje_raro venue=okx_swap clase=mal formado InvalidOperation",
+                     "orderflow_mensaje_raro venue=okx_swap clase=notice 64008"]
+    assert "secreto" not in caplog.text
+
+
+async def test_6_un_codigo_que_cambia_siempre_no_llena_el_registro(caplog):
+    alm = of.Almacen({}, {}, M)
+    for i in range(1000):
+        assert alm.raro("okx_swap", f"error {i}") is None
+    dichos = [x.rpartition("clase=")[2] for x in caplog.messages]
+    assert dichos == [*(f"error {i}" for i in range(oc.CLASES_TOPE)), "otras"] and len(alm.raros) == oc.CLASES_TOPE + 1
 
 
 # ------------------------------------------------------------------------------------------------- 8 · el contado (app/escucha.py)

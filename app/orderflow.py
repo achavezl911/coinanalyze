@@ -83,6 +83,7 @@ from app.orderflow_cobertura import (
     _grupos,
     _ms_iso,
     _ts,
+    clase_rara,
     es_pong,
     estado,
     hora_de_vida,
@@ -1243,10 +1244,11 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                                         alm.vive(venue, vida[0], ahora)
                                 else:
                                     ops = interpreta(venue, raw)
-                                    if pings and not ops and es_pong(raw):
+                                    if not ops and (es_pong(raw) or alm.raro(venue, clase_rara(raw))) and pings:
                                         alm.pong(venue, pings.popleft() - leido)
-                            except Exception:  # noqa: BLE001
+                            except Exception as exc:  # noqa: BLE001
                                 salud["mal_formados"][venue] += 1
+                                alm.raro(venue, f"mal formado {type(exc).__name__}")
                             if ops:
                                 ultimo = leido = ahora
                                 if con_vida:  # un mensaje de operaciones es de un solo activo

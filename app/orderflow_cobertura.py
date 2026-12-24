@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -31,6 +32,8 @@ CRUCE_S = 1.0
 # Nuestro reloj y el de la bolsa no van juntos si se separan mas de esto: o se lee con retraso, o el nuestro ha saltado.
 DESFASE_S = 1.0
 CON_ELLA_ABIERTA = "con ella abierta faltan "  # el motivo de un hueco que viene de un salto
+EPISODIO_S = 600.0  # una clase de mensaje que no se entiende se dice otra vez si lleva esto sin venir
+CLASES_TOPE = 100  # distintas; de ahi en adelante, todas son «otras»: un codigo que cambia en cada mensaje no llena el registro
 
 # LR8-B · los minutos repuestos cuya CUENTA de operaciones no es la del vivo (scripts/orderflow_repone.py): el historico de OKX trae cada
 # ejecucion suelta y su canal junta varias. Su volumen vale; quien use la cuenta o el tamano los aparta con esto. De los oidos a medias,
@@ -220,6 +223,30 @@ def es_pong(raw: str | bytes) -> bool:
     return isinstance(x, dict) and (x.get("ret_msg") == "pong" or x.get("id") == 9)
 
 
+# Lo que un venue contesta al suscribirse, y lo que trae de antes de la conexion (interpreta no lo usa a proposito).
+ESPERADOS = ("subscribe", "subscriptions", "last_match", "snapshot")
+
+
+def clase_rara(raw: str | bytes) -> str | None:
+    """La clase de un mensaje del que no salio ninguna operacion (evento, canal, codigo), o None si es de los que se esperan. Nunca su
+    contenido: de cada campo, letras, numeros y puntos, 32 como mucho."""
+    try:
+        x = json.loads(raw)
+    except ValueError:
+        return "no es json"
+    if not isinstance(x, dict):
+        return f"json {type(x).__name__}"
+    error, arg, params = x.get("error"), x.get("arg"), x.get("params")
+    fallo = x.get("success") is False or error is not None
+    que = next((x[k] for k in ("event", "type", "op", "action", "method") if isinstance(x.get(k), str)), None)
+    canal = next((d["channel"] for d in (arg, params) if isinstance(d, dict) and "channel" in d), x.get("topic", x.get("stream")))
+    if not fallo and (que in ESPERADOS or "result" in x or str(canal).startswith("ticker.")):
+        return None
+    codigo = error.get("code") if isinstance(error, dict) else x.get("code")
+    campos = [re.sub(r"[^\w.@:-]", "", str(v))[:32] for v in (que, canal, codigo) if v is not None]
+    return " ".join([*filter(None, campos), *(["fallo"] if fallo else [])]) or "sin clase"
+
+
 def senal_de_vida(m: Any, raw: str | bytes) -> tuple[str, Decimal] | None:
     """(activo, precio de su ultima operacion segun el venue) si el mensaje es del canal `vida`; None si no."""
     if not isinstance(raw, str) or raw.find('"channel":"ticker.', 0, 120) < 0:
@@ -287,6 +314,7 @@ class Lectura:
         self.antes: dict[tuple[str, str], tuple[float, str]] = {}  # (hasta donde se oyo, id de la ultima) al cortarse
         self.puentes: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)  # cortes sin operaciones en medio
         self.numeros: dict[tuple[str, str], Numeros] = {}  # CIN-2: lo que falta con la conexion abierta
+        self.raros: dict[tuple[str, str], float] = {}  # (venue, clase de mensaje que no se entiende) -> cuando vino el ultimo
         self.corto: dict[tuple[str, str, int], float] = {}  # minuto abierto -> hora de la primera que llego fuera de plazo
         # Los minutos ya cerrados que aun se pueden volver a juzgar, con los segundos que se les escribieron (rebajas).
         self.cierre: dict[tuple[str, str, int], int] = {}
@@ -393,6 +421,17 @@ class Lectura:
             for desde, hasta, n in cuenta.poda(antes_de):
                 LOGGER.warning("orderflow_salto venue=%s moneda=%s faltan=%d desde=%s hasta=%s", venue, activo, n,
                                _ts(int(desde)).isoformat(), _ts(int(hasta)).isoformat())
+
+    def raro(self, venue: str, clase: str | None) -> None:
+        """CIN-2 · llego algo que no se entiende: se dice su clase, una vez por episodio. Antes no dejaba ni cuenta ni linea."""
+        if clase is None:
+            return
+        if len(self.raros) >= CLASES_TOPE and (venue, clase) not in self.raros:
+            clase = "otras"
+        ahora, antes = asyncio.get_running_loop().time(), self.raros.get((venue, clase))
+        self.raros[venue, clase] = ahora
+        if antes is None or ahora - antes > EPISODIO_S:
+            LOGGER.warning("orderflow_mensaje_raro venue=%s clase=%s", venue, clase)
 
     def avisa(self, venue: str, hora: float, ahora: float) -> bool:
         """Un ticker fechado en `hora`: la conexion entrega hasta entonces. ¿Adelanta la lectura?"""
