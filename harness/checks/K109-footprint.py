@@ -777,6 +777,8 @@ def candidatas(molde: dict, los_cortes: list, ahora: int) -> list[tuple[str, int
             s0 = b // 3600 * 3600 - 2 * 3600  # la sesion a medida: cuatro horas con la vuelta en medio
             if "{s0}" in molde["hash"]:
                 h = s0 + 4 * 3600
+            elif e.get("modo") == "tpo":  # hasta el final de la sesion que trae la vuelta: pasado, se pinta la siguiente, sin el corte
+                h = min(h, inicio_n(b + 60, e.get("sesion", "dia"), 1) + DIA_S)
             if h > ahora - REPOSO_S:
                 continue
             vista = molde["hash"].format(h=iso_s(h), f0=iso_s(b - 3000), f1=iso_s(b + 600), s0=iso_s(s0)[11:16],

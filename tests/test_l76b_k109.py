@@ -29,11 +29,34 @@ def _carga(tmp_path, monkeypatch, dsn: str = "", **env):
     spec = importlib.util.spec_from_file_location(f"k109_{uuid.uuid4().hex[:6]}", CHECKS / "K109-footprint.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
+    if RELOJ:
+        de_verdad = m.sql
+        monkeypatch.setattr(m, "sql", lambda q: de_verdad(q.replace("now()", f"'{RELOJ:%Y-%m-%dT%H:%M:%SZ}'::timestamptz")))
     return m
 
 
+RELOJ: datetime | None = None  # la hora que creen que es la prueba y la base; None, la de verdad
+
+
+@pytest.fixture(params=[None, "19:24", "19:40", "19:59", "20:00"])
+def reloj(request, monkeypatch):
+    """La prueba, ahora y a esas horas de ayer. De 19:24 a 20:00Z lo de «hace 20 h» acaba al filo de la medianoche, y estas pruebas
+    caian cada dia a esa hora: el corte se quedaba fuera del dia del TPO, y el check de verdad tampoco lo encontraba. (A las 19:20, 20:01,
+    20:05, 23:35 y 00:00 tambien pasan: no se repiten aqui porque son dos minutos y medio de suite.)"""
+    if request.param:
+        ayer = datetime.now(UTC) - timedelta(days=1)
+        monkeypatch.setitem(globals(), "RELOJ", ayer.replace(hour=int(request.param[:2]), minute=int(request.param[3:]), second=0, microsecond=0))
+
+
 def _hace(**k) -> datetime:
-    return datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(**k)
+    return (RELOJ or datetime.now(UTC)).replace(second=0, microsecond=0) - timedelta(**k)
+
+
+def _hace_20_h() -> datetime:
+    """Donde vuelve el corte. A las 00:00 en punto no: el corte entero es de un dia y su minuto corto del siguiente, y ninguna vista de un
+    solo dia trae los dos."""
+    t = _hace(hours=20)
+    return t - timedelta(hours=1) if f"{t:%H%M}" == "0000" else t
 
 
 async def _planta(con, *cortes: tuple[datetime, int], corto: int = 12, usd: int = 5, venues=None, dias: int = 3) -> None:
@@ -75,9 +98,9 @@ async def _cuenta(con, m, vista: str) -> dict:
             "cortos": sum(f["segundos"] < 60 for f in filas), "usd": usd or 0, "hasta": h}
 
 
-async def test_con_un_corte_de_dos_horas_salen_las_nueve_y_cada_una_trae_lo_suyo(tmp_path, monkeypatch):
+async def test_con_un_corte_de_dos_horas_salen_las_nueve_y_cada_una_trae_lo_suyo(tmp_path, monkeypatch, reloj):
     async with esquema(*TABLAS) as (con, dsn):
-        await _planta(con, (_hace(hours=20), 126))
+        await _planta(con, (_hace_20_h(), 126))
         m, nomed, info = _carga(tmp_path, monkeypatch, dsn), [], []
         vistas = m.vistas_de_la_base(nomed, info)
         assert not nomed and len(vistas) == len(m.MOLDES) == len(m.VISTAS_BANCO) == 9, nomed
@@ -123,11 +146,9 @@ async def test_sin_ningun_corte_se_miran_igual_y_los_brazos_sin_sujeto_son_sin_o
     assert all("SIN JUZGAR en ella" in x for x in info) and len(info) == 9
 
 
-async def test_un_corte_de_tres_minutos_da_para_1m_y_no_para_5m(tmp_path, monkeypatch):
+async def test_un_corte_de_tres_minutos_da_para_1m_y_no_para_5m(tmp_path, monkeypatch, reloj):
     async with esquema(*TABLAS) as (con, dsn):
-        # A las 23:33 no: la sesion del dia siguiente ya no trae ese corte, y la vista del TPO por dia se quedaba sin el (una hora al dia).
-        h = 21 if _hace(hours=20).hour == 23 else 20
-        await _planta(con, (_hace(hours=h).replace(minute=33), 3))
+        await _planta(con, (_hace(hours=20).replace(minute=33), 3))
         m, nomed, info = _carga(tmp_path, monkeypatch, dsn), [], []
         vistas = m.vistas_de_la_base(nomed, info)
         for vista in vistas:  # CER-2: las de 5 y 15 min se miran sin su hueco, que ya juzgan las de 1 min
@@ -138,7 +159,7 @@ async def test_un_corte_de_tres_minutos_da_para_1m_y_no_para_5m(tmp_path, monkey
     assert len(sin) == 4 and not [x for x in sin if " 1m " in x.split("]")[0]], sin
 
 
-async def test_el_ultimo_minuto_corto_y_el_usd_tambien_se_exigen(tmp_path, monkeypatch):
+async def test_el_ultimo_minuto_corto_y_el_usd_tambien_se_exigen(tmp_path, monkeypatch, reloj):
     async with esquema(*TABLAS) as (con, dsn):
         await _planta(con, (_hace(hours=20), 126), corto=60)
         m, nomed = _carga(tmp_path, monkeypatch, dsn), []
@@ -195,7 +216,7 @@ def _sonda(m, tmp_path, monkeypatch) -> list[str]:
     return vistas
 
 
-async def test_el_check_entero_en_produccion_mira_las_calculadas_y_sin_ellas_es_no_medido(tmp_path, monkeypatch, capsys):
+async def test_el_check_entero_en_produccion_mira_las_calculadas_y_sin_ellas_es_no_medido(tmp_path, monkeypatch, capsys, reloj):
     import asyncio
     async with esquema(*TABLAS) as (con, dsn):
         await _planta(con, (_hace(hours=20), 126))
