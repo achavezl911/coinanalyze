@@ -50,9 +50,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -73,21 +74,21 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.records` — `app/rutas/comun.py:35`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:437`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:53`
 
 <details><summary>Alcanzables de forma indirecta (16)</summary>
 
 - `app.cutoffs.tramo_certificado` — `app/cutoffs.py:50`
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
-- `app.data_gaps.align_down` — `app/data_gaps.py:240`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1114`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:72`
+- `app.data_gaps.align_down` — `app/data_gaps.py:241`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1116`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:274`
@@ -114,7 +115,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 | 422 | Invalid interval for historical endpoint | `app/rutas/series.py:56` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

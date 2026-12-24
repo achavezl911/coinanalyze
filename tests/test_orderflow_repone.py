@@ -70,9 +70,13 @@ class Base:
                     and g["start_ts"] < hasta and g["end_ts"] > desde]
         if sql is R.GAPS_BLOQUEA_SQL:
             venue, activo, desde, hasta, tipos = a
-            return sorted((dict(g) for g in self.gaps if (g["venue"], g["symbol"]) == (venue, activo)
-                           and g["status"] == "unrecoverable" and g["start_ts"] < hasta and g["end_ts"] > desde
+            partidos = {g["recovery_metadata"]["partido"]["id"] for g in self.gaps if "partido" in g["recovery_metadata"]}   # HUE-1
+            return sorted(({"resolution_reason": None, **g} for g in self.gaps if (g["venue"], g["symbol"]) == (venue, activo)
+                           and (g["status"] == "unrecoverable" and g["start_ts"] < hasta and g["end_ts"] > desde
+                                or g["recovery_metadata"].get("partido", {}).get("id") in partidos)
                            and g["evidence_type"] in tipos), key=lambda g: (g["evidence_type"], g["start_ts"]))
+        if sql is R.GEMELAS_SQL:
+            return []
         if sql is R.COB_SQL:
             venues, desde, hasta = a
             return [{"ts": k[2], "venue": k[0], "symbol": k[1], "segundos": v[0], "operaciones": v[1],
@@ -86,18 +90,27 @@ class Base:
             activo, ts, venue = a
             return [{"nivel": n, "compra_base": c[0], "venta_base": c[1], "compra_usd": c[2], "venta_usd": c[3],
                      "compras": c[4], "ventas": c[5]} for n, c in self.celdas.get((venue, activo, ts), {}).items()]
+        if sql is R.GUARDADO_SQL:                      # CIN1-R: las celdas, y que orderflow_minuto no tiene sumada esa hora
+            sin = {"sumada": False, "antes": False, **{f"t{i}": None for i in range(6)}}
+            return [{**f, **sin} for f in await self.fetch(R.CELDAS_LEE_SQL, *a)] or [{"nivel": None, **sin}]
+        if sql is R.OP.HORA_PODADA_SQL:
+            return [(False,)]
         if sql is R.GRANDES_LEE_SQL:
             venue, activo, ts = a
             return [{"ts": f[0], "precio": f[3], "base": f[4], "compra": f[6]} for k, f in self.grandes.items()
                     if k[:2] == (venue, activo) and ts <= f[0] < ts + timedelta(minutes=1)]
+        if sql is R.ORDEN_HECHA_SQL:      # CIN-1: ninguna hora sumada, asi que no pone ordenes (test_cin1_ordenes.py, con Postgres)
+            return []
         raise AssertionError(f"sentencia desconocida: {sql[:80]}")
 
     async def execute(self, sql, *a):
-        if sql is OF.HORA_CERROJO:
+        if sql in (OF.HORA_CERROJO, OF.ORDEN_CERROJO):
             return
         if sql is OF.DESMARCA_SQL:
             for s, t, v in zip(*a, strict=True):
                 self.hecha.discard((s, t.replace(minute=0, second=0), v))
+            return
+        if sql is R.OP.PODA_CELDA_CERROJO:             # CIN1-R
             return
         if sql is OF.REPONE_BORRA_SQL:
             activo, ts, venue = a
@@ -122,6 +135,23 @@ class Base:
                     g["recovery_metadata"] = {**g["recovery_metadata"], "repone": json.loads(meta)}
                     if completo:
                         g.update(status="recovered", recovered_by=quien, resolution_reason=razon)
+            return
+        if sql in (DG.GAP_PARTIDO_SQL, DG.GAP_TROZO_SQL):                 # HUE-1: la fila que se parte y cada uno de sus trozos
+            gid, a_, b_, meta, hecho, quien, razon, *_ = a
+            g = next(g for g in self.gaps if g["id"] == gid)
+            suya = {"start_ts": a_, "end_ts": b_, "status": "recovered" if hecho else "unrecoverable", "recovered_by": quien if hecho else None,
+                    "resolution_reason": razon if hecho else None, "recovery_metadata": {**({} if sql is DG.GAP_PARTIDO_SQL else
+                                                                                           {"partido": {"id": gid}}), **json.loads(meta)}}
+            if sql is DG.GAP_PARTIDO_SQL:
+                g.update(suya)
+            else:
+                self.gaps.append({**g, "id": 1000 + len(self.gaps), **suya})
+            return
+        if "DELETE FROM data_gap" in sql:
+            self.gaps = [g for g in self.gaps if g["id"] not in a[1] or g["id"] == a[0]]
+            return
+        if "- 'partido' - 'repone'" in sql:
+            next(g for g in self.gaps if g["id"] == a[0]).update(start_ts=a[1], end_ts=a[2], status="unrecoverable", recovery_metadata={})
             return
         if sql is DG.GAP_SUELTO_SQL:
             venue, mercado, activo, ts, motivo, quien, meta = a
@@ -568,8 +598,10 @@ async def test_e_un_minuto_en_dos_filas_del_hueco_cierra_las_dos():
                       "evidence_type": "disconnect"})
     # la 3 llega al final de la ventana: sin una operacion de despues no se sabe si falta el final (LR8-B)
     await _repone(base, RedOkx([*FILAS_OKX, _okx(781, ms(TS, 310), "80040", "7", "buy")]))
-    assert {g["id"]: g["status"] for g in base.gaps} == {1: "recovered", 2: "recovered", 3: "unrecoverable"}
-    assert [g["recovery_metadata"]["repone"]["repuestos"] for g in base.gaps] == [2, 1, 4]
+    # HUE-1: la 3 ya no se queda entera con 4 de sus 8 minutos: se queda en los 4 que faltan, y los otros van en su trozo repuesto
+    assert {g["id"]: g["status"] for g in base.gaps if g["id"] < 1000} == {1: "recovered", 2: "recovered", 3: "unrecoverable"}
+    assert [g["recovery_metadata"]["repone"]["repuestos"] for g in base.gaps if g["status"] == "recovered"] == [2, 1, 4]
+    assert [(g["start_ts"], g["end_ts"]) for g in base.gaps if g["id"] == 3] == [(TS + timedelta(minutes=5), TS + timedelta(minutes=9))]
 
 
 @pytest.mark.usefixtures("okx_encendido")

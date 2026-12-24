@@ -97,121 +97,379 @@ done
 }
 
 mkdir -p "$BACKUP_DIR"
-# Antes del STAGE se podan SOLO los pre-despliegue: si solo se podara al final, un respaldo que
+# Antes de empezar se podan SOLO los pre-despliegue: si solo se podara al final, un respaldo que
 # muere por falta de disco no podaria nunca (140, 2026-11-02: 41 GB de caducos). Los CIFRADOS no:
 # se podan unicamente tras un respaldo correcto (al final). Si el respaldo falla N dias seguidos
 # (llave, Postgres, disco), podarlos aqui los haria caducar uno a uno hasta no dejar ninguno.
 podar_predeploy
-STAGE=$(mktemp -d "$BACKUP_DIR/.stage-${STAMP}.XXXXXX")
-PLAIN_ARCHIVE="$STAGE/payload.tar.gz"
-trap 'rm -rf -- "$STAGE" "$FINAL_PATH.tmp"' EXIT
-mkdir -p "$STAGE/database" "$STAGE/rootfs" "$STAGE/metadata"
 
-copy_tree() {
-  local source=$1
-  local target="$STAGE/rootfs$source"
-  [[ -d "$source" ]] || return 0
-  mkdir -p "$target"
-  rsync -a \
-    --exclude '.venv' \
-    --exclude '.pytest_cache' \
-    --exclude '.ruff_cache' \
-    --exclude '__pycache__' \
-    --exclude '*.pyc' \
-    --exclude 'build' \
-    --exclude 'backup.key' \
-    "$source/" "$target/"
+# UNO CADA VEZ, y lo que dejo una corrida matada (kill -9, corte de luz) fuera antes de empezar: un .tmp a medias pesa lo
+# que un respaldo entero y nadie mas lo borra. El cerrojo es el propio directorio, sin fichero nuevo, y lo heredan los
+# hijos: mientras quede vivo alguno de la corrida anterior, su .tmp no se toca. `.stage-*` es de las versiones que
+# preparaban el respaldo EN CLARO en el disco.
+exec 9<"$BACKUP_DIR"
+flock -n 9 || { echo "Otro respaldo en marcha en $BACKUP_DIR: este no hace nada." >&2; exit 1; }
+barrer_restos() {
+  local f
+  while IFS= read -r -d '' f; do
+    [[ $f == *.sha256 && -e ${f%.sha256} ]] && continue
+    echo "barro lo que dejo un respaldo sin acabar: $(basename -- "$f")" >&2
+    rm -rf -- "$f"
+  done < <(find "$BACKUP_DIR" -maxdepth 1 \( -type d -name '.stage-*' -o -type f \( -name 'coinalyze-full-*.tar.gz.enc.tmp' \
+    -o -name 'coinalyze-full-*.tar.gz.enc.sha256.tmp' -o -name 'coinalyze-full-*.tar.gz.enc.sha256' \) \) -print0)
 }
+barrer_restos
+trap 'rm -f -- "$FINAL_PATH.tmp" "$FINAL_PATH.sha256.tmp"; [[ -e $FINAL_PATH ]] || rm -f -- "$FINAL_PATH.sha256"' EXIT
 
-copy_path() {
-  local source=$1
-  [[ -e "$source" || -L "$source" ]] || return 0
-  cp -a --parents "$source" "$STAGE/rootfs"
-}
+# UNA SOLA ESCRITURA (NV-2). El respaldo se escribia tres veces -el volcado, el tar.gz y el .enc- y las dos primeras en
+# claro. Ahora es un flujo: pg_dump -> tar -> gzip -> openssl -> .tmp, y en el disco no hay nada sin cifrar.
+RAIZ=/
+# tar pide el tamano de cada fichero ANTES que sus bytes y pg_dump no lo sabe hasta acabar: el volcado va en trozos
+# numerados de este tamano, que se llenan en memoria (es la memoria que gasta el empaquetador, mas la de Python).
+TROZO_BYTES=$((32 * 1024 * 1024))
 
-export PGPASSWORD="$PG_PASSWORD"
-pg_dump -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$PG_DB" \
-  --format=custom --compress=9 --file="$STAGE/database/coinalyze.dump"
-pg_restore --list "$STAGE/database/coinalyze.dump" >/dev/null
-
-copy_tree /opt/coinalyze
-copy_tree /opt/coinalyze-ai-bridge
-copy_tree /etc/coinalyze
-copy_tree /etc/coinalyze-ai-bridge
-
-for path in \
-  /etc/nginx/sites-available/coinalyze \
-  /etc/nginx/sites-enabled/coinalyze \
-  /etc/nginx/snippets/coinalyze-allowlist.conf \
-  /etc/nginx/coinalyze.htpasswd \
-  /etc/nginx/coinalyze.crt \
-  /etc/nginx/coinalyze.key; do
-  copy_path "$path"
-done
-for path in /etc/systemd/system/coinalyze-*; do
-  copy_path "$path"
-done
-
-STATE_DB=/var/lib/coinalyze-ai-bridge/state.db
-if [[ -f "$STATE_DB" ]]; then
-  STATE_COPY="$STAGE/rootfs/var/lib/coinalyze-ai-bridge/state.db"
-  mkdir -p "$(dirname "$STATE_COPY")"
-  python3 - "$STATE_DB" "$STATE_COPY" <<'PY_SQLITE'
-import sqlite3
-import sys
-
-source = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-target = sqlite3.connect(sys.argv[2])
-try:
-    source.backup(target)
-    result = target.execute("PRAGMA integrity_check").fetchone()
-    if not result or result[0] != "ok":
-        raise RuntimeError(f"SQLite integrity check failed: {result}")
-finally:
-    target.close()
-    source.close()
-PY_SQLITE
-  chmod 0600 "$STATE_COPY"
-fi
-
-{
+VERSIONES=$(
   echo "generated_at=$STAMP"
   echo "hostname=$(hostname -f 2>/dev/null || hostname)"
   echo "dashboard_version=$(/opt/coinalyze/.venv/bin/python -c 'import importlib.metadata as m; print(m.version("coinalyze-operator-dashboard"))' 2>/dev/null || echo unknown)"
   echo "bridge_version=$(/opt/coinalyze-ai-bridge/.venv/bin/python -c 'import importlib.metadata as m; print(m.version("coinalyze-ai-telegram-bridge"))' 2>/dev/null || echo unknown)"
   echo "postgres_version=$(pg_dump --version)"
-} > "$STAGE/metadata/versions.txt"
-
-cat > "$STAGE/RESTORE.txt" <<'RESTORE'
-Decrypt with the separately stored backup key:
-  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-    -pass file:/secure/path/backup.key -in BACKUP.tar.gz.enc -out BACKUP.tar.gz
-
-Verify MANIFEST.sha256 after extraction. Restore PostgreSQL with pg_restore and set
-ownership of /var/lib/coinalyze-ai-bridge/state.db back to the bridge service account.
-The encryption key is intentionally excluded from this archive.
-RESTORE
-
-(
-  cd "$STAGE"
-  find database rootfs metadata -type f -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256
-  tar -czf "$PLAIN_ARCHIVE" database rootfs metadata MANIFEST.sha256 RESTORE.txt
 )
 
-openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
-  -pass "file:$BACKUP_KEY_FILE" -in "$PLAIN_ARCHIVE" -out "$FINAL_PATH.tmp"
+# Las mismas ordenes, letra por letra, en docs/OPERATIONS.md; tests/test_nv2_copia_una_vez.py las corre como estan.
+RESTAURA=$(cat <<'RESTORE'
+RECUPERAR UN RESPALDO COMPLETO DE COINALYZE
+Hacen falta openssl, tar y pg_restore, y la llave, que se guarda aparte: a proposito, NO va dentro de este fichero.
+Valen para los respaldos de ahora (el volcado, en trozos database/coinalyze.dump.000001, .000002...) y para los de antes
+de la NV-2 (un solo database/coinalyze.dump). Como root, en una carpeta con sitio para dos veces el fichero (la base, aparte).
+
+COPIA=/var/backups/coinalyze/coinalyze-full-FECHA.tar.gz.enc
+LLAVE=/ruta/segura/backup.key
+BASE=coinalyze_recuperada
+# Lo que sale va en claro: que solo lo lea quien lo hace
+umask 077
+
+# 1. El fichero es el que se guardo (lee COPIA.sha256, que va a su lado)
+(cd "$(dirname "$COPIA")" && sha256sum -c "$(basename "$COPIA").sha256")
+# 2. Descifrar y extraer, sin dejar el tar en claro en el disco
+mkdir -m 700 recuperado
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzpf - -C recuperado
+# 3. Cada fichero de dentro es el que se guardo: no tiene que salir ninguna linea
+(cd recuperado && sha256sum --quiet -c MANIFEST.sha256)
+# 4. Juntar el volcado y meterlo en una base nueva. Postgres no conoce a root hasta que se le da un rol (si ya lo tiene, lo
+# dice y se sigue). Lo que no entre lo dice pg_restore, que sigue con lo demas
+runuser -u postgres -- createuser --superuser root
+cat recuperado/database/coinalyze.dump* > volcado.dump
+createdb "$BASE"
+pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" volcado.dump
+
+# Solo la base, con sitio para una vez el fichero (en lugar de los pasos 2, 3 y 4):
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzOf - --wildcards 'database/coinalyze.dump*' > solo.dump
+
+Asi la base queda a nombre de root y vale para mirar los datos. Para que la use la aplicacion tienen que existir antes del
+paso 4 los roles coinalyze (su clave es PG_PASSWORD, en recuperado/rootfs/etc/coinalyze/coinalyze.env), coinalyze-ai y
+coinalyze_ro, y en el paso 4 van createdb -O coinalyze "$BASE" y pg_restore sin --no-owner ni --no-privileges.
+recuperado/rootfs lleva /opt, /etc y /var/lib/coinalyze-ai-bridge/state.db: a este ultimo hay que devolverle su dueno, la
+cuenta del puente.
+RESTORE
+)
+
+# empaqueta: el tar, por su salida. Lanza pg_dump el mismo para saber su rc: si muere a medias, aqui se sale mal, y con
+# pipefail cae toda la tuberia y la trampa quita el .tmp. MANIFEST.sha256 va el ultimo: sale de lo que se ha escrito.
+empaqueta() {
+  VERSIONES="$VERSIONES" RESTAURA="$RESTAURA" python3 - "$RAIZ" "$TROZO_BYTES" <<'PY_EMPAQUETA'
+import fnmatch
+import glob
+import hashlib
+import os
+import sqlite3
+import subprocess
+import sys
+import tarfile
+import time
+
+RAIZ, TROZO = sys.argv[1], int(sys.argv[2])
+EXCLUYE = (".venv", ".pytest_cache", ".ruff_cache", "__pycache__", "*.pyc", "build", "backup.key")
+ARBOLES = ("/opt/coinalyze", "/opt/coinalyze-ai-bridge", "/etc/coinalyze", "/etc/coinalyze-ai-bridge")
+SUELTOS = (
+    "/etc/nginx/sites-available/coinalyze", "/etc/nginx/sites-enabled/coinalyze",
+    "/etc/nginx/snippets/coinalyze-allowlist.conf", "/etc/nginx/coinalyze.htpasswd",
+    "/etc/nginx/coinalyze.crt", "/etc/nginx/coinalyze.key", "/etc/systemd/system/coinalyze-*",
+)
+STATE_DB = "/var/lib/coinalyze-ai-bridge/state.db"
+
+tar = tarfile.open(fileobj=sys.stdout.buffer, mode="w|", bufsize=1 << 20, copybufsize=1 << 20,
+                   format=tarfile.GNU_FORMAT)
+manifiesto: dict[str, str] = {}
+puestas: set[str] = set()
+
+
+class Memoria:
+    """Unos bytes que ya estan en memoria, leidos sin hacer otra copia entera (io.BytesIO la hace)."""
+
+    def __init__(self, datos):
+        self.datos, self.i = memoryview(datos), 0
+
+    def read(self, n):
+        b = bytes(self.datos[self.i:self.i + n])
+        self.i += len(b)
+        return b
+
+
+class Resumen:
+    """Lo que tar lee de `f`, contado y resumido segun pasa: el sha256 es el de los bytes que van al respaldo."""
+
+    def __init__(self, f):
+        self.f, self.h, self.n = f, hashlib.sha256(), 0
+
+    def read(self, n):
+        b = self.f.read(n)
+        self.h.update(b)
+        self.n += len(b)
+        return b
+
+
+def mete(ti, f):
+    r = Resumen(f)
+    try:
+        tar.addfile(ti, r)
+    except OSError as exc:
+        if r.n < ti.size and not isinstance(exc, BrokenPipeError):
+            sys.exit(f"respaldo: {ti.name} encogio mientras se copiaba ({r.n} de {ti.size} bytes)")
+        raise
+    tar.members.clear()  # tar los guarda todos y aqui no se vuelve a ninguno
+    manifiesto[ti.name] = r.h.hexdigest()
+
+
+def mete_bytes(nombre, datos, modo=0o600):
+    ti = tarfile.TarInfo(nombre)
+    ti.size, ti.mode, ti.mtime, ti.uname, ti.gname = len(datos), modo, int(time.time()), "root", "root"
+    mete(ti, Memoria(datos))
+
+
+def real(ruta):
+    return os.path.join(RAIZ, ruta.lstrip("/"))
+
+
+def carpeta(ruta):
+    """La carpeta con sus permisos y su dueno, y antes las que la contienen."""
+    if ruta in ("", "/") or ruta in puestas:
+        return
+    carpeta(os.path.dirname(ruta))
+    puestas.add(ruta)
+    tar.dereference = True  # /opt/coinalyze puede ser un enlace: lo que se guarda es la carpeta
+    ti = tar.gettarinfo(real(ruta), "rootfs" + ruta)
+    tar.dereference = False
+    tar.addfile(ti)
+    tar.members.clear()
+
+
+def nodo(ruta, excluye=()):
+    """Un fichero, un enlace o una carpeta con todo lo suyo, tal como esta."""
+    if any(fnmatch.fnmatchcase(os.path.basename(ruta), patron) for patron in excluye):
+        return
+    tar.inodes.clear()  # dos nombres del mismo fichero van enteros los dos, cada uno con su sha256
+    ti = tar.gettarinfo(real(ruta), "rootfs" + ruta)
+    if ti is None:  # un socket: tar tampoco los guardaba
+        return
+    if ti.isreg():
+        with open(real(ruta), "rb") as f:
+            datos = f.read(TROZO + 1)
+            if len(datos) <= TROZO:  # en memoria: si crece o encoge mientras se lee, el tamano es el de lo leido
+                ti.size = len(datos)
+                mete(ti, Memoria(datos))
+            else:
+                del datos
+                f.seek(0)
+                mete(ti, f)
+    elif ti.isdir():
+        carpeta(ruta)
+        contenido(ruta, excluye)
+    else:
+        tar.addfile(ti)
+        tar.members.clear()
+
+
+def contenido(ruta, excluye=()):
+    for nombre in sorted(os.listdir(real(ruta))):
+        nodo(f"{ruta}/{nombre}", excluye)
+
+
+def volcado():
+    orden = ["pg_dump", "-h", os.environ["PG_HOST"], "-p", os.environ["PG_PORT"], "-U", os.environ["PG_USER"],
+             "-d", os.environ["PG_DB"], "--format=custom", "--compress=9"]
+    trozo, n = memoryview(bytearray(TROZO)), 0
+    p = subprocess.Popen(orden, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, bufsize=0)
+    try:
+        while True:
+            lleno = 0
+            while lleno < TROZO and (leido := p.stdout.readinto(trozo[lleno:])):
+                lleno += leido
+            if lleno:
+                n += 1
+                mete_bytes(f"database/coinalyze.dump.{n:06d}", trozo[:lleno])
+            if lleno < TROZO:
+                break
+        rc = p.wait()
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+    if rc or not n:
+        sys.exit(f"respaldo: pg_dump acabo mal (rc={rc}, {n} trozos): no hay respaldo")
+
+
+def state_db():
+    """Por la copia de SQLite, nunca el fichero a pelo, y en memoria: en claro no toca el disco."""
+    source = sqlite3.connect(f"file:{real(STATE_DB)}?mode=ro", uri=True)
+    target = sqlite3.connect(":memory:")
+    try:
+        source.backup(target)
+        result = target.execute("PRAGMA integrity_check").fetchone()
+        if not result or result[0] != "ok":
+            raise RuntimeError(f"SQLite integrity check failed: {result}")
+        datos = target.serialize()
+    finally:
+        target.close()
+        source.close()
+    carpeta(os.path.dirname(STATE_DB))
+    mete_bytes("rootfs" + STATE_DB, datos)
+
+
+def linea(nombre, suma):
+    """Como sha256sum: un nombre con barra invertida o salto de linea va escapado y con la barra delante."""
+    limpio = nombre.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r")
+    return ("\\" if limpio != nombre else "") + f"{suma}  {limpio}\n"
+
+
+mete_bytes("RESTORE.txt", os.environb[b"RESTAURA"] + b"\n")
+volcado()
+for ruta in ARBOLES:
+    if os.path.isdir(real(ruta)):
+        carpeta(ruta)
+        contenido(ruta, EXCLUYE)
+for patron in SUELTOS:
+    for hallada in sorted(glob.glob(real(patron))) or [real(patron)]:
+        if os.path.lexists(hallada):
+            ruta = "/" + os.path.relpath(hallada, RAIZ)
+            carpeta(os.path.dirname(ruta))
+            nodo(ruta)
+if os.path.isfile(real(STATE_DB)):
+    state_db()
+mete_bytes("metadata/versions.txt", os.environb[b"VERSIONES"] + b"\n")
+mete_bytes("MANIFEST.sha256", "".join(linea(n, manifiesto[n]) for n in sorted(manifiesto)).encode("utf-8", "surrogateescape"))
+tar.close()
+sys.stdout.flush()
+PY_EMPAQUETA
+}
+
+# relee: el .tmp ENTERO, desde el disco y una sola vez. Descifra, comprueba el CRC de gzip, el sha256 de cada fichero de
+# dentro contra MANIFEST.sha256 -ni uno de mas ni uno de menos- y que pg_restore lee el indice del volcado. Solo entonces
+# imprime el sha256 del .enc, que es el de esos mismos bytes leidos.
+relee() {
+  python3 - "$FINAL_PATH.tmp" "$BACKUP_KEY_FILE" <<'PY_RELEE'
+import hashlib
+import os
+import subprocess
+import sys
+import tarfile
+import threading
+
+RUTA, LLAVE = sys.argv[1:]
+BLOQUE = 1 << 20
+PIPE = subprocess.PIPE
+
+
+def no_vale(motivo):
+    print(f"respaldo: lo escrito no se lee entero ({motivo}): no se publica", file=sys.stderr, flush=True)
+    os._exit(1)  # sin esperar a los hijos ni al hilo: al cerrarse sus tuberias acaban solos
+
+
+suma, fallo = hashlib.sha256(), []
+f = open(RUTA, "rb", buffering=0)
+os.fsync(f.fileno())
+os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)  # lo que se relee es el disco, no la memoria
+abre = subprocess.Popen(["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-pass", f"file:{LLAVE}"],
+                        stdin=PIPE, stdout=PIPE)
+gzip = subprocess.Popen(["gzip", "-dc"], stdin=abre.stdout, stdout=PIPE)
+abre.stdout.close()
+indice = subprocess.Popen(["pg_restore", "--list"], stdin=PIPE, stdout=subprocess.DEVNULL)
+
+
+def alimenta():
+    try:
+        while b := f.read(BLOQUE):
+            suma.update(b)
+            abre.stdin.write(b)
+        abre.stdin.close()
+    except OSError as exc:
+        fallo.append(exc)
+
+
+hilo = threading.Thread(target=alimenta, daemon=True)
+hilo.start()
+hay, manifiesto = {}, None
+try:
+    tar = tarfile.open(fileobj=gzip.stdout, mode="r|", bufsize=BLOQUE)
+    for m in tar:
+        tar.members.clear()
+        if not m.isreg():
+            continue
+        if m.name in hay or manifiesto is not None:
+            no_vale(f"{m.name} repetido o detras del manifiesto")
+        dentro, h = tar.extractfile(m), hashlib.sha256()
+        if m.name == "MANIFEST.sha256":
+            manifiesto = dentro.read().decode("utf-8", "surrogateescape")
+            continue
+        while b := dentro.read(BLOQUE):
+            h.update(b)
+            if m.name.startswith("database/") and indice.stdin:
+                try:
+                    indice.stdin.write(b)
+                except BrokenPipeError:  # ya tiene el indice y no quiere mas: lo que diga su rc
+                    indice.stdin = None
+        hay[m.name] = h.hexdigest()
+    while gzip.stdout.read(BLOQUE):
+        pass
+except (tarfile.TarError, OSError, EOFError) as exc:
+    no_vale(f"{type(exc).__name__}: {exc}")
+hilo.join()
+if indice.stdin:
+    try:
+        indice.stdin.close()
+    except BrokenPipeError:
+        pass
+rc = {"openssl": abre.wait(), "gzip": gzip.wait(), "pg_restore --list": indice.wait()}
+if fallo or any(rc.values()):
+    no_vale(f"rc {rc} {fallo or ''}")
+dicho = {}
+for ln in (manifiesto or "").split("\n"):
+    if ln:
+        escapado = ln.startswith("\\")
+        h, _, n = ln.lstrip("\\").partition("  ") if escapado else ln.partition("  ")
+        dicho[n.replace("\\\\", "\0").replace("\\n", "\n").replace("\\r", "\r").replace("\0", "\\") if escapado else n] = h
+if dicho != hay:
+    no_vale(f"el manifiesto y los ficheros no son los mismos: {sorted(set(dicho.items()) ^ set(hay.items()))[:4]}")
+print(suma.hexdigest())
+PY_RELEE
+}
+
+export PGPASSWORD="$PG_PASSWORD" PG_HOST PG_PORT PG_USER PG_DB
+# gzip -1: casi todo lo que pasa es el volcado, ya comprimido por pg_dump; -6 gastaba mas CPU para lo mismo.
+empaqueta | gzip -1 | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+  -pass "file:$BACKUP_KEY_FILE" -out "$FINAL_PATH.tmp"
 chmod 0600 "$FINAL_PATH.tmp"
 # SE VERIFICA EL .tmp Y SOLO DESPUES SE PUBLICA (D-05). Con el `mv` delante, un cifrado que no
 # descifraba quedaba con nombre de respaldo y sin .sha256: la poda lo contaba y la restauracion
 # cogia el mas nuevo. Si esto falla, la trampa EXIT borra el .tmp y el guion acaba en fallo.
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-  -pass "file:$BACKUP_KEY_FILE" -in "$FINAL_PATH.tmp" | gzip -t
+SUMA=$(relee)
+[[ $SUMA =~ ^[0-9a-f]{64}$ ]] || { echo "respaldo: sin el sha256 de lo releido no se publica" >&2; exit 1; }
+printf '%s  %s\n' "$SUMA" "$FINAL_NAME" > "$FINAL_PATH.sha256.tmp"
+sync "$FINAL_PATH.sha256.tmp"
+# El .sha256 va delante y el .enc es lo ultimo: en cuanto hay un respaldo con su nombre, tiene su suma al lado.
+mv "$FINAL_PATH.sha256.tmp" "$FINAL_PATH.sha256"
 mv "$FINAL_PATH.tmp" "$FINAL_PATH"
-(
-  cd "$BACKUP_DIR"
-  sha256sum "$FINAL_NAME" > "$FINAL_NAME.sha256"
-  chmod 0600 "$FINAL_NAME.sha256"
-)
+sync "$BACKUP_DIR"
 
 podar_respaldos
 

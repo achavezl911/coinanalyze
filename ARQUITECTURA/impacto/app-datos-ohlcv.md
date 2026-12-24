@@ -2,23 +2,24 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-7 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+8 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`retencion`](#retencion) | 268 | 0 | **43** | 57 ↑ | **43** |
-| [`quita`](#quita) | 237 | 0 | **43** | 51 ↑ | **43** |
-| [`rehechas`](#rehechas) | 211 | 0 | **0** | 51 ↑ | **0** |
-| [`rollup_5m`](#rollup-5m) | 246 | 0 | **43** | 51 ↑ | **43** |
-| [`tabla_finales`](#tabla-finales) | 205 | 18 | **0** | 51 ↑ | **18** |
-| [`upsert`](#upsert) | 242 | 0 | **43** | 51 ↑ | **43** |
-| [`finales`](#finales) | 172 | 22 | **0** | 15 ↑ | **22** |
+| [`retencion`](#retencion) | 307 | 0 | **43** | 57 ↑ | **43** |
+| [`quita`](#quita) | 249 | 0 | **43** | 51 ↑ | **43** |
+| [`rehechas`](#rehechas) | 223 | 0 | **0** | 51 ↑ | **0** |
+| [`rollup_5m`](#rollup-5m) | 285 | 0 | **43** | 51 ↑ | **43** |
+| [`tabla_finales`](#tabla-finales) | 217 | 18 | **0** | 51 ↑ | **18** |
+| [`upsert`](#upsert) | 281 | 0 | **43** | 51 ↑ | **43** |
+| [`repone`](#repone) | 276 | 0 | **43** | 43 | **43** |
+| [`finales`](#finales) | 184 | 22 | **0** | 15 ↑ | **22** |
 
 ## retencion
 
-`app/datos/ohlcv.py:268` · clave completa `app.datos.ohlcv.retencion`
+`app/datos/ohlcv.py:307` · clave completa `app.datos.ohlcv.retencion`
 
 **Radio exacto: 43 rutas** de 105 · **cota superior: 57** (mas ancha)
 
@@ -223,7 +224,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## quita
 
-`app/datos/ohlcv.py:237` · clave completa `app.datos.ohlcv.quita`
+`app/datos/ohlcv.py:249` · clave completa `app.datos.ohlcv.quita`
 
 **Radio exacto: 43 rutas** de 105 · **cota superior: 51** (mas ancha)
 
@@ -411,7 +412,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rehechas
 
-`app/datos/ohlcv.py:211` · clave completa `app.datos.ohlcv.rehechas`
+`app/datos/ohlcv.py:223` · clave completa `app.datos.ohlcv.rehechas`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 51** (mas ancha)
 
@@ -555,7 +556,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rollup_5m
 
-`app/datos/ohlcv.py:246` · clave completa `app.datos.ohlcv.rollup_5m`
+`app/datos/ohlcv.py:285` · clave completa `app.datos.ohlcv.rollup_5m`
 
 **Radio exacto: 43 rutas** de 105 · **cota superior: 51** (mas ancha)
 
@@ -743,7 +744,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## tabla_finales
 
-`app/datos/ohlcv.py:205` · clave completa `app.datos.ohlcv.tabla_finales`
+`app/datos/ohlcv.py:217` · clave completa `app.datos.ohlcv.tabla_finales`
 
 **Radio exacto: 18 rutas** de 105 · **cota superior: 51** (mas ancha)
 
@@ -885,7 +886,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## upsert
 
-`app/datos/ohlcv.py:242` · clave completa `app.datos.ohlcv.upsert`
+`app/datos/ohlcv.py:281` · clave completa `app.datos.ohlcv.upsert`
 
 **Radio exacto: 43 rutas** de 105 · **cota superior: 51** (mas ancha)
 
@@ -1071,9 +1072,172 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## repone
+
+`app/datos/ohlcv.py:276` · clave completa `app.datos.ohlcv.repone`
+
+**Radio exacto: 43 rutas** de 105 · **cota superior: 43** (igual al exacto)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 43 rutas · **exacto**
+
+Escribe **ella misma**: `ohlcv`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cross-asset`](../rutas/api-cross-asset.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/delta-profile`](../rutas/api-delta-profile.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/level/breakout`](../rutas/api-level-breakout.md)
+- [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
+- [`/api/market-impact`](../rutas/api-market-impact.md)
+- [`/api/market-memory`](../rutas/api-market-memory.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi-context`](../rutas/api-oi-context.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/range/validate`](../rutas/api-range-validate.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/reference-levels`](../rutas/api-reference-levels.md)
+- [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
+- [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
+- [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/structure`](../rutas/api-structure.md)
+- [`/api/structure-detail`](../rutas/api-structure-detail.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+- [`/api/volatility`](../rutas/api-volatility.md)
+- [`/api/volume-profile`](../rutas/api-volume-profile.md)
+- [`/api/wyckoff`](../rutas/api-wyckoff.md)
+- [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
+
+### Por tabla · k<=2 — 43 rutas · **cota superior**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `ohlcv` — la escribe `app.datos.ohlcv.repone`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cross-asset`](../rutas/api-cross-asset.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/delta-profile`](../rutas/api-delta-profile.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/level/breakout`](../rutas/api-level-breakout.md)
+- [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
+- [`/api/market-impact`](../rutas/api-market-impact.md)
+- [`/api/market-memory`](../rutas/api-market-memory.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi-context`](../rutas/api-oi-context.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/range/validate`](../rutas/api-range-validate.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/reference-levels`](../rutas/api-reference-levels.md)
+- [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
+- [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
+- [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/structure`](../rutas/api-structure.md)
+- [`/api/structure-detail`](../rutas/api-structure-detail.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+- [`/api/volatility`](../rutas/api-volatility.md)
+- [`/api/volume-profile`](../rutas/api-volume-profile.md)
+- [`/api/wyckoff`](../rutas/api-wyckoff.md)
+- [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
+
+**43 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cross-asset`](../rutas/api-cross-asset.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/delta-profile`](../rutas/api-delta-profile.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/level/breakout`](../rutas/api-level-breakout.md)
+- [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
+- [`/api/market-impact`](../rutas/api-market-impact.md)
+- [`/api/market-memory`](../rutas/api-market-memory.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi-context`](../rutas/api-oi-context.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/range/validate`](../rutas/api-range-validate.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/reference-levels`](../rutas/api-reference-levels.md)
+- [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
+- [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
+- [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/structure`](../rutas/api-structure.md)
+- [`/api/structure-detail`](../rutas/api-structure-detail.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+- [`/api/volatility`](../rutas/api-volatility.md)
+- [`/api/volume-profile`](../rutas/api-volume-profile.md)
+- [`/api/wyckoff`](../rutas/api-wyckoff.md)
+- [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## finales
 
-`app/datos/ohlcv.py:172` · clave completa `app.datos.ohlcv.finales`
+`app/datos/ohlcv.py:184` · clave completa `app.datos.ohlcv.finales`
 
 **Radio exacto: 22 rutas** de 105 · **cota superior: 30** (mas ancha)
 

@@ -88,26 +88,27 @@ LEE:
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:239`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:251`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
   - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
-  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:104`
-  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:118`
-  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:125`
-  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:127`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:130`
+  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:105`
+  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:119`
+  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:126`
+  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:128`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:131`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
-  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:45`
-  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:81`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:46`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:46`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:82`
 
 ## Funciones que la componen
 
@@ -117,9 +118,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rango.estructura_de_rango` — `app/rango.py:331`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:360`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
@@ -146,13 +147,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:377` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:380` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:385` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:387` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:389` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:379` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:382` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:387` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:389` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:391` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

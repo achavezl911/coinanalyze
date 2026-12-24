@@ -24,7 +24,7 @@ Handler `libro_fotos` · `app/rutas/libro.py:54` (cuerpo hasta la 76) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:178 |
+| `as_of` | literal en app/rutas/comun.py:179 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -47,15 +47,15 @@ Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
 - `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:84`
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:167`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
-- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:184`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:168`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:185`
 - `app.rutas.libro.cada_para` — `app/rutas/libro.py:35`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:72`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
 
 </details>
 
@@ -73,8 +73,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:177` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:178` | una funcion de su cierre |
 | 422 | — | `app/rutas/libro.py:71` | el propio handler |
 
 ## Superficie · quien la consume (medido)

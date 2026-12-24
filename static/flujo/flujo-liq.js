@@ -66,7 +66,8 @@ function sinDatoLiq(sueltas, desdeMs, hastaMs) {
   }
   (sueltas.huecos || []).filter((h) => h.estado !== 'recovered').forEach((h) => {
     out.push({ desde: Math.max(Date.parse(h.desde), desdeMs), hasta: Math.min(Date.parse(h.hasta), hastaMs),
-               exchange: h.exchange, motivo: 'hueco de ' + h.exchange + ' (' + h.estado + '): sin dato' });
+               exchange: h.exchange, motivo: 'hueco de ' + h.exchange + ' (' + h.estado + '): '
+                 + (/importe desconocido/.test(h.evidencia) ? 'sucesos perdidos, importe desconocido' : 'sin dato') });
   });
   return out.filter((x) => x.hasta > x.desde);
 }

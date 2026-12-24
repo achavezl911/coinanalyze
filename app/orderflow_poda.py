@@ -1,7 +1,9 @@
 """La poda de la cinta y la vuelta de retencion del order-flow. Salio de app/orderflow.py tal cual (K132: aquel no
 puede pasar de 2000 lineas). Lo que una prueba o una herramienta planta en app.orderflow (su reloj _ahora, CINTA_VENCE,
 tira_hija, el manifiesto...) se busca alli en cada llamada, asi que plantarlo sigue valiendo; CINTA_VENCE vive alli
-porque K108 y K115 leen su linea. Los nombres se importan tambien desde app.orderflow."""
+porque K108 y K115 leen su linea. Los nombres se importan tambien desde app.orderflow.
+
+Lo ultimo (CIN1-R) es el minuto que se repone cuando la poda ya se llevo las celdas de su hora."""
 
 from __future__ import annotations
 
@@ -121,3 +123,85 @@ def espera_vuelta(ahora: float, margen: float) -> float:
     if siguiente <= ahora:
         siguiente += 3600
     return siguiente - ahora
+
+
+# Que horas faltan por sumar y hasta donde se puede podar: solo leen. Vinieron de app/orderflow.py (CIN1-R, K132) y alli se siguen importando.
+HORA_ORIGEN = "timestamptz '2000-01-01 00:00:00+00'"
+# La guarda y el relleno empiezan en la primera hora entera de celdas de cada activo dentro de la retencion.
+# Si la primera celda cae en punto, su hora cuenta. Si no, el resto de esa hora se poda sin sumar.
+CELDA_MIN = "LATERAL (SELECT min(ts) AS m FROM orderflow_celda WHERE symbol = s.symbol) c"
+PRIMERA_HORA = f"""greatest(date_bin(interval '1 hour', {{ahora}} - make_interval(days => {{dias}}), {HORA_ORIGEN})
+                            + interval '1 hour',
+                          date_bin(interval '1 hour', c.m - interval '1 microsecond', {HORA_ORIGEN}) + interval '1 hour')"""
+# Horas cerradas hace HORA_MARGEN y sin la marca de los nueve venues. La mas reciente primero.
+PENDIENTES_SQL = f"""
+WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
+SELECT h.ts, s.symbol
+  FROM t, unnest($2::text[]) AS s(symbol), {CELDA_MIN},
+       generate_series({PRIMERA_HORA.format(ahora="t.ahora", dias="$3")},
+                       date_bin(interval '1 hour', t.ahora - $4::interval, {HORA_ORIGEN}) - interval '1 hour',
+                       interval '1 hour') AS h(ts)
+ WHERE c.m IS NOT NULL
+   AND (SELECT count(*) FROM orderflow_hora_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts) < $5
+ ORDER BY h.ts DESC, s.symbol
+ LIMIT $6"""
+# La primera hora que se suma: la primera entera dentro de la retencion de los minutos y de la de las celdas ($3) o,
+# si la guarda de la poda (SIN_MINUTO_SQL) retuvo celdas mas viejas, la primera hora entera que queda (el corte de la
+# guarda cae en un borde de hora; el de siempre, a mitad de una hora que ya estaba sumada).
+PRIMERA_MINUTO = f"""greatest(date_bin(interval '1 hour', {{ahora}} - make_interval(days => {{dias_min}}), {HORA_ORIGEN})
+                     + interval '1 hour',
+                   least(date_bin(interval '1 hour', {{ahora}} - make_interval(days => {{dias_celda}}), {HORA_ORIGEN})
+                           + interval '1 hour',
+                         date_bin(interval '1 hour', c.m - interval '1 microsecond', {HORA_ORIGEN}) + interval '1 hour'))"""
+PENDIENTES_MINUTO_SQL = f"""
+WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
+SELECT h.ts, s.symbol
+  FROM t, unnest($2::text[]) AS s(symbol), {CELDA_MIN},
+       generate_series({PRIMERA_MINUTO.format(ahora="t.ahora", dias_celda="$3", dias_min="$4")},
+                       date_bin(interval '1 hour', t.ahora - $5::interval, {HORA_ORIGEN}) - interval '1 hour',
+                       interval '1 hour') AS h(ts)
+ WHERE NOT EXISTS (SELECT 1 FROM orderflow_minuto_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)
+ ORDER BY h.ts DESC, s.symbol
+ LIMIT $6"""
+# V-02, requisito 3: las horas de orderflow_celda (los MINUTOS de los que suma suma_horas, SUMA_HORA_SQL) que caducan
+# sin la marca de los nueve venues mientras orderflow_celda_hora aun las guardaria no se tiran: el corte se adelanta a la
+# primera y apply_temporal_retention lo dice en el log (temporal_retention_tope). Cuenta la hora que el corte parte
+# (su inicio <= el corte): la poda corre cada hora y parte cada hora antes de que pase entera. La cinta NO lleva esta
+# guarda: suma_horas no la lee, y retenerla por una hora sin sumar no salvaria nada y volveria a llenar el disco.
+SIN_SUMAR_SQL = f"""
+SELECT min(h.ts)
+  FROM unnest($3::text[]) AS s(symbol), {CELDA_MIN},
+       generate_series({PRIMERA_HORA.format(ahora="now()", dias="$2")},
+                       now() - make_interval(hours => $1), interval '1 hour') AS h(ts)
+ WHERE c.m IS NOT NULL
+   AND (SELECT count(*) FROM orderflow_hora_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts) < $4"""
+# N1 (C5): tampoco se tira una hora de orderflow_celda sin la marca de minuto mientras orderflow_minuto aun la
+# guardaria. Cuenta la hora que el corte parte (su inicio <= el corte) y empieza en la primera hora entera que queda:
+# suma_minutos (PENDIENTES_MINUTO_SQL) suma desde ahi, asi que lo retenido se suma y la guarda se suelta sola.
+SIN_MINUTO_SQL = f"""
+SELECT min(h.ts)
+  FROM unnest($3::text[]) AS s(symbol), {CELDA_MIN},
+       generate_series({PRIMERA_MINUTO.format(ahora="now()", dias_celda="$1", dias_min="$2")},
+                       now() - make_interval(days => $1), interval '1 hour') AS h(ts)
+ WHERE NOT EXISTS (SELECT 1 FROM orderflow_minuto_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)"""
+
+# CIN1-R · UNA HORA PODADA no se puede volver a sumar desde sus celdas: quitarle la marca (DESMARCA_SQL) para que suma_minutos y suma_horas la
+# rehagan borraria de orderflow_minuto y de orderflow_celda_hora, que duran 400 dias, los minutos de los nueve venues que ya no las tienen. Y su
+# particion de orderflow_celda puede no existir. Lo es si, ya sumada, algun minuto suyo tiene total y no celdas, o es anterior a la primera celda.
+# La poda de las celdas espera a quien pregunta dentro de su transaccion: no puede pasar entre la respuesta y lo que se escriba con ella.
+PODA_CELDA_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':retention:orderflow_celda', 0))"
+HORA_PODADA_SQL = """
+WITH h AS (SELECT date_trunc('hour', $2::timestamptz, 'UTC') AS ts)
+SELECT EXISTS (SELECT 1 FROM orderflow_minuto_hecha x WHERE x.symbol = $1 AND x.ts = h.ts)
+   AND (EXISTS (SELECT 1 FROM orderflow_minuto m WHERE m.symbol = $1 AND m.ts >= h.ts AND m.ts < h.ts + interval '1 hour'
+                   AND NOT EXISTS (SELECT 1 FROM orderflow_celda d WHERE d.symbol = m.symbol AND d.ts = m.ts AND d.venue = m.venue))
+        OR NOT EXISTS (SELECT 1 FROM orderflow_celda d WHERE d.symbol = $1 AND d.ts < h.ts + interval '1 hour'))
+  FROM h"""
+MARCAS_SQL = """
+WITH b AS (SELECT DISTINCT symbol, date_trunc('hour', ts, 'UTC') AS ts FROM unnest($1::text[], $2::timestamptz[]) AS x(symbol, ts))
+SELECT (SELECT coalesce(json_agg(h), '[]') FROM orderflow_hora_hecha h JOIN b USING (symbol, ts) WHERE h.venue = $3)::text AS hora,
+       (SELECT coalesce(json_agg(h), '[]') FROM orderflow_minuto_hecha h JOIN b USING (symbol, ts))::text AS minuto"""
+
+
+async def hora_podada(conn: asyncpg.Connection, activo: str, minuto: datetime) -> bool:
+    return (await conn.fetch(HORA_PODADA_SQL, activo, minuto))[0][0]

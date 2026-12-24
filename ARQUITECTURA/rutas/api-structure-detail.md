@@ -36,15 +36,17 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:239`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:251`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -58,22 +60,22 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2434`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:979`
 - `app.scalp_logic._dsr` — `app/scalp_logic.py:2426`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1251`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1252`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2384`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2370`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1322`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1323`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 </details>
@@ -90,7 +92,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

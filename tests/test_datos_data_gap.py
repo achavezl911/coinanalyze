@@ -60,8 +60,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines()]
     # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4); 22: los dos de deshace (LR2);
     # 23: SIN_EVENTOS_SQL (L76-A); 25: el DELETE y el UPDATE de deshace_rebaja (LR8-B-R);
-    # 27: la marca de lo repuesto en spot_trades_agg y quitarla (LR10)
-    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "28"]]
+    # 27: la marca de lo repuesto en spot_trades_agg y quitarla (LR10); 37: la de las velas y quitarla (VEL-1)
+    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "37"]]
     assert not [f for f in filas if f[0] == "sin_resolver" and f[1] == "app/data_gaps.py"]
 
     for carpeta in ("app", "tools", "scripts", "deploy"):

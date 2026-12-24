@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`vuelta`](#vuelta) | 202 | 0 | **0** | 14 ↑ | **0** |
+| [`vuelta`](#vuelta) | 247 | 0 | **0** | 14 ↑ | **0** |
 
 ## vuelta
 
-`app/opciones_oi.py:202` · clave completa `app.opciones_oi.vuelta`
+`app/opciones_oi.py:247` · clave completa `app.opciones_oi.vuelta`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 

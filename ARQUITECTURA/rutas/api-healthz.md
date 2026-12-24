@@ -70,7 +70,7 @@ Llamadas directas del handler:
 - `app.db.heartbeat` — `app/db.py:527`
 - `app.db.heartbeat_max_age` — `app/db.py:153`
 - `app.db.required_heartbeat_failures` — `app/db.py:172`
-- `app.rutas.comun.records` — `app/rutas/comun.py:35`
+- `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:307`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -150,7 +150,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.db.heartbeat` | 1 | **14** | 60 ↑ | **14** | [impacto](../impacto/app-db.md) |
+| `app.db.heartbeat` | 1 | **14** | 61 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.conexiones.plazas_dichas` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-conexiones.md) |
 | `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |

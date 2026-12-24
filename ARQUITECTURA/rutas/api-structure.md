@@ -19,12 +19,12 @@ Handler `structure` · `app/rutas/estructura.py:549` (cuerpo hasta la 552) · de
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | literal en app/scalp_logic.py:1220 |
-| `as_of` | literal en app/scalp_logic.py:1218 |
-| `bias_method` | literal en app/scalp_logic.py:1225 |
-| `distinct_from` | literal en app/scalp_logic.py:1229 |
-| `layers` | literal en app/scalp_logic.py:1219 |
-| `symbol` | literal en app/scalp_logic.py:1217 |
+| `alignment` | literal en app/scalp_logic.py:1221 |
+| `as_of` | literal en app/scalp_logic.py:1219 |
+| `bias_method` | literal en app/scalp_logic.py:1226 |
+| `distinct_from` | literal en app/scalp_logic.py:1230 |
+| `layers` | literal en app/scalp_logic.py:1220 |
+| `symbol` | literal en app/scalp_logic.py:1218 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,11 +35,12 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:753`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:775`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -47,11 +48,12 @@ LEE:
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:239`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:251`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
@@ -70,22 +72,22 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1061`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1062`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:997`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:968`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`
-- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1041`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:998`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:969`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:979`
+- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1042`
 - `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:944`
-- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:962`
-- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1006`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:945`
+- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:963`
+- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1007`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 </details>
@@ -102,7 +104,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -38,9 +38,10 @@ MINUTO_SQL = """
                           AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
                         """
 
-# La fila combinada exige los dos venues: con uno solo no se escribe.
+# La fila combinada exige los dos venues: cada uno, con su fila o entre los callados ($3), que cuentan cero sin tener fila. Callado es
+# el que se oyo el minuto entero y no opero (app/escucha.py Totales); un corte no lo es, y entonces no se escribe.
 # Su covered_seconds es el minimo de los dos, y NULL si alguno no lo sabe: MIN a secas se salta los NULL y daria por
-# escuchado el minuto con los segundos del otro.
+# escuchado el minuto con los segundos del otro. El callado tiene 60: el minimo es el del que opero.
 COMBINADA_SQL = """
                         INSERT INTO spot_trades_agg(
                           ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,
@@ -55,7 +56,7 @@ COMBINADA_SQL = """
                         FROM spot_trades_agg
                         WHERE symbol=$1 AND ts=$2 AND exchange IN ('binance','bybit')
                         GROUP BY ts,symbol
-                        HAVING COUNT(DISTINCT exchange)=2
+                        HAVING COUNT(DISTINCT exchange)=2 OR array_agg(exchange) || $3::text[] @> ARRAY['binance','bybit']
                         ON CONFLICT(symbol,exchange,interval,ts) DO UPDATE SET
                           venue_count=EXCLUDED.venue_count,
                           buy_vol_usd=EXCLUDED.buy_vol_usd,
@@ -130,11 +131,18 @@ DEVUELVE_SQL = "INSERT INTO spot_trades_agg SELECT f.* FROM json_populate_record
 RETENCION_SQL = "DELETE FROM spot_trades_agg WHERE ts < now() - make_interval(days => $1)"
 
 
+Callados = dict[tuple[str, datetime], list[str]]  # (symbol, ts) -> los venues sin fila que cuentan como cero
+
+
+def _con_callados(minutos: list[tuple[str, datetime]], callados: Callados | None) -> list[tuple[str, datetime, list[str]]]:
+    return [(symbol, ts, (callados or {}).get((symbol, ts), [])) for symbol, ts in minutos]
+
+
 async def escribe_minuto(conn: asyncpg.Connection, records: list[tuple[object, ...]],
-                         minutos: list[tuple[str, datetime]]) -> Any:
+                         minutos: list[tuple[str, datetime]], callados: Callados | None = None) -> Any:
     """Las filas por venue y, despues, la combinada de cada (symbol, ts) tocado. En la transaccion del llamador."""
     await conn.executemany(MINUTO_SQL, records)
-    return await conn.executemany(COMBINADA_SQL, minutos)
+    return await conn.executemany(COMBINADA_SQL, _con_callados(minutos, callados))
 
 
 async def cerrojo(conn: asyncpg.Connection) -> None:
@@ -142,10 +150,11 @@ async def cerrojo(conn: asyncpg.Connection) -> None:
     await conn.execute(CERROJO_SQL)
 
 
-async def repone(conn: asyncpg.Connection, records: list[tuple[object, ...]], minutos: list[tuple[str, datetime]]) -> None:
+async def repone(conn: asyncpg.Connection, records: list[tuple[object, ...]],
+                 minutos: list[tuple[str, datetime]], callados: Callados | None = None) -> None:
     """Los minutos repuestos de cada mercado y, con la misma sentencia que el vivo, la combinada de cada (symbol, ts)."""
     await conn.executemany(REPONE_SQL, records)
-    await conn.executemany(COMBINADA_SQL, minutos)
+    await conn.executemany(COMBINADA_SQL, _con_callados(minutos, callados))
 
 
 async def repone_cortos_de_60(conn: asyncpg.Connection, filas: list[tuple[object, ...]]) -> int:

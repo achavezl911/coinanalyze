@@ -8,29 +8,29 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_acaban_antes`](#-acaban-antes) | 751 | 3 | **0** | 33 ↑ | **3** |
-| [`_anio_ny`](#-anio-ny) | 326 | 0 | **0** | 33 ↑ | **0** |
-| [`_calendario_hasta`](#-calendario-hasta) | 740 | 3 | **0** | 33 ↑ | **3** |
-| [`_get`](#-get) | 1169 | 0 | **0** | 33 ↑ | **0** |
-| [`_pagina_bls`](#-pagina-bls) | 268 | 0 | **0** | 33 ↑ | **0** |
-| [`_recuerda`](#-recuerda) | 733 | 0 | **0** | 33 ↑ | **0** |
-| [`_sin_decir`](#-sin-decir) | 724 | 0 | **0** | 33 ↑ | **0** |
-| [`anios_enteros_fomc`](#anios-enteros-fomc) | 573 | 0 | **0** | 33 ↑ | **0** |
-| [`bls_futuras_sin_prueba`](#bls-futuras-sin-prueba) | 697 | 0 | **0** | 33 ↑ | **0** |
-| [`bls_ya_no_da`](#bls-ya-no-da) | 678 | 0 | **0** | 33 ↑ | **0** |
-| [`con_fin_del_calendario`](#con-fin-del-calendario) | 757 | 0 | **0** | 33 ↑ | **0** |
-| [`falta_en_el_ics`](#falta-en-el-ics) | 238 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_bls_calendar`](#parse-bls-calendar) | 202 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_bls_pagina`](#parse-bls-pagina) | 275 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_coinglass_etf`](#parse-coinglass-etf) | 133 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_fomc_calendar`](#parse-fomc-calendar) | 478 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_fred_csv`](#parse-fred-csv) | 103 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_stablecoin_history`](#parse-stablecoin-history) | 119 | 0 | **0** | 33 ↑ | **0** |
-| [`pasadas_sin_fuente`](#pasadas-sin-fuente) | 654 | 0 | **0** | 33 ↑ | **0** |
-| [`pasados_enteros_fomc`](#pasados-enteros-fomc) | 591 | 0 | **0** | 33 ↑ | **0** |
-| [`refresh_external_macro`](#refresh-external-macro) | 1175 | 0 | **3** | 33 ↑ | **3** |
-| [`retira_fomc`](#retira-fomc) | 611 | 0 | **0** | 33 ↑ | **0** |
-| [`une_bls`](#une-bls) | 408 | 0 | **0** | 33 ↑ | **0** |
+| [`_acaban_antes`](#-acaban-antes) | 751 | 3 | **0** | 35 ↑ | **3** |
+| [`_anio_ny`](#-anio-ny) | 326 | 0 | **0** | 35 ↑ | **0** |
+| [`_calendario_hasta`](#-calendario-hasta) | 740 | 3 | **0** | 35 ↑ | **3** |
+| [`_get`](#-get) | 1169 | 0 | **0** | 35 ↑ | **0** |
+| [`_pagina_bls`](#-pagina-bls) | 268 | 0 | **0** | 35 ↑ | **0** |
+| [`_recuerda`](#-recuerda) | 733 | 0 | **0** | 35 ↑ | **0** |
+| [`_sin_decir`](#-sin-decir) | 724 | 0 | **0** | 35 ↑ | **0** |
+| [`anios_enteros_fomc`](#anios-enteros-fomc) | 573 | 0 | **0** | 35 ↑ | **0** |
+| [`bls_futuras_sin_prueba`](#bls-futuras-sin-prueba) | 697 | 0 | **0** | 35 ↑ | **0** |
+| [`bls_ya_no_da`](#bls-ya-no-da) | 678 | 0 | **0** | 35 ↑ | **0** |
+| [`con_fin_del_calendario`](#con-fin-del-calendario) | 757 | 0 | **0** | 35 ↑ | **0** |
+| [`falta_en_el_ics`](#falta-en-el-ics) | 238 | 0 | **0** | 35 ↑ | **0** |
+| [`parse_bls_calendar`](#parse-bls-calendar) | 202 | 0 | **0** | 35 ↑ | **0** |
+| [`parse_bls_pagina`](#parse-bls-pagina) | 275 | 0 | **0** | 35 ↑ | **0** |
+| [`parse_coinglass_etf`](#parse-coinglass-etf) | 133 | 0 | **0** | 35 ↑ | **0** |
+| [`parse_fomc_calendar`](#parse-fomc-calendar) | 478 | 0 | **0** | 35 ↑ | **0** |
+| [`parse_fred_csv`](#parse-fred-csv) | 103 | 0 | **0** | 35 ↑ | **0** |
+| [`parse_stablecoin_history`](#parse-stablecoin-history) | 119 | 0 | **0** | 35 ↑ | **0** |
+| [`pasadas_sin_fuente`](#pasadas-sin-fuente) | 654 | 0 | **0** | 35 ↑ | **0** |
+| [`pasados_enteros_fomc`](#pasados-enteros-fomc) | 591 | 0 | **0** | 35 ↑ | **0** |
+| [`refresh_external_macro`](#refresh-external-macro) | 1175 | 0 | **3** | 35 ↑ | **3** |
+| [`retira_fomc`](#retira-fomc) | 611 | 0 | **0** | 35 ↑ | **0** |
+| [`une_bls`](#une-bls) | 408 | 0 | **0** | 35 ↑ | **0** |
 | [`_a_otra_hora`](#-a-otra-hora) | 630 | 0 | **0** | 3 ↑ | **0** |
 | [`_anios_fomc`](#-anios-fomc) | 513 | 0 | **0** | 3 ↑ | **0** |
 | [`_avisa_retiradas`](#-avisa-retiradas) | 346 | 0 | **0** | 3 ↑ | **0** |
@@ -60,7 +60,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/external_macro.py:751` · clave completa `app.external_macro._acaban_antes`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 3 rutas
 
@@ -75,9 +75,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -99,6 +99,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -123,17 +124,19 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**30 rutas se enteran SOLO por el dato**, sin
+**32 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -157,6 +160,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -169,7 +173,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:326` · clave completa `app.external_macro._anio_ny`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -182,9 +186,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -206,6 +210,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -230,19 +235,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -267,6 +274,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -279,7 +287,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:740` · clave completa `app.external_macro._calendario_hasta`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 3 rutas
 
@@ -294,9 +302,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -318,6 +326,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -342,17 +351,19 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**30 rutas se enteran SOLO por el dato**, sin
+**32 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -376,6 +387,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -388,7 +400,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:1169` · clave completa `app.external_macro._get`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -401,9 +413,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -425,6 +437,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -449,19 +462,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -486,6 +501,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -498,7 +514,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:268` · clave completa `app.external_macro._pagina_bls`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -511,9 +527,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -535,6 +551,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -559,19 +576,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -596,6 +615,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -608,7 +628,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:733` · clave completa `app.external_macro._recuerda`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -621,9 +641,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -645,6 +665,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -669,19 +690,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -706,6 +729,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -718,7 +742,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:724` · clave completa `app.external_macro._sin_decir`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -731,9 +755,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -755,6 +779,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -779,19 +804,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -816,6 +843,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -828,7 +856,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:573` · clave completa `app.external_macro.anios_enteros_fomc`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -841,9 +869,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -865,6 +893,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -889,19 +918,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -926,6 +957,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -938,7 +970,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:697` · clave completa `app.external_macro.bls_futuras_sin_prueba`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -951,9 +983,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -975,6 +1007,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -999,19 +1032,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1036,6 +1071,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1048,7 +1084,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:678` · clave completa `app.external_macro.bls_ya_no_da`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1061,9 +1097,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1085,6 +1121,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1109,19 +1146,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1146,6 +1185,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1158,7 +1198,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:757` · clave completa `app.external_macro.con_fin_del_calendario`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1171,9 +1211,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1196,6 +1236,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1220,19 +1261,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1257,6 +1300,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1269,7 +1313,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:238` · clave completa `app.external_macro.falta_en_el_ics`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1282,9 +1326,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1306,6 +1350,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1330,19 +1375,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1367,6 +1414,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1379,7 +1427,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:202` · clave completa `app.external_macro.parse_bls_calendar`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1392,9 +1440,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1416,6 +1464,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1440,19 +1489,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1477,6 +1528,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1489,7 +1541,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:275` · clave completa `app.external_macro.parse_bls_pagina`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1502,9 +1554,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1526,6 +1578,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1550,19 +1603,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1587,6 +1642,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1599,7 +1655,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:133` · clave completa `app.external_macro.parse_coinglass_etf`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1612,9 +1668,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1636,6 +1692,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1660,19 +1717,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1697,6 +1756,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1709,7 +1769,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:478` · clave completa `app.external_macro.parse_fomc_calendar`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1722,9 +1782,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1746,6 +1806,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1770,19 +1831,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1807,6 +1870,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1819,7 +1883,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:103` · clave completa `app.external_macro.parse_fred_csv`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1832,9 +1896,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1856,6 +1920,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1880,19 +1945,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1917,6 +1984,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -1929,7 +1997,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:119` · clave completa `app.external_macro.parse_stablecoin_history`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1942,9 +2010,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1966,6 +2034,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -1990,19 +2059,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2027,6 +2098,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -2039,7 +2111,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:654` · clave completa `app.external_macro.pasadas_sin_fuente`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2052,9 +2124,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2076,6 +2148,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2100,19 +2173,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2137,6 +2212,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -2149,7 +2225,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:591` · clave completa `app.external_macro.pasados_enteros_fomc`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2162,9 +2238,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2186,6 +2262,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2210,19 +2287,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2247,6 +2326,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -2259,7 +2339,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:1175` · clave completa `app.external_macro.refresh_external_macro`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2277,9 +2357,9 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 3). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 3). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2302,6 +2382,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2326,19 +2407,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2363,6 +2446,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -2375,7 +2459,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:611` · clave completa `app.external_macro.retira_fomc`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2388,9 +2472,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2412,6 +2496,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2436,19 +2521,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2473,6 +2560,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -2485,7 +2573,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:408` · clave completa `app.external_macro.une_bls`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2498,9 +2586,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2522,6 +2610,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2546,19 +2635,21 @@ Y esas tablas las leen:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**35 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2583,6 +2674,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)

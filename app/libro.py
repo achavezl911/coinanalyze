@@ -7,7 +7,7 @@ para BTC, ETH y SOL, reconstruido en local con la NUMERACION de cada venue, y gu
                    venta EXACTAS, la hora del venue del ultimo cambio aplicado y las cantidades (en unidades del activo)
                    por nivel al paso de agregacion PASOS, desde el mejor nivel hacia fuera, hasta BANDA niveles por lado
                    o hasta el ALCANCE del libro, lo que llegue antes. Nunca cada cambio.
-  libro_cobertura  por minuto, venue y activo: segundos con libro valido, fotos, saltos de numeracion,
+  libro_cobertura  por minuto, venue y activo: segundos con libro valido y al dia, fotos, saltos de numeracion,
                    resincronizaciones y reconexiones. Un minuto con menos de 60 s se declara en data_gap y nunca se
                    rellena.
 
@@ -22,7 +22,8 @@ conexion entrega y no esta cruzado. Un salto, un libro cruzado o un libro que se
 de fotografiarse y de publicarse, ese tiempo no cuenta como cobertura y se resincroniza (foto REST nueva en Binance,
 suscribirse otra vez en los demas, reconectar en Coinbase, cuya numeracion es de la conexion). Si la foto no llega, se
 vuelve a pedir con espera creciente, y el que sigue sin libro pasado ATASCO_S con su conexion entregando la hace empezar
-de nuevo (LG1). Las reglas de cada venue se midieron el 2026-10-17 sobre 5 min de los nueve flujos (entregas/<sello>-libro-dato.md, P1).
+de nuevo (LG1). Un libro valido que va mas de LIBRO_TARDE_S por detras de la bolsa se sigue fotografiando, con su hora, pero ese
+tiempo tampoco cuenta como cobertura (L73-T). Las reglas de cada venue se midieron el 2026-10-17 sobre 5 min de los nueve flujos (entregas/<sello>-libro-dato.md, P1).
 
 EL ALCANCE de un lado es hasta donde el libro se conoce de verdad. En los que el venue mantiene por websocket (los N
 mejores niveles, o el libro entero) es su nivel mas profundo. En Binance, que da una foto REST y diferencias de TODO el
@@ -101,6 +102,10 @@ RESUSCRIBE_S = 5.0
 # han aguantado sanos tanto como la espera a la que se llego.
 ATASCO_S, ATASCO_MAX_S = 60.0, 1800.0
 CIERRE_S = 2.0  # un minuto se escribe (fotos + cobertura + huecos, juntos) a los CIERRE_S de cerrarse
+# L73-T · un libro que va mas de esto por detras de la bolsa no cubre ese segundo: es el tope con el que el scalp tira su depth10
+# (BINANCE_BOOK_MAX_EVENT_LAG_SECONDS). RANCIA_S (75 s, app/libro_honda.py) es otra cosa: la edad a la que deja de servirse una foto
+# REST que se pide cada 30 s (HONDA_S). Aqui no se mide edad sino lo que tardo en leerse cada cambio.
+LIBRO_TARDE_S = 10.0
 RETRASO_MAX_S = 1.0  # el fotografo que despierta mas tarde que esto no fotografia: ese tiempo no se cubre
 MINUTOS_TOPE = 30  # minutos sin escribir que se guardan en memoria si la base no acepta; el resto se declara
 REFRESCO_S, REFRESCO_MIN_S = 600.0, 30.0  # Binance: foto REST nueva cada 10 min, o antes si el alcance se gasta
@@ -162,13 +167,13 @@ VENUES: dict[str, Venue] = {
               {a: f"{a}USDT" for a in ACTIVOS}, "orderbook.1000.<s> (foto y deltas, ~4-5 mensajes/s, 1000 niveles)",
               "snapshot reinicia; cada delta u == u anterior + 1", "cantidad en base",
               ping='{"op":"ping"}', cada=20),
-        Venue("okx_swap", "perp", "okx", "wss://ws.okx.com:8443/ws/v5/public",
+        Venue("okx_swap", "perp", "okx", "wss://ws.okx.com/ws/v5/public",
               {a: f"{a}-USDT-SWAP" for a in ACTIVOS}, "books (foto y updates, 400 niveles, ~10 mensajes/s)",
               "snapshot reinicia; cada update prevSeqId == seqId anterior (el checksum llega a 0: no se usa)",
               "CONTRATOS x ctVal (BTC 0.01, ETH 0.1, SOL 1)", ping="ping", cada=20,
               # ponytail: ctVal fijo, el mismo que app/orderflow.py leyo de /api/v5/public/instruments el 2026-10-17
               multiplicador={"BTC": Decimal("0.01"), "ETH": Decimal("0.1"), "SOL": Decimal("1")}),
-        Venue("okx_spot", "spot", "okx", "wss://ws.okx.com:8443/ws/v5/public",
+        Venue("okx_spot", "spot", "okx", "wss://ws.okx.com/ws/v5/public",
               {a: f"{a}-USDT" for a in ACTIVOS}, "books (foto y updates, 400 niveles, ~6-7 mensajes/s)",
               "snapshot reinicia; cada update prevSeqId == seqId anterior (el checksum llega a 0: no se usa)",
               "cantidad en base", ping="ping", cada=20),
@@ -489,6 +494,46 @@ class Reposicion:
             lib.ventas.cero()
 
 
+class Retraso:
+    """L73-T · Los ratos en que un libro valido iba mas de LIBRO_TARDE_S por detras de la bolsa. No lo invalidan: se fotografia y se
+    publica igual, con su hora (ts_libro), pero esos segundos no se cubren.
+
+    Lo prueba el cambio SIGUIENTE: si es de las 10:00:00 y se leyo a las 10:00:25, de las 10:00:10 a las 10:00:25 al libro le faltaba
+    algo de hacia mas de 10 s. El rato sigue hasta que se lea un cambio a tiempo. Que no llegue ninguno no prueba retraso: un libro quieto
+    con la conexion viva vale, como siempre (L67: un minuto quieto es un cero medido). Todo en milisegundos."""
+
+    TOPE = int(LIBRO_TARDE_S * 1000)
+
+    def __init__(self) -> None:
+        self.ratos: list[list[Any]] = []  # [desde, hasta (None: sigue), el peor retraso]
+        self.leido: int | None = None  # cuando se leyo el ultimo cambio aplicado
+
+    def _abierto(self) -> bool:
+        return bool(self.ratos) and self.ratos[-1][1] is None
+
+    def llega(self, ts: int, rx: int) -> None:
+        antes, self.leido = self.leido, rx
+        tarde = rx - ts > self.TOPE
+        if self._abierto():
+            rato = self.ratos[-1]
+            rato[2] = max(rato[2], rx - ts)
+            if not tarde:
+                rato[1] = max(rato[0], rx)
+        elif tarde:  # no antes de lo ultimo que se leyo a tiempo; el que abre el libro ya tarde, desde que lo abre
+            self.ratos.append([max(ts + self.TOPE, rx if antes is None else antes), None, rx - ts])
+
+    def corta(self, t: int) -> None:
+        """El libro deja de valer en `t`."""
+        self.ratos, self.leido = [list(x) for x in self.tramos(t)], None
+
+    def tramos(self, hasta: int) -> list[tuple[int, int, int]]:
+        """Los ratos hasta `hasta`, con lo que lleva el que sigue."""
+        return [(a, max(a, hasta) if b is None else b, peor) for a, b, peor in self.ratos]
+
+    def poda(self, antes_de: int) -> None:
+        self.ratos = [x for x in self.ratos if x[1] is None or x[1] >= antes_de]
+
+
 class Libro:
     """El libro de UN venue y activo, con su estado de sincronizacion y su cobertura."""
 
@@ -503,6 +548,7 @@ class Libro:
         self.rx_ms = 0  # hora de recepcion de ese cambio (reloj del colector)
         self.alcance: tuple[Decimal, Decimal] | None = None  # FIJO (foto REST): la compra y la venta mas profundas
         self.cob = Cobertura()
+        self.retraso = Retraso()
         self.saltos: defaultdict[int, int] = defaultdict(int)  # minuto -> saltos de numeracion
         self.resyncs: defaultdict[int, int] = defaultdict(int)  # minuto -> invalidaciones
         self.causas: defaultdict[int, set[str]] = defaultdict(set)  # minuto -> evidencias
@@ -528,12 +574,15 @@ class Libro:
             self.cob.abre(ahora)
         self.cambiado = True
 
-    def invalida(self, ahora: float, motivo: str, evidencia: str) -> None:
+    def invalida(self, ahora: float, motivo: str, evidencia: str, ts_ms: Any = None) -> None:
         minuto = int(ahora) // 60 * 60
         self.rep.rueda(self, ahora)
         self.rep.corta()
         if self.valido:
             self.cob.cierra(ahora)
+            if ts_ms is not None:  # el cambio que no casa no se aplica, pero dice cuanto se tardo en leerlo
+                self.retraso.llega(int(ts_ms), int(ahora * 1000))
+            self.retraso.corta(int(ahora * 1000))
             self.resyncs[minuto] += 1
         if evidencia == "sequence_discontinuity":
             self.saltos[minuto] += 1
@@ -570,6 +619,7 @@ class Libro:
         """Un libro valido que se cruza o que se sale de su alcance deja de serlo."""
         if not self.valido:
             return
+        self.retraso.llega(self.ts_ms, self.rx_ms)
         m = self.mejores()
         if m is None:
             self.invalida(ahora, "un lado vacio", "source_failure")
@@ -701,7 +751,7 @@ def binance(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: floa
         return [lib]
     ok = (int(x["pu"]) == lib.seq) if usdm else (int(x["U"]) == (lib.seq or 0) + 1)
     if not ok:
-        lib.invalida(ahora, f"salto: u {lib.seq} -> U {x['U']} pu {x.get('pu')}", "sequence_discontinuity")
+        lib.invalida(ahora, f"salto: u {lib.seq} -> U {x['U']} pu {x.get('pu')}", "sequence_discontinuity", x["E"])
         lib.buffer = [x]
         return [lib]
     _binance_aplica(lib, x, rx_ms)
@@ -780,7 +830,7 @@ def bybit(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: float)
     if msg.get("type") != "delta" or not lib.valido:
         return [lib]
     if int(x["u"]) != (lib.seq or 0) + 1:
-        lib.invalida(ahora, f"salto: u {lib.seq} -> {x['u']}", "sequence_discontinuity")
+        lib.invalida(ahora, f"salto: u {lib.seq} -> {x['u']}", "sequence_discontinuity", msg["ts"])
         lib.resuscribir = True
         return [lib]
     lib.compras.aplica(x.get("b") or ())
@@ -809,7 +859,7 @@ def okx_bitget(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: f
         if msg.get("action") != "update" or not lib.valido:
             continue
         if int(x[prev]) != lib.seq:
-            lib.invalida(ahora, f"salto: {seq} {lib.seq} -> {prev} {x[prev]}", "sequence_discontinuity")
+            lib.invalida(ahora, f"salto: {seq} {lib.seq} -> {prev} {x[prev]}", "sequence_discontinuity", x["ts"])
             lib.resuscribir = True
             break
         lib.compras.aplica(x.get("bids") or (), mult=mult)
@@ -840,7 +890,8 @@ def deribit(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: floa
     if x.get("type") != "change" or not lib.valido:
         return [lib]
     if x.get("prev_change_id") != lib.seq:
-        lib.invalida(ahora, f"salto: change_id {lib.seq} -> prev {x.get('prev_change_id')}", "sequence_discontinuity")
+        lib.invalida(ahora, f"salto: change_id {lib.seq} -> prev {x.get('prev_change_id')}", "sequence_discontinuity",
+                     x["timestamp"])
         lib.resuscribir = True
         return [lib]
     for lado, clave in ((lib.compras, "bids"), (lib.ventas, "asks")):
@@ -1166,9 +1217,26 @@ def _hasta(lib: Libro, salud: dict[str, Any], ahora: float) -> float:
     return min(ahora, salud.get("recibido", {}).get(lib.venue, ahora))
 
 
+def _segundos(lib: Libro, minuto: int, hasta: float) -> tuple[int, float]:
+    """Los segundos cubiertos del minuto: con el libro valido y a no mas de LIBRO_TARDE_S de la bolsa. Y el peor retraso de los que no
+    cuentan por eso (0: ninguno)."""
+    ratos = [(a / 1000, b / 1000, peor / 1000) for a, b, peor in lib.retraso.tramos(int(hasta * 1000))
+             if a < b and b > minuto * 1000 and a < (minuto + 60) * 1000]
+    return lib.cob.segundos(minuto, hasta, [x[:2] for x in ratos]), max((x[2] for x in ratos), default=0.0)
+
+
 def fotografia(libros: list[Libro], alm: Almacen, g: int) -> None:
+    """CIN1-R (CIN1-N5): un libro valido que lleva mas de RANCIA_S sin aplicar ningun cambio (el ultimo, por la hora del venue o por la nuestra, la que
+    sea mas tarde) esta parado, aunque su conexion siga entregando lo de los otros: Coinbase BTC, 2026-12-15 00:26-02:35Z. Deja de valer: no se
+    guarda ni se publica, su tiempo es hueco, y vuelve con el libro entero que se pide otra vez (`resuscribir`). Uno quieto pero vivo aplica
+    los mensajes de su venue aunque no muevan ningun nivel. En 6 h de los nueve venues el mas quieto estuvo 2,83 s."""
+    from app.libro_honda import RANCIA_S  # tarde: app.libro_honda importa de aqui
     for lib in libros:
         if not lib.valido:
+            continue
+        if (parado := g - (oido := max(lib.ts_ms, lib.rx_ms) / 1000)) > RANCIA_S:
+            lib.cob.corta(oido + LIBRO_TARDE_S)  # se sabe ahora, pero lo cubierto acaba con lo ultimo que se oyo de el
+            lib.invalida(float(g), f"parado: {parado:.0f} s sin ningun cambio con la conexion entregando", "source_failure")
             continue
         f = foto(lib, g)
         if f is None:
@@ -1227,13 +1295,13 @@ async def declara_hueco(conn: asyncpg.Connection, venue: str, activo: str, desde
                            motivo[:500])
 
 
-def _evidencia(lib: Libro, minuto: int, inicio: float, apagando: bool) -> str:
+def _evidencia(lib: Libro, minuto: int, inicio: float, apagando: bool, tarde: bool = False) -> str:
     if minuto < int(inicio) // 60 * 60 + 60 or apagando:
         return "collector_outage"
     for e in ("sequence_discontinuity", "source_failure", "disconnect"):
         if e in lib.causas.get(minuto, ()):
             return e
-    return "disconnect"
+    return "source_failure" if tarde else "disconnect"  # tarde: la conexion entregaba y lo que no valia era el libro
 
 
 async def escribe_minuto(conn: asyncpg.Connection, alm: Almacen, libros: list[Libro], minuto: int, ahora: float,
@@ -1252,17 +1320,20 @@ async def escribe_minuto(conn: asyncpg.Connection, alm: Almacen, libros: list[Li
         await conn.executemany(FOTO_SQL, fotos)
     filas, huecos = [], []
     for lib in libros:
-        seg = lib.cob.segundos(minuto, _hasta(lib, salud, ahora))
+        seg, tarde = _segundos(lib, minuto, _hasta(lib, salud, ahora))
         n = alm.n_fotos.get((lib.venue, lib.activo, minuto), 0) - muertas[(lib.venue, lib.activo)]
         filas.append((_ts(minuto), lib.venue, lib.activo, seg, n,
                       lib.saltos.get(minuto, 0), lib.resyncs.get(minuto, 0),
                       salud["reconexiones"].get((lib.venue, minuto), 0)))
         if seg < 60:
-            huecos.append((lib, seg))
+            huecos.append((lib, seg, tarde))
     await conn.execute(COBERTURA_SQL, *map(list, zip(*filas, strict=True)))
-    for lib, seg in huecos:
-        await declara_hueco(conn, lib.venue, lib.activo, minuto, minuto + 60, _evidencia(lib, minuto, inicio, apagando),
-                            f"libro: minuto con {seg} s de 60 con libro valido de {lib.venue} ({lib.motivo or 'ok'})")
+    for lib, seg, tarde in huecos:
+        motivos = [lib.motivo] if lib.motivo else []
+        if tarde:
+            motivos.append(f"hasta {tarde:.1f} s por detras de la bolsa; a mas de {LIBRO_TARDE_S:.0f} no cuenta")
+        await declara_hueco(conn, lib.venue, lib.activo, minuto, minuto + 60, _evidencia(lib, minuto, inicio, apagando, tarde > 0),
+                            f"libro: minuto con {seg} s de 60 con libro valido de {lib.venue} ({'; '.join(motivos) or 'ok'})")
     return len(huecos)
 
 
@@ -1274,7 +1345,7 @@ def recoge_reposicion(alm: Almacen, libros: list[Libro], minuto: int, ahora: flo
         try:
             lib.rep.rueda(lib, minuto + 60)
             m = lib.rep.cerrados.pop(minuto, None)
-            seg = lib.cob.segundos(minuto, _hasta(lib, salud, ahora))
+            seg, _ = _segundos(lib, minuto, _hasta(lib, salud, ahora))
             if m is None or not seg:
                 continue
             (c_mas, c_menos, c_n, c_entra, c_sale), (v_mas, v_menos, v_n, v_entra, v_sale) = m.cuentas
@@ -1296,6 +1367,7 @@ def _olvida(alm: Almacen, libros: list[Libro], minuto: int, salud: dict[str, Any
             for m in [m for m in d if m <= minuto]:  # un corte se apunta en el minuto de su ultimo mensaje
                 del d[m]
         lib.cob.poda(minuto - 60)
+        lib.retraso.poda((minuto - 60) * 1000)
     for clave in [k for k in salud["reconexiones"] if k[1] <= minuto]:
         del salud["reconexiones"][clave]
 

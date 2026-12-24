@@ -356,6 +356,33 @@ async def test_la_sesion_del_dia_utc_se_llena_con_su_dia_y_nadie_la_rehace(c, d0
     assert await llenas() == puestas
 
 
+async def test_la_sesion_que_rehizo_repone_sesiones_no_la_toca_ni_reponer_ni_deshacer(c, d0, tmp_path, monkeypatch) -> None:
+    """SES-1: una del dia UTC con version es ya de 09:30 a 09:30 y su OI sale de los ficheros publicos, no de open_interest."""
+    borde = d0 - 9 * UN_DIA
+    monkeypatch.setattr(r, "ULTIMA_SESION_UTC", borde)
+    monkeypatch.setattr(r, "NO_REHECHA_SQL", r.NO_REHECHA_SQL.replace("2026-06-28", str(borde)))
+    suya = {"oi_open": 11.0, "oi_high": 14.0, "oi_low": 10.0, "oi_close": 13.0, "oi_5m_samples": 280}
+    clave = f"{BTC}/{borde}"
+    async def rehace():
+        await c.execute(
+            "UPDATE daily_session_agg SET oi_open=11, oi_high=14, oi_low=10, oi_close=13, oi_5m_samples=280, session_coverage_version=1,"
+            " session_expected_5m_samples=288, session_expected_minutes=1440, futures_ohlcv_minutes=1440, spot_2v_minutes=0,"
+            " cvd_fut_2v_minutes=0, funding_5m_samples=0 WHERE symbol=$1 AND session_date=$2", BTC, borde)
+    async def esta():
+        f = await c.fetchrow("SELECT * FROM daily_session_agg WHERE symbol=$1 AND session_date=$2", BTC, borde)
+        return {k: f[k] for k in suya}
+    await _pone(c, historia(tmp_path / "h.tsv", d0 - 12 * UN_DIA, d0)[0])   # la historia, como en produccion: antes
+    await rehace()
+    assert await r._sesiones_guardadas(c, [clave]) == {}
+    ts = m(borde) + 100 * CINCO                                             # el modo corto, sobre una barra que faltaba
+    await c.execute("DELETE FROM open_interest WHERE ts=$1 AND symbol=$2", ts, BTC)
+    await c.execute("UPDATE open_interest_daily SET samples=287 WHERE day=$1 AND source='coinalyze' AND symbol=$2", borde, BTC)
+    assert await r.repone(c, [r.Barra(2, "open_interest", BTC, ts, barra("open_interest", BTC, ts), "x", "a" * 64)], "c" * 64, escribe=True) == 0
+    assert await esta() == suya
+    corto = await c.fetchval("SELECT max(lote) FROM reparacion_diaria")
+    assert await r.deshace(c, corto, escribe=True) == 0 and await esta() == suya
+
+
 @pytest.mark.parametrize(("sesion", "utc"), [(date(2026, 6, 28), True), (date(2026, 6, 29), False)])
 def test_la_ventana_de_una_sesion_a_un_lado_y_al_otro(sesion, utc) -> None:
     assert r.ventana_de(sesion) == ((m(sesion), m(sesion + UN_DIA)) if utc else d.session_bounds(sesion))

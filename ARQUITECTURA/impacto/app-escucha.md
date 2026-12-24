@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`mensajes`](#mensajes) | 311 | 0 | **0** | 21 ↑ | **0** |
-| [`segundos_cubiertos`](#segundos-cubiertos) | 228 | 0 | **0** | 13 ↑ | **0** |
+| [`mensajes`](#mensajes) | 610 | 0 | **0** | 21 ↑ | **0** |
+| [`segundos_cubiertos`](#segundos-cubiertos) | 527 | 0 | **0** | 13 ↑ | **0** |
 
 ## mensajes
 
-`app/escucha.py:311` · clave completa `app.escucha.mensajes`
+`app/escucha.py:610` · clave completa `app.escucha.mensajes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -94,7 +94,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## segundos_cubiertos
 
-`app/escucha.py:228` · clave completa `app.escucha.segundos_cubiertos`
+`app/escucha.py:527` · clave completa `app.escucha.segundos_cubiertos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
 

@@ -234,7 +234,8 @@ def test_2_bitget_cada_minuto_contra_su_vela():
 
 # ------------------------------------------------------------------------------------------------- los ficheros
 class Visor(R.Red):
-    """Los zip de binance_usdm, de memoria: {dia: filas}; el resto, la Red de verdad. Las velas, de `operadas`."""
+    """Los zip de binance_usdm, de memoria: {dia: filas}; el resto, la Red de verdad. Las velas, de `operadas`. Fila: (numero, ms, cantidad)
+    y, si no es su numero, la operacion suelta."""
 
     def __init__(self, dias, operadas):
         super().__init__(intentos=1)
@@ -243,7 +244,7 @@ class Visor(R.Red):
             nombre, b = f"BTCUSDT-aggTrades-{d}.zip", io.BytesIO()
             with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
                 z.writestr(nombre[:-3] + "csv", "".join(x + "\n" for x in (R.CAB_USDM, *(
-                    f"{i},{PRECIO},{q},{i},{i},{t},false" for i, t, q in ops))))
+                    f"{i},{PRECIO},{q},{(s or [i])[0]},{(s or [i])[0]},{t},false" for i, t, q, *s in ops))))
             self.que[nombre] = b.getvalue()
             self.que[nombre + ".CHECKSUM"] = f"{hashlib.sha256(b.getvalue()).hexdigest()}  {nombre}\n".encode()
 
@@ -386,6 +387,24 @@ def test_2_usdm_una_fila_de_menos_no_tira_el_dia():
         assert texto in dado[a][3] and not dado[a][2]                                     # sin el de al lado, la vela
 
 
+def test_2_usdm_los_numeros_siguen_y_faltan_operaciones_sueltas():
+    """El 2026-10-27 la bolsa perdio media hora y agg_trade_id sube de uno en uno. Los minutos que tocan el agujero, su vela; con SALTO
+    sueltas de menos, que es normal, ni se mira."""
+    todas = [(F0 + 5 + i * 30_000, D(1)) for i in range(2880)]
+    i = (9 * 60 + 2) * 2 + 1
+    for faltan, a, corte, mal, texto in (
+            (R.SALTO, ms(M + 2 * MIN), i, False, ""), (R.SALTO, ms(M + 2 * MIN), i + 1, True, f"entre la operacion {699 + i} y la {700 + i} faltan 501 sueltas"),
+            (R.SALTO + 1, F0, 0, False, "acaba en la 699: entre la operacion 699 y la 700 faltan 501 sueltas"),
+            (R.SALTO + 1, F1 - 60_000, 2880, False, "empieza en la 3580: entre la operacion 3579 y la 3580 faltan 501 sueltas")):
+        ops = [(700 + n, t, q, 700 + n + faltan * (n >= corte)) for n, (t, q) in enumerate(todas)]
+        if mal:                                       # la segunda del 09:02 no esta, y las de detras llevan un numero menos
+            ops = ops[:i] + [(n - 1, *x) for n, *x in ops[i + 1:]]
+        sigue = ops[-1][0] + 1
+        dias = {DIAS[0]: VISPERA, DIAS[1]: ops, DIAS[2]: [(sigue, F1 + 5, D(1), sigue + faltan + mal)]}
+        dado, paro = lee(Visor(dias, todas), "binance_usdm", a, a + 60_000, R.DiasUsdm().ops)
+        assert paro is None and bool(dado[a][2]) is mal and texto in (dado[a][2] or dado[a][3]) and bool(dado[a][2] or dado[a][3]) is bool(texto)
+
+
 # ------------------------------------------------------------------------------------------------- la corrida entera
 @pytest.fixture
 def api_usdm(monkeypatch):
@@ -422,7 +441,9 @@ async def test_2_lo_que_no_se_prueba_no_se_escribe_y_lo_demas_si(bd, v, api_usdm
     cob = "SELECT segundos, operaciones FROM orderflow_cobertura WHERE ts >= $1 ORDER BY ts"
     assert [tuple(f) for f in await bd.fetch(cob, M)] == [(60, 2), (60, 2), (30, 1), (60, 2)]
     assert await bd.fetchval("SELECT compras FROM orderflow_celda WHERE ts = $1", M + 2 * MIN) == 1
-    assert await bd.fetchval("SELECT status FROM data_gap") == "unrecoverable"
+    # HUE-1: abierto, solo el minuto sin probar; antes, el hueco entero
+    assert [tuple(f) for f in await bd.fetch("SELECT start_ts, end_ts FROM data_gap WHERE status = 'unrecoverable'")] == [
+        (M + 2 * MIN, M + 3 * MIN)]
     inf, _ = await corre(bd, Averia(v, filas), v, M, M + 4 * MIN)
     assert R.codigo(inf) == 0 and [tuple(f) for f in await bd.fetch(cob, M)] == [(60, 2)] * 4
     assert await bd.fetchval("SELECT status FROM data_gap") == "recovered"

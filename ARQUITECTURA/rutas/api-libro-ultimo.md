@@ -50,8 +50,8 @@ Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
 - `app.libro_lectura.ultimo` — `app/libro_lectura.py:706`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
 | 422 | — | `app/rutas/libro.py:144` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -92,7 +92,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K110-control.bash:178`, `harness/checks/K110-control.bash:182` | `harness/checks/K110-libro.py:561`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
+| **checks** | `harness/checks/K110-control.bash:199`, `harness/checks/K110-control.bash:203` | `harness/checks/K110-libro.py:579`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
 | **herramientas** | `tools/compara_rutas.py:122` | — |
 | **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/js/vivo1_libro.test.js:25` _(+5)_ | `tests/test_t19_convenio_simbolo.py:70` |
 

@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import asyncpg
 import pytest
-from slc_base import DIA, S, mercado
+from slc_base import DIA, S, de_la_definicion_de_hoy, mercado
 
 from app import scalp_logic
 from app.metrics import current_nyse_start
@@ -82,6 +82,7 @@ async def siembra(c, visitas: int, semilla: int, dias: int = 330, sin_volumen: f
     if not sin_sesiones:
         await c.copy_records_to_table("daily_session_agg", records=ses, columns=[
             "session_date", "symbol", "cvd_spot_usd", "fr_avg", "oi_close"])
+        await de_la_definicion_de_hoy(c)
     return INICIO + n * VELA
 
 

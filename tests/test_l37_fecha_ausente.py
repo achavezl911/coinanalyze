@@ -29,7 +29,7 @@ async def conn():
             price_close float8, price_chg_pct float8, cvd_spot_usd float8, cvd_fut_usd float8,
             cvd_diff_usd float8, cvd_fut_2v_usd float8, cvd_diff_2v_usd float8, oi_close float8,
             oi_chg_usd float8, fr_avg float8, volume_usd float8, long_liq_usd float8,
-            short_liq_usd float8, PRIMARY KEY(symbol, session_date))
+            short_liq_usd float8, session_coverage_version smallint DEFAULT 1, PRIMARY KEY(symbol, session_date))
     """)
     try:
         yield c

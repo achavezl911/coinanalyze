@@ -5,6 +5,7 @@ import json
 import logging
 import re
 import signal
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
@@ -197,6 +198,41 @@ FROM fut CROSS JOIN fut2v CROSS JOIN spot CROSS JOIN oi CROSS JOIN liq CROSS JOI
 
 
 SESSION_QUERY = _consulta_sesion()
+
+
+PRIMERA_LIQ_SQL = """
+SELECT min(session_date) AS session_date FROM daily_session_agg WHERE symbol = $1 AND long_liq_usd IS NOT NULL AND short_liq_usd IS NOT NULL"""
+ESPERA_LIQ = timedelta(days=9)  # despues, una sesion sin total ya no lo va a tener por si sola
+SORDA_LIQ = timedelta(hours=2)  # la serie de 5 min callada mas que esto, en TODAS las monedas: la captura no oia (HUECO_MAXIMO de la reparacion)
+SORDAS_LIQ_SQL = """
+SELECT s.dia AS session_date FROM unnest($1::date[], $2::timestamptz[], $3::timestamptz[]) AS s(dia, desde, hasta)
+ WHERE EXISTS (SELECT 1 FROM liquidations l WHERE l.interval = '5min' AND l.ts < s.desde)
+   AND $4 < (SELECT max(x.sigue - x.ts) FROM (
+         SELECT p.ts, lead(p.ts, 1, s.hasta) OVER (ORDER BY p.ts) AS sigue FROM (
+           SELECT s.desde AS ts UNION SELECT l.ts FROM liquidations l WHERE l.interval = '5min' AND l.ts >= s.desde AND l.ts < s.hasta) p) x)
+ ORDER BY 1"""
+
+
+async def liquidaciones_que_faltan(conn: asyncpg.Connection, symbol: str, sesiones: Iterable[Any], ahora: datetime | None = None) -> str:
+    """L1-M2: por que no tienen total de liquidaciones las sesiones servidas que no lo tienen; '' si lo tienen todas. El primer dia con
+    captura de cada simbolo sale de la tabla: antes no se escuchaba, que no es ni un 0 ni un hueco. «Faltan sucesos» solo se dice de la
+    sesion en que consta que la captura estuvo sorda; la que solo espera a rehacerse, o ya no se puede mirar, dice que no tiene total."""
+    faltan = sorted(s["session_date"] for s in sesiones if s.get("long_liq_usd") is None or s.get("short_liq_usd") is None)
+    if not faltan:
+        return ""
+    primera = (await conn.fetch(PRIMERA_LIQ_SQL, symbol))[0]["session_date"]
+    if primera is None:
+        return " Liquidaciones: sin captura en ninguna sesion guardada."
+    limite = (ahora or datetime.now(UTC)) - ESPERA_LIQ
+    antes = [d for d in faltan if d < primera]
+    viejas = [d for d in faltan if d > primera and session_bounds(d)[1] < limite]
+    tramos = [session_bounds(d) for d in viejas]
+    sordas = {f["session_date"] for f in await conn.fetch(SORDAS_LIQ_SQL, viejas, [t[0] for t in tramos], [t[1] for t in tramos],
+                                                 SORDA_LIQ)} if viejas else set()
+    perdidas, esperan = (", ".join(str(d) for d in viejas if (d in sordas) == x) for x in (True, False))
+    return (f" Liquidaciones: sin captura antes del {primera} ({len(antes)} de las sesiones servidas)." if antes else "") + (
+        f" Liquidaciones: faltan sucesos en {perdidas}; sin total, porque el que habria se queda corto." if perdidas else "") + (
+        f" Liquidaciones: sin total todavia en {esperan}; no consta que se perdiera ninguna." if esperan else "")
 
 
 async def compute_session(
@@ -478,6 +514,31 @@ async def rehace_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_d
         return False
     await pon_spot_de_sesion(conn, symbol, session_date_value, *nueva, await conn.fetchval("SELECT clock_timestamp()"))
     return True
+
+
+async def pon_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date, fila: str) -> str:
+    """La fila entera de una sesion YA guardada, desde su row_to_json (scripts/sesiones_repone.py: lo rehecho, y la copia al
+    deshacer). Las GENERATED van solas y created_at no cambia. No calcula ni decide nada: eso es de quien llama."""
+    return await conn.execute(
+        """
+        UPDATE daily_session_agg AS d SET
+          cvd_spot_usd=n.cvd_spot_usd, cvd_fut_usd=n.cvd_fut_usd, inst_delta_usd=n.inst_delta_usd,
+          price_open=n.price_open, price_close=n.price_close, price_high=n.price_high, price_low=n.price_low,
+          volume_usd=n.volume_usd, tx_count=n.tx_count,
+          oi_open=n.oi_open, oi_close=n.oi_close, oi_high=n.oi_high, oi_low=n.oi_low, fr_avg=n.fr_avg,
+          cvd_fut_2v_usd=n.cvd_fut_2v_usd, cvd_fut_2v_minutes=n.cvd_fut_2v_minutes,
+          long_liq_usd=n.long_liq_usd, short_liq_usd=n.short_liq_usd,
+          session_coverage_version=n.session_coverage_version, session_expected_minutes=n.session_expected_minutes,
+          futures_ohlcv_minutes=n.futures_ohlcv_minutes, spot_2v_minutes=n.spot_2v_minutes,
+          session_expected_5m_samples=n.session_expected_5m_samples, oi_5m_samples=n.oi_5m_samples,
+          funding_5m_samples=n.funding_5m_samples, liquidation_coverage_version=n.liquidation_coverage_version,
+          liquidation_observed_at=n.liquidation_observed_at, liquidation_source_start_at=n.liquidation_source_start_at,
+          liquidation_source_cutoff_at=n.liquidation_source_cutoff_at, updated_at=n.updated_at
+        FROM jsonb_populate_record(NULL::daily_session_agg, $3::jsonb) AS n
+        WHERE d.symbol=$1 AND d.session_date=$2
+        """,
+        symbol, session_date_value, fila,
+    )
 
 
 async def _cierre_por_corregir(

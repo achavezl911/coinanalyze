@@ -204,8 +204,11 @@ async def upsert_ohlcv(
         desalineadas.update(rechazadas)
     if not records:
         return 0
-    await datos_ohlcv.upsert(conn, records)
-    return len(records)
+    aceptadas = len(records)
+    records = await sin_pisar_captura(conn, "ohlcv", records)
+    if records:
+        await datos_ohlcv.upsert(conn, records)
+    return aceptadas
 
 
 async def rollup_ohlcv_5m(
@@ -333,8 +336,11 @@ async def upsert_long_short(
             continue
     if not records:
         return 0
-    await datos_long_short_ratio.upsert(conn, records)
-    return len(records)
+    aceptadas = len(records)
+    records = await sin_pisar_captura(conn, "long_short_ratio", records)
+    if records:
+        await datos_long_short_ratio.upsert(conn, records)
+    return aceptadas
 
 
 async def publish_snapshot(

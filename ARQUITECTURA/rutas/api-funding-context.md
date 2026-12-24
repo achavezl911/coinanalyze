@@ -52,17 +52,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.scalp_logic.funding_context` — `app/scalp_logic.py:3718`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
-- `app.data_gaps.align_down` — `app/data_gaps.py:240`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:72`
+- `app.data_gaps.align_down` — `app/data_gaps.py:241`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 
 </details>
 
@@ -78,7 +78,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

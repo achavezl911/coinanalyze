@@ -1423,8 +1423,8 @@ def test_lo_que_nadie_sabe_explicar_es_nuestro(corre, banco):
 def test_las_reglas_son_estas_y_cada_una_trae_su_ejemplo():
     assert [(d, f.__name__) for d, f in p72.REGLAS] == [
         ("nuestro", "es_parada"), ("nuestro", "es_memoria_llena"), ("nuestro", "es_proceso_tarde"),
-        ("nuestro", "es_todos_a_la_vez"), ("nadie", "es_sin_operaciones"), ("nuestro", "es_rafaga"), ("linea", "es_linea"),
-        ("nuestro", "es_libro_invalido"), ("venue", "es_venue")]
+        ("nuestro", "es_todos_a_la_vez"), ("nuestro", "es_salto"), ("nadie", "es_sin_operaciones"), ("nuestro", "es_rafaga"),
+        ("linea", "es_linea"), ("nuestro", "es_libro_invalido"), ("venue", "es_venue")]
     assert all(re.search(r"12-\d\d|\d+ de esos \d+", f.__doc__) for _, f in p72.REGLAS)
 
 

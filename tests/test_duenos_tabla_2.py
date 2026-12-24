@@ -61,8 +61,18 @@ CAMBIADOS_L30 = {
         " AND spot_trades_agg.buy_vol_usd <= EXCLUDED.buy_vol_usd"
         " AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd"
         " AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)"),
+    # COMB1: y el venue sin fila que callaba cuenta como cero. Con $3 vacio, la regla es la de 7da53970, y (b) lo compara asi.
     "SPOT_TRADES_AGG_COMBINADA_SQL": lambda viejo: viejo.replace(
-        "MIN(covered_seconds)", "CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END"),
+        "MIN(covered_seconds)", "CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END").replace(
+        "HAVING COUNT(DISTINCT exchange)=2", "HAVING COUNT(DISTINCT exchange)=2 OR array_agg(exchange) || $3::text[] @> ARRAY['binance','bybit']"),
+    # VEL-1: una vela no se cambia por otra con menos volumen, ni la repuesta desde el fichero de la bolsa por la del proveedor.
+    "OHLCV_UPSERT_SQL": lambda viejo: viejo + (
+        " WHERE EXCLUDED.volume >= ohlcv.volume AND NOT EXISTS ("
+        " -- lo que repuso tools/archivo/repone_velas.py desde el fichero de la bolsa se queda\n"
+        " SELECT 1 FROM data_gap g WHERE g.feed = 'ohlcv_' || EXCLUDED.interval AND g.exchange = 'binance' AND g.market = 'perpetual'"
+        " AND g.symbol = EXCLUDED.symbol AND g.granularity = EXCLUDED.interval AND g.start_ts > EXCLUDED.ts - interval '24 hours'"
+        " AND g.start_ts <= EXCLUDED.ts AND g.end_ts > EXCLUDED.ts AND g.status = 'recovered'"
+        " AND g.detection_source = 'tools.archivo.repone_velas')"),
 }
 
 
@@ -169,7 +179,7 @@ async def test_c_textos_de_7da53970():
     llamadas += [
         (D("spot_trades_agg").escribe_minuto, (rec, minutos),
          [("SPOT_TRADES_AGG_MINUTO_SQL", "executemany", (rec,)),
-          ("SPOT_TRADES_AGG_COMBINADA_SQL", "executemany", (minutos,))]),
+          ("SPOT_TRADES_AGG_COMBINADA_SQL", "executemany", ([(*m, []) for m in minutos],))]),
         (D("spot_trades_agg").retencion, (3,), [("SPOT_TRADES_AGG_RETENCION_SQL", "execute", (3,))]),
         (D("metrics_snapshot").inserta, valores, [("METRICS_SNAPSHOT_INSERTA_SQL", "execute", valores)]),
         (D("metrics_snapshot").retencion, (5,), [("METRICS_SNAPSHOT_RETENCION_SQL", "execute", (5,))]),

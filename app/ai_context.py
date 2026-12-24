@@ -11,6 +11,7 @@ from app.config import WS_SYMBOL_MAP, get_settings
 from app.daily_agg import (
     DAILY_VERDICT_LOGIC_VERSION,
     DAILY_VERDICT_OUTCOME_VERSION,
+    liquidaciones_que_faltan,
     sesiones_por_version,
     versiones_de_veredicto,
 )
@@ -24,7 +25,12 @@ from app.interpretation import (
     evaluate_setups,
     notas_de_lo_callado,
 )
-from app.metrics import corte_de_las_liquidaciones, enmascara_para_leer, sesiones_con_hueco
+from app.metrics import (
+    SESION_COMPARABLE_SQL,
+    corte_de_las_liquidaciones,
+    enmascara_para_leer,
+    sesiones_con_hueco,
+)
 from app.scalp_logic import (
     _ALERT_HORIZONS,
     _DIVERGENCE_WINDOWS,
@@ -313,9 +319,9 @@ async def latest_snapshot(conn: asyncpg.Connection, symbol: str) -> dict[str, An
 
 async def daily_data(conn: asyncpg.Connection, symbol: str, days: int = 60) -> list[dict[str, Any]]:
     rows = await conn.fetch(
-        """
+        f"""
         WITH selected AS (
-          SELECT * FROM daily_session_agg WHERE symbol=$1
+          SELECT * FROM daily_session_agg WHERE symbol=$1 AND {SESION_COMPARABLE_SQL}
           ORDER BY session_date DESC LIMIT $2
         ), segmented AS (
           SELECT selected.*,
@@ -360,6 +366,8 @@ WITH base AS (
          CASE WHEN session_date <> ALL($6::date[]) THEN oi_close END AS oi_close, CASE WHEN session_date <> ALL($6::date[]) THEN oi_chg_usd END AS oi_chg_usd,
          CASE WHEN session_date <> ALL($7::date[]) THEN fr_avg END AS fr_avg
   FROM daily_session_agg WHERE symbol=$1
+    -- metrics.SESION_COMPARABLE_SQL: ni el percentil ni el acumulado juntan dos definiciones
+    AND (session_coverage_version IS NOT NULL OR session_date > DATE '2026-06-28')
 ), spot_hist AS (
   SELECT session_date, percent_rank() OVER (ORDER BY cvd_spot_usd) * 100 AS pct_spot
   FROM base WHERE cvd_spot_usd IS NOT NULL
@@ -423,7 +431,8 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
     un pico aislado. Los percentiles van contra TODA la historia guardada, no contra la
     ventana, para que un valor no parezca extremo solo por el recorte.
     """
-    historia = await conn.fetch("SELECT session_date,cvd_spot_usd,cvd_diff_usd,price_chg_pct FROM daily_session_agg WHERE symbol=$1", symbol)
+    historia = await conn.fetch(
+        f"SELECT session_date,cvd_spot_usd,cvd_diff_usd,price_chg_pct FROM daily_session_agg WHERE symbol=$1 AND {SESION_COMPARABLE_SQL}", symbol)
     calladas = await sesiones_con_hueco(conn, symbol, [h["session_date"] for h in historia])
     rows = await conn.fetch(DAILY_HISTORY_QUERY, symbol, sessions, *calladas.values())
     if not rows:
@@ -509,7 +518,7 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "sessions_*_measured/unmeasured exponen la cobertura",
         },
         "note": "sesiones NYSE (09:30 ET a 09:30 ET). Para leer acumulacion o distribucion "
-        "usa cvd_spot_usd y su acumulado, no el diferencial." + notas["note"],
+        "usa cvd_spot_usd y su acumulado, no el diferencial." + notas["note"] + await liquidaciones_que_faltan(conn, symbol, rows),
     }
 
 

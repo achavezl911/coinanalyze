@@ -148,6 +148,27 @@ en "$b" "DELETE FROM libro_cobertura WHERE venue='binance_usdm' AND symbol='SOL'
 planta minuto_ausente 1 '\(c\) binance_usdm: 1 minutos-activo incompletos o ausentes SIN declarar en data_gap \(1 sin fila\)' "$b" "$T/s0" "$H_BUENA"
 b=$(copia rellenada limpia); en "$b" "UPDATE libro_cobertura SET segundos = 60 WHERE venue='bybit_linear' AND symbol='SOL' AND ts = (SELECT min(ts) FROM libro_cobertura)"
 planta cobertura_rellenada 1 '\(c\) cobertura RELLENADA' "$b" "$T/s0" "$H_BUENA"
+# L73-T: el minuto que ya estaba corto (con su hueco), leido 25 s tarde: con sus fotos y 0 segundos es VERDE; con las fotos en hora, ROJO
+MIN_T="(SELECT ts FROM libro_cobertura WHERE venue='bybit_linear' AND symbol='SOL' AND segundos < 60 AND fotos > 2 ORDER BY ts LIMIT 1)"
+tarde() { en "$1" "UPDATE libro_cobertura SET segundos = 0 WHERE venue='bybit_linear' AND symbol='SOL' AND ts = $MIN_T"; }
+b=$(copia encero limpia); tarde "$b"
+sirve "$b" "$T/s-encero"
+planta fotos_en_hora_sin_segundos 1 '\(c\) cobertura RELLENADA: 1 minutos con mas fotos' "$b" "$T/s-encero" "$H_BUENA"
+b=$(copia tarde limpia)
+en "$b" "UPDATE libro_foto SET ts_libro = ts_libro - interval '25 seconds' WHERE venue='bybit_linear' AND symbol='SOL' AND date_trunc('minute', ts) = $MIN_T"
+tarde "$b"; sirve "$b" "$T/s-tarde"
+planta minuto_leido_tarde 0 '^VERDE  K110' "$b" "$T/s-tarde" "$H_BUENA"
+# y al reves: leido 25 s tarde y con sus 60 s, ROJO; con 20 de 60, tambien; y el libro que se queda quieto 25 s dentro de su minuto cuenta, VERDE
+FOTOS_MIN="venue='binance_usdm' AND symbol='SOL' AND date_trunc('minute', ts) = $MIN"
+b=$(copia tardecontada limpia); en "$b" "UPDATE libro_foto SET ts_libro = ts_libro - interval '25 seconds' WHERE $FOTOS_MIN"
+planta tarde_y_contado_entero 1 '\(c\) cobertura RELLENADA: 1 minutos que cuentan segundos de un libro leido a mas de 10 s' "$b" "$T/s0" "$H_BUENA"
+b=$(copia tardeaparte limpia)
+en "$b" "UPDATE libro_foto SET ts_libro = ts_libro - interval '25 seconds' WHERE venue='bybit_linear' AND symbol='SOL' AND date_trunc('minute', ts) = $MIN_T"
+en "$b" "UPDATE libro_cobertura SET segundos = 59 WHERE venue='bybit_linear' AND symbol='SOL' AND ts = $MIN_T"
+planta tarde_y_contado_a_medias 1 '\(c\) cobertura RELLENADA: 1 minutos que cuentan segundos de un libro leido a mas de 10 s' "$b" "$T/s0" "$H_BUENA"
+b=$(copia quieto limpia)
+en "$b" "UPDATE libro_foto f SET ts_libro = q.t FROM (SELECT min(ts_libro) AS t FROM libro_foto WHERE $FOTOS_MIN) q WHERE $FOTOS_MIN AND extract(second FROM ts) BETWEEN 5 AND 30"
+planta minuto_quieto_contado 0 '^VERDE  K110' "$b" "$T/s0" "$H_BUENA"
 b=$(copia sinfila limpia); en "$b" "DELETE FROM libro_cobertura WHERE venue='bybit_linear' AND symbol='SOL' AND ts = (SELECT ts FROM libro_cobertura WHERE symbol='SOL' AND segundos=60 ORDER BY ts LIMIT 1)"
 planta foto_sin_cobertura 1 '\(c\) cobertura RELLENADA: 1 minutos con fotos y sin fila de cobertura' "$b" "$T/s0" "$H_BUENA"
 b=$(copia otro limpia); en "$b" "UPDATE orderbook_snapshot SET bid_px = bid_px * 1.001, ask_px = ask_px * 1.001 WHERE exchange='bybit'"

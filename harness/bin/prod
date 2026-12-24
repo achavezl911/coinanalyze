@@ -28,16 +28,17 @@ esac
 
 enc=$(printf '%s' "$cmd" | base64 | tr -d '\n')
 
-# TRES ordenes, y de una sola forma, llevan entrada estandar (LREP-R): la recepcion del fichero de repara-diario, de
-# repone-oi y de repone-oi-historia,
+# SIETE ordenes, y de una sola forma, llevan entrada estandar (LREP-R): la recepcion del fichero de repara-diario, de
+# repone-oi, de repone-oi-historia, de repone-sesiones, de repone-velas, de bordes-cinta y de repone-cinta,
 #   prod coin-op VERBO --recibe --sha256 <64 hex> < filas.tsv
 # Se reconoce entera y letra a letra (sin grep: un salto de linea no la parte); a 140 no va $cmd sino la orden rehecha
 # aqui con la huella ya comprobada, y sin base64 ni sh: alli no hay nada que interpretar. Cualquier otra orden, incluida
-# una de las tres con otra forma, sigue con ssh -n: no lee nada de aqui.
+# una de las siete con otra forma, sigue con ssh -n: no lee nada de aqui.
 huella_recibe= verbo_recibe=
 case $cmd in
   "coin-op repara-diario --recibe --sha256 "*|"coin-op repone-oi --recibe --sha256 "*|\
-  "coin-op repone-oi-historia --recibe --sha256 "*)
+  "coin-op repone-oi-historia --recibe --sha256 "*|"coin-op repone-sesiones --recibe --sha256 "*|\
+  "coin-op repone-velas --recibe --sha256 "*|"coin-op bordes-cinta --recibe --sha256 "*|"coin-op repone-cinta --recibe --sha256 "*)
     verbo_recibe=${cmd#"coin-op "} verbo_recibe=${verbo_recibe%%" "*}
     huella_recibe=${cmd#"coin-op $verbo_recibe --recibe --sha256 "}
     case $huella_recibe in
@@ -67,8 +68,15 @@ trap 'rm -rf "$fin"' EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'exit 129' HUP
+# Una conexion para las llamadas seguidas, si se puede; $CONEXION va sin comillas a proposito: son opciones de ssh o nada.
+CONEXION=
+_c="$(dirname "$(readlink -f "$0")")/_conexion"
+[ ! -r "$_c" ] || . "$_c"
+
 # quita la marca entera y apunta su rc; y si la conexion se corto DENTRO de la marca, quita el trozo que llego.
+# Si la maestra no contesta, ssh lo dice en UNA linea y abre conexion propia: esa linea, que es la primera, no es de 140.
 {
+  [ -z "$CONEXION" ] || printf '%s\n' '1{' '/^mux_client_request_session: /d' '/^Control socket connect(/d' '}'
   printf '%s\n' "/$rs$marca[0-9][0-9]*$rs/{" h "s/.*$rs$marca\\([0-9][0-9]*\\)$rs.*/\\1/w $fin/rc" g \
     "s/$rs$marca[0-9]*$rs//" b '}' '$!b' "s/$rs$marca[0-9]*//" t
   p=$marca
@@ -78,12 +86,12 @@ trap 'exit 129' HUP
 rc=0
 {
   if [ -n "$huella_recibe" ]; then
-    ssh -o BatchMode=yes -o ConnectTimeout=8 \
+    ssh $CONEXION -o BatchMode=yes -o ConnectTimeout=8 \
       -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
       "$PROD_SSH_USER@$PROD_HOST" "{ coin-op $verbo_recibe --recibe --sha256 $huella_recibe; } 2>&1; printf '\\036$marca%s\\036' \$?" 2>&1 \
       || echo "$?" > "$fin/ssh"
   else
-  ssh -n -o BatchMode=yes -o ConnectTimeout=8 \
+  ssh -n $CONEXION -o BatchMode=yes -o ConnectTimeout=8 \
     -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
     "$PROD_SSH_USER@$PROD_HOST" "{ printf %s $enc | base64 -d | sh; } 2>&1; printf '\\036$marca%s\\036' \$?" 2>&1 \
     || echo "$?" > "$fin/ssh"

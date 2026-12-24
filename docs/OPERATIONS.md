@@ -112,6 +112,41 @@ motivo está en el mismo log, en `research_visibility_certification_failed`. Rei
 los certificados ya escritos por dónde iba (`certificacion_arranque`; con `=0` recorre toda la historia por tramos, unos
 minutos).
 
+**Recuperar un respaldo completo.** Hacen falta `openssl`, `tar` y `pg_restore`, y la llave, que se guarda aparte y no
+va dentro. Las órdenes valen para los respaldos de ahora (el volcado, en trozos `database/coinalyze.dump.000001`…) y para
+los de antes de la NV-2 (un solo `database/coinalyze.dump`). Como root, en una carpeta con sitio para dos veces el
+fichero, aparte de la base. Van también dentro de cada respaldo, en `RESTORE.txt`.
+
+```bash
+COPIA=/var/backups/coinalyze/coinalyze-full-FECHA.tar.gz.enc
+LLAVE=/ruta/segura/backup.key
+BASE=coinalyze_recuperada
+# Lo que sale va en claro: que solo lo lea quien lo hace
+umask 077
+
+# 1. El fichero es el que se guardo (lee COPIA.sha256, que va a su lado)
+(cd "$(dirname "$COPIA")" && sha256sum -c "$(basename "$COPIA").sha256")
+# 2. Descifrar y extraer, sin dejar el tar en claro en el disco
+mkdir -m 700 recuperado
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzpf - -C recuperado
+# 3. Cada fichero de dentro es el que se guardo: no tiene que salir ninguna linea
+(cd recuperado && sha256sum --quiet -c MANIFEST.sha256)
+# 4. Juntar el volcado y meterlo en una base nueva. Postgres no conoce a root hasta que se le da un rol (si ya lo tiene, lo
+# dice y se sigue). Lo que no entre lo dice pg_restore, que sigue con lo demas
+runuser -u postgres -- createuser --superuser root
+cat recuperado/database/coinalyze.dump* > volcado.dump
+createdb "$BASE"
+pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" volcado.dump
+
+# Solo la base, con sitio para una vez el fichero (en lugar de los pasos 2, 3 y 4):
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzOf - --wildcards 'database/coinalyze.dump*' > solo.dump
+```
+
+Así la base queda a nombre de root y vale para mirar los datos. Para que la use la aplicación tienen que existir antes del
+paso 4 los roles `coinalyze` (su clave es `PG_PASSWORD`, en `recuperado/rootfs/etc/coinalyze/coinalyze.env`),
+`coinalyze-ai` y `coinalyze_ro`, y en el paso 4 van `createdb -O coinalyze "$BASE"` y `pg_restore` sin `--no-owner` ni
+`--no-privileges`. `recuperado/rootfs` lleva `/opt`, `/etc` y `state.db`, que hay que devolver a la cuenta del puente.
+
 **Reponer minutos del order-flow** (140, como root). `coin-op repone-cinta --desde D --hasta D --venue V` dice
 qué haría y lo contrasta con minutos oídos enteros; con `--escribe` guarda una copia de lo que quita y repone.
 `D` es `AAAA-MM-DD` o una hora entera en UTC, `AAAA-MM-DDTHH`; el final no entra. Con horas, el contraste solo
@@ -119,6 +154,10 @@ mira minutos de dentro del tramo, así que el tramo tiene que empezar al menos c
 hueco. `--deshace COPIA --escribe` devuelve lo que había: sale 0 si vuelve todo, 1 si no se puede (y no toca
 nada) o si quedan minutos que esa corrida no apuntó, y 3 si vuelve lo apuntado por una corrida que se cortó.
 Sin argumentos lista las copias de `/var/lib/coinalyze/repone-cinta` y lo que ocupan. Nada las borra.
+
+`coin-op repone-cinta --parte` no baja nada y no lleva venue ni fechas: busca los huecos repuestos a medias que siguen enteros y dice
+cuántos minutos de cada uno ya tienen 60 s; con `--escribe` guarda copia y los parte, y solo queda abierto lo que falta. Se deshace como
+las demás.
 
 Un minuto solo se escribe si está probado que la bolsa lo dio entero: los números de operación siguen de uno en uno, o
 lo leído suma exactamente el volumen de la vela de 1 minuto que publica. Si no, sale `PENDIENTE, sin probar que este
@@ -148,9 +187,33 @@ hasta otra corrida. Se compara el volumen de cada celda, no la cuenta de operaci
 Antes de reponer van los minutos que dicen 60 s y tienen menos que su fuente: `coin-op bordes-cinta`, con las mismas opciones que
 `repone-cinta`, los lista y, con `--escribe`, baja sus segundos y declara su hueco. En vez del tramo acepta `--dia AAAA-MM-DD`, la
 única forma de escribir en el 2026-11-23, que dentro de un tramo solo se lista. Sale 0 si pudo comparar todo, 1 si algo guardado no
-está en su fuente o no hay con qué contrastar, y 2 si la fuente aún no da algún minuto. **Solo en OKX guarda copia**: sale en la
+está en su fuente o no hay con qué contrastar, y 2 si la fuente aún no da algún minuto. **Con un tramo o un día, solo en OKX guarda copia**: sale en la
 lista de `coin-op repone-cinta` y se deshace igual, `coin-op repone-cinta --deshace COPIA --escribe`, después de deshacer lo que se
 repuso encima. En las demás bolsas no hay vuelta, y la orden lo dice antes de empezar: el minuto solo sale del hueco reponiéndolo.
+
+Los minutos cortos que no tienen un corte cerca se buscan de dos maneras, y las dos guardan copia en las nueve bolsas (se deshacen
+como los de OKX):
+
+- **Una lista.** Un fichero con la cabecera `venue<tab>minuto` y una línea por minuto (`binance_usdm<tab>2026-12-04T18:01`, en UTC). Se
+  manda con `--recibe`, que lo deja en `/var/tmp/lista-cinta/filas.tsv`, y después se nombra por su sha256. `bordes-cinta` juzga esos
+  minutos y ninguno más, y `repone-cinta` repone esos y ninguno más: ni los vecinos de su hora. Con una sola línea que no se entienda no
+  se hace nada. La misma lista sirve para los dos.
+- **Un tramo entero.** `bordes-cinta --todo --desde D --hasta D --venue V` compara todos los minutos de 60 s con el fichero de su día. Solo
+  en Binance, Bybit y OKX, que publican uno.
+
+Las dos miran también los minutos sin fila de cobertura (hasta el 2026-11-21 18:00Z el servicio solo escribía la de los cortos): si es
+corto le ponen la fila y el hueco; si está entero lo dejan como está. `repone-cinta --grandes --desde D --hasta D --venue V` pone solo las
+operaciones grandes que faltan en minutos que tienen todo su volumen; en Binance y Bybit.
+
+```bash
+sha256sum lista.tsv
+coin-op bordes-cinta --recibe --sha256 HUELLA < lista.tsv
+coin-op bordes-cinta --lista HUELLA
+coin-op bordes-cinta --lista HUELLA --escribe
+coin-op repone-cinta --lista HUELLA
+coin-op repone-cinta --lista HUELLA --escribe
+coin-op repone-cinta --grandes --desde 2026-11-25T13 --hasta 2026-11-25T14 --venue binance_usdm
+```
 
 Cada orden, primero así y, si lo que lista es lo que se espera, otra vez con `--escribe`. Una orden por bolsa, y en este orden. Las
 del 2026-12-22, cuando haya salido el fichero del 23. Si una reposición dice que el contraste no cuadra, antes va su `bordes-cinta`:
@@ -171,7 +234,67 @@ coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
 Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan un núcleo más de una hora: las dos órdenes corren con
 `Nice=10`, por detrás de la captura en vivo. Si se corta la sesión, la corrida sigue en su unidad (`coinop-<orden>-<hora>`).
 
-Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
+Las celdas de los minutos enteros viven `ORDERFLOW_CELL_RETENTION_DAYS` días. Un minuto que ya no las tiene se lista y no se baja.
+
+**Poner bien las velas guardadas** (140, como root). `coin-op repone-velas --desde D --hasta D --intervalo I` compara cada vela de
+esos días UTC (el de `--hasta` no entra) con la que sale de los ficheros públicos de órdenes agregadas de Binance USD-M, y dice las
+que están mal (campo, la nuestra, la suya), las que faltan, las `parecidas` y las guardadas que la bolsa no tiene. Con `--escribe`
+pone enteras las que están mal y las que faltan; no borra ninguna. Mal es: máximo o mínimo distintos, volumen o volumen comprador a
+más del 1 % del volumen, o apertura o cierre a más del 0,05 %. El intervalo es `1min`, `5min`, `4hour`, `daily` o `ratio`
+(`long_short_ratio`, donde solo pone las que faltan). Sale con 2 si algo quedó sin juzgar, y dice qué y por qué.
+
+Un mes de BTC o de ETH es un fichero de 500 a 1.100 MB, y leerlo ocupa un núcleo varios minutos. Por eso se leen antes, en un servidor
+que no es producción; no usa ninguna base ni la red:
+
+1. `python tools/archivo/repone_velas.py --lee ZIP... --en CARPETA` con los ficheros de aggTrades ya bajados: el del mes cerrado, y los de los
+   días del mes en curso. Uno que no vale lo dice y sigue con los demás; si es el de un mes, se le dan los de sus días.
+2. `python tools/archivo/repone_velas.py --junta CARPETA` comprueba lo leído, lo deja en `CARPETA.tar` y dice su sha256, que es `$H`.
+3. Desde 143, `harness/bin/prod coin-op repone-velas --recibe --sha256 $H < CARPETA.tar`, como el de `repara-diario` (aquí el tope es 256 MiB).
+4. En 140, la prueba: baja y lee allí UNO de los ficheros, el que elija el operador (el de un día son segundos), y lo compara byte a byte con el
+   recibido. Si no dice «igual byte a byte», no se sigue.
+
+```
+coin-op repone-velas --prueba BTCUSDT-aggTrades-2026-11-02.zip --sha256 $H
+```
+
+Con `--sha256` producción solo pide el CHECKSUM de cada fichero. Lo recibido no vale si es de otro fichero, de otros días, de otro lector
+(`LECTOR`), si sus minutos no suman lo que dice o si la bolsa publica hoy otro fichero: lo dice, y esas velas quedan sin juzgar. Sin
+`--sha256` hace lo mismo bajando y leyendo allí los ficheros enteros.
+
+El orden, con el release ya desplegado y después de una pasada completa del proveedor. Los cuatro intervalos de vela en la misma sesión y
+seguidos: con uno arreglado y otro no, K137 sale rojo. `--hasta` es el día siguiente al último leído:
+
+```
+coin-op repone-velas --desde 2026-08-01 --hasta 2026-12-23 --intervalo 1min --sha256 $H
+coin-op repone-velas --desde 2026-07-01 --hasta 2026-12-23 --intervalo 5min --sha256 $H
+coin-op repone-velas --desde 2025-11-01 --hasta 2026-12-23 --intervalo 4hour --sha256 $H
+coin-op repone-velas --desde 2024-08-01 --hasta 2026-12-23 --intervalo daily --sha256 $H
+coin-op repone-velas --desde 2026-08-18 --hasta 2026-12-23 --intervalo ratio
+```
+
+- Cada una, primero así y luego con `--escribe`: `filas` es la suma de `distintas` y `faltan`. Otra vez sin `--escribe` tiene que decir
+  `distintas=0 faltan=0`. `ratio` no usa lo recibido: pide sus propios ficheros, que son pequeños.
+- Se para, sin escribir, si `sobran` no es 0, si en una `distinta` nuestro volumen es mayor que el de la bolsa, si un «sin juzgar» da un motivo
+  que no se esperaba o si sale con 1.
+- Después de las cuatro de vela, K137 tiene que salir verde.
+- Después, una pasada horaria de `daily` (la hora está en `metric_baseline.updated_at`) y, con las velas ya buenas,
+  `coin-op repone-sesiones` para las sesiones cerradas que las usan; al acabar, K81 en verde. `coin-op repara-diario` no sirve para esto:
+  solo llena celdas vacías.
+
+Los meses van enteros para que los cuatro intervalos salgan de los mismos ficheros. Sin `--sha256`, julio de 2025 en `daily` va en dos órdenes
+(del 1 al 31 y del 31 al 1 de agosto): el fichero de ese mes de SOL repite una orden y se rechaza entero, y así salen los de sus días.
+
+Cada petición sale 2 s después de la anterior y ninguna va a la API de la bolsa. Cada tramo puesto deja una marca en `data_gap`
+(`detection_source='tools.archivo.repone_velas'`): con ella, el proveedor no la vuelve a pisar. Una copia por lote queda en
+`/var/lib/coinalyze/repone-velas`; `coin-op repone-velas --deshace LOTE` dice lo que devolvería y con `--escribe` lo devuelve, o nada si
+alguien cambió una fila después. Al deshacer `daily` o `4hour`, el proveedor vuelve a mandar.
+
+Lo que se calcula con ellas: `metric_baseline`, los percentiles y las zonas salen de la vela guardada y se corrigen en su siguiente
+pasada; las sesiones ya cerradas, con `coin-op repone-sesiones`; lo que se apuntó en su momento (señales, entradas y sus resultados,
+`metrics_snapshot`, `daily_verdict_snapshot`) se queda como se vio.
+
+Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. Las velas de ese tramo quedan sin juzgar y las que faltan siguen faltando. Y el de BTC del
+2026-06-04 salta 664 operaciones sueltas entre dos órdenes seguidas, a las 00:24:48Z: tampoco se juzgan sus velas de 4hour y daily.
 
 **Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
 `deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
@@ -280,6 +403,27 @@ de pruebas, compartido, muy cargado y leyendo todo del disco: 230 MB de WAL (lo 
 puntos), de 16 a 45 s; 350 MB (lo mismo con 15), de 22 a 35 s; 730 MB (una hora normal entera, o una con el doble de actividad y
 15 minutos), de 48 a más de 64 s. Por eso son 10 y no 15.
 Lo que tardó de verdad queda en el log de Postgres: `redo done at ... elapsed: N s`.
+
+### Si calla el proveedor de derivados: qué se rellena y qué no (PROV-1)
+
+`coinalyze-recupera` (cada 30 min) le pide al proveedor lo que falta. Si no lo da y al hueco le queda menos de un cuarto de su plazo
+(6 h de 24 en las velas de 1 min, 48 de 192 en las de 5, 50 de 200 en los largos y cortos), lo rellena con lo que publica Binance, y la
+fila de `data_gap` dice de dónde salió (`recovered_by`): la cinta propia, el fichero diario de operaciones, el fichero diario `metrics`
+o la API de cuentas. El interés abierto y el funding previsto de Binance salen de la captura propia (L62).
+
+Dos series no se rellenan solas, porque lo que publica la bolsa no es la cifra que da el proveedor:
+
+- El funding pagado: tras el cobro, el proveedor sigue 15 minutos con la tasa anterior en 30 de los 63 cobros mirados. Si no vuelve en
+  192 h, esas barras se pierden.
+- El interés abierto de Bybit: la apertura y el cierre de cada 5 min difieren del proveedor en 7 a 20 de cada 100 barras, y el máximo y
+  el mínimo no los publica. A mano, `coin-op repone-oi`, con su fuente apuntada.
+
+Tampoco se rellena lo de otra bolsa, ni lo que ya se archivó, ni un minuto en el que a la propia Binance le faltan operaciones: el
+2026-10-27 perdió las de 00:02:46 a 00:30:05, y el número de sus órdenes no salta, pero el de sus operaciones sueltas sí. El latido
+(`/var/lib/coinalyze-recupera/latido.json`) lleva `rellenados:<serie>:<fuente>`, `publico_avisos` (qué no se pudo usar y por qué),
+`publico_frenado` (Binance contestó 403, 418 o 429: esa corrida no le pide más) y, cuando el proveedor vuelve,
+`contraste_publico`: cuántas de las nuestras da iguales y cuántas distintas. La nuestra se queda. `RECUPERA_PUBLICO=0` en el entorno
+de la unidad lo apaga todo.
 
 ### Una fuente que calla (VIG-1)
 
@@ -442,8 +586,8 @@ muestras de las esperadas. Cualquier otra para el fichero entero con su línea, 
 2. `python tools/archivo/prepara_reparacion.py ENTRADAS SALIDA --publico CARPETA` escribe el fichero, y dice qué columnas y
    filas lleva, qué queda fuera con su motivo y el sha256. Las mismas entradas dan los mismos bytes.
 
-**Llevarlo a 140.** Desde 143; `prod` pasa la entrada estándar solo a esta orden, letra a letra, y a la misma de `repone-oi` y
-`repone-oi-historia`:
+**Llevarlo a 140.** Desde 143; `prod` pasa la entrada estándar solo a esta orden, letra a letra, y a la misma de `repone-oi`,
+`repone-oi-historia`, `repone-sesiones` y `repone-velas`:
 
 ```bash
 H=$(sha256sum < filas.tsv | cut -d' ' -f1)
@@ -453,6 +597,27 @@ harness/bin/prod coin-op repara-diario --recibe --sha256 $H < filas.tsv
 `--recibe` no corre nada ni admite una ruta: lee como mucho 4 MiB, exige la cabecera de la herramienta y la huella, y deja
 `filas.tsv` (`root:coinalyze`, 0640) de un golpe. Si algo no cuadra no queda nada de lo recibido, y el fichero que hubiera
 sigue como estaba. El release activo tiene que llevar ya este `coin-op` (`coin-op puerta-instala`).
+
+## Dejar las sesiones diarias en una sola definición
+
+Hasta el 2026-06-28 `daily_session_agg` guardaba el día UTC; desde entonces, la sesión de 09:30 a 09:30 de Nueva York.
+`coin-op repone-sesiones` rehace las viejas desde los ficheros públicos de futuros de Binance, y corrige las nuevas que salieron de
+una ventana a medias. Entre el despliegue y la escritura las lecturas de un año solo ven las sesiones nuevas, y K81 está en rojo.
+Para que sean minutos, los ficheros se bajan antes:
+
+1. **Antes de desplegar**, en un servidor que no es producción; no usa ninguna base:
+   `python -m scripts.sesiones_repone --baja CARPETA --desde 2025-07-09 --hasta AAAA-MM-DD`. Deja `CARPETA.tar` y dice su sha256. Cortada,
+   la misma orden sigue por donde iba; tiene que acabar con rc 0. `--hasta` no entra, y sobra lo que `daily` todavía revisa (13 días).
+2. **Desplegado y con `coin-op puerta-instala`**: `coin-op repone-sesiones --recibe --sha256 $H` con el fichero por la entrada, como el de
+   `repara-diario` (aquí el tope es 256 MiB).
+3. `coin-op repone-sesiones --desde 2025-07-09 --hasta AAAA-MM-DD --sha256 $H` solo mira; con `--escribe`, lo hace. Sin `--sha256` pide los
+   ficheros a la red, a su paso: horas. Un mes es un lote con su copia, del más nuevo al más viejo: cortada, lo hecho vale y la misma orden
+   sigue. La segunda vez cambia 0.
+4. `coin-op repone-sesiones --deshace <lote>` (también solo mira sin `--escribe`) devuelve las filas de ese mes como estaban, o ninguna si
+   alguna cambió después.
+
+Lo rehecho queda con `session_coverage_version = 1` y sin contado, funding ni liquidaciones nuevas: la 1 no dice que los haya, lo dicen
+sus cuentas (`spot_2v_minutes`, `funding_5m_samples`).
 
 ## Reponer barras de interés abierto que faltan
 

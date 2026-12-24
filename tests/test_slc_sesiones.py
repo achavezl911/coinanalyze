@@ -7,7 +7,7 @@ import asyncio
 from datetime import timedelta
 
 import pytest
-from slc_base import DIA, INVIERNO, SEG, VERANO, S, mercado
+from slc_base import DIA, INVIERNO, SEG, VERANO, S, de_la_definicion_de_hoy, mercado
 
 from app.scalp_logic import market_structure
 
@@ -21,6 +21,7 @@ async def sesion(c, dia, precio: float, cvd: float) -> None:
         "INSERT INTO daily_session_agg (session_date, symbol, price_open, price_close, cvd_spot_usd) VALUES ($1,$2,$3,$4,$5)"
         " ON CONFLICT (symbol, session_date) DO UPDATE SET price_open = EXCLUDED.price_open,"
         " price_close = EXCLUDED.price_close, cvd_spot_usd = EXCLUDED.cvd_spot_usd", dia, S, abre, precio, cvd)
+    await de_la_definicion_de_hoy(c)
 
 
 async def macro(c, t):

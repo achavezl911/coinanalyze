@@ -17,6 +17,10 @@
 # ---- lineas declaradas, debajo de esta ----
 funcion app.daily_agg.asienta escribe ohlcv # L39P-N3: la cerrada que el proveedor no dio, con nuestros minutos
 funcion app.datos.ohlcv.quita escribe ohlcv # L39P-N3: la que se quedo a medias y no se puede rehacer
+funcion app.datos.ohlcv.repone escribe ohlcv # VEL-1: la vela del fichero de la bolsa, o al deshacer la de antes
+funcion app.datos.long_short_ratio.quita escribe long_short_ratio # VEL-1: al deshacer, la fila que puso el lote
+funcion app.datos.data_gap.marca_velas escribe data_gap # VEL-1: la marca de lo repuesto, ya cerrada
+funcion app.datos.data_gap.quita_marcas_velas escribe data_gap # VEL-1: al deshacer
 funcion app.orderflow._d pasa a app.orderflow_cobertura._d
 funcion app.orderflow._grupos pasa a app.orderflow_cobertura._grupos
 funcion app.orderflow._ms_iso pasa a app.orderflow_cobertura._ms_iso
@@ -45,3 +49,32 @@ funcion app.scalp_collector.LocalBook.stats pasa a app.libro_local.LocalBook.sta
 funcion app.scalp_collector.LocalBook.stats.imb pasa a app.libro_local.LocalBook.stats.imb
 funcion app.scalp_collector.LocalBook.stats.notional pasa a app.libro_local.LocalBook.stats.notional
 funcion app.scalp_collector.now_ms pasa a app.libro_local.now_ms
+funcion app.daily_agg.pon_sesion escribe daily_session_agg  # SES-1: la fila rehecha, y la copia al deshacer
+funcion app.data_gaps.rellena_de_captura ya no llama a app.data_gaps._rellena_tramo  # PROV-1: por rellena_buckets
+funcion app.datos.data_gap.trozo escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.parte escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.junta escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.quita_trozos escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.devuelve escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.devuelve_trozo escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.archiva_sucesos_perdidos escribe data_gap  # HUE-1 (L76A-N2): faltan los sucesos, se sabe el importe
+ruta /api/daily lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda
+ruta /api/dashboard/state lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda
+ruta /api/setup lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda
+funcion app.orderflow.declara_sin_fila escribe orderflow_cobertura # CIN-1: el minuto corto que no tenia ni fila ni hueco
+funcion app.orderflow.pon_grandes escribe orderflow_grande # CIN-1: las que faltan en un minuto con sus celdas enteras
+funcion app.orderflow.pon_ordenes escribe orderflow_orden # CIN-1: las de un minuto repuesto
+funcion app.orderflow._devuelve_marcas escribe orderflow_hora_hecha
+funcion app.orderflow._devuelve_marcas escribe orderflow_minuto_hecha
+funcion app.orderflow.deshace_podados escribe orderflow_celda_hora
+funcion app.orderflow.deshace_podados escribe orderflow_cobertura
+funcion app.orderflow.deshace_podados escribe orderflow_minuto
+funcion app.orderflow.deshace_podados escribe orderflow_minuto_hecha
+funcion app.orderflow.juzga_dia pasa a app.orderflow_juicio.juzga_dia
+funcion app.orderflow.repone_podado escribe orderflow_celda
+funcion app.orderflow.repone_podado escribe orderflow_celda_hora
+funcion app.orderflow.repone_podado escribe orderflow_cobertura
+funcion app.orderflow.repone_podado escribe orderflow_grande
+funcion app.orderflow.repone_podado escribe orderflow_hora_hecha
+funcion app.orderflow.repone_podado escribe orderflow_minuto
+funcion app.orderflow.repone_podado escribe orderflow_minuto_hecha

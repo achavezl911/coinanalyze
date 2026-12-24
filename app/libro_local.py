@@ -1,10 +1,15 @@
 """El libro de ordenes en memoria del colector: el de cada bolsa y moneda (LocalBook), sus cuentas (BookStats) y donde se guardan todos
-(BookStore). Salio de app/scalp_collector.py tal cual, sin cambiar una linea, cuando el fichero paso de 2.000 (K132)."""
+(BookStore). Salio de app/scalp_collector.py tal cual, sin cambiar una linea, cuando el fichero paso de 2.000 (K132).
+Los ratos en que las fotos de Binance llegan tarde, y lo que se dice de ellos, en LibrosTarde (L73-T)."""
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from dataclasses import dataclass
+
+LOGGER = logging.getLogger(__name__)
+AVISO_CADA_S = 60.0  # por moneda: los ratos tarde que se repiten antes de esto se dicen juntos
 
 
 def now_ms() -> int:
@@ -199,6 +204,10 @@ class BookStore:
                 if key[1] == exchange:
                     self.books.pop(key, None)
 
+    async def drop(self, symbol: str, exchange: str) -> None:
+        async with self.lock:
+            self.books.pop((symbol, exchange), None)
+
     async def symbol_exchange_lags(self) -> dict[tuple[str, str], int]:
         now = now_ms()
         async with self.lock:
@@ -228,3 +237,57 @@ class BookStore:
                 asks = [[p, q] for p, q in sorted(book.asks.items())]
                 out.append((symbol, exchange, book.ts_ms, bids, asks))
         return out
+
+
+@dataclass
+class RatoTarde:
+    desde: float | None = None  # su primera foto tarde; None: el libro ya volvio
+    ultima: float = 0.0
+    fotos: int = 0
+    ratos: int = 0
+    segundos: float = 0.0
+    peor: float = 0.0
+
+
+class LibrosTarde:
+    """L73-T · Los ratos en que las fotos de una moneda llegan fuera de plazo y no hay libro suyo. Una linea por rato, al acabar, con lo
+    que duro y el peor retraso: una por foto serian 1.800 en un minuto malo. Si el retraso va y viene por el borde del plazo, los ratos
+    que siguen al dicho se juntan en una linea por minuto. El que dura se ve en el latido: monitor() no encuentra ese libro y dice
+    «degraded», como con cualquier libro perdido."""
+
+    def __init__(self) -> None:
+        self.ratos: dict[str, RatoTarde] = {}
+        self.dicho: dict[str, float] = {}
+
+    def tarde(self, symbol: str, retraso_s: float) -> bool:
+        """Una foto fuera de plazo. True si es la que empieza el rato."""
+        rato, ahora = self.ratos.setdefault(symbol, RatoTarde()), time.monotonic()
+        empieza = rato.desde is None
+        if empieza:
+            rato.desde, rato.ratos = ahora, rato.ratos + 1
+        rato.ultima, rato.fotos, rato.peor = ahora, rato.fotos + 1, max(rato.peor, retraso_s)
+        return empieza
+
+    def a_tiempo(self, symbol: str) -> None:
+        """Una foto dentro del plazo: el libro ha vuelto."""
+        if rato := self.ratos.get(symbol):
+            ahora = time.monotonic()
+            self._acaba(rato, ahora)
+            if ahora - self.dicho.get(symbol, float("-inf")) >= AVISO_CADA_S:
+                self._dice(symbol)
+
+    def corte(self) -> None:
+        """La conexion se acabo: se dice lo que hubiera, y el rato abierto llega hasta su ultima foto."""
+        for symbol, rato in list(self.ratos.items()):
+            self._acaba(rato, rato.ultima)
+            self._dice(symbol)
+
+    @staticmethod
+    def _acaba(rato: RatoTarde, t: float) -> None:
+        if rato.desde is not None:
+            rato.segundos, rato.desde = rato.segundos + t - rato.desde, None
+
+    def _dice(self, symbol: str) -> None:
+        rato, self.dicho[symbol] = self.ratos.pop(symbol), time.monotonic()
+        LOGGER.warning("binance_orderbook_tarde symbol=%s ratos=%d segundos=%.1f peor_retraso=%.1fs fotos=%d", symbol, rato.ratos,
+                       rato.segundos, rato.peor, rato.fotos)

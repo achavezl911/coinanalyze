@@ -209,6 +209,63 @@ sql "DELETE FROM liquidations WHERE ts='${O}:00:00Z'"; liq; bueno "quitado, vuel
 evento ${O}:02:00Z binance ETHUSDT_PERP.A; liq; malo "un evento del venue en el primer instante, de otro simbolo" 1
 sql "TRUNCATE liquidations_realtime, liquidations"; liq; bueno "podadas las dos tablas, vale lo que la fila guarda" 1
 
+echo "LAS LIQUIDACIONES CUYOS SUCESOS SE PERDIERON Y CUYO IMPORTE SE SABE (L76A-N2)"
+D=${O%T*}
+evento ${D}T09:58:00Z; evento ${O}:41:00Z; cubo ${D}T09:55:00Z 500; cubo ${O}:05:00Z 700.1; cubo ${O}:35:00Z 300; cubo ${O}:40:00Z 500
+PERDIDO='{"method":"liquidaciones_sucesos_perdidos","eventos":0,"agregado_de":"binance","agregado_usd":1000.1,"largos_usd":1000.1,
+          "cortos_usd":0,"cubos":[["'${O}':05Z",700.1,0],["'${O}':35Z",300,0]],"evento_antes":"'${D}'T09:58:00Z",
+          "evento_despues":"'${O}':41:00Z","agregado_antes":"'${D}'T09:55:00Z","agregado_despues":"'${O}':40:00Z"}'
+perdido() {  # [prueba] [evidencia] [cuanto despues de acabar se cerro]
+  liq "${1:-$PERDIDO}" "${2:-collector_outage}"; sql "UPDATE data_gap SET resolved_at = end_ts + interval '${3:-10 days}'"
+}
+perdido; bueno "los cubos guardados son los de la tabla" 1
+sed "s/WHEN 'liquidaciones_sucesos_perdidos' THEN/WHEN 'otro' THEN/" "$CHK" > "$T/sin-perdidos.sh"
+caso "sin la rama, el metodo nuevo no pasa" 1 "1 archivados cuya prueba" "$T/sin-perdidos.sh"
+perdido "$PERDIDO" queue_full; malo "un evento tirado por la cola sigue con su regla" 1
+perdido "$PERDIDO" collector_outage "9 days"; malo "cerrado a los nueve dias justos" 1
+perdido "$PERDIDO" collector_outage "9 days 1 second"; bueno "y un segundo despues" 1
+perdido "${PERDIDO//binance/bybit}"; malo "el agregado no es de esa bolsa" 1
+perdido "${PERDIDO/\"agregado_usd\":1000.1/\"agregado_usd\":1000.2}"; malo "la suma no es la de sus cubos" 1
+perdido "${PERDIDO/:35Z/:45Z}"; malo "un cubo guardado que no toca el hueco" 1
+perdido "$(sed 's/"cubos":.*\]\],//' <<< "$PERDIDO")"; malo "sin los cubos" 1
+perdido '{"method":"liquidaciones_sucesos_perdidos"}'; malo "el metodo solo, sin prueba" 1
+sql "UPDATE liquidations SET long_liq=300.01 WHERE ts='${O}:35:00Z'"; perdido; malo "el agregado cambio despues de cerrarlo" 1
+sql "UPDATE liquidations SET long_liq=300 WHERE ts='${O}:35:00Z'"; cubo ${O}:20:00Z 1; perdido; malo "y un cubo que no estaba" 1
+sql "DELETE FROM liquidations WHERE ts='${O}:20:00Z'"; perdido; bueno "quitado, vuelve a sostenerse" 1
+evento ${O}:20:00Z; perdido; malo "un suceso que llega tarde, dentro" 1
+sql "DELETE FROM liquidations_realtime WHERE ts='${O}:20:00Z'; DELETE FROM liquidations WHERE ts < '${O}:10:00Z'"
+cubo ${O}:10:00Z 0
+perdido; bueno "podada la tabla a mitad, se comparan los que quedan" 1
+sql "DELETE FROM liquidations WHERE ts='${O}:35:00Z'"; perdido; malo "y uno de los que quedaban ya no esta" 1
+sql "TRUNCATE liquidations_realtime, liquidations"; perdido; bueno "podadas las dos tablas, vale lo que la fila guarda" 1
+
+echo "LA COLA QUE YA SE OIA, Y LA BOLSA QUE EL AGREGADO NO CUBRE (HUE1-S)"
+evento ${D}T09:58:00Z; evento ${O}:41:00Z; cubo ${D}T09:55:00Z 500; cubo ${O}:05:00Z 700.1; cubo ${O}:35:00Z 300; cubo ${O}:40:00Z 500
+OIDA="${PERDIDO/\"eventos\":0/\"eventos\":0,\"oido_desde\":\"$O:37:58Z\"}"
+evento ${O}:37:58Z; perdido; malo "un suceso en la cola que la fila no dice" 1
+perdido "$OIDA"; bueno "dicho, a dos segundos del final" 1
+perdido "${OIDA/:37:58Z/:37:59Z}"; malo "dice otra hora" 1
+evento ${O}:37:59Z; perdido "$OIDA"; malo "y otro en la cola" 1
+sql "DELETE FROM liquidations_realtime WHERE ts IN ('${O}:37:58Z', '${O}:37:59Z')"; evento ${O}:37:57Z
+perdido "${OIDA/:37:58Z/:37:57Z}"; malo "a tres segundos ya no es la cola" 1
+sql "DELETE FROM liquidations_realtime WHERE ts='${O}:37:57Z'"
+perdido "$OIDA"; malo "el suceso que dice no esta, y la tabla si llega ahi" 1
+SIN='{"method":"liquidaciones_perdidas_sin_importe","eventos":0,"evento_antes":"'${D}'T09:58:00Z","evento_despues":"'${O}':41:00Z"}'
+sin_importe() { perdido "${1:-$SIN}" "${2:-collector_outage}" "${3:-10 days}"; sql "UPDATE data_gap SET exchange='${4:-bybit}'"; }
+sin_importe; bueno "de bybit: perdidos, sin importe" 1
+sin_importe "$SIN" collector_outage "10 days" binance; malo "la bolsa que tiene agregado no puede usarlo" 1
+sin_importe "$SIN" collector_outage "9 days"; malo "a los nueve dias justos" 1
+sin_importe "$SIN" queue_full; malo "un evento tirado por la cola" 1
+sin_importe "${SIN/\"eventos\":0/\"eventos\":0,\"agregado_usd\":0}"; malo "con un importe, aunque sea cero" 1
+sin_importe "${SIN/evento_despues/nada}"; malo "sin la marca de despues" 1
+sin_importe "$PRUEBA"; malo "cerrada «sin eventos» con el cero del agregado de otra bolsa" 1
+evento ${O}:20:00Z; sin_importe; bueno "un suceso de binance no lo desmiente" 1
+evento ${O}:20:00Z bybit; sin_importe; malo "uno de bybit, si" 1
+sed "s/WHEN 'liquidaciones_perdidas_sin_importe' THEN/WHEN 'otro' THEN/" "$CHK" > "$T/sin-importe.sh"
+sql "DELETE FROM liquidations_realtime WHERE ts='${O}:20:00Z'"; sin_importe
+caso "sin la rama, el metodo nuevo no pasa" 1 "1 archivados cuya prueba" "$T/sin-importe.sh"
+sql "TRUNCATE liquidations_realtime, liquidations"
+
 sql "TRUNCATE data_gap"; hueco $BI BTCUSDT_260925 2026-09-01T10:00:31Z 2026-09-01T10:05:31Z
 sql "DROP TABLE derivados_vivo CASCADE"; malo "sin la tabla la rama no existe, y K04 mide igual" 1
 

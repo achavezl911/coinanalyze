@@ -20,11 +20,11 @@ Handler `data_confidence` · `app/rutas/contexto.py:365` (cuerpo hasta la 369) �
 | campo | de donde sale |
 |---|---|
 | `rows` | literal en app/rutas/contexto.py:369 |
-| `rows.collectors_stale` | asignado en app/ai_context.py:636 |
-| `rows.flow_8h_complete` | asignado en app/ai_context.py:613 |
-| `rows.quality_score` | asignado en app/ai_context.py:648 |
-| `rows.quality_score_basis` | asignado en app/ai_context.py:649 |
-| `rows.status` | asignado en app/ai_context.py:639 |
+| `rows.collectors_stale` | asignado en app/ai_context.py:645 |
+| `rows.flow_8h_complete` | asignado en app/ai_context.py:622 |
+| `rows.quality_score` | asignado en app/ai_context.py:657 |
+| `rows.quality_score_basis` | asignado en app/ai_context.py:658 |
+| `rows.status` | asignado en app/ai_context.py:648 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,20 +35,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:753`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:775`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:827`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:891`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:852`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:916`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:442`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:462`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -62,16 +62,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:570`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:579`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.ai_context.quality_score` — `app/ai_context.py:656`
+- `app.ai_context.quality_score` — `app/ai_context.py:665`
 - `app.db._ingest_required_max_ages` — `app/db.py:49`
 - `app.db.ai_context_required_max_ages` — `app/db.py:65`
 - `app.db.required_heartbeat_failures` — `app/db.py:172`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 
 </details>
 
@@ -88,7 +88,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

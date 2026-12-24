@@ -1,4 +1,4 @@
-"""LREP-R: harness/bin/prod pasa la entrada estandar SOLO a `coin-op VERBO --recibe --sha256 <64 hex>`, con los tres verbos que
+"""LREP-R: harness/bin/prod pasa la entrada estandar SOLO a `coin-op VERBO --recibe --sha256 <64 hex>`, con los verbos que
 reciben un fichero (el tren 10 llevo dos a produccion y prod no los conocia: «la entrada llego vacia», 2026-12-23).
 
 Un `ssh` de mentira apunta si le llego -n y corre la orden remota con `sh -c`, con su entrada estandar solo si no hay -n
@@ -16,7 +16,7 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
 BIN = RAIZ / "harness/bin"
-VERBOS = ("repara-diario", "repone-oi", "repone-oi-historia")
+VERBOS = ("repara-diario", "repone-oi", "repone-oi-historia", "repone-sesiones", "repone-velas", "bordes-cinta", "repone-cinta")
 H = "ab" * 32
 
 SSH = """#!/bin/bash
@@ -69,7 +69,12 @@ def test_los_verbos_que_reciben_un_fichero_en_coin_op_son_estos():
     """Un verbo nuevo con --recibe tiene que entrar tambien en prod, o en produccion no le llega nada."""
     puerta = (RAIZ / "deploy/140/coin-op").read_text()
     ramas = re.findall(r'^ *(\S+)\) diario "\$@"', puerta, re.M)  # «[3-5]:repara-diario|[34]:repone-oi|...) diario "$@" ;;»
-    assert sorted(v.partition(":")[2] for r in ramas for v in r.split("|")) == sorted(VERBOS), ramas
+    # CIN-1: repone_cinta sirve a dos verbos, y los dos reciben la misma lista (lista-cinta).
+    ramas += re.findall(r'^ *(\S+)\) repone_cinta "\$@"', puerta, re.M)
+    assert sorted([v.partition(":")[2] for r in ramas for v in r.split("|")] + ["repone-sesiones", "repone-velas"]) == sorted(VERBOS), ramas
+    cabeceras = re.search(r"^declare -A CABECERAS=\((.*?)^\)", puerta, re.M | re.S)[1]  # sin su cabecera, recibe_diario no toma nada
+    assert "recibe_diario lista-cinta" in puerta
+    assert sorted(re.findall(r"^ *\[([a-z-]+)\]=", cabeceras, re.M)) == sorted({*VERBOS, "lista-cinta"} - {"bordes-cinta", "repone-cinta"})
 
 
 @pytest.mark.parametrize("verbo", VERBOS)
@@ -102,6 +107,11 @@ def test_la_recepcion_pasa_la_entrada_entera_y_sin_n(prod, n, verbo):
     f"coin-op repone-oi-otra --recibe --sha256 {H}",
     f"coin-op repone-oi-historia  --recibe --sha256 {H}",
     f"coin-op repone-oi x --recibe --sha256 {H}",
+    f"coin-op repone-sesiones --recibe --sha256 {H} --escribe",
+    f"coin-op repone-sesiones --desde 2025-07-09 --hasta 2026-12-11 --sha256 {H}",
+    f"coin-op repone-velas --recibe --sha256 {H} --escribe",
+    f"coin-op repone-velas --desde 2026-08-01 --hasta 2026-12-23 --intervalo 5min --sha256 {H}",
+    f"coin-op repone-velas --prueba BTCUSDT-aggTrades-2026-11-02.zip --sha256 {H}",
     "coin-op estado",
     "cat /etc/hostname",
 ])

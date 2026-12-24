@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 from datetime import UTC, datetime, timedelta
@@ -19,6 +20,12 @@ class GapConn:
     def __init__(self, unresolved=None):
         self.unresolved = unresolved or []
         self.executed = []
+
+    def transaction(self):  # PROV-1: apuntar un hueco de velas toma el candado de la serie, y dura una transaccion
+        return contextlib.nullcontext()
+
+    async def fetchrow(self, *_args):  # la fila que acaba de apuntar, abierta
+        return {"status": "unresolved"}
 
     async def fetch(self, query, *_args):
         return self.unresolved if "FROM data_gap" in query else []

@@ -3,6 +3,7 @@
 # salto hace fallar la CI (tests/saltadas.py). Al caducar: que la prueba corra, se borre, o se renueve la fecha a proposito.
 tests/test_barridos_mercado.py::test_a_el_comparador_la_base_contra_la_rama_con_todas_las_urls	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
 tests/test_barridos_mercado.py::test_c_cada_sentencia_devuelve_las_mismas_filas_con_la_muestra	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
+tests/test_cin1_k136.py::test_un_fichero_publico_de_verdad_da_el_minuto_de_la_lista	lee un fichero publico de Binance de 10 MB que solo esta en el servidor de pruebas: no se copia al repo	2027-03-31
 tests/test_compara_rutas.py::test_con_la_muestra_de_mercado	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
 tests/test_diario.py::test_paridad_banco	compara con la rama claude/fable-be, que ya no existe en GitHub	2027-03-31
 tests/test_diario.py::test_paridad_copia_literal_y_sintetica	compara con la rama claude/fable-be, que ya no existe en GitHub	2027-03-31

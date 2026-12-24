@@ -204,8 +204,13 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     DESCIFRA=${K01B_DESCIFRA:-"ssh -o BatchMode=yes -o ConnectTimeout=8 -i $PROD_SSH_KEY -o UserKnownHostsFile=$PROD_KNOWN_HOSTS $PROD_SSH_USER@$PROD_HOST openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/etc/coinalyze/backup.key"}
     SP=$(mktemp -d "$TMPD/k01b.XXXXXX") || sin_juzgar "no puedo crear un directorio en $TMPD"
     RERR="$SP/pg_restore.err"; : > "$RERR"
+    # El volcado va en trozos numerados desde la NV-2 (database/coinalyze.dump.000001...) y entero en los respaldos de
+    # antes; los dos conviven meses. `tar -O` los escribe seguidos, en el orden en que se guardaron: sale el volcado en
+    # los dos casos, sin otra copia en el disco. Que no falte ninguno lo dice el sha256 del .enc, comprobado arriba.
+    mkdir "$SP/database"
     descifra() {
-      bash -c "$DESCIFRA" < "$enc" 2>"$SP/descifra.err" | tar xzf - -C "$SP" database/coinalyze.dump 2>"$SP/tar.err"
+      bash -c "$DESCIFRA" < "$enc" 2>"$SP/descifra.err" \
+        | tar xzOf - --wildcards 'database/coinalyze.dump*' > "$SP/database/coinalyze.dump" 2>"$SP/tar.err"
       echo "${PIPESTATUS[0]} ${PIPESTATUS[1]}" > "$SP/descifra.rc"
     }
     t0=$(date +%s)

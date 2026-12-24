@@ -77,6 +77,14 @@ def session_bounds(session_date: date) -> tuple[datetime, datetime]:
     return start_et.astimezone(UTC), end_et.astimezone(UTC)
 
 
+# SES-1 · QUE FILAS DE daily_session_agg SON UNA SOLA SERIE. Hasta la sesion del 2026-06-28 una fila sin session_coverage_version
+# es del DIA UTC y la escribio otra cuenta (fr_avg es una tasa suelta, oi_open lleva el precio del cierre). Desde la siguiente todas son
+# de session_bounds, lleven version o no. Las viejas que rehace scripts/sesiones_repone.py llevan la version 1. Un lector que
+# compara o acumula sesiones se queda solo con estas; de las otras no lee nada.
+ULTIMA_SESION_DIA_UTC = date(2026, 6, 28)
+SESION_COMPARABLE_SQL = "(session_coverage_version IS NOT NULL OR session_date > DATE '2026-06-28')"
+
+
 def _safe(value: object, default: float = 0.0) -> float:
     """Convierte a float con un default. SOLO donde ese default es legitimo.
 

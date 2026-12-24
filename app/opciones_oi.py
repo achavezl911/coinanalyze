@@ -21,7 +21,7 @@ import logging
 import math
 import re
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -41,6 +41,10 @@ USER_AGENT = "CoinalyzeOperatorDashboard/1.5.0 (options-oi; contact: local-opera
 CADENCIA_S = 3600
 MINUTO_FOTO = 5  # la foto de cada hora va al minuto 5 (offset de run_aligned_feed)
 TIMEOUT_S = 20.0
+# SES-1: nadie da despues una foto que falto (12 en 13 dias). Dentro de su hora se vuelve a pedir lo que no llego: cuatro intentos
+# en total, con esta espera antes de cada uno de los tres ultimos (a los minutos 5, 6, 9 y 19). A un freno no se le insiste.
+ESPERAS_S = (60.0, 180.0, 600.0)
+FRENO = (403, 418, 429)
 # currency de la peticion -> (liquidacion, {prefijo del nombre: symbol}). Lo que no esta aqui no va (C2).
 GRUPOS: dict[str, tuple[str, dict[str, str]]] = {
     "BTC": ("inversa", {"BTC": "BTC"}),
@@ -120,6 +124,10 @@ def hora_de_foto(ahora: datetime) -> datetime:
     return ahora.astimezone(UTC).replace(minute=0, second=0, microsecond=0) + timedelta(minutes=MINUTO_FOTO)
 
 
+def _es_freno(r: Any) -> bool:
+    return isinstance(r, httpx.HTTPStatusError) and r.response.status_code in FRENO
+
+
 async def _baja(client: httpx.AsyncClient, currency: str) -> list[Any]:
     r = await client.get(URL, params={"currency": currency, "kind": "option"})
     r.raise_for_status()
@@ -136,16 +144,25 @@ async def foto(
     ownership: ServiceOwnership | None = None,
     ahora: datetime | None = None,
     client: httpx.AsyncClient | None = None,
+    previa: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Una foto: baja los tres grupos a la vez, reescribe en UNA transaccion las filas de esa hora de los grupos que
-    llegaron y deja la fila de opciones_oi_foto. Un grupo que falla no tumba a los demas ni lanza."""
+    """Una foto: baja los tres grupos de uno en uno, reescribe en UNA transaccion las filas de esa hora de los grupos que
+    llegaron y deja la fila de opciones_oi_foto. Un grupo que falla no tumba a los demas ni lanza; tras un freno de la
+    fuente no se pide ninguno mas. `previa`: lo que devolvio el intento anterior de esta hora; solo se pide lo que le falto,
+    y la fila de la foto cuenta los dos."""
     t0 = time.perf_counter()
     ts = hora_de_foto(ahora or datetime.now(UTC))
     propio = client is None
     if client is None:
         client = httpx.AsyncClient(timeout=TIMEOUT_S, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     try:
-        resultados = await asyncio.gather(*(_baja(client, c) for c in GRUPOS), return_exceptions=True)
+        faltan = previa["faltan"] if previa else list(GRUPOS)
+        resultados: list[Any] = []
+        for c in faltan:
+            if any(_es_freno(r) for r in resultados):
+                resultados.append(resultados[-1])  # no se pide: el motivo es el mismo freno
+                continue
+            resultados += await asyncio.gather(_baja(client, c), return_exceptions=True)
     finally:
         if propio:
             await client.aclose()
@@ -153,8 +170,10 @@ async def foto(
     hechos: list[tuple[str, list[str]]] = []
     errores: list[str] = []
     saltadas = 0
-    for currency, res in zip(GRUPOS, resultados, strict=True):
+    sin: list[str] = []
+    for currency, res in zip(faltan, resultados, strict=True):
         if isinstance(res, BaseException):
+            sin.append(currency)
             errores.append(f"{currency}: {type(res).__name__}: {res}"[:160])
             continue
         f, s = filas_de(res, currency, ts)
@@ -162,7 +181,9 @@ async def foto(
         saltadas += s
         liquidacion, prefijos = GRUPOS[currency]
         hechos.append((liquidacion, sorted(set(prefijos.values()))))
-    estado = "error" if not hechos else ("parcial" if errores else "ok")
+    estado = "error" if len(sin) == len(GRUPOS) else ("parcial" if errores else "ok")
+    en_total = len(filas) + (previa["filas"] if previa else 0)
+    saltadas += previa["saltadas"] if previa else 0
     detalle = "; ".join(errores)[:500]
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
@@ -172,14 +193,38 @@ async def foto(
             if filas:
                 await conn.executemany(INSERT_SQL, filas)
             segundos = time.perf_counter() - t0
-            await conn.execute(FOTO_SQL, ts, estado, len(filas), saltadas, segundos, detalle)
-    resultado = {"ts": ts, "estado": estado, "filas": len(filas), "saltadas": saltadas,
-                 "segundos": round(segundos, 3), "errores": errores}
+            await conn.execute(FOTO_SQL, ts, estado, en_total, saltadas, segundos, detalle)
+    resultado = {"ts": ts, "estado": estado, "filas": en_total, "saltadas": saltadas,
+                 "segundos": round(segundos, 3), "errores": errores, "faltan": sin,
+                 "freno": any(_es_freno(r) for r in resultados)}
     if estado == "ok":
-        LOGGER.info("opciones_oi_foto ts=%s filas=%d saltadas=%d segundos=%.2f", ts, len(filas), saltadas, segundos)
+        LOGGER.info("opciones_oi_foto ts=%s filas=%d saltadas=%d segundos=%.2f", ts, en_total, saltadas, segundos)
     else:
-        LOGGER.warning("opciones_oi_foto_failed ts=%s estado=%s filas=%d errores=%s", ts, estado, len(filas), errores)
+        LOGGER.warning("opciones_oi_foto_failed ts=%s estado=%s filas=%d errores=%s", ts, estado, en_total, errores)
     return resultado
+
+
+async def foto_de_la_hora(
+    pool: asyncpg.Pool,
+    settings: Settings,
+    *,
+    ownership: ServiceOwnership | None = None,
+    client: httpx.AsyncClient | None = None,
+    reloj: Callable[[], datetime] = lambda: datetime.now(UTC),
+    espera: Callable[[float], Awaitable[None]] = asyncio.sleep,
+) -> dict[str, Any]:
+    """La foto de la hora en curso, con sus reintentos. El ts es siempre el de la hora en que se tomo: si al volver ya es otra
+    hora no se pide, porque seria una foto de esta puesta con la hora de aquella. `hecha` dice el instante de verdad."""
+    r = await foto(pool, settings, ownership=ownership, ahora=reloj(), client=client)
+    for segundos in ESPERAS_S:
+        if not r["faltan"] or r["freno"]:
+            break
+        await espera(segundos)
+        ahora = reloj()
+        if hora_de_foto(ahora) != r["ts"]:
+            break
+        r = await foto(pool, settings, ownership=ownership, ahora=ahora, client=client, previa=r)
+    return r
 
 
 async def poda(pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
@@ -201,7 +246,7 @@ async def poda(pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwne
 
 async def vuelta(pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
     """La pasada de cada hora: la foto y despues la poda, cada una con su try."""
-    for nombre, paso in (("foto", foto), ("poda", poda)):
+    for nombre, paso in (("foto", foto_de_la_hora), ("poda", poda)):
         try:
             await paso(pool, settings, ownership=ownership)
         except ServiceOwnershipLost:
