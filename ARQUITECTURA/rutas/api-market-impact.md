@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1224`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1249`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
@@ -61,9 +61,9 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:150`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:174`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:151`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:175`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 </details>

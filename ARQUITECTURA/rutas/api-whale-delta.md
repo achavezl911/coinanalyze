@@ -36,9 +36,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1070`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:488`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`

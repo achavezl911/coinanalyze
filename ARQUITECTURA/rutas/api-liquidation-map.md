@@ -81,12 +81,12 @@ Llamadas directas del handler:
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:544`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:545`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3254`
 - `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4208`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1251`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1252`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3243`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 
 </details>
 

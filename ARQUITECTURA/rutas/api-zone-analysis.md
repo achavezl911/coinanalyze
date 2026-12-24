@@ -37,9 +37,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1070`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:488`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
@@ -59,7 +60,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:360`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1463`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1464`
 
 <details><summary>Alcanzables de forma indirecta (15)</summary>
 
@@ -68,8 +69,8 @@ Llamadas directas del handler:
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
-- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1457`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1458`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
 - `app.zones._effort_result` — `app/zones.py:128`

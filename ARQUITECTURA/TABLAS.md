@@ -18,7 +18,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | tabla | escritores en el arbol | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
 | [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
-| [`daily_session_agg`](#daily-session-agg) | 3 | 28 | 0 |
+| [`daily_session_agg`](#daily-session-agg) | 4 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
 | [`data_gap`](#data-gap) | 27 | 19 | 0 |
@@ -233,9 +233,10 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1045`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1070`
 - `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:268`
 - `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:449`
+- `app.daily_agg.pon_sesion` — **UPDATE** en `app/daily_agg.py:488`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 28 rutas lo notan:**
 
@@ -274,7 +275,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:807`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:832`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -288,7 +289,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:650`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:675`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -606,7 +607,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1224`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1249`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -1010,7 +1011,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1198`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:1049`, `app/daily_agg.py:691`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:1074`, `app/daily_agg.py:716`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1205`, `app/libro.py:1479`
 - `libro_foto` — la escriben 1: `app/libro.py:1201`
@@ -1019,9 +1020,9 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `libro_reposicion` — la escriben 1: `app/libro_reposicion.py:30`
 - `market_assets` — la escriben 1: `app/db.py:314`
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
-- `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
-- `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
-- `open_interest_daily` — la escriben 3: `app/daily_agg.py:882`, `app/daily_agg.py:882`, `app/daily_agg.py:920`
+- `opciones_oi` — la escriben 2: `app/opciones_oi.py:191`, `app/opciones_oi.py:60`
+- `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:238`, `app/opciones_oi.py:65`
+- `open_interest_daily` — la escriben 3: `app/daily_agg.py:907`, `app/daily_agg.py:907`, `app/daily_agg.py:945`
 - `orderflow_celda` — la escriben 6: `app/orderflow.py:1018`, `app/orderflow.py:1019`, `app/orderflow.py:1053`, `app/orderflow.py:1058`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1525`, `app/orderflow.py:174`
 - `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1024`, `app/orderflow.py:1061`, `app/orderflow.py:1068`, `app/orderflow.py:1122`

@@ -848,163 +848,163 @@
   "funciones": {
     "app.ai_context._armar_sobre": {
       "fichero": "app/ai_context.py",
-      "linea": 964,
-      "sitio": "`app/ai_context.py:964`"
+      "linea": 972,
+      "sitio": "`app/ai_context.py:972`"
     },
     "app.ai_context._corte_unico": {
       "fichero": "app/ai_context.py",
-      "linea": 910,
-      "sitio": "`app/ai_context.py:910`"
+      "linea": 918,
+      "sitio": "`app/ai_context.py:918`"
     },
     "app.ai_context._dura": {
-      "fichero": "app/ai_context.py",
-      "linea": 1491,
-      "sitio": "`app/ai_context.py:1491`"
-    },
-    "app.ai_context._hora": {
-      "fichero": "app/ai_context.py",
-      "linea": 1487,
-      "sitio": "`app/ai_context.py:1487`"
-    },
-    "app.ai_context._round_number": {
-      "fichero": "app/ai_context.py",
-      "linea": 235,
-      "sitio": "`app/ai_context.py:235`"
-    },
-    "app.ai_context._sin_lado": {
-      "fichero": "app/ai_context.py",
-      "linea": 1382,
-      "sitio": "`app/ai_context.py:1382`"
-    },
-    "app.ai_context.build_ai_context": {
-      "fichero": "app/ai_context.py",
-      "linea": 1136,
-      "sitio": "`app/ai_context.py:1136`"
-    },
-    "app.ai_context.build_ai_symbol_context": {
-      "fichero": "app/ai_context.py",
-      "linea": 946,
-      "sitio": "`app/ai_context.py:946`"
-    },
-    "app.ai_context.build_mesa_decide": {
-      "fichero": "app/ai_context.py",
-      "linea": 1638,
-      "sitio": "`app/ai_context.py:1638`"
-    },
-    "app.ai_context.build_operator_read": {
-      "fichero": "app/ai_context.py",
-      "linea": 799,
-      "sitio": "`app/ai_context.py:799`"
-    },
-    "app.ai_context.campo_mesa": {
-      "fichero": "app/ai_context.py",
-      "linea": 1342,
-      "sitio": "`app/ai_context.py:1342`"
-    },
-    "app.ai_context.compact_dict": {
-      "fichero": "app/ai_context.py",
-      "linea": 262,
-      "sitio": "`app/ai_context.py:262`"
-    },
-    "app.ai_context.compact_value": {
-      "fichero": "app/ai_context.py",
-      "linea": 246,
-      "sitio": "`app/ai_context.py:246`"
-    },
-    "app.ai_context.daily_data": {
-      "fichero": "app/ai_context.py",
-      "linea": 314,
-      "sitio": "`app/ai_context.py:314`"
-    },
-    "app.ai_context.daily_history": {
-      "fichero": "app/ai_context.py",
-      "linea": 418,
-      "sitio": "`app/ai_context.py:418`"
-    },
-    "app.ai_context.data_confidence_row": {
-      "fichero": "app/ai_context.py",
-      "linea": 570,
-      "sitio": "`app/ai_context.py:570`"
-    },
-    "app.ai_context.field_disambiguation": {
-      "fichero": "app/ai_context.py",
-      "linea": 83,
-      "sitio": "`app/ai_context.py:83`"
-    },
-    "app.ai_context.frase_del_instante": {
       "fichero": "app/ai_context.py",
       "linea": 1499,
       "sitio": "`app/ai_context.py:1499`"
     },
+    "app.ai_context._hora": {
+      "fichero": "app/ai_context.py",
+      "linea": 1495,
+      "sitio": "`app/ai_context.py:1495`"
+    },
+    "app.ai_context._round_number": {
+      "fichero": "app/ai_context.py",
+      "linea": 240,
+      "sitio": "`app/ai_context.py:240`"
+    },
+    "app.ai_context._sin_lado": {
+      "fichero": "app/ai_context.py",
+      "linea": 1390,
+      "sitio": "`app/ai_context.py:1390`"
+    },
+    "app.ai_context.build_ai_context": {
+      "fichero": "app/ai_context.py",
+      "linea": 1144,
+      "sitio": "`app/ai_context.py:1144`"
+    },
+    "app.ai_context.build_ai_symbol_context": {
+      "fichero": "app/ai_context.py",
+      "linea": 954,
+      "sitio": "`app/ai_context.py:954`"
+    },
+    "app.ai_context.build_mesa_decide": {
+      "fichero": "app/ai_context.py",
+      "linea": 1646,
+      "sitio": "`app/ai_context.py:1646`"
+    },
+    "app.ai_context.build_operator_read": {
+      "fichero": "app/ai_context.py",
+      "linea": 807,
+      "sitio": "`app/ai_context.py:807`"
+    },
+    "app.ai_context.campo_mesa": {
+      "fichero": "app/ai_context.py",
+      "linea": 1350,
+      "sitio": "`app/ai_context.py:1350`"
+    },
+    "app.ai_context.compact_dict": {
+      "fichero": "app/ai_context.py",
+      "linea": 267,
+      "sitio": "`app/ai_context.py:267`"
+    },
+    "app.ai_context.compact_value": {
+      "fichero": "app/ai_context.py",
+      "linea": 251,
+      "sitio": "`app/ai_context.py:251`"
+    },
+    "app.ai_context.daily_data": {
+      "fichero": "app/ai_context.py",
+      "linea": 319,
+      "sitio": "`app/ai_context.py:319`"
+    },
+    "app.ai_context.daily_history": {
+      "fichero": "app/ai_context.py",
+      "linea": 425,
+      "sitio": "`app/ai_context.py:425`"
+    },
+    "app.ai_context.data_confidence_row": {
+      "fichero": "app/ai_context.py",
+      "linea": 578,
+      "sitio": "`app/ai_context.py:578`"
+    },
+    "app.ai_context.field_disambiguation": {
+      "fichero": "app/ai_context.py",
+      "linea": 88,
+      "sitio": "`app/ai_context.py:88`"
+    },
+    "app.ai_context.frase_del_instante": {
+      "fichero": "app/ai_context.py",
+      "linea": 1507,
+      "sitio": "`app/ai_context.py:1507`"
+    },
     "app.ai_context.latest_orderbook": {
       "fichero": "app/ai_context.py",
-      "linea": 732,
-      "sitio": "`app/ai_context.py:732`"
+      "linea": 740,
+      "sitio": "`app/ai_context.py:740`"
     },
     "app.ai_context.latest_snapshot": {
       "fichero": "app/ai_context.py",
-      "linea": 307,
-      "sitio": "`app/ai_context.py:307`"
+      "linea": 312,
+      "sitio": "`app/ai_context.py:312`"
     },
     "app.ai_context.liquidation_levels": {
       "fichero": "app/ai_context.py",
-      "linea": 760,
-      "sitio": "`app/ai_context.py:760`"
+      "linea": 768,
+      "sitio": "`app/ai_context.py:768`"
     },
     "app.ai_context.local_alerts": {
       "fichero": "app/ai_context.py",
-      "linea": 852,
-      "sitio": "`app/ai_context.py:852`"
+      "linea": 860,
+      "sitio": "`app/ai_context.py:860`"
     },
     "app.ai_context.normalize_profile": {
       "fichero": "app/ai_context.py",
-      "linea": 228,
-      "sitio": "`app/ai_context.py:228`"
+      "linea": 233,
+      "sitio": "`app/ai_context.py:233`"
     },
     "app.ai_context.orderbook_freshness": {
       "fichero": "app/ai_context.py",
-      "linea": 720,
-      "sitio": "`app/ai_context.py:720`"
+      "linea": 728,
+      "sitio": "`app/ai_context.py:728`"
     },
     "app.ai_context.palabra_de_la_decision": {
       "fichero": "app/ai_context.py",
-      "linea": 1273,
-      "sitio": "`app/ai_context.py:1273`"
+      "linea": 1281,
+      "sitio": "`app/ai_context.py:1281`"
     },
     "app.ai_context.palabra_registrada": {
       "fichero": "app/ai_context.py",
-      "linea": 1480,
-      "sitio": "`app/ai_context.py:1480`"
+      "linea": 1488,
+      "sitio": "`app/ai_context.py:1488`"
     },
     "app.ai_context.palabra_sostenida": {
       "fichero": "app/ai_context.py",
-      "linea": 1506,
-      "sitio": "`app/ai_context.py:1506`"
+      "linea": 1514,
+      "sitio": "`app/ai_context.py:1514`"
     },
     "app.ai_context.quality_score": {
       "fichero": "app/ai_context.py",
-      "linea": 656,
-      "sitio": "`app/ai_context.py:656`"
+      "linea": 664,
+      "sitio": "`app/ai_context.py:664`"
     },
     "app.ai_context.recent_signals": {
       "fichero": "app/ai_context.py",
-      "linea": 744,
-      "sitio": "`app/ai_context.py:744`"
+      "linea": 752,
+      "sitio": "`app/ai_context.py:752`"
     },
     "app.ai_context.rough_token_estimate": {
       "fichero": "app/ai_context.py",
-      "linea": 292,
-      "sitio": "`app/ai_context.py:292`"
+      "linea": 297,
+      "sitio": "`app/ai_context.py:297`"
     },
     "app.ai_context.sin_perder_los_nulos": {
       "fichero": "app/ai_context.py",
-      "linea": 273,
-      "sitio": "`app/ai_context.py:273`"
+      "linea": 278,
+      "sitio": "`app/ai_context.py:278`"
     },
     "app.ai_context.verdict_history": {
       "fichero": "app/ai_context.py",
-      "linea": 516,
-      "sitio": "`app/ai_context.py:516`"
+      "linea": 524,
+      "sitio": "`app/ai_context.py:524`"
     },
     "app.breakout._atr": {
       "fichero": "app/breakout.py",
@@ -1938,48 +1938,48 @@
     },
     "app.metrics._cuanto_falta": {
       "fichero": "app/metrics.py",
-      "linea": 1061,
-      "sitio": "`app/metrics.py:1061`"
-    },
-    "app.metrics._de_un_feed": {
-      "fichero": "app/metrics.py",
-      "linea": 958,
-      "sitio": "`app/metrics.py:958`"
-    },
-    "app.metrics._margen": {
-      "fichero": "app/metrics.py",
-      "linea": 1120,
-      "sitio": "`app/metrics.py:1120`"
-    },
-    "app.metrics._minutos_tocados": {
-      "fichero": "app/metrics.py",
-      "linea": 971,
-      "sitio": "`app/metrics.py:971`"
-    },
-    "app.metrics._pone_margenes": {
-      "fichero": "app/metrics.py",
-      "linea": 1132,
-      "sitio": "`app/metrics.py:1132`"
-    },
-    "app.metrics._recordado": {
-      "fichero": "app/metrics.py",
-      "linea": 989,
-      "sitio": "`app/metrics.py:989`"
-    },
-    "app.metrics._recuerda": {
-      "fichero": "app/metrics.py",
-      "linea": 983,
-      "sitio": "`app/metrics.py:983`"
-    },
-    "app.metrics._volumenes": {
-      "fichero": "app/metrics.py",
       "linea": 1069,
       "sitio": "`app/metrics.py:1069`"
     },
+    "app.metrics._de_un_feed": {
+      "fichero": "app/metrics.py",
+      "linea": 966,
+      "sitio": "`app/metrics.py:966`"
+    },
+    "app.metrics._margen": {
+      "fichero": "app/metrics.py",
+      "linea": 1128,
+      "sitio": "`app/metrics.py:1128`"
+    },
+    "app.metrics._minutos_tocados": {
+      "fichero": "app/metrics.py",
+      "linea": 979,
+      "sitio": "`app/metrics.py:979`"
+    },
+    "app.metrics._pone_margenes": {
+      "fichero": "app/metrics.py",
+      "linea": 1140,
+      "sitio": "`app/metrics.py:1140`"
+    },
+    "app.metrics._recordado": {
+      "fichero": "app/metrics.py",
+      "linea": 997,
+      "sitio": "`app/metrics.py:997`"
+    },
+    "app.metrics._recuerda": {
+      "fichero": "app/metrics.py",
+      "linea": 991,
+      "sitio": "`app/metrics.py:991`"
+    },
+    "app.metrics._volumenes": {
+      "fichero": "app/metrics.py",
+      "linea": 1077,
+      "sitio": "`app/metrics.py:1077`"
+    },
     "app.metrics.cobertura_para_leer": {
       "fichero": "app/metrics.py",
-      "linea": 994,
-      "sitio": "`app/metrics.py:994`"
+      "linea": 1002,
+      "sitio": "`app/metrics.py:1002`"
     },
     "app.metrics.cobertura_suficiente": {
       "fichero": "app/metrics.py",
@@ -1988,8 +1988,8 @@
     },
     "app.metrics.corte_de_las_liquidaciones": {
       "fichero": "app/metrics.py",
-      "linea": 411,
-      "sitio": "`app/metrics.py:411`"
+      "linea": 419,
+      "sitio": "`app/metrics.py:419`"
     },
     "app.metrics.current_nyse_start": {
       "fichero": "app/metrics.py",
@@ -1998,28 +1998,28 @@
     },
     "app.metrics.enmascara_para_leer": {
       "fichero": "app/metrics.py",
-      "linea": 838,
-      "sitio": "`app/metrics.py:838`"
+      "linea": 846,
+      "sitio": "`app/metrics.py:846`"
     },
     "app.metrics.lo_que_mueven": {
       "fichero": "app/metrics.py",
-      "linea": 1109,
-      "sitio": "`app/metrics.py:1109`"
+      "linea": 1117,
+      "sitio": "`app/metrics.py:1117`"
     },
     "app.metrics.minutos_que_pueden_faltar": {
       "fichero": "app/metrics.py",
-      "linea": 966,
-      "sitio": "`app/metrics.py:966`"
+      "linea": 974,
+      "sitio": "`app/metrics.py:974`"
     },
     "app.metrics.optional_finite": {
       "fichero": "app/metrics.py",
-      "linea": 93,
-      "sitio": "`app/metrics.py:93`"
+      "linea": 101,
+      "sitio": "`app/metrics.py:101`"
     },
     "app.metrics.sesiones_con_hueco": {
       "fichero": "app/metrics.py",
-      "linea": 827,
-      "sitio": "`app/metrics.py:827`"
+      "linea": 835,
+      "sitio": "`app/metrics.py:835`"
     },
     "app.metrics.session_bounds": {
       "fichero": "app/metrics.py",
@@ -2878,13 +2878,13 @@
     },
     "app.scalp_logic._acuerdo": {
       "fichero": "app/scalp_logic.py",
-      "linea": 997,
-      "sitio": "`app/scalp_logic.py:997`"
+      "linea": 998,
+      "sitio": "`app/scalp_logic.py:998`"
     },
     "app.scalp_logic._as_utc_datetime": {
       "fichero": "app/scalp_logic.py",
-      "linea": 544,
-      "sitio": "`app/scalp_logic.py:544`"
+      "linea": 545,
+      "sitio": "`app/scalp_logic.py:545`"
     },
     "app.scalp_logic._atr": {
       "fichero": "app/scalp_logic.py",
@@ -2923,13 +2923,13 @@
     },
     "app.scalp_logic._closed_5m_oi_bounds": {
       "fichero": "app/scalp_logic.py",
-      "linea": 110,
-      "sitio": "`app/scalp_logic.py:110`"
+      "linea": 111,
+      "sitio": "`app/scalp_logic.py:111`"
     },
     "app.scalp_logic._closed_window_move_pct": {
       "fichero": "app/scalp_logic.py",
-      "linea": 591,
-      "sitio": "`app/scalp_logic.py:591`"
+      "linea": 592,
+      "sitio": "`app/scalp_logic.py:592`"
     },
     "app.scalp_logic._closes_1min": {
       "fichero": "app/scalp_logic.py",
@@ -2938,8 +2938,8 @@
     },
     "app.scalp_logic._complete_tail_values": {
       "fichero": "app/scalp_logic.py",
-      "linea": 968,
-      "sitio": "`app/scalp_logic.py:968`"
+      "linea": 969,
+      "sitio": "`app/scalp_logic.py:969`"
     },
     "app.scalp_logic._conditional_outcome": {
       "fichero": "app/scalp_logic.py",
@@ -2948,18 +2948,18 @@
     },
     "app.scalp_logic._contiguous_measured_suffix": {
       "fichero": "app/scalp_logic.py",
-      "linea": 978,
-      "sitio": "`app/scalp_logic.py:978`"
+      "linea": 979,
+      "sitio": "`app/scalp_logic.py:979`"
     },
     "app.scalp_logic._coverage_status": {
       "fichero": "app/scalp_logic.py",
-      "linea": 567,
-      "sitio": "`app/scalp_logic.py:567`"
+      "linea": 568,
+      "sitio": "`app/scalp_logic.py:568`"
     },
     "app.scalp_logic._cvd_fut_window": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1041,
-      "sitio": "`app/scalp_logic.py:1041`"
+      "linea": 1042,
+      "sitio": "`app/scalp_logic.py:1042`"
     },
     "app.scalp_logic._cvd_src": {
       "fichero": "app/scalp_logic.py",
@@ -2988,8 +2988,8 @@
     },
     "app.scalp_logic._first_present": {
       "fichero": "app/scalp_logic.py",
-      "linea": 503,
-      "sitio": "`app/scalp_logic.py:503`"
+      "linea": 504,
+      "sitio": "`app/scalp_logic.py:504`"
     },
     "app.scalp_logic._flow_bias": {
       "fichero": "app/scalp_logic.py",
@@ -3048,18 +3048,18 @@
     },
     "app.scalp_logic._liquidation_window_measured": {
       "fichero": "app/scalp_logic.py",
-      "linea": 515,
-      "sitio": "`app/scalp_logic.py:515`"
+      "linea": 516,
+      "sitio": "`app/scalp_logic.py:516`"
     },
     "app.scalp_logic._measured_event_sum": {
       "fichero": "app/scalp_logic.py",
-      "linea": 559,
-      "sitio": "`app/scalp_logic.py:559`"
+      "linea": 560,
+      "sitio": "`app/scalp_logic.py:560`"
     },
     "app.scalp_logic._mediana_sql": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1457,
-      "sitio": "`app/scalp_logic.py:1457`"
+      "linea": 1458,
+      "sitio": "`app/scalp_logic.py:1458`"
     },
     "app.scalp_logic._oi_change_pct": {
       "fichero": "app/scalp_logic.py",
@@ -3088,8 +3088,8 @@
     },
     "app.scalp_logic._pivot_structure": {
       "fichero": "app/scalp_logic.py",
-      "linea": 944,
-      "sitio": "`app/scalp_logic.py:944`"
+      "linea": 945,
+      "sitio": "`app/scalp_logic.py:945`"
     },
     "app.scalp_logic._precio_al_empezar": {
       "fichero": "app/scalp_logic.py",
@@ -3118,8 +3118,8 @@
     },
     "app.scalp_logic._resample_highs_lows": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1251,
-      "sitio": "`app/scalp_logic.py:1251`"
+      "linea": 1252,
+      "sitio": "`app/scalp_logic.py:1252`"
     },
     "app.scalp_logic._return_stdev_pct": {
       "fichero": "app/scalp_logic.py",
@@ -3133,8 +3133,8 @@
     },
     "app.scalp_logic._sign_vote": {
       "fichero": "app/scalp_logic.py",
-      "linea": 962,
-      "sitio": "`app/scalp_logic.py:962`"
+      "linea": 963,
+      "sitio": "`app/scalp_logic.py:963`"
     },
     "app.scalp_logic._slope_pct": {
       "fichero": "app/scalp_logic.py",
@@ -3148,8 +3148,8 @@
     },
     "app.scalp_logic._structure_layer": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1006,
-      "sitio": "`app/scalp_logic.py:1006`"
+      "linea": 1007,
+      "sitio": "`app/scalp_logic.py:1007`"
     },
     "app.scalp_logic._swings": {
       "fichero": "app/scalp_logic.py",
@@ -3168,33 +3168,33 @@
     },
     "app.scalp_logic._utc_now": {
       "fichero": "app/scalp_logic.py",
-      "linea": 84,
-      "sitio": "`app/scalp_logic.py:84`"
+      "linea": 85,
+      "sitio": "`app/scalp_logic.py:85`"
     },
     "app.scalp_logic.as_float": {
       "fichero": "app/scalp_logic.py",
-      "linea": 928,
-      "sitio": "`app/scalp_logic.py:928`"
+      "linea": 929,
+      "sitio": "`app/scalp_logic.py:929`"
     },
     "app.scalp_logic.bars_incomplete_inside": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1322,
-      "sitio": "`app/scalp_logic.py:1322`"
+      "linea": 1323,
+      "sitio": "`app/scalp_logic.py:1323`"
     },
     "app.scalp_logic.baseline_band": {
       "fichero": "app/scalp_logic.py",
-      "linea": 150,
-      "sitio": "`app/scalp_logic.py:150`"
+      "linea": 151,
+      "sitio": "`app/scalp_logic.py:151`"
     },
     "app.scalp_logic.basis_quality": {
       "fichero": "app/scalp_logic.py",
-      "linea": 231,
-      "sitio": "`app/scalp_logic.py:231`"
+      "linea": 232,
+      "sitio": "`app/scalp_logic.py:232`"
     },
     "app.scalp_logic.classify_absorption": {
       "fichero": "app/scalp_logic.py",
-      "linea": 193,
-      "sitio": "`app/scalp_logic.py:193`"
+      "linea": 194,
+      "sitio": "`app/scalp_logic.py:194`"
     },
     "app.scalp_logic.coherencia_del_plan": {
       "fichero": "app/scalp_logic.py",
@@ -3203,8 +3203,8 @@
     },
     "app.scalp_logic.compute_scalp_summary": {
       "fichero": "app/scalp_logic.py",
-      "linea": 629,
-      "sitio": "`app/scalp_logic.py:629`"
+      "linea": 630,
+      "sitio": "`app/scalp_logic.py:630`"
     },
     "app.scalp_logic.compute_swing_score": {
       "fichero": "app/scalp_logic.py",
@@ -3303,8 +3303,8 @@
     },
     "app.scalp_logic.load_baselines": {
       "fichero": "app/scalp_logic.py",
-      "linea": 174,
-      "sitio": "`app/scalp_logic.py:174`"
+      "linea": 175,
+      "sitio": "`app/scalp_logic.py:175`"
     },
     "app.scalp_logic.macro_context": {
       "fichero": "app/scalp_logic.py",
@@ -3323,8 +3323,8 @@
     },
     "app.scalp_logic.market_structure": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1061,
-      "sitio": "`app/scalp_logic.py:1061`"
+      "linea": 1062,
+      "sitio": "`app/scalp_logic.py:1062`"
     },
     "app.scalp_logic.max_internal_gap": {
       "fichero": "app/scalp_logic.py",
@@ -3353,8 +3353,8 @@
     },
     "app.scalp_logic.price_barriers": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1328,
-      "sitio": "`app/scalp_logic.py:1328`"
+      "linea": 1329,
+      "sitio": "`app/scalp_logic.py:1329`"
     },
     "app.scalp_logic.profile_view": {
       "fichero": "app/scalp_logic.py",
@@ -3363,8 +3363,8 @@
     },
     "app.scalp_logic.range_validate": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1604,
-      "sitio": "`app/scalp_logic.py:1604`"
+      "linea": 1605,
+      "sitio": "`app/scalp_logic.py:1605`"
     },
     "app.scalp_logic.reference_levels": {
       "fichero": "app/scalp_logic.py",
@@ -3388,13 +3388,13 @@
     },
     "app.scalp_logic.scalp_bias_label": {
       "fichero": "app/scalp_logic.py",
-      "linea": 292,
-      "sitio": "`app/scalp_logic.py:292`"
+      "linea": 293,
+      "sitio": "`app/scalp_logic.py:293`"
     },
     "app.scalp_logic.scalp_context": {
       "fichero": "app/scalp_logic.py",
-      "linea": 325,
-      "sitio": "`app/scalp_logic.py:325`"
+      "linea": 326,
+      "sitio": "`app/scalp_logic.py:326`"
     },
     "app.scalp_logic.scalp_liquidations": {
       "fichero": "app/scalp_logic.py",
@@ -3403,8 +3403,8 @@
     },
     "app.scalp_logic.score_component": {
       "fichero": "app/scalp_logic.py",
-      "linea": 317,
-      "sitio": "`app/scalp_logic.py:317`"
+      "linea": 318,
+      "sitio": "`app/scalp_logic.py:318`"
     },
     "app.scalp_logic.setup_confirmation_bundle": {
       "fichero": "app/scalp_logic.py",
@@ -3458,13 +3458,13 @@
     },
     "app.scalp_logic.wyckoff_context": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1699,
-      "sitio": "`app/scalp_logic.py:1699`"
+      "linea": 1700,
+      "sitio": "`app/scalp_logic.py:1700`"
     },
     "app.scalp_logic.zone_analysis": {
       "fichero": "app/scalp_logic.py",
-      "linea": 1463,
-      "sitio": "`app/scalp_logic.py:1463`"
+      "linea": 1464,
+      "sitio": "`app/scalp_logic.py:1464`"
     },
     "app.setups._apertura": {
       "fichero": "app/setups.py",
@@ -3795,6 +3795,9 @@
       "app.daily_agg.persist_verdicts": [
         "daily_verdict",
         "daily_verdict_snapshot"
+      ],
+      "app.daily_agg.pon_sesion": [
+        "daily_session_agg"
       ],
       "app.daily_agg.pon_spot_de_sesion": [
         "daily_session_agg"
@@ -4264,7 +4267,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:964",
+        "sitio": "app/ai_context.py:972",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4287,7 +4290,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:910",
+        "sitio": "app/ai_context.py:918",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4305,7 +4308,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1491",
+        "sitio": "app/ai_context.py:1499",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4323,7 +4326,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1487",
+        "sitio": "app/ai_context.py:1495",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4346,7 +4349,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:235",
+        "sitio": "app/ai_context.py:240",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4364,7 +4367,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1382",
+        "sitio": "app/ai_context.py:1390",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4381,7 +4384,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1136",
+        "sitio": "app/ai_context.py:1144",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4401,7 +4404,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:946",
+        "sitio": "app/ai_context.py:954",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4418,7 +4421,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1638",
+        "sitio": "app/ai_context.py:1646",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4440,7 +4443,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:799",
+        "sitio": "app/ai_context.py:807",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4458,7 +4461,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1342",
+        "sitio": "app/ai_context.py:1350",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4487,7 +4490,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:262",
+        "sitio": "app/ai_context.py:267",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4516,7 +4519,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:246",
+        "sitio": "app/ai_context.py:251",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4535,7 +4538,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:314",
+        "sitio": "app/ai_context.py:319",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4554,7 +4557,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:418",
+        "sitio": "app/ai_context.py:425",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4578,7 +4581,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:570",
+        "sitio": "app/ai_context.py:578",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4599,7 +4602,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:83",
+        "sitio": "app/ai_context.py:88",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4617,7 +4620,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1499",
+        "sitio": "app/ai_context.py:1507",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4636,7 +4639,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:732",
+        "sitio": "app/ai_context.py:740",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4658,7 +4661,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:307",
+        "sitio": "app/ai_context.py:312",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4677,7 +4680,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:760",
+        "sitio": "app/ai_context.py:768",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4696,7 +4699,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:852",
+        "sitio": "app/ai_context.py:860",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4715,7 +4718,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:228",
+        "sitio": "app/ai_context.py:233",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4736,7 +4739,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:720",
+        "sitio": "app/ai_context.py:728",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4755,7 +4758,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1273",
+        "sitio": "app/ai_context.py:1281",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4773,7 +4776,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1480",
+        "sitio": "app/ai_context.py:1488",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4791,7 +4794,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:1506",
+        "sitio": "app/ai_context.py:1514",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4814,7 +4817,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:656",
+        "sitio": "app/ai_context.py:664",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4833,7 +4836,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:744",
+        "sitio": "app/ai_context.py:752",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4854,7 +4857,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:292",
+        "sitio": "app/ai_context.py:297",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4873,7 +4876,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:273",
+        "sitio": "app/ai_context.py:278",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4892,7 +4895,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/ai_context.py:516",
+        "sitio": "app/ai_context.py:524",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8477,7 +8480,7 @@
           "/api/scalp/summary"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:1128",
+        "sitio": "app/daily_agg.py:1153",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8568,7 +8571,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:483",
+        "sitio": "app/daily_agg.py:508",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8900,7 +8903,7 @@
           "/api/scalp/execution-cost",
           "/api/scalp/summary"
         ],
-        "sitio": "app/daily_agg.py:1171",
+        "sitio": "app/daily_agg.py:1196",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9114,7 +9117,7 @@
           "/api/zone/analysis",
           "/metrics"
         ],
-        "sitio": "app/daily_agg.py:1025",
+        "sitio": "app/daily_agg.py:1050",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9356,7 +9359,7 @@
           "/api/wyckoff",
           "/api/zone/analysis"
         ],
-        "sitio": "app/daily_agg.py:1243",
+        "sitio": "app/daily_agg.py:1268",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9507,7 +9510,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:505",
+        "sitio": "app/daily_agg.py:530",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9840,7 +9843,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:1269",
+        "sitio": "app/daily_agg.py:1294",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9984,7 +9987,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:735",
+        "sitio": "app/daily_agg.py:760",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10284,7 +10287,7 @@
           "/api/ai/context/bundle",
           "/api/verdicts"
         ],
-        "sitio": "app/daily_agg.py:771",
+        "sitio": "app/daily_agg.py:796",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10434,7 +10437,7 @@
           "/api/ai/context/bundle",
           "/api/verdicts"
         ],
-        "sitio": "app/daily_agg.py:567",
+        "sitio": "app/daily_agg.py:592",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10519,6 +10522,112 @@
         ],
         "total": 51,
         "total_exacto": 3
+      },
+      "app.daily_agg.pon_sesion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/macro-context",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/setup",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/volatility",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/macro-context",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/setup",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/volatility",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis"
+        ],
+        "sitio": "app/daily_agg.py:483",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/macro-context",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/setup",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/volatility",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis"
+        ],
+        "tablas_escritas": {
+          "daily_session_agg": [
+            "app.daily_agg.pon_sesion"
+          ]
+        },
+        "tablas_k0": [
+          "daily_session_agg"
+        ],
+        "total": 28,
+        "total_exacto": 28
       },
       "app.daily_agg.pon_spot_de_sesion": {
         "cota_mas_ancha_que_k0": false,
@@ -10693,7 +10802,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:1114",
+        "sitio": "app/daily_agg.py:1139",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10926,7 +11035,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:1055",
+        "sitio": "app/daily_agg.py:1080",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11106,7 +11215,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:975",
+        "sitio": "app/daily_agg.py:1000",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11251,7 +11360,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:850",
+        "sitio": "app/daily_agg.py:875",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11571,7 +11680,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:933",
+        "sitio": "app/daily_agg.py:958",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22629,6 +22738,7 @@
           "app.libro_reposicion.escritor",
           "app.libro_reposicion.poda",
           "app.opciones_oi.foto",
+          "app.opciones_oi.foto_de_la_hora",
           "app.opciones_oi.poda",
           "app.orderflow._corre",
           "app.orderflow._lotes",
@@ -39109,7 +39219,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:1061",
+        "sitio": "app/metrics.py:1069",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39131,7 +39241,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:958",
+        "sitio": "app/metrics.py:966",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39157,7 +39267,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:358",
+        "sitio": "app/metrics.py:366",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -39190,7 +39300,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:1120",
+        "sitio": "app/metrics.py:1128",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39211,7 +39321,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:971",
+        "sitio": "app/metrics.py:979",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39230,7 +39340,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:1132",
+        "sitio": "app/metrics.py:1140",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39252,7 +39362,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:989",
+        "sitio": "app/metrics.py:997",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39274,7 +39384,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:983",
+        "sitio": "app/metrics.py:991",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39293,7 +39403,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:1069",
+        "sitio": "app/metrics.py:1077",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39364,7 +39474,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:388",
+        "sitio": "app/metrics.py:396",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -39472,7 +39582,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:994",
+        "sitio": "app/metrics.py:1002",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39598,7 +39708,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:807",
+        "sitio": "app/metrics.py:815",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -39716,7 +39826,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:209",
+        "sitio": "app/metrics.py:217",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -39756,7 +39866,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:539",
+        "sitio": "app/metrics.py:547",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -39789,7 +39899,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:411",
+        "sitio": "app/metrics.py:419",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39905,7 +40015,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:838",
+        "sitio": "app/metrics.py:846",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39941,7 +40051,7 @@
           "/api/snapshot",
           "/metrics"
         ],
-        "sitio": "app/metrics.py:788",
+        "sitio": "app/metrics.py:796",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -40006,7 +40116,7 @@
           "/api/zone/analysis"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:295",
+        "sitio": "app/metrics.py:303",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -40059,7 +40169,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:1109",
+        "sitio": "app/metrics.py:1117",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40081,7 +40191,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:966",
+        "sitio": "app/metrics.py:974",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40107,7 +40217,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:189",
+        "sitio": "app/metrics.py:197",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -40165,7 +40275,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:93",
+        "sitio": "app/metrics.py:101",
         "solo_por_tabla": [
           "/api/dashboard/state",
           "/api/data-confidence",
@@ -40196,7 +40306,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:827",
+        "sitio": "app/metrics.py:835",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40384,7 +40494,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:109",
+        "sitio": "app/metrics.py:117",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -40429,7 +40539,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/opciones_oi.py:202",
+        "sitio": "app/opciones_oi.py:247",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -48803,7 +48913,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:997",
+        "sitio": "app/scalp_logic.py:998",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -48836,7 +48946,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:544",
+        "sitio": "app/scalp_logic.py:545",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49053,7 +49163,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:110",
+        "sitio": "app/scalp_logic.py:111",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -49117,7 +49227,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:591",
+        "sitio": "app/scalp_logic.py:592",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -49189,7 +49299,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:968",
+        "sitio": "app/scalp_logic.py:969",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49252,7 +49362,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:978",
+        "sitio": "app/scalp_logic.py:979",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49279,7 +49389,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:567",
+        "sitio": "app/scalp_logic.py:568",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49300,7 +49410,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1041",
+        "sitio": "app/scalp_logic.py:1042",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49543,7 +49653,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:503",
+        "sitio": "app/scalp_logic.py:504",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -49932,7 +50042,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:515",
+        "sitio": "app/scalp_logic.py:516",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -49996,7 +50106,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:559",
+        "sitio": "app/scalp_logic.py:560",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -50029,7 +50139,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1457",
+        "sitio": "app/scalp_logic.py:1458",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50185,7 +50295,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:944",
+        "sitio": "app/scalp_logic.py:945",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50377,7 +50487,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1251",
+        "sitio": "app/scalp_logic.py:1252",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50442,7 +50552,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:962",
+        "sitio": "app/scalp_logic.py:963",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50521,7 +50631,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1006",
+        "sitio": "app/scalp_logic.py:1007",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50642,7 +50752,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:84",
+        "sitio": "app/scalp_logic.py:85",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50826,7 +50936,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:928",
+        "sitio": "app/scalp_logic.py:929",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -50872,7 +50982,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1322",
+        "sitio": "app/scalp_logic.py:1323",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50932,7 +51042,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:150",
+        "sitio": "app/scalp_logic.py:151",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -50999,7 +51109,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:231",
+        "sitio": "app/scalp_logic.py:232",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -51066,7 +51176,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:193",
+        "sitio": "app/scalp_logic.py:194",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -51170,7 +51280,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:629",
+        "sitio": "app/scalp_logic.py:630",
         "solo_por_tabla": [
           "/api/ai/context/liq-burst",
           "/api/data-confidence",
@@ -51730,7 +51840,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:174",
+        "sitio": "app/scalp_logic.py:175",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -51852,7 +51962,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1061",
+        "sitio": "app/scalp_logic.py:1062",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52005,7 +52115,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1328",
+        "sitio": "app/scalp_logic.py:1329",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52043,7 +52153,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1604",
+        "sitio": "app/scalp_logic.py:1605",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52286,7 +52396,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:292",
+        "sitio": "app/scalp_logic.py:293",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -52367,7 +52477,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:325",
+        "sitio": "app/scalp_logic.py:326",
         "solo_por_tabla": [
           "/api/ai/context/liq-burst",
           "/api/data-confidence",
@@ -52470,7 +52580,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:317",
+        "sitio": "app/scalp_logic.py:318",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -52921,7 +53031,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1699",
+        "sitio": "app/scalp_logic.py:1700",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52938,7 +53048,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:1463",
+        "sitio": "app/scalp_logic.py:1464",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -57152,58 +57262,58 @@
     {
       "camino": "/api/ai/context",
       "campos": {
-        "absorption": "literal en app/ai_context.py:1079",
-        "asset": "literal en app/ai_context.py:1031",
-        "basis": "literal en app/ai_context.py:1084",
-        "build_finished_at": "asignado en app/ai_context.py:1131",
-        "build_started_at": "asignado en app/ai_context.py:1130",
-        "context_metadata": "literal en app/ai_context.py:1085",
-        "cross_asset": "literal en app/ai_context.py:1051",
-        "cvd_matrix": "literal en app/ai_context.py:1045",
-        "cvd_swing_90d": "literal en app/ai_context.py:1037",
-        "daily_history": "asignado en app/ai_context.py:1116",
-        "data_confidence": "literal en app/ai_context.py:1032",
-        "data_quality": "literal en app/ai_context.py:1086",
-        "delta_matrix": "literal en app/ai_context.py:1038",
-        "divergences": "literal en app/ai_context.py:1098",
-        "envelope_cut": "literal en app/ai_context.py:1009",
-        "external_macro_context": "literal en app/ai_context.py:1097",
-        "feed_quality": "literal en app/ai_context.py:1093",
-        "funding_context": "literal en app/ai_context.py:1052",
-        "generated_at": "literal en app/ai_context.py:1028",
-        "interpretation_prompt": "literal en app/ai_context.py:997",
-        "liq_burst": "literal en app/ai_context.py:1101",
-        "liquidation_levels": "literal en app/ai_context.py:1102",
-        "liquidation_map": "literal en app/ai_context.py:1053",
-        "local_alerts": "literal en app/ai_context.py:1036",
-        "macro_context": "literal en app/ai_context.py:1096",
-        "market_impact": "literal en app/ai_context.py:1063",
-        "market_memory_2y": "literal en app/ai_context.py:1056",
-        "market_structure": "literal en app/ai_context.py:1042",
-        "oi_context": "literal en app/ai_context.py:1048",
-        "operator_read": "literal en app/ai_context.py:1035",
-        "orderbook": "literal en app/ai_context.py:1041",
-        "passive_flow": "literal en app/ai_context.py:1046",
-        "positioning": "literal en app/ai_context.py:1068",
-        "price_barriers": "literal en app/ai_context.py:1055",
-        "profile": "literal en app/ai_context.py:1029",
-        "recent_signals": "asignado en app/ai_context.py:1114",
-        "reference_levels": "literal en app/ai_context.py:1050",
-        "rough_token_estimate": "asignado en app/ai_context.py:1132",
-        "scalp": "literal en app/ai_context.py:1034",
-        "scalp_liquidations": "literal en app/ai_context.py:1083",
-        "schema_version": "literal en app/ai_context.py:996",
-        "setup": "asignado en app/ai_context.py:1112",
-        "snapshot": "literal en app/ai_context.py:1033",
-        "structure_detail": "literal en app/ai_context.py:1044",
-        "structure_horizons": "literal en app/ai_context.py:1043",
-        "swing_score": "asignado en app/ai_context.py:1119",
-        "symbol": "literal en app/ai_context.py:1030",
-        "trend_matrix": "literal en app/ai_context.py:1047",
-        "verdict_history": "asignado en app/ai_context.py:1118",
-        "volatility": "literal en app/ai_context.py:1049",
-        "volume_profile": "literal en app/ai_context.py:1054",
-        "wyckoff": "literal en app/ai_context.py:1069"
+        "absorption": "literal en app/ai_context.py:1087",
+        "asset": "literal en app/ai_context.py:1039",
+        "basis": "literal en app/ai_context.py:1092",
+        "build_finished_at": "asignado en app/ai_context.py:1139",
+        "build_started_at": "asignado en app/ai_context.py:1138",
+        "context_metadata": "literal en app/ai_context.py:1093",
+        "cross_asset": "literal en app/ai_context.py:1059",
+        "cvd_matrix": "literal en app/ai_context.py:1053",
+        "cvd_swing_90d": "literal en app/ai_context.py:1045",
+        "daily_history": "asignado en app/ai_context.py:1124",
+        "data_confidence": "literal en app/ai_context.py:1040",
+        "data_quality": "literal en app/ai_context.py:1094",
+        "delta_matrix": "literal en app/ai_context.py:1046",
+        "divergences": "literal en app/ai_context.py:1106",
+        "envelope_cut": "literal en app/ai_context.py:1017",
+        "external_macro_context": "literal en app/ai_context.py:1105",
+        "feed_quality": "literal en app/ai_context.py:1101",
+        "funding_context": "literal en app/ai_context.py:1060",
+        "generated_at": "literal en app/ai_context.py:1036",
+        "interpretation_prompt": "literal en app/ai_context.py:1005",
+        "liq_burst": "literal en app/ai_context.py:1109",
+        "liquidation_levels": "literal en app/ai_context.py:1110",
+        "liquidation_map": "literal en app/ai_context.py:1061",
+        "local_alerts": "literal en app/ai_context.py:1044",
+        "macro_context": "literal en app/ai_context.py:1104",
+        "market_impact": "literal en app/ai_context.py:1071",
+        "market_memory_2y": "literal en app/ai_context.py:1064",
+        "market_structure": "literal en app/ai_context.py:1050",
+        "oi_context": "literal en app/ai_context.py:1056",
+        "operator_read": "literal en app/ai_context.py:1043",
+        "orderbook": "literal en app/ai_context.py:1049",
+        "passive_flow": "literal en app/ai_context.py:1054",
+        "positioning": "literal en app/ai_context.py:1076",
+        "price_barriers": "literal en app/ai_context.py:1063",
+        "profile": "literal en app/ai_context.py:1037",
+        "recent_signals": "asignado en app/ai_context.py:1122",
+        "reference_levels": "literal en app/ai_context.py:1058",
+        "rough_token_estimate": "asignado en app/ai_context.py:1140",
+        "scalp": "literal en app/ai_context.py:1042",
+        "scalp_liquidations": "literal en app/ai_context.py:1091",
+        "schema_version": "literal en app/ai_context.py:1004",
+        "setup": "asignado en app/ai_context.py:1120",
+        "snapshot": "literal en app/ai_context.py:1041",
+        "structure_detail": "literal en app/ai_context.py:1052",
+        "structure_horizons": "literal en app/ai_context.py:1051",
+        "swing_score": "asignado en app/ai_context.py:1127",
+        "symbol": "literal en app/ai_context.py:1038",
+        "trend_matrix": "literal en app/ai_context.py:1055",
+        "verdict_history": "asignado en app/ai_context.py:1126",
+        "volatility": "literal en app/ai_context.py:1057",
+        "volume_profile": "literal en app/ai_context.py:1062",
+        "wyckoff": "literal en app/ai_context.py:1077"
       },
       "campos_pendientes": [
         "una clave del objeto es una expresion, no un literal"
@@ -57884,6 +57994,7 @@
         "requested",
         "required",
         "rt_span",
+        "selected",
         "source",
         "ts"
       ],
@@ -57919,15 +58030,15 @@
     {
       "camino": "/api/ai/context/bundle",
       "campos": {
-        "build_finished_at": "asignado en app/ai_context.py:1180",
-        "build_started_at": "asignado en app/ai_context.py:1179",
-        "generated_at": "literal en app/ai_context.py:1174",
-        "interpretation_prompt": "literal en app/ai_context.py:1172",
-        "local_alerts": "literal en app/ai_context.py:1176",
-        "profile": "literal en app/ai_context.py:1175",
-        "rough_token_estimate": "asignado en app/ai_context.py:1181",
-        "schema_version": "literal en app/ai_context.py:1171",
-        "symbols": "literal en app/ai_context.py:1177"
+        "build_finished_at": "asignado en app/ai_context.py:1188",
+        "build_started_at": "asignado en app/ai_context.py:1187",
+        "generated_at": "literal en app/ai_context.py:1182",
+        "interpretation_prompt": "literal en app/ai_context.py:1180",
+        "local_alerts": "literal en app/ai_context.py:1184",
+        "profile": "literal en app/ai_context.py:1183",
+        "rough_token_estimate": "asignado en app/ai_context.py:1189",
+        "schema_version": "literal en app/ai_context.py:1179",
+        "symbols": "literal en app/ai_context.py:1185"
       },
       "campos_pendientes": [
         "una clave del objeto es una expresion, no un literal"
@@ -58531,6 +58642,7 @@
         "requested",
         "required",
         "rt_span",
+        "selected",
         "source",
         "ts"
       ],
@@ -60188,8 +60300,8 @@
             "tests/test_lr5_diario.py:59",
             "tests/test_lr5_diario.py:118",
             "tests/test_lr7_historico.py:1",
-            "tests/test_lr7_historico.py:19",
-            "tests/test_lr7_lectura_90.py:535",
+            "tests/test_lr7_historico.py:20",
+            "tests/test_lr7_lectura_90.py:537",
             "tests/test_lr7_memoria.py:1",
             "tests/test_lr7_memoria.py:73",
             "tests/test_lr7_memoria.py:210",
@@ -60308,7 +60420,7 @@
         "barriers.available": "literal en app/interpretation.py:1336",
         "barriers.current_price": "literal en app/interpretation.py:1337",
         "barriers.decision": "literal en app/interpretation.py:1338",
-        "barriers.intraday_source_interval": "literal en app/scalp_logic.py:1447",
+        "barriers.intraday_source_interval": "literal en app/scalp_logic.py:1448",
         "barriers.live_pressure": "literal en app/interpretation.py:1342",
         "barriers.long_case": "literal en app/interpretation.py:1359",
         "barriers.method": "literal en app/interpretation.py:1373",
@@ -60316,7 +60428,7 @@
         "barriers.nearest_support": "literal en app/interpretation.py:1340",
         "barriers.reason": "literal en app/interpretation.py:1224",
         "barriers.short_case": "literal en app/interpretation.py:1366",
-        "barriers.symbol": "literal en app/scalp_logic.py:1446",
+        "barriers.symbol": "literal en app/scalp_logic.py:1447",
         "barriers.warning": "literal en app/interpretation.py:1395",
         "barriers.warnings": "literal en app/interpretation.py:1386",
         "cvd_swing": "literal en app/rutas/contexto.py:767",
@@ -60350,65 +60462,65 @@
         "market_memory.symbol": "literal en app/scalp_logic.py:1769",
         "market_memory.warning": "literal en app/interpretation.py:592",
         "scalp": "literal en app/rutas/contexto.py:761",
-        "scalp.absorption": "literal en app/scalp_logic.py:922",
-        "scalp.absorption_context": "literal en app/scalp_logic.py:924",
-        "scalp.absorption_delta_ratio": "literal en app/scalp_logic.py:923",
-        "scalp.basis_bps": "literal en app/scalp_logic.py:873",
-        "scalp.basis_detail": "literal en app/scalp_logic.py:875",
-        "scalp.basis_status": "literal en app/scalp_logic.py:874",
-        "scalp.book_lag_seconds": "literal en app/scalp_logic.py:877",
-        "scalp.book_status": "literal en app/scalp_logic.py:876",
-        "scalp.confidence": "literal en app/scalp_logic.py:853",
-        "scalp.diff_3m": "literal en app/scalp_logic.py:861",
-        "scalp.evidence_coverage_pct": "literal en app/scalp_logic.py:869",
-        "scalp.expected_weight": "literal en app/scalp_logic.py:868",
-        "scalp.fut_buckets_3m": "literal en app/scalp_logic.py:879",
-        "scalp.fut_delta_1m": "literal en app/scalp_logic.py:855",
-        "scalp.fut_delta_3m": "literal en app/scalp_logic.py:856",
-        "scalp.fut_leg_status": "literal en app/scalp_logic.py:879",
-        "scalp.fut_price": "literal en app/scalp_logic.py:871",
-        "scalp.fut_volume_1m": "literal en app/scalp_logic.py:857",
-        "scalp.imbalance_l1": "literal en app/scalp_logic.py:881",
-        "scalp.imbalance_l10": "literal en app/scalp_logic.py:883",
-        "scalp.imbalance_l5": "literal en app/scalp_logic.py:882",
-        "scalp.liquidation_feed_health": "literal en app/scalp_logic.py:892",
-        "scalp.liquidations_measured": "literal en app/scalp_logic.py:890",
-        "scalp.liquidations_window": "literal en app/scalp_logic.py:891",
-        "scalp.long_liq_5m": "literal en app/scalp_logic.py:886",
-        "scalp.long_score": "literal en app/scalp_logic.py:850",
-        "scalp.measured_weight": "literal en app/scalp_logic.py:867",
-        "scalp.missing_components": "literal en app/scalp_logic.py:870",
-        "scalp.oi_chg_15m_pct": "literal en app/scalp_logic.py:901",
-        "scalp.oi_contributes_direction": "literal en app/scalp_logic.py:915",
-        "scalp.oi_directional_support": "literal en app/scalp_logic.py:912",
-        "scalp.oi_new_positioning": "literal en app/scalp_logic.py:913",
-        "scalp.oi_now": "literal en app/scalp_logic.py:903",
-        "scalp.oi_price_quadrant": "literal en app/scalp_logic.py:910",
-        "scalp.oi_price_status": "literal en app/scalp_logic.py:919",
-        "scalp.oi_reading": "literal en app/scalp_logic.py:911",
-        "scalp.oi_start": "literal en app/scalp_logic.py:902",
-        "scalp.oi_state": "literal en app/scalp_logic.py:909",
-        "scalp.oi_timeframe": "literal en app/scalp_logic.py:914",
-        "scalp.oi_window_end": "literal en app/scalp_logic.py:905",
-        "scalp.oi_window_samples": "literal en app/scalp_logic.py:906",
-        "scalp.oi_window_start": "literal en app/scalp_logic.py:904",
-        "scalp.oi_window_status": "literal en app/scalp_logic.py:907",
-        "scalp.price_move_15m_coverage": "literal en app/scalp_logic.py:918",
-        "scalp.price_move_15m_pct": "literal en app/scalp_logic.py:916",
-        "scalp.price_move_15m_status": "literal en app/scalp_logic.py:917",
-        "scalp.price_move_3m_pct": "literal en app/scalp_logic.py:878",
-        "scalp.reason": "literal en app/scalp_logic.py:854",
-        "scalp.session_vwap": "literal en app/scalp_logic.py:920",
-        "scalp.short_liq_5m": "literal en app/scalp_logic.py:887",
-        "scalp.short_score": "literal en app/scalp_logic.py:851",
-        "scalp.spot_delta_3m": "literal en app/scalp_logic.py:858",
-        "scalp.spot_fut_divergence_norm": "literal en app/scalp_logic.py:866",
-        "scalp.spot_price": "literal en app/scalp_logic.py:872",
-        "scalp.spread_bps": "literal en app/scalp_logic.py:880",
-        "scalp.state": "literal en app/scalp_logic.py:852",
-        "scalp.vwap_dist_pct": "literal en app/scalp_logic.py:921",
-        "scalp.wall_down_pct": "literal en app/scalp_logic.py:885",
-        "scalp.wall_up_pct": "literal en app/scalp_logic.py:884",
+        "scalp.absorption": "literal en app/scalp_logic.py:923",
+        "scalp.absorption_context": "literal en app/scalp_logic.py:925",
+        "scalp.absorption_delta_ratio": "literal en app/scalp_logic.py:924",
+        "scalp.basis_bps": "literal en app/scalp_logic.py:874",
+        "scalp.basis_detail": "literal en app/scalp_logic.py:876",
+        "scalp.basis_status": "literal en app/scalp_logic.py:875",
+        "scalp.book_lag_seconds": "literal en app/scalp_logic.py:878",
+        "scalp.book_status": "literal en app/scalp_logic.py:877",
+        "scalp.confidence": "literal en app/scalp_logic.py:854",
+        "scalp.diff_3m": "literal en app/scalp_logic.py:862",
+        "scalp.evidence_coverage_pct": "literal en app/scalp_logic.py:870",
+        "scalp.expected_weight": "literal en app/scalp_logic.py:869",
+        "scalp.fut_buckets_3m": "literal en app/scalp_logic.py:880",
+        "scalp.fut_delta_1m": "literal en app/scalp_logic.py:856",
+        "scalp.fut_delta_3m": "literal en app/scalp_logic.py:857",
+        "scalp.fut_leg_status": "literal en app/scalp_logic.py:880",
+        "scalp.fut_price": "literal en app/scalp_logic.py:872",
+        "scalp.fut_volume_1m": "literal en app/scalp_logic.py:858",
+        "scalp.imbalance_l1": "literal en app/scalp_logic.py:882",
+        "scalp.imbalance_l10": "literal en app/scalp_logic.py:884",
+        "scalp.imbalance_l5": "literal en app/scalp_logic.py:883",
+        "scalp.liquidation_feed_health": "literal en app/scalp_logic.py:893",
+        "scalp.liquidations_measured": "literal en app/scalp_logic.py:891",
+        "scalp.liquidations_window": "literal en app/scalp_logic.py:892",
+        "scalp.long_liq_5m": "literal en app/scalp_logic.py:887",
+        "scalp.long_score": "literal en app/scalp_logic.py:851",
+        "scalp.measured_weight": "literal en app/scalp_logic.py:868",
+        "scalp.missing_components": "literal en app/scalp_logic.py:871",
+        "scalp.oi_chg_15m_pct": "literal en app/scalp_logic.py:902",
+        "scalp.oi_contributes_direction": "literal en app/scalp_logic.py:916",
+        "scalp.oi_directional_support": "literal en app/scalp_logic.py:913",
+        "scalp.oi_new_positioning": "literal en app/scalp_logic.py:914",
+        "scalp.oi_now": "literal en app/scalp_logic.py:904",
+        "scalp.oi_price_quadrant": "literal en app/scalp_logic.py:911",
+        "scalp.oi_price_status": "literal en app/scalp_logic.py:920",
+        "scalp.oi_reading": "literal en app/scalp_logic.py:912",
+        "scalp.oi_start": "literal en app/scalp_logic.py:903",
+        "scalp.oi_state": "literal en app/scalp_logic.py:910",
+        "scalp.oi_timeframe": "literal en app/scalp_logic.py:915",
+        "scalp.oi_window_end": "literal en app/scalp_logic.py:906",
+        "scalp.oi_window_samples": "literal en app/scalp_logic.py:907",
+        "scalp.oi_window_start": "literal en app/scalp_logic.py:905",
+        "scalp.oi_window_status": "literal en app/scalp_logic.py:908",
+        "scalp.price_move_15m_coverage": "literal en app/scalp_logic.py:919",
+        "scalp.price_move_15m_pct": "literal en app/scalp_logic.py:917",
+        "scalp.price_move_15m_status": "literal en app/scalp_logic.py:918",
+        "scalp.price_move_3m_pct": "literal en app/scalp_logic.py:879",
+        "scalp.reason": "literal en app/scalp_logic.py:855",
+        "scalp.session_vwap": "literal en app/scalp_logic.py:921",
+        "scalp.short_liq_5m": "literal en app/scalp_logic.py:888",
+        "scalp.short_score": "literal en app/scalp_logic.py:852",
+        "scalp.spot_delta_3m": "literal en app/scalp_logic.py:859",
+        "scalp.spot_fut_divergence_norm": "literal en app/scalp_logic.py:867",
+        "scalp.spot_price": "literal en app/scalp_logic.py:873",
+        "scalp.spread_bps": "literal en app/scalp_logic.py:881",
+        "scalp.state": "literal en app/scalp_logic.py:853",
+        "scalp.vwap_dist_pct": "literal en app/scalp_logic.py:922",
+        "scalp.wall_down_pct": "literal en app/scalp_logic.py:886",
+        "scalp.wall_up_pct": "literal en app/scalp_logic.py:885",
         "scalp_persistence": "literal en app/rutas/contexto.py:763",
         "scalp_persistence.as_of": "literal en app/rutas/comun.py:512",
         "scalp_persistence.available": "literal en app/rutas/comun.py:503",
@@ -60783,11 +60895,11 @@
       "camino": "/api/data-confidence",
       "campos": {
         "rows": "literal en app/rutas/contexto.py:369",
-        "rows.collectors_stale": "asignado en app/ai_context.py:636",
-        "rows.flow_8h_complete": "asignado en app/ai_context.py:613",
-        "rows.quality_score": "asignado en app/ai_context.py:648",
-        "rows.quality_score_basis": "asignado en app/ai_context.py:649",
-        "rows.status": "asignado en app/ai_context.py:639"
+        "rows.collectors_stale": "asignado en app/ai_context.py:644",
+        "rows.flow_8h_complete": "asignado en app/ai_context.py:621",
+        "rows.quality_score": "asignado en app/ai_context.py:656",
+        "rows.quality_score_basis": "asignado en app/ai_context.py:657",
+        "rows.status": "asignado en app/ai_context.py:647"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -65607,9 +65719,9 @@
     {
       "camino": "/api/mesa/decide",
       "campos": {
-        "build_finished_at": "asignado en app/ai_context.py:1989",
-        "build_started_at": "asignado en app/ai_context.py:1988",
-        "lectura_scalp": "asignado en app/ai_context.py:1968"
+        "build_finished_at": "asignado en app/ai_context.py:1997",
+        "build_started_at": "asignado en app/ai_context.py:1996",
+        "lectura_scalp": "asignado en app/ai_context.py:1976"
       },
       "campos_pendientes": [
         "devuelve la variable 'payload', cuyo contenido no se resuelve estaticamente"
@@ -69501,7 +69613,7 @@
         "available": "literal en app/interpretation.py:1336",
         "current_price": "literal en app/interpretation.py:1337",
         "decision": "literal en app/interpretation.py:1338",
-        "intraday_source_interval": "literal en app/scalp_logic.py:1447",
+        "intraday_source_interval": "literal en app/scalp_logic.py:1448",
         "live_pressure": "literal en app/interpretation.py:1342",
         "long_case": "literal en app/interpretation.py:1359",
         "method": "literal en app/interpretation.py:1373",
@@ -69509,7 +69621,7 @@
         "nearest_support": "literal en app/interpretation.py:1340",
         "reason": "literal en app/interpretation.py:1224",
         "short_case": "literal en app/interpretation.py:1366",
-        "symbol": "literal en app/scalp_logic.py:1446",
+        "symbol": "literal en app/scalp_logic.py:1447",
         "warning": "literal en app/interpretation.py:1395",
         "warnings": "literal en app/interpretation.py:1386"
       },
@@ -71871,10 +71983,10 @@
       "camino": "/api/scalp/orderbook",
       "campos": {
         "freshness": "literal en app/rutas/scalp.py:232",
-        "freshness.age_seconds": "literal en app/ai_context.py:727",
-        "freshness.as_of": "literal en app/ai_context.py:726",
-        "freshness.max_age_seconds": "literal en app/ai_context.py:728",
-        "freshness.status": "literal en app/ai_context.py:725",
+        "freshness.age_seconds": "literal en app/ai_context.py:735",
+        "freshness.as_of": "literal en app/ai_context.py:734",
+        "freshness.max_age_seconds": "literal en app/ai_context.py:736",
+        "freshness.status": "literal en app/ai_context.py:733",
         "rows": "literal en app/rutas/scalp.py:231",
         "symbol": "literal en app/rutas/scalp.py:230"
       },
@@ -72148,75 +72260,75 @@
     {
       "camino": "/api/scalp/summary",
       "campos": {
-        "absorption": "literal en app/scalp_logic.py:922",
-        "absorption_context": "literal en app/scalp_logic.py:924",
-        "absorption_context.band": "literal en app/scalp_logic.py:166",
-        "absorption_context.reference": "literal en app/scalp_logic.py:170",
-        "absorption_context.robust_z": "literal en app/scalp_logic.py:167",
-        "absorption_context.sample_count": "literal en app/scalp_logic.py:169",
-        "absorption_context.status": "literal en app/scalp_logic.py:168",
-        "absorption_context.threshold_source": "asignado en app/scalp_logic.py:726",
-        "absorption_delta_ratio": "literal en app/scalp_logic.py:923",
-        "basis_bps": "literal en app/scalp_logic.py:873",
-        "basis_detail": "literal en app/scalp_logic.py:875",
-        "basis_detail.basis_bps": "asignado en app/scalp_logic.py:287",
-        "basis_detail.reason": "asignado en app/scalp_logic.py:282",
-        "basis_detail.status": "asignado en app/scalp_logic.py:281",
-        "basis_status": "literal en app/scalp_logic.py:874",
-        "book_lag_seconds": "literal en app/scalp_logic.py:877",
-        "book_status": "literal en app/scalp_logic.py:876",
-        "confidence": "literal en app/scalp_logic.py:853",
-        "diff_3m": "literal en app/scalp_logic.py:861",
-        "evidence_coverage_pct": "literal en app/scalp_logic.py:869",
-        "expected_weight": "literal en app/scalp_logic.py:868",
-        "fut_buckets_3m": "literal en app/scalp_logic.py:879",
-        "fut_delta_1m": "literal en app/scalp_logic.py:855",
-        "fut_delta_3m": "literal en app/scalp_logic.py:856",
-        "fut_leg_status": "literal en app/scalp_logic.py:879",
-        "fut_price": "literal en app/scalp_logic.py:871",
-        "fut_volume_1m": "literal en app/scalp_logic.py:857",
-        "imbalance_l1": "literal en app/scalp_logic.py:881",
-        "imbalance_l10": "literal en app/scalp_logic.py:883",
-        "imbalance_l5": "literal en app/scalp_logic.py:882",
-        "liquidation_feed_health": "literal en app/scalp_logic.py:892",
-        "liquidations_measured": "literal en app/scalp_logic.py:890",
-        "liquidations_window": "literal en app/scalp_logic.py:891",
-        "long_liq_5m": "literal en app/scalp_logic.py:886",
-        "long_score": "literal en app/scalp_logic.py:850",
-        "measured_weight": "literal en app/scalp_logic.py:867",
-        "missing_components": "literal en app/scalp_logic.py:870",
-        "oi_chg_15m_pct": "literal en app/scalp_logic.py:901",
-        "oi_contributes_direction": "literal en app/scalp_logic.py:915",
-        "oi_directional_support": "literal en app/scalp_logic.py:912",
-        "oi_new_positioning": "literal en app/scalp_logic.py:913",
-        "oi_now": "literal en app/scalp_logic.py:903",
-        "oi_price_quadrant": "literal en app/scalp_logic.py:910",
-        "oi_price_status": "literal en app/scalp_logic.py:919",
-        "oi_reading": "literal en app/scalp_logic.py:911",
-        "oi_start": "literal en app/scalp_logic.py:902",
-        "oi_state": "literal en app/scalp_logic.py:909",
-        "oi_timeframe": "literal en app/scalp_logic.py:914",
-        "oi_window_end": "literal en app/scalp_logic.py:905",
-        "oi_window_samples": "literal en app/scalp_logic.py:906",
-        "oi_window_start": "literal en app/scalp_logic.py:904",
-        "oi_window_status": "literal en app/scalp_logic.py:907",
-        "price_move_15m_coverage": "literal en app/scalp_logic.py:918",
-        "price_move_15m_pct": "literal en app/scalp_logic.py:916",
-        "price_move_15m_status": "literal en app/scalp_logic.py:917",
-        "price_move_3m_pct": "literal en app/scalp_logic.py:878",
-        "reason": "literal en app/scalp_logic.py:854",
-        "session_vwap": "literal en app/scalp_logic.py:920",
-        "short_liq_5m": "literal en app/scalp_logic.py:887",
-        "short_score": "literal en app/scalp_logic.py:851",
-        "spot_delta_3m": "literal en app/scalp_logic.py:858",
-        "spot_fut_divergence_norm": "literal en app/scalp_logic.py:866",
-        "spot_price": "literal en app/scalp_logic.py:872",
-        "spread_bps": "literal en app/scalp_logic.py:880",
-        "state": "literal en app/scalp_logic.py:852",
+        "absorption": "literal en app/scalp_logic.py:923",
+        "absorption_context": "literal en app/scalp_logic.py:925",
+        "absorption_context.band": "literal en app/scalp_logic.py:167",
+        "absorption_context.reference": "literal en app/scalp_logic.py:171",
+        "absorption_context.robust_z": "literal en app/scalp_logic.py:168",
+        "absorption_context.sample_count": "literal en app/scalp_logic.py:170",
+        "absorption_context.status": "literal en app/scalp_logic.py:169",
+        "absorption_context.threshold_source": "asignado en app/scalp_logic.py:727",
+        "absorption_delta_ratio": "literal en app/scalp_logic.py:924",
+        "basis_bps": "literal en app/scalp_logic.py:874",
+        "basis_detail": "literal en app/scalp_logic.py:876",
+        "basis_detail.basis_bps": "asignado en app/scalp_logic.py:288",
+        "basis_detail.reason": "asignado en app/scalp_logic.py:283",
+        "basis_detail.status": "asignado en app/scalp_logic.py:282",
+        "basis_status": "literal en app/scalp_logic.py:875",
+        "book_lag_seconds": "literal en app/scalp_logic.py:878",
+        "book_status": "literal en app/scalp_logic.py:877",
+        "confidence": "literal en app/scalp_logic.py:854",
+        "diff_3m": "literal en app/scalp_logic.py:862",
+        "evidence_coverage_pct": "literal en app/scalp_logic.py:870",
+        "expected_weight": "literal en app/scalp_logic.py:869",
+        "fut_buckets_3m": "literal en app/scalp_logic.py:880",
+        "fut_delta_1m": "literal en app/scalp_logic.py:856",
+        "fut_delta_3m": "literal en app/scalp_logic.py:857",
+        "fut_leg_status": "literal en app/scalp_logic.py:880",
+        "fut_price": "literal en app/scalp_logic.py:872",
+        "fut_volume_1m": "literal en app/scalp_logic.py:858",
+        "imbalance_l1": "literal en app/scalp_logic.py:882",
+        "imbalance_l10": "literal en app/scalp_logic.py:884",
+        "imbalance_l5": "literal en app/scalp_logic.py:883",
+        "liquidation_feed_health": "literal en app/scalp_logic.py:893",
+        "liquidations_measured": "literal en app/scalp_logic.py:891",
+        "liquidations_window": "literal en app/scalp_logic.py:892",
+        "long_liq_5m": "literal en app/scalp_logic.py:887",
+        "long_score": "literal en app/scalp_logic.py:851",
+        "measured_weight": "literal en app/scalp_logic.py:868",
+        "missing_components": "literal en app/scalp_logic.py:871",
+        "oi_chg_15m_pct": "literal en app/scalp_logic.py:902",
+        "oi_contributes_direction": "literal en app/scalp_logic.py:916",
+        "oi_directional_support": "literal en app/scalp_logic.py:913",
+        "oi_new_positioning": "literal en app/scalp_logic.py:914",
+        "oi_now": "literal en app/scalp_logic.py:904",
+        "oi_price_quadrant": "literal en app/scalp_logic.py:911",
+        "oi_price_status": "literal en app/scalp_logic.py:920",
+        "oi_reading": "literal en app/scalp_logic.py:912",
+        "oi_start": "literal en app/scalp_logic.py:903",
+        "oi_state": "literal en app/scalp_logic.py:910",
+        "oi_timeframe": "literal en app/scalp_logic.py:915",
+        "oi_window_end": "literal en app/scalp_logic.py:906",
+        "oi_window_samples": "literal en app/scalp_logic.py:907",
+        "oi_window_start": "literal en app/scalp_logic.py:905",
+        "oi_window_status": "literal en app/scalp_logic.py:908",
+        "price_move_15m_coverage": "literal en app/scalp_logic.py:919",
+        "price_move_15m_pct": "literal en app/scalp_logic.py:917",
+        "price_move_15m_status": "literal en app/scalp_logic.py:918",
+        "price_move_3m_pct": "literal en app/scalp_logic.py:879",
+        "reason": "literal en app/scalp_logic.py:855",
+        "session_vwap": "literal en app/scalp_logic.py:921",
+        "short_liq_5m": "literal en app/scalp_logic.py:888",
+        "short_score": "literal en app/scalp_logic.py:852",
+        "spot_delta_3m": "literal en app/scalp_logic.py:859",
+        "spot_fut_divergence_norm": "literal en app/scalp_logic.py:867",
+        "spot_price": "literal en app/scalp_logic.py:873",
+        "spread_bps": "literal en app/scalp_logic.py:881",
+        "state": "literal en app/scalp_logic.py:853",
         "symbol": "literal en app/rutas/scalp.py:54",
-        "vwap_dist_pct": "literal en app/scalp_logic.py:921",
-        "wall_down_pct": "literal en app/scalp_logic.py:885",
-        "wall_up_pct": "literal en app/scalp_logic.py:884"
+        "vwap_dist_pct": "literal en app/scalp_logic.py:922",
+        "wall_down_pct": "literal en app/scalp_logic.py:886",
+        "wall_up_pct": "literal en app/scalp_logic.py:885"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -73821,12 +73933,12 @@
     {
       "camino": "/api/structure",
       "campos": {
-        "alignment": "literal en app/scalp_logic.py:1220",
-        "as_of": "literal en app/scalp_logic.py:1218",
-        "bias_method": "literal en app/scalp_logic.py:1225",
-        "distinct_from": "literal en app/scalp_logic.py:1229",
-        "layers": "literal en app/scalp_logic.py:1219",
-        "symbol": "literal en app/scalp_logic.py:1217"
+        "alignment": "literal en app/scalp_logic.py:1221",
+        "as_of": "literal en app/scalp_logic.py:1219",
+        "bias_method": "literal en app/scalp_logic.py:1226",
+        "distinct_from": "literal en app/scalp_logic.py:1230",
+        "layers": "literal en app/scalp_logic.py:1220",
+        "symbol": "literal en app/scalp_logic.py:1218"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -76617,7 +76729,7 @@
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1045",
+          "sitio": "app/daily_agg.py:1070",
           "verbo": "DELETE"
         },
         {
@@ -76631,23 +76743,39 @@
           "origen": "literal",
           "sitio": "app/daily_agg.py:449",
           "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.daily_agg.pon_sesion",
+          "origen": "literal",
+          "sitio": "app/daily_agg.py:488",
+          "verbo": "UPDATE"
         }
       ],
       "lectores_del_arbol": [
         {
           "funcion": "app.ai_context.daily_data",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/ai_context.py:322"
+        },
+        {
+          "funcion": "app.ai_context.daily_data",
           "origen": "literal",
-          "sitio": "app/ai_context.py:317"
+          "sitio": "app/ai_context.py:322"
         },
         {
           "funcion": "app.ai_context.daily_history",
           "origen": "constante DAILY_HISTORY_QUERY",
-          "sitio": "app/ai_context.py:348"
+          "sitio": "app/ai_context.py:353"
+        },
+        {
+          "funcion": "app.ai_context.daily_history",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/ai_context.py:434"
         },
         {
           "funcion": "app.ai_context.daily_history",
           "origen": "literal",
-          "sitio": "app/ai_context.py:426"
+          "sitio": "app/ai_context.py:434"
         },
         {
           "funcion": "app.carry.matriz_de_carry",
@@ -76657,7 +76785,7 @@
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1045"
+          "sitio": "app/daily_agg.py:1070"
         },
         {
           "funcion": "app.daily_agg.rehace_spot_de_sesion",
@@ -76672,37 +76800,37 @@
         {
           "funcion": "app.daily_agg._cierre_por_corregir",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:490"
+          "sitio": "app/daily_agg.py:515"
         },
         {
           "funcion": "app.daily_agg.backfill",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:518"
+          "sitio": "app/daily_agg.py:543"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "constante DAILY_ROWS_QUERY",
-          "sitio": "app/daily_agg.py:550"
+          "sitio": "app/daily_agg.py:575"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:578"
+          "sitio": "app/daily_agg.py:603"
         },
         {
           "funcion": "app.daily_agg.fotos_distintas_del_cierre",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:748"
+          "sitio": "app/daily_agg.py:773"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:781"
+          "sitio": "app/daily_agg.py:806"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:807"
+          "sitio": "app/daily_agg.py:832"
         },
         {
           "funcion": "app.external_macro.external_macro_context",
@@ -76721,33 +76849,58 @@
         },
         {
           "funcion": "app.scalp_logic.market_structure",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:1100"
+        },
+        {
+          "funcion": "app.scalp_logic.market_structure",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1099"
+          "sitio": "app/scalp_logic.py:1100"
+        },
+        {
+          "funcion": "app.scalp_logic.price_barriers",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:1346"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1345"
+          "sitio": "app/scalp_logic.py:1346"
         },
         {
           "funcion": "app.scalp_logic.zone_analysis",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/scalp_logic.py:1524"
+          "sitio": "app/scalp_logic.py:1525"
         },
         {
           "funcion": "app.scalp_logic.zone_analysis",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1533"
+          "sitio": "app/scalp_logic.py:1534"
+        },
+        {
+          "funcion": "app.scalp_logic.zone_analysis",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:1540"
         },
         {
           "funcion": "app.scalp_logic.zone_analysis",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1539"
+          "sitio": "app/scalp_logic.py:1540"
+        },
+        {
+          "funcion": "app.scalp_logic.wyckoff_context",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:1717"
         },
         {
           "funcion": "app.scalp_logic.wyckoff_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1716"
+          "sitio": "app/scalp_logic.py:1717"
+        },
+        {
+          "funcion": "app.scalp_logic.macro_context",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:1962"
         },
         {
           "funcion": "app.scalp_logic.macro_context",
@@ -76756,8 +76909,18 @@
         },
         {
           "funcion": "app.scalp_logic.divergence_scan",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:2228"
+        },
+        {
+          "funcion": "app.scalp_logic.divergence_scan",
           "origen": "literal",
           "sitio": "app/scalp_logic.py:2228"
+        },
+        {
+          "funcion": "app.scalp_logic.structure_detail",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:2468"
         },
         {
           "funcion": "app.scalp_logic.structure_detail",
@@ -76766,13 +76929,28 @@
         },
         {
           "funcion": "app.scalp_logic.oi_context",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:3435"
+        },
+        {
+          "funcion": "app.scalp_logic.oi_context",
           "origen": "literal",
           "sitio": "app/scalp_logic.py:3435"
         },
         {
           "funcion": "app.scalp_logic.volatility_context",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:3493"
+        },
+        {
+          "funcion": "app.scalp_logic.volatility_context",
           "origen": "literal",
           "sitio": "app/scalp_logic.py:3493"
+        },
+        {
+          "funcion": "app.scalp_logic.trend_matrix",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:6359"
         },
         {
           "funcion": "app.scalp_logic.trend_matrix",
@@ -76817,7 +76995,7 @@
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:807",
+          "sitio": "app/daily_agg.py:832",
           "verbo": "INSERT"
         }
       ],
@@ -76825,12 +77003,12 @@
         {
           "funcion": "app.ai_context.verdict_history",
           "origen": "literal",
-          "sitio": "app/ai_context.py:524"
+          "sitio": "app/ai_context.py:532"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:781"
+          "sitio": "app/daily_agg.py:806"
         },
         {
           "funcion": "app.rutas.estructura.verdicts",
@@ -76850,7 +77028,7 @@
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:650",
+          "sitio": "app/daily_agg.py:675",
           "verbo": "INSERT"
         }
       ],
@@ -76858,22 +77036,22 @@
         {
           "funcion": "app.ai_context.verdict_history",
           "origen": "literal",
-          "sitio": "app/ai_context.py:524"
+          "sitio": "app/ai_context.py:532"
         },
         {
           "funcion": "app.daily_agg.fotos_distintas_del_cierre",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:748"
+          "sitio": "app/daily_agg.py:773"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:781"
+          "sitio": "app/daily_agg.py:806"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:807"
+          "sitio": "app/daily_agg.py:832"
         },
         {
           "funcion": "app.rutas.estructura.verdicts",
@@ -77581,7 +77759,7 @@
         {
           "funcion": "app.scalp_logic.price_barriers",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1393"
+          "sitio": "app/scalp_logic.py:1394"
         }
       ],
       "leida_por": [
@@ -77608,12 +77786,12 @@
         {
           "funcion": "app.ai_context.data_confidence_row",
           "origen": "literal",
-          "sitio": "app/ai_context.py:573"
+          "sitio": "app/ai_context.py:581"
         },
         {
           "funcion": "app.ai_context.liquidation_levels",
           "origen": "literal",
-          "sitio": "app/ai_context.py:765"
+          "sitio": "app/ai_context.py:773"
         },
         {
           "funcion": "app.rutas.operacion.prometheus_metrics",
@@ -77638,17 +77816,17 @@
         {
           "funcion": "app.scalp_logic._cvd_fut_window",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/scalp_logic.py:1050"
+          "sitio": "app/scalp_logic.py:1051"
         },
         {
           "funcion": "app.scalp_logic._cvd_fut_window",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1050"
+          "sitio": "app/scalp_logic.py:1051"
         },
         {
           "funcion": "app.scalp_logic.scalp_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:337"
+          "sitio": "app/scalp_logic.py:338"
         },
         {
           "funcion": "app.scalp_logic.scalp_absorption",
@@ -77751,7 +77929,7 @@
         {
           "funcion": "app.scalp_logic.market_structure",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1157"
+          "sitio": "app/scalp_logic.py:1158"
         }
       ],
       "leida_por": [
@@ -77782,7 +77960,7 @@
         {
           "funcion": "app.ai_context.liquidation_levels",
           "origen": "literal",
-          "sitio": "app/ai_context.py:765"
+          "sitio": "app/ai_context.py:773"
         },
         {
           "funcion": "app.datos.liquidations_realtime.restaura",
@@ -77827,7 +78005,7 @@
         {
           "funcion": "app.scalp_logic.market_structure",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1115"
+          "sitio": "app/scalp_logic.py:1116"
         },
         {
           "funcion": "app.scalp_logic.liquidation_burst",
@@ -77842,7 +78020,7 @@
         {
           "funcion": "app.scalp_logic.scalp_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:337"
+          "sitio": "app/scalp_logic.py:338"
         },
         {
           "funcion": "app.scalp_logic.liquidation_map",
@@ -78009,7 +78187,7 @@
         {
           "funcion": "app.scalp_logic.scalp_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:337"
+          "sitio": "app/scalp_logic.py:338"
         },
         {
           "funcion": "app.scalp_logic.liquidation_map",
@@ -78043,7 +78221,7 @@
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1224",
+          "sitio": "app/daily_agg.py:1249",
           "verbo": "INSERT"
         }
       ],
@@ -78051,7 +78229,7 @@
         {
           "funcion": "app.scalp_logic.load_baselines",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:182"
+          "sitio": "app/scalp_logic.py:183"
         }
       ],
       "leida_por": [
@@ -78092,17 +78270,17 @@
         {
           "funcion": "app.ai_context.latest_snapshot",
           "origen": "literal",
-          "sitio": "app/ai_context.py:309"
+          "sitio": "app/ai_context.py:314"
         },
         {
           "funcion": "app.ai_context.data_confidence_row",
           "origen": "literal",
-          "sitio": "app/ai_context.py:573"
+          "sitio": "app/ai_context.py:581"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:590"
+          "sitio": "app/daily_agg.py:615"
         },
         {
           "funcion": "app.datos.metrics_snapshot.retencion",
@@ -78185,7 +78363,7 @@
         {
           "funcion": "app.ai_context.liquidation_levels",
           "origen": "literal",
-          "sitio": "app/ai_context.py:765"
+          "sitio": "app/ai_context.py:773"
         },
         {
           "funcion": "app.bot.seguimiento.lee",
@@ -78210,22 +78388,22 @@
         {
           "funcion": "app.daily_agg._basal_1min",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:1136"
+          "sitio": "app/daily_agg.py:1161"
         },
         {
           "funcion": "app.daily_agg._basal_1min",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1149"
+          "sitio": "app/daily_agg.py:1174"
         },
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:1184"
+          "sitio": "app/daily_agg.py:1209"
         },
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1184"
+          "sitio": "app/daily_agg.py:1209"
         },
         {
           "funcion": "app.daily_agg._consulta_sesion",
@@ -78240,17 +78418,17 @@
         {
           "funcion": "app.daily_agg._cierre_por_corregir",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:490"
+          "sitio": "app/daily_agg.py:515"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:630"
+          "sitio": "app/daily_agg.py:655"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:807"
+          "sitio": "app/daily_agg.py:832"
         },
         {
           "funcion": "app.datos.ohlcv.retencion",
@@ -78345,22 +78523,22 @@
         {
           "funcion": "app.metrics._volumenes",
           "origen": "constante VOLUMEN_EN_FUTUROS_SQL",
-          "sitio": "app/metrics.py:884"
+          "sitio": "app/metrics.py:892"
         },
         {
           "funcion": "app.metrics._volumenes",
           "origen": "constante MAXIMO_DE_LAS_HORAS_SQL",
-          "sitio": "app/metrics.py:905"
+          "sitio": "app/metrics.py:913"
         },
         {
           "funcion": "app.metrics.cobertura_para_leer",
           "origen": "constante MINUTOS_SIN_VELA_SQL",
-          "sitio": "app/metrics.py:931"
+          "sitio": "app/metrics.py:939"
         },
         {
           "funcion": "app.metrics._pone_margenes",
           "origen": "constante VELAS_DE_SESION_SQL",
-          "sitio": "app/metrics.py:951"
+          "sitio": "app/metrics.py:959"
         },
         {
           "funcion": "app.orderflow._falta_para_juzgar",
@@ -78405,87 +78583,87 @@
         {
           "funcion": "app.scalp_logic.market_structure",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1073"
+          "sitio": "app/scalp_logic.py:1074"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1083"
+          "sitio": "app/scalp_logic.py:1084"
         },
         {
           "funcion": "app.scalp_logic._resample_highs_lows",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1293"
+          "sitio": "app/scalp_logic.py:1294"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1387"
+          "sitio": "app/scalp_logic.py:1388"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1393"
+          "sitio": "app/scalp_logic.py:1394"
         },
         {
           "funcion": "app.scalp_logic.zone_analysis",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/scalp_logic.py:1486"
+          "sitio": "app/scalp_logic.py:1487"
         },
         {
           "funcion": "app.scalp_logic.zone_analysis",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1486"
+          "sitio": "app/scalp_logic.py:1487"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/scalp_logic.py:1630"
+          "sitio": "app/scalp_logic.py:1631"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1630"
+          "sitio": "app/scalp_logic.py:1631"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/scalp_logic.py:1645"
+          "sitio": "app/scalp_logic.py:1646"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1645"
+          "sitio": "app/scalp_logic.py:1646"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/scalp_logic.py:1664"
+          "sitio": "app/scalp_logic.py:1665"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1664"
+          "sitio": "app/scalp_logic.py:1665"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/scalp_logic.py:1677"
+          "sitio": "app/scalp_logic.py:1678"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1677"
+          "sitio": "app/scalp_logic.py:1678"
         },
         {
           "funcion": "app.scalp_logic.wyckoff_context",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/scalp_logic.py:1705"
+          "sitio": "app/scalp_logic.py:1706"
         },
         {
           "funcion": "app.scalp_logic.wyckoff_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1705"
+          "sitio": "app/scalp_logic.py:1706"
         },
         {
           "funcion": "app.scalp_logic.level_breakout",
@@ -78525,7 +78703,7 @@
         {
           "funcion": "app.scalp_logic.scalp_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:337"
+          "sitio": "app/scalp_logic.py:338"
         },
         {
           "funcion": "app.scalp_logic.reference_levels",
@@ -78777,7 +78955,7 @@
         {
           "funcion": "app.scalp_logic.market_structure",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1144"
+          "sitio": "app/scalp_logic.py:1145"
         },
         {
           "funcion": "app.scalp_logic.oi_context",
@@ -78787,7 +78965,7 @@
         {
           "funcion": "app.scalp_logic.scalp_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:337"
+          "sitio": "app/scalp_logic.py:338"
         },
         {
           "funcion": "app.scalp_logic._oi_change_pct",
@@ -78865,27 +79043,27 @@
         {
           "funcion": "app.ai_context.data_confidence_row",
           "origen": "literal",
-          "sitio": "app/ai_context.py:573"
+          "sitio": "app/ai_context.py:581"
         },
         {
           "funcion": "app.ai_context.latest_orderbook",
           "origen": "constante ORDERBOOK_FRESCAS_SQL",
-          "sitio": "app/ai_context.py:691"
+          "sitio": "app/ai_context.py:699"
         },
         {
           "funcion": "app.rutas.scalp.scalp_orderbook",
           "origen": "constante ORDERBOOK_FRESCAS_SQL",
-          "sitio": "app/ai_context.py:691"
+          "sitio": "app/ai_context.py:699"
         },
         {
           "funcion": "app.ai_context.latest_orderbook",
           "origen": "constante ORDERBOOK_EDAD_SQL",
-          "sitio": "app/ai_context.py:708"
+          "sitio": "app/ai_context.py:716"
         },
         {
           "funcion": "app.rutas.scalp.scalp_orderbook",
           "origen": "constante ORDERBOOK_EDAD_SQL",
-          "sitio": "app/ai_context.py:708"
+          "sitio": "app/ai_context.py:716"
         },
         {
           "funcion": "app.entradas.insumos.libro",
@@ -78910,12 +79088,12 @@
         {
           "funcion": "app.scalp_logic.price_barriers",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1393"
+          "sitio": "app/scalp_logic.py:1394"
         },
         {
           "funcion": "app.scalp_logic.scalp_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:337"
+          "sitio": "app/scalp_logic.py:338"
         }
       ],
       "leida_por": [
@@ -78988,7 +79166,7 @@
         {
           "funcion": "app.ai_context.data_confidence_row",
           "origen": "literal",
-          "sitio": "app/ai_context.py:631"
+          "sitio": "app/ai_context.py:639"
         },
         {
           "funcion": "app.bot.informativas.lee_fuentes",
@@ -79018,12 +79196,12 @@
         {
           "funcion": "app.metrics.liquidation_history_observation",
           "origen": "literal",
-          "sitio": "app/metrics.py:306"
+          "sitio": "app/metrics.py:314"
         },
         {
           "funcion": "app.metrics.certified_metrics_cutoff",
           "origen": "literal",
-          "sitio": "app/metrics.py:398"
+          "sitio": "app/metrics.py:406"
         },
         {
           "funcion": "app.orderflow_lectura._barrido_liquidaciones",
@@ -79126,12 +79304,12 @@
         {
           "funcion": "app.ai_context.build_mesa_decide",
           "origen": "constante MEMORIA_SQL",
-          "sitio": "app/ai_context.py:1441"
+          "sitio": "app/ai_context.py:1449"
         },
         {
           "funcion": "app.ai_context.recent_signals",
           "origen": "literal",
-          "sitio": "app/ai_context.py:747"
+          "sitio": "app/ai_context.py:755"
         },
         {
           "funcion": "app.rutas.operacion.prometheus_metrics",
@@ -79258,7 +79436,7 @@
         {
           "funcion": "app.daily_agg.retencion_senales",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:985"
+          "sitio": "app/daily_agg.py:1010"
         },
         {
           "funcion": "app.rutas.comun.scalp_persistence",
@@ -79881,22 +80059,22 @@
         {
           "funcion": "app.metrics._volumenes",
           "origen": "constante VOLUMEN_EN_CONTADO_SQL",
-          "sitio": "app/metrics.py:893"
+          "sitio": "app/metrics.py:901"
         },
         {
           "funcion": "app.metrics._volumenes",
           "origen": "constante MAXIMO_DE_LAS_HORAS_SQL",
-          "sitio": "app/metrics.py:905"
+          "sitio": "app/metrics.py:913"
         },
         {
           "funcion": "app.metrics.cobertura_para_leer",
           "origen": "constante MINUTOS_SIN_CONTADO_SQL",
-          "sitio": "app/metrics.py:920"
+          "sitio": "app/metrics.py:928"
         },
         {
           "funcion": "app.metrics._pone_margenes",
           "origen": "constante CONTADO_DE_SESION_SQL",
-          "sitio": "app/metrics.py:943"
+          "sitio": "app/metrics.py:951"
         },
         {
           "funcion": "app.rango._ventana",
@@ -79921,7 +80099,7 @@
         {
           "funcion": "app.scalp_logic.price_barriers",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1374"
+          "sitio": "app/scalp_logic.py:1375"
         },
         {
           "funcion": "app.scalp_logic._intraday_divergences",
@@ -79965,7 +80143,7 @@
         {
           "funcion": "app.ai_context.data_confidence_row",
           "origen": "literal",
-          "sitio": "app/ai_context.py:573"
+          "sitio": "app/ai_context.py:581"
         },
         {
           "funcion": "app.rutas.operacion.stream_generator",
@@ -79975,7 +80153,7 @@
         {
           "funcion": "app.scalp_logic.scalp_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:337"
+          "sitio": "app/scalp_logic.py:338"
         },
         {
           "funcion": "app.scalp_logic.scalp_basis",
@@ -80332,13 +80510,13 @@
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1049",
+          "sitio": "app/daily_agg.py:1074",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:691",
+          "sitio": "app/daily_agg.py:716",
           "verbo": "INSERT"
         }
       ],
@@ -80346,7 +80524,7 @@
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1049"
+          "sitio": "app/daily_agg.py:1074"
         }
       ]
     },
@@ -80546,13 +80724,13 @@
         {
           "funcion": "app.opciones_oi.foto",
           "origen": "literal",
-          "sitio": "app/opciones_oi.py:170",
+          "sitio": "app/opciones_oi.py:191",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.opciones_oi.foto",
           "origen": "constante INSERT_SQL",
-          "sitio": "app/opciones_oi.py:56",
+          "sitio": "app/opciones_oi.py:60",
           "verbo": "INSERT"
         }
       ],
@@ -80560,7 +80738,7 @@
         {
           "funcion": "app.opciones_oi.foto",
           "origen": "literal",
-          "sitio": "app/opciones_oi.py:170"
+          "sitio": "app/opciones_oi.py:191"
         }
       ]
     },
@@ -80569,13 +80747,13 @@
         {
           "funcion": "app.opciones_oi.poda",
           "origen": "literal",
-          "sitio": "app/opciones_oi.py:193",
+          "sitio": "app/opciones_oi.py:238",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.opciones_oi.foto",
           "origen": "constante FOTO_SQL",
-          "sitio": "app/opciones_oi.py:61",
+          "sitio": "app/opciones_oi.py:65",
           "verbo": "INSERT"
         }
       ],
@@ -80583,7 +80761,7 @@
         {
           "funcion": "app.opciones_oi.poda",
           "origen": "literal",
-          "sitio": "app/opciones_oi.py:193"
+          "sitio": "app/opciones_oi.py:238"
         }
       ]
     },
@@ -80592,19 +80770,19 @@
         {
           "funcion": "app.daily_agg.rollup_open_interest_daily",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:882",
+          "sitio": "app/daily_agg.py:907",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.daily_agg.rollup_open_interest_daily",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:882",
+          "sitio": "app/daily_agg.py:907",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.daily_agg.quita_open_interest_daily",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:920",
+          "sitio": "app/daily_agg.py:945",
           "verbo": "DELETE"
         }
       ],
@@ -80612,7 +80790,7 @@
         {
           "funcion": "app.daily_agg.quita_open_interest_daily",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:920"
+          "sitio": "app/daily_agg.py:945"
         }
       ]
     },
@@ -81277,7 +81455,7 @@
         {
           "funcion": "app.daily_agg.retencion_senales",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:985"
+          "sitio": "app/daily_agg.py:1010"
         },
         {
           "funcion": "app.signal_walk_forward.freeze_walk_forward_manifest",
