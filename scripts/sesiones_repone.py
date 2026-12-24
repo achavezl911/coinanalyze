@@ -122,18 +122,19 @@ class NoVale(Exception):
 
 # ---------------------------------------------------------------------------------------------------- lo publicado
 class Recibidos:
-    """Los ficheros que dejo --baja, con la forma de la red: cada uno se pide por su nombre y el que no esta es un 404."""
+    """Los ficheros que dejo --baja (o repone_velas.py --junta, con su cabecera), con la forma de la red: cada uno se pide por su nombre y
+    el que no esta es un 404. Se leen de dentro del tar: nada se extrae a ninguna ruta."""
 
     frenados: frozenset[str] = frozenset()
 
-    def __init__(self, ruta: Path, sha256: str) -> None:
+    def __init__(self, ruta: Path, sha256: str, cabecera: bytes = CABECERA_FICHEROS) -> None:
         try:
             self.crudo = ruta.open("rb")
             if hashlib.file_digest(self.crudo, "sha256").hexdigest() != sha256:
                 raise R.SinCopia(f"el sha256 de {ruta.name} no es el pedido")
             self.crudo.seek(0)
-            if self.crudo.readline(len(CABECERA_FICHEROS)) != CABECERA_FICHEROS:
-                raise R.SinCopia(f"{ruta.name} no es un fichero de --baja")
+            if self.crudo.readline(len(cabecera)) != cabecera:
+                raise R.SinCopia(f"{ruta.name} no empieza con «{cabecera.decode().strip()}»")
             self.tar = tarfile.open(fileobj=self.crudo, mode="r:")  # noqa: SIM115 (vive lo que la corrida)
             self.dentro = {m.name: m for m in self.tar if m.isfile()}
             if not self.dentro:

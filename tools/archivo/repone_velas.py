@@ -1,0 +1,871 @@
+"""VEL-1 · compara las velas guardadas (ohlcv) con las de la bolsa y pone enteras las que faltan o estan mal.
+
+USO (en 140, por la puerta: coin-op repone-velas ...; el programa corre como el servicio y toma su base):
+  coin-op repone-velas --desde AAAA-MM-DD --hasta AAAA-MM-DD --intervalo 1min|5min|4hour|daily|ratio [--sha256 HUELLA] [--escribe]
+                                                                    dias enteros UTC; el de --hasta no entra
+  coin-op repone-velas --recibe --sha256 HUELLA < CARPETA.tar       lo ya leido en otra maquina; con --sha256 sale de ahi
+  coin-op repone-velas --prueba FICHERO.zip --sha256 HUELLA         baja y lee aqui ese, y lo compara con lo recibido byte a byte
+  coin-op repone-velas --deshace LOTE [--escribe]
+Sin --escribe hace lo mismo, bajadas incluidas, menos escribir. Y en otra maquina, sin base ni red:
+  repone_velas.py --lee ZIP... --en CARPETA                         lo leido de cada fichero de aggTrades, a CARPETA
+  repone_velas.py --junta CARPETA                                   todo junto en CARPETA.tar, y dice su huella
+
+LA FUENTE. Los ficheros publicos de futuros USD-M de Binance (data.binance.vision), cada uno contra su CHECKSUM; ninguna API. Son
+los de aggTrades y no los de velas, porque la vela del proveedor es la de aggTrades: del 1 de octubre al 12 de noviembre de 2026, 185.422
+de 185.663 velas de 1 min salen iguales en sus ocho campos, y las otras 241 tienen menos operaciones que el fichero o la misma cuenta con
+menos volumen, nunca mas operaciones. El fichero de velas de la bolsa no sirve para la fila entera: su `count` cuenta operaciones
+sueltas (tx es de 0,14 a 0,37 de el), no trae btx, y reparte entre dos minutos las ordenes que caen en el cambio: una de cada diez
+velas de 1 min no coincide.
+
+QUE ES IGUAL, campo a campo:
+  open, high, low, close   la misma cifra: el precio de la primera, la mayor, la menor y la ultima orden agregada, por su numero
+  volume, buy_volume       en monedas; buy_volume, las que agrede el comprador. Menos de media milesima (MEDIO_PASO) de diferencia: la
+                           cantidad mas fina que publica la bolsa en BTC y ETH es 0,001 (SOL, 0,01). Lo de menos es la suma de flotantes
+  tx, btx                  cuantas ordenes agregadas, y cuantas compran: el mismo entero
+QUE ESTA MAL, de lo que no es igual: el maximo o el minimo no son los suyos, el volumen o el volumen comprador se apartan mas del 1 % del
+volumen de la vela (VOLUMEN), o la apertura o el cierre mas del 0,05 % (APERTURA). Es la misma vara con que K137 se pone rojo. Esa fila se
+cambia entera, nunca un campo. Lo demas que no es igual (`parecida`) se dice campo a campo y se queda: el proveedor pierde alguna orden suelta.
+Una que la bolsa no tiene se dice y no se borra. Una que falta se pone si es posterior a la primera guardada de su serie y la
+retencion no se la llevaria.
+
+UN FICHERO vale entero o no vale: huella, zip cortado, otro mes, una fila que no se entiende, un numero de orden que se repite o
+baja. De uno que no esta o no vale no se escribe nada, se dice, y la salida es 2. Si el numero salta (dentro o de un fichero al
+siguiente), si entre dos ordenes seguidas faltan mas de SALTO operaciones sueltas, o si el fichero empieza o acaba a mas de BORDE_MS de su medianoche, las velas de ese tramo no se juzgan: al fichero le
+faltan ordenes. Un mes cerrado y entero en el tramo se baja de una vez (el fichero del mes; si no esta o no cabe, los de sus
+dias); lo demas, por dias. Un minuto sin operaciones no tiene vela en 1min, y en las demas no estorba.
+LO QUE LA FUENTE NO TIENE. El 2026-10-27, de 00:02:46 a 00:30:05, los ficheros de aggTrades de las tres monedas no traen ninguna orden, con
+los numeros seguidos y 38.458 operaciones sueltas de menos en BTC. El fichero de velas si trae esos minutos, pero no tx ni btx, y la tabla
+no admite una vela sin ellos: quedan sin juzgar, y su hueco declarado.
+
+--intervalo ratio es long_short_ratio (5 min), desde los ficheros `metrics`. El proveedor da long_pct = 100·x/(1+x) con dos decimales, el
+resto hasta 100 y su cociente con cuatro; con x = count_long_short_ratio sale igual hasta la ultima cifra (4.190 de 4.190 filas del 8 al
+12 de diciembre, tres monedas). Solo pone las que faltan; una guardada que no sale igual se dice y se queda. Binance ha publicado dias con la etiqueta 5 min atrasada: el instante de cada dia
+lo dicen las filas guardadas de ese dia, que tienen que salir iguales, el 99 % (CASAN), con uno de los
+dos desfases (y al menos CONTRASTE_MINIMO).
+
+LA MARCA. Cada tramo puesto deja una fila cerrada en data_gap, de un dia como mucho, con el lote, los ficheros y su sha256. La lee
+app/datos/ohlcv.py: el proveedor vuelve a dar cada hora sus ultimos 3 dias de daily y 7 de 4hour, y la fila puesta se queda. Un hueco
+declarado de esas series se cierra cuando estan todas sus filas.
+
+UN LOTE es un dia (1min, 5min, ratio) o un mes (4hour, daily), en una transaccion. Antes de confirmar se guarda en disco LOTE.json.gz (y su
+.sha256) con cada fila como estaba y como queda. --deshace lo devuelve todo, o nada si algo ya no es lo que dejo.
+
+LO YA LEIDO. Un mes de ETH pasa de 1 GB y cuesta minutos de procesador; sus minutos son 1 MB. Los de cada fichero de aggTrades quedan en
+la carpeta `leidos`, junto a las copias: la segunda vez solo se pide su CHECKSUM, y si no es el mismo se baja y se lee otra vez. Con --sha256
+salen de lo recibido, y entonces no se baja ningun fichero de ordenes: el que no venga o no valga deja sus velas sin juzgar, y se dice cual.
+Lo leido lleva el nombre del fichero, sus dias, su sha256, el lector que lo hizo (LECTOR) y sus sumas. No vale si algo de eso no es lo que se
+pide, si sus minutos no suman lo que dice o si su sha256 no es el que la bolsa publica hoy. Que las sumas sean las del fichero solo lo
+sabe quien lo lee: para eso esta --prueba.
+
+Salida: 0 hecho o nada que hacer; 1 no se puede (sin copia, el lote no vale); 2 algo queda sin mirar o sin poner, y se dice que.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import calendar
+import contextlib
+import csv
+import gzip
+import hashlib
+import io
+import json
+import math
+import os
+import re
+import sys
+import tarfile
+import tempfile
+import urllib.error
+import zipfile
+import zlib
+from collections import defaultdict
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+
+import asyncpg
+
+RAIZ = Path(__file__).resolve().parents[2]
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+
+from app.config import FUTURES_PAIR_MAP  # noqa: E402
+from app.data_gaps import BLOQUEA_SQL  # noqa: E402
+from app.datos import data_gap, long_short_ratio, ohlcv  # noqa: E402
+from scripts import orderflow_repone as R  # noqa: E402
+from scripts import sesiones_repone as SES  # noqa: E402
+from scripts import spot_repone as S  # noqa: E402
+
+FUENTE = "tools.archivo.repone_velas"          # app/datos/ohlcv.py la lleva escrita
+CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-velas")
+VISION = "https://data.binance.vision/data/futures/um/"
+UN_DIA = timedelta(days=1)
+SEGUNDOS = {"1min": 60, "5min": 300, "4hour": 14_400, "daily": 86_400, "ratio": 300}
+VELA = ("open", "high", "low", "close", "volume", "buy_volume", "tx", "btx")
+RATIO = ("long_pct", "short_pct", "ratio")
+MEDIO_PASO = 0.0005
+APERTURA, VOLUMEN = 0.0005, 0.01               # las de harness/checks/K137-velas.py
+CASAN = 0.99
+BORDE_MS = 120_000                             # como FIN_FICHERO_MS de scripts/orderflow_repone.py
+SALTO = 500                                    # operaciones sueltas entre dos ordenes seguidas; lo normal, 56 como mucho en 54 millones
+LECTOR = 1                                     # sube si cambia lo que lee_ordenes saca de un fichero: lo leido con otro no vale
+TOPE_LEIDO = 64 * 1024 * 1024                  # lo leido de un fichero, sin comprimir; un mes son 5 MB
+CABECERA_LEIDOS = b"ficheros de repone-velas\n"   # la primera linea de lo que deja --junta; detras, un tar (la misma en coin-op)
+CONTRASTE_MINIMO = 12                          # filas de long_short_ratio guardadas en el dia: una hora
+CERROJO_S = 2                                  # menos que lo que espera el vivo (3 s, app/db.py): no cae ninguno por esperar a este
+VUELTAS = 5
+CABECERA = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker"
+ZIP = re.compile(r"([A-Z]+)-aggTrades-(\d{4}-\d\d)(-\d\d)?\.zip", re.ASCII)
+LOTE = re.compile(r"repone-velas-\d{8}T\d{12}Z-(?:1min|5min|4hour|daily|ratio)-(\d{4}-\d\d-\d\d)", re.ASCII)
+
+Clave = tuple[str, int]                        # (symbol, segundo UTC en que empieza)
+Tramo = tuple[date, date]
+Fila = tuple[float, ...]                       # en el orden de VELA o de RATIO
+
+
+class Malo(Exception):
+    """El fichero no vale."""
+
+
+NO_VALE = (OSError, EOFError, ValueError, KeyError, TypeError, csv.Error, zlib.error, zipfile.BadZipFile)
+
+
+def _seg(d: date) -> int:
+    return int(datetime(d.year, d.month, d.day, tzinfo=UTC).timestamp())
+
+
+def _hora(t: float) -> datetime:
+    return datetime.fromtimestamp(t, UTC)
+
+
+def _dice(t: float) -> str:
+    return f"{_hora(t):%Y-%m-%dT%H:%MZ}"
+
+
+# ---------------------------------------------------------------------------------------------------- los ficheros
+@dataclass
+class Ordenes:
+    """Un fichero de aggTrades ya leido: sus minutos, y los tramos en que le faltan ordenes."""
+    minutos: dict[int, Fila]
+    primera: tuple[int, int, int]              # (numero, ms, su primera operacion suelta)
+    ultima: tuple[int, int, int]               # (numero, ms, su ultima operacion suelta)
+    faltas: list[tuple[int, int]]              # ms, los dos dentro
+
+
+def lee_ordenes(z: zipfile.ZipFile, dentro: str, ini: int, fin: int) -> Ordenes:
+    """El fichero entero, segun se lee. ini y fin, en segundos: lo de fuera es de otro mes."""
+    if z.namelist() != [dentro]:
+        raise ValueError(f"no trae {dentro} y nada mas")
+    hechos: dict[int, list[Any]] = {}
+    faltas: list[tuple[int, int]] = []
+    antes = despues = ms = suelta = 0
+    primera: tuple[int, int, int] | None = None
+    desde, hasta, m, minuto = ini * 1000, fin * 1000, [], -1
+    with io.TextIOWrapper(z.open(dentro), encoding="ascii", newline="") as texto:
+        for n, linea in enumerate(texto, 1):
+            if n == 1 and not linea[:1].isdigit():           # los de antes de 2023 no llevan cabecera
+                if linea.rstrip("\r\n") != CABECERA:
+                    raise ValueError(f"cabecera inesperada {linea.strip()[:100]!r}")
+                continue
+            a, p, q, x, y, ts, maker = linea.rstrip("\r\n").split(",")
+            numero, precio, cantidad, despues, venta = int(a), float(p), float(q), int(ts), maker.lower()
+            if not (desde <= despues < hasta and 0 < precio < math.inf and 0 < cantidad < math.inf and venta in ("true", "false")):
+                raise ValueError(f"fila {n}: {linea.strip()[:100]!r}")
+            if primera is None:
+                primera = (numero, despues, int(x))
+            elif numero != antes + 1:
+                if numero <= antes:
+                    raise ValueError(f"fila {n}: la orden {numero} no sigue a la {antes}")
+                faltas.append((min(ms, despues), max(ms, despues)))
+            elif int(x) - suelta - 1 > SALTO:
+                faltas.append((min(ms, despues), max(ms, despues)))
+            antes, ms, suelta = numero, despues, int(y)
+            if despues // 60_000 != minuto:
+                if m:                                        # el minuto que se deja, ya sumado: guardar cada orden de un mes son 3,6 GB
+                    m[4], m[5] = [math.fsum(m[4])], [math.fsum(m[5])]
+                minuto = despues // 60_000
+                m = hechos.setdefault(minuto * 60, [precio, precio, precio, precio, [], [], 0, 0])
+            if precio > m[1]:
+                m[1] = precio
+            elif precio < m[2]:
+                m[2] = precio
+            m[3] = precio
+            m[4].append(cantidad)
+            m[6] += 1
+            if venta == "false":
+                m[5].append(cantidad)
+                m[7] += 1
+    if primera is None:
+        raise ValueError("no trae ninguna orden")
+    if primera[1] - desde > BORDE_MS:
+        faltas.append((desde, primera[1]))
+    if hasta - ms > BORDE_MS:
+        faltas.append((ms, hasta - 1))
+    return Ordenes({t: _cierra(v) for t, v in hechos.items()}, primera, (antes, ms, suelta), faltas)
+
+
+def _cierra(m: list[Any]) -> Fila:
+    # ocho decimales: mas de los que publica la bolsa; la suma exacta de sus cantidades
+    return (*m[:4], round(math.fsum(m[4]), 8), round(math.fsum(m[5]), 8), m[6], m[7])
+
+
+def lee_razones(z: zipfile.ZipFile, dentro: str, par: str, ini: int, fin: int) -> dict[int, Fila | None]:
+    """etiqueta -> fila de long_short_ratio, o None si la bolsa no trae cifra. Las filas vienen en cualquier orden."""
+    if z.namelist() != [dentro]:
+        raise ValueError(f"no trae {dentro} y nada mas")
+    hechas: dict[int, Fila | None] = {}
+    with io.TextIOWrapper(z.open(dentro), encoding="ascii", newline="") as texto:
+        for f in csv.DictReader(texto, strict=True):
+            t = int(datetime.fromisoformat(f["create_time"]).replace(tzinfo=UTC).timestamp())
+            if f["symbol"] != par or not ini <= t < fin or t % 300 or t in hechas:
+                raise ValueError(f"fila de {f['symbol']} {f['create_time']}")
+            hechas[t] = razon(f["count_long_short_ratio"])
+    if not hechas:
+        raise ValueError("no trae ninguna fila")
+    return hechas
+
+
+def razon(texto: str) -> Fila | None:
+    """(long_pct, short_pct, ratio) como los da el proveedor, o None: sin cifra no hay dato, y un cero tampoco lo es."""
+    try:
+        x = Decimal(texto)
+    except InvalidOperation:
+        return None
+    if not x.is_finite() or x <= 0:
+        return None
+    largos = (100 * x / (1 + x)).quantize(Decimal("0.01"))
+    cortos = 100 - largos
+    if not cortos:
+        return None
+    return float(largos), float(cortos), float((largos / cortos).quantize(Decimal("0.0001")))
+
+
+def tramo_de(nombre: str) -> tuple[str, date, date]:
+    """(par, desde, hasta) de un fichero de aggTrades, por su nombre: el de un mes o el de un dia."""
+    try:
+        par, mes, dia = ZIP.fullmatch(nombre).groups()                   # type: ignore[union-attr]
+        desde = date.fromisoformat(mes + (dia or "-01"))
+        if par in FUTURES_PAIR_MAP.values():
+            return par, desde, desde + UN_DIA if dia else fin_de_mes(desde)
+    except (AttributeError, ValueError):
+        pass
+    raise Malo(f"{nombre}: no es el nombre de un fichero de aggTrades de los nuestros")
+
+
+def _sumas(minutos: dict[int, Fila]) -> list[float]:
+    """Ordenes, las que compran, volumen y volumen comprador."""
+    o, c, v, bv = zip(*((f[6], f[7], f[4], f[5]) for f in minutos.values()), strict=True)
+    return [sum(o), sum(c), round(math.fsum(v), 8), round(math.fsum(bv), 8)]
+
+
+def a_leido(nombre: str, o: Ordenes, suma: str) -> bytes:
+    """Lo leido de un fichero, atado a el. Las mismas ordenes dan los mismos bytes en cualquier maquina."""
+    _, a, b = tramo_de(nombre)
+    return json.dumps({"lector": LECTOR, "fichero": nombre, "tramo": [_seg(a), _seg(b)], "sha256": suma, "sumas": _sumas(o.minutos),
+                       "primera": o.primera, "ultima": o.ultima, "faltas": o.faltas, "minutos": [[t, *f] for t, f in o.minutos.items()]}).encode()
+
+
+def de_leido(crudo: bytes, nombre: str) -> tuple[Ordenes, dict[str, str]]:
+    """Malo, y por que, si no es de ese fichero, es de otro lector o no cuadra consigo mismo."""
+    _, a, b = tramo_de(nombre)
+    ini, fin = _seg(a), _seg(b)
+    try:
+        dice = json.loads(_abierto(crudo), parse_constant=int)           # int("NaN") es un ValueError
+        suyo = dice["lector"], dice["fichero"], dice["tramo"]
+        minutos = {t: tuple(f) for t, *f in dice["minutos"]}
+        hecho = Ordenes(minutos, tuple(dice["primera"]), tuple(dice["ultima"]), [tuple(x) for x in dice["faltas"]])
+        validas = len(minutos) == len(dice["minutos"]) and all(
+            ini <= t < fin and t % 60 == 0 and len(f) == 8 and 0 < f[2] <= min(f[0], f[3]) and max(f[0], f[3]) <= f[1]
+            and 0 <= f[5] <= f[4] + MEDIO_PASO and 0 <= f[7] <= f[6] for t, f in minutos.items())
+        sumas, numeros = _sumas(minutos), hecho.ultima[0] - hecho.primera[0] + 1
+        cierran = sumas == dice["sumas"] and (sumas[0] == numeros or bool(hecho.faltas) and sumas[0] < numeros)
+        huella = {nombre: str(dice["sha256"])}
+    except (OSError, EOFError, ValueError, TypeError, KeyError, IndexError, zlib.error) as e:
+        raise Malo(f"{nombre}: lo leido no se entiende ({type(e).__name__})") from None
+    if suyo[0] != LECTOR:
+        raise Malo(f"{nombre}: lo leido es del lector {suyo[0]!r}, y el de aqui es el {LECTOR}")
+    if suyo[1:] != (nombre, [ini, fin]):
+        raise Malo(f"{nombre}: lo leido es de otro fichero o de otros dias ({suyo[1]!r}, {suyo[2]!r})")
+    if not validas:
+        raise Malo(f"{nombre}: lo leido trae minutos de otros dias, repetidos o que no son una vela")
+    if not cierran:
+        raise Malo(f"{nombre}: lo leido no cierra: sus minutos suman {sumas} y dice {dice['sumas']}, con {numeros} numeros de orden")
+    return hecho, huella
+
+
+def _abierto(crudo: bytes) -> bytes:
+    with gzip.open(io.BytesIO(crudo)) as z:
+        return z.read(TOPE_LEIDO)
+
+
+def _guarda_leido(carpeta: Path, nombre: str, o: Ordenes, suma: str) -> None:
+    carpeta.mkdir(mode=0o750, exist_ok=True)
+    nuevo = carpeta / f".{nombre}.{os.getpid()}"
+    nuevo.write_bytes(gzip.compress(a_leido(nombre, o, suma), 6, mtime=0))
+    nuevo.replace(carpeta / f"{nombre}.json.gz")
+
+
+def lee_aqui(zips: list[Path], carpeta: Path) -> int:
+    """--lee: lo leido de ficheros de aggTrades ya bajados. Uno que no vale se dice, y se sigue con los demas."""
+    sale = 0
+    for f in zips:
+        try:
+            _, a, b = tramo_de(f.name)
+            with f.open("rb") as crudo, zipfile.ZipFile(f) as z:
+                suma = hashlib.file_digest(crudo, "sha256").hexdigest()
+                _guarda_leido(carpeta, f.name, lee_ordenes(z, f.stem + ".csv", _seg(a), _seg(b)), suma)
+            print(f.name, suma, flush=True)
+        except (Malo, *NO_VALE) as e:
+            print(f"{f.name}: no vale ({type(e).__name__}: {e})", flush=True)
+            sale = 2
+    return sale
+
+
+def junta(carpeta: Path) -> int:
+    """--junta: lo leido que hay en CARPETA, comprobado uno a uno, en CARPETA.tar. Lo mismo dentro da los mismos bytes."""
+    junto, hay = carpeta.with_name(carpeta.name + ".tar"), sorted(carpeta.glob("*.zip.json.gz"))
+    nuevo = junto.with_name(junto.name + ".nuevo")
+    try:
+        if not hay:
+            raise Malo(f"{carpeta} no tiene nada leido")
+        with nuevo.open("wb") as f:
+            f.write(CABECERA_LEIDOS)
+            with tarfile.open(fileobj=f, mode="w") as t:
+                for x in hay:
+                    crudo, dentro = x.read_bytes(), tarfile.TarInfo(x.name)
+                    de_leido(crudo, x.name.removesuffix(".json.gz"))
+                    dentro.size = len(crudo)
+                    t.addfile(dentro, io.BytesIO(crudo))
+        nuevo.replace(junto)
+    except Malo as e:
+        nuevo.unlink(missing_ok=True)
+        print(f"NO: {e}")
+        return 1
+    with junto.open("rb") as f:
+        print(f"{junto} ficheros={len(hay)} bytes={junto.stat().st_size} sha256={hashlib.file_digest(f, 'sha256').hexdigest()}")
+    return 0
+
+
+class Ficheros:
+    """Los de una corrida, cada uno bajado una vez a una carpeta que se borra. Por moneda se guarda lo del ultimo lote."""
+
+    def __init__(self, red: Any, leidos: Path | None = None, recibidos: SES.Recibidos | None = None) -> None:
+        self.red, self.leidos, self.recibidos = red, leidos, recibidos
+
+    def _trae(self, ruta: str, lee: Callable[[zipfile.ZipFile, str], Any]) -> tuple[Any, dict[str, str]] | None:
+        """(lo leido, {fichero: sha256}); None si no esta publicado."""
+        nombre = ruta.rsplit("/", 1)[1]
+        with tempfile.TemporaryDirectory(dir=R.CARPETA_BAJADAS, prefix="repone-velas-") as c:
+            sello, zip_ = Path(c, nombre + ".CHECKSUM"), Path(c, nombre)
+            with sello.open("wb") as sitio:
+                if self.red.baja(f"{VISION}{ruta}.CHECKSUM", sitio) is None:
+                    return None
+            with zip_.open("wb") as sitio:
+                suma = self.red.baja(VISION + ruta, sitio)
+            if suma is None:
+                return None
+            if sello.read_text(encoding="ascii", errors="replace").split() != [suma, nombre]:
+                raise Malo(f"{nombre}: su sha256 no es el del CHECKSUM")
+            try:
+                with zipfile.ZipFile(zip_) as z:
+                    return lee(z, nombre.removesuffix(".zip") + ".csv"), {nombre: suma}
+            except NO_VALE as e:
+                raise Malo(f"{nombre}: no vale ({type(e).__name__}: {e})") from None
+
+    def ordenes(self, par: str, desde: date, hasta: date) -> tuple[Any, dict[str, str]] | None:
+        cual, cuando = ("monthly", f"{desde:%Y-%m}") if hasta - desde > UN_DIA else ("daily", str(desde))
+        ruta = f"{cual}/aggTrades/{par}/{par}-aggTrades-{cuando}.zip"
+        nombre = ruta.rsplit("/", 1)[1]
+        if self.recibidos:
+            return self._de_lo_recibido(ruta, nombre)
+        if self.leidos:
+            with contextlib.suppress(OSError, Malo):                     # la carpeta es nuestra: lo que ahi no vale es como si no estuviera
+                ya = de_leido((self.leidos / f"{nombre}.json.gz").read_bytes(), nombre)
+                if (es := self._es_el_de_hoy(ruta, nombre, ya)) is not False:
+                    return ya if es else None                            # sin CHECKSUM no esta publicado
+        x = self._trae(ruta, lambda z, dentro: lee_ordenes(z, dentro, _seg(desde), _seg(hasta)))
+        if x and self.leidos:
+            with contextlib.suppress(OSError):                           # sin sitio para guardarlo, la proxima vez se baja otra vez
+                _guarda_leido(self.leidos, nombre, x[0], x[1][nombre])
+        return x
+
+    def _es_el_de_hoy(self, ruta: str, nombre: str, ya: tuple[Ordenes, dict[str, str]]) -> bool | None:
+        """¿Lo leido es del fichero que la bolsa publica hoy? None: no publica ninguno."""
+        sello = io.BytesIO()
+        if self.red.baja(f"{VISION}{ruta}.CHECKSUM", sello) is None:
+            return None
+        return sello.getvalue().decode("ascii", "replace").split() == [ya[1][nombre], nombre]
+
+    def recibido(self, nombre: str) -> bytes:
+        try:
+            with self.recibidos._abre(f"/{nombre}.json.gz") as f:        # type: ignore[union-attr]
+                return f.read(TOPE_LEIDO)
+        except urllib.error.HTTPError:
+            raise R.Pendiente(f"{nombre}: no viene en lo recibido") from None
+
+    def _de_lo_recibido(self, ruta: str, nombre: str) -> tuple[Any, dict[str, str]]:
+        """Nada de aqui baja un fichero de ordenes: el que falta es un Pendiente (de un mes se prueban sus dias), y el que no vale, Malo."""
+        ya = de_leido(self.recibido(nombre), nombre)
+        try:
+            if self._es_el_de_hoy(ruta, nombre, ya):
+                return ya
+        except R.Pendiente as e:
+            raise Malo(f"{nombre}: sin su CHECKSUM no se usa lo recibido ({e})") from None
+        raise Malo(f"{nombre}: lo recibido no es del fichero que publica la bolsa: su sha256 no es el del CHECKSUM, o no lo hay")
+
+    def razones(self, par: str, dia: date) -> tuple[Any, dict[str, str]] | None:
+        return self._trae(f"daily/metrics/{par}/{par}-metrics-{dia}.zip",
+                          lambda z, dentro: lee_razones(z, dentro, par, _seg(dia), _seg(dia + UN_DIA)))
+
+
+def prueba(red: Any, recibidos: SES.Recibidos, nombre: str, log: Callable[[str], None] = print) -> int:
+    """--prueba: baja y lee aqui UN fichero de los recibidos, y compara lo que sale con lo que vino, byte a byte."""
+    try:
+        par, a, b = tramo_de(nombre)
+        vino = Ficheros(red, recibidos=recibidos).recibido(nombre)
+        suyo, _ = de_leido(vino, nombre)
+        x = Ficheros(red).ordenes(par, a, b)
+    except Malo as e:
+        log(f"NO: {e}")
+        return 1
+    except R.Pendiente as e:
+        log(f"sin probar: {e}")
+        return 2
+    if not x:
+        log(f"sin probar: {nombre} no esta publicado")
+        return 2
+    if a_leido(nombre, x[0], x[1][nombre]) == _abierto(vino):
+        log(f"{nombre}: igual byte a byte: {len(suyo.minutos)} minutos, {_sumas(suyo.minutos)[0]} ordenes, sha256 {x[1][nombre]}")
+        return 0
+    otros = sorted(t for t in x[0].minutos.keys() | suyo.minutos.keys() if x[0].minutos.get(t) != suyo.minutos.get(t))
+    log(f"NO: {nombre}: lo recibido no es lo que sale aqui: {len(otros)} minutos distintos"
+        + (f", el primero {_dice(otros[0])}: {suyo.minutos.get(otros[0])} y aqui {x[0].minutos.get(otros[0])}" if otros else ""))
+    return 1
+
+
+@dataclass
+class Bolsa:
+    """Lo que dice la bolsa de una moneda en un tramo de dias."""
+    filas: dict[int, Fila | None] = field(default_factory=dict)          # None: la bolsa no tiene esa fila
+    sin: dict[int, str] = field(default_factory=dict)                    # las que no se pueden juzgar, y por que
+    ficheros: dict[date, dict[str, str]] = field(default_factory=dict)   # dia -> los suyos
+
+
+def velas(minutos: dict[int, Fila], t: int, segundos: int) -> Fila | None:
+    suyos = [minutos[x] for x in range(t, t + segundos, 60) if x in minutos]
+    if not suyos:
+        return None
+    return (suyos[0][0], max(x[1] for x in suyos), min(x[2] for x in suyos), suyos[-1][3],
+            round(math.fsum(x[4] for x in suyos), 8), round(math.fsum(x[5] for x in suyos), 8),
+            sum(x[6] for x in suyos), sum(x[7] for x in suyos))
+
+
+def _dias(desde: date, hasta: date) -> list[date]:
+    return [desde + timedelta(days=i) for i in range((hasta - desde).days)]
+
+
+def fin_de_mes(d: date) -> date:
+    return d.replace(day=calendar.monthrange(d.year, d.month)[1]) + UN_DIA
+
+
+def bolsa_de_velas(ficheros: Ficheros, par: str, desde: date, hasta: date, segundos: int, hoy: date) -> Bolsa:
+    """Las velas de [desde, hasta), que cae en un solo mes natural."""
+    dice, leidos, minutos, faltas = Bolsa(), [], {}, []
+    trozos = [(d, d + UN_DIA) for d in _dias(desde, hasta)]
+    if desde.day == 1 and hasta == fin_de_mes(desde) and hasta <= hoy:
+        try:
+            if x := ficheros.ordenes(par, desde, hasta):
+                leidos, trozos = [(desde, hasta, *x)], []
+        except R.Pendiente:
+            pass                                                         # no cabe o no contesta: por dias, que dicen el suyo
+        except Malo as e:
+            trozos = []
+            dice.sin.update(dict.fromkeys(range(_seg(desde), _seg(hasta), segundos), str(e)))
+    for a, b in trozos:
+        motivo = f"fichero del {a}: sin publicar"
+        try:
+            x = None
+            if a >= hoy:
+                motivo = f"fichero del {a}: el dia no ha acabado"
+            else:
+                x = ficheros.ordenes(par, a, b)
+        except (R.Pendiente, Malo) as e:
+            x, motivo = None, str(e)
+        if x:
+            leidos.append((a, b, *x))
+        else:
+            dice.sin.update(dict.fromkeys(range(_seg(a), _seg(b), segundos), motivo))
+    for i, (a, b, o, suyos) in enumerate(leidos):
+        minutos.update(o.minutos)
+        faltas += o.faltas
+        dice.ficheros.update(dict.fromkeys(_dias(a, b), suyos))
+        if i and leidos[i - 1][1] == a:
+            (numero, ms, suelta), (n, despues, x) = leidos[i - 1][2].ultima, o.primera
+            if n != numero + 1 or x - suelta - 1 > SALTO:
+                faltas.append((ms, despues))
+    for t in range(_seg(desde), _seg(hasta), segundos):
+        if t in dice.sin:
+            continue
+        if any(x // 1000 < t + segundos and y // 1000 >= t for x, y in faltas):
+            dice.sin[t] = "al fichero le faltan ordenes en ese tramo"
+        else:
+            dice.filas[t] = velas(minutos, t, segundos)
+    return dice
+
+
+def bolsa_de_razones(ficheros: Ficheros, par: str, dia: date, guardadas: dict[int, Fila], hoy: date) -> Bolsa:
+    """Las de un dia. Con la etiqueta atrasada, su primera fila esta en el fichero de la vispera: no se juzga."""
+    dice, todas = Bolsa(), range(_seg(dia), _seg(dia + UN_DIA), 300)
+    motivo = f"fichero del {dia}: sin publicar"
+    try:
+        x = None
+        if dia >= hoy:
+            motivo = f"fichero del {dia}: el dia no ha acabado"
+        else:
+            x = ficheros.razones(par, dia)
+    except (R.Pendiente, Malo) as e:
+        x, motivo = None, str(e)
+    if x:
+        mejor = -1
+        for paso in (0, 300):
+            suyas = {t + paso: f for t, f in x[0].items()}
+            comunes = [t for t in guardadas if suyas.get(t)]
+            iguales = sum(suyas[t] == guardadas[t] for t in comunes)
+            if len(comunes) < CONTRASTE_MINIMO:
+                motivo = motivo if mejor >= 0 or paso else f"solo {len(comunes)} filas guardadas ese dia con que comparar; hacen falta {CONTRASTE_MINIMO}"
+            elif iguales >= CASAN * len(comunes):
+                dice.filas = {t: suyas[t] for t in todas if t in suyas}
+                dice.sin = {t: "la bolsa no trae esa fila en el fichero de ese dia" for t in todas if t not in suyas}
+                dice.ficheros[dia] = x[1]
+                return dice
+            elif iguales > mejor:
+                mejor, motivo = iguales, f"solo {iguales} de {len(comunes)} filas guardadas ese dia salen iguales del fichero"
+    dice.sin = dict.fromkeys(todas, motivo)
+    return dice
+
+
+# ---------------------------------------------------------------------------------------------------- comparar
+@dataclass
+class Plan:
+    iguales: int = 0
+    distintas: dict[Clave, tuple[Fila, Fila]] = field(default_factory=dict)      # (la nuestra, la suya)
+    parecidas: dict[Clave, tuple[Fila, Fila]] = field(default_factory=dict)      # no son iguales, y no estan mal: se quedan
+    faltan: dict[Clave, Fila] = field(default_factory=dict)
+    sobran: list[Clave] = field(default_factory=list)                            # guardadas que la bolsa no tiene
+    sin: dict[tuple[str, str], list[int]] = field(default_factory=dict)          # (symbol, motivo) -> sin juzgar
+    viejas: int = 0                                                              # no estan, y son de antes de la serie o de la poda
+    abiertas: int = 0
+    ficheros: dict[tuple[str, date], dict[str, str]] = field(default_factory=dict)
+
+    @property
+    def pone(self) -> dict[Clave, Fila]:
+        return {**{k: suya for k, (_, suya) in self.distintas.items()}, **self.faltan}
+
+
+def son_iguales(campo: str, nuestra: float, suya: float) -> bool:
+    return abs(nuestra - suya) < MEDIO_PASO if campo in ("volume", "buy_volume") else nuestra == suya
+
+
+def esta_mal(campos: tuple[str, ...], nuestra: Fila, suya: Fila) -> bool:
+    """Lo que no es igual, ¿hay que cambiarlo? De long_short_ratio, nunca: solo se ponen las que faltan."""
+    if campos != VELA:
+        return False
+    o, h, m, c, v, bv, *_ = (abs(a - b) for a, b in zip(nuestra, suya, strict=True))
+    return h > 0 or m > 0 or o > APERTURA * suya[0] or c > APERTURA * suya[3] or max(v, bv) > VOLUMEN * suya[4]
+
+
+def planea(bolsas: dict[str, Bolsa], guardadas: dict[Clave, Fila], nace: dict[str, float], campos: tuple[str, ...], segundos: int,
+           ahora: float) -> Plan:
+    """`nace`: symbol -> desde cuando una fila que no esta es una fila que falta. `ahora`, el reloj de la base."""
+    plan = Plan()
+    for symbol, dice in bolsas.items():
+        plan.ficheros.update({(symbol, d): f for d, f in dice.ficheros.items()})
+        suyas = {t for s, t in guardadas if s == symbol}
+        for t in sorted(suyas | dice.filas.keys() | dice.sin.keys()):
+            clave, nuestra, suya = (symbol, t), guardadas.get((symbol, t)), dice.filas.get(t)
+            if t + segundos > ahora:
+                plan.abiertas += 1
+            elif nuestra is None and t < nace.get(symbol, math.inf):
+                plan.viejas += 1
+            elif t in dice.sin:
+                plan.sin.setdefault((symbol, dice.sin[t]), []).append(t)
+            elif suya is None:
+                if nuestra is not None:
+                    plan.sobran.append(clave)
+            elif nuestra is None:
+                plan.faltan[clave] = suya
+            elif all(map(son_iguales, campos, nuestra, suya)):
+                plan.iguales += 1
+            else:
+                (plan.distintas if esta_mal(campos, nuestra, suya) else plan.parecidas)[clave] = (nuestra, suya)
+    return plan
+
+
+# ---------------------------------------------------------------------------------------------------- la base
+@dataclass(frozen=True)
+class Serie:
+    """Lo que cambia entre ohlcv y long_short_ratio."""
+    tabla: str
+    intervalo: str
+    segundos: int
+    feed: str
+    campos: tuple[str, ...]
+    dueno: Any
+
+    def filas_sql(self) -> str:
+        return (f"SELECT symbol, extract(epoch FROM ts)::bigint AS t, row_to_json(x)::text AS fila FROM {self.tabla} x"  # noqa: S608
+                " WHERE symbol = ANY($1::text[]) AND interval = $2 AND ts >= $3 AND ts < $4")
+
+    def huecos_sql(self) -> str:
+        """Los declarados que tocan el tramo y ya tienen todas sus filas."""
+        return f"""
+            SELECT g.id, g.recovery_metadata, row_to_json(g)::text AS fila FROM data_gap g
+             WHERE g.feed = $1 AND g.exchange = 'binance' AND g.market = 'perpetual' AND g.symbol = $2 AND g.granularity = $3
+               AND g.start_ts < $5 AND g.end_ts > $4 AND {BLOQUEA_SQL}
+               AND (SELECT count(*) FROM {self.tabla} x WHERE x.symbol = g.symbol AND x.interval = $3 AND x.ts >= g.start_ts
+                       AND x.ts < g.end_ts) >= extract(epoch FROM g.end_ts - g.start_ts) / {self.segundos}
+             ORDER BY g.id FOR UPDATE OF g NOWAIT"""  # noqa: S608 -- constantes del modulo
+
+
+def serie_de(intervalo: str) -> Serie:
+    if intervalo == "ratio":
+        return Serie("long_short_ratio", "5min", 300, "long_short_ratio", RATIO, long_short_ratio)
+    return Serie("ohlcv", intervalo, SEGUNDOS[intervalo], f"ohlcv_{intervalo}", VELA, ohlcv)
+
+
+async def _filas(conn: Any, serie: Serie, symbols: Iterable[str], desde: int, hasta: int) -> dict[Clave, str]:
+    return {(f["symbol"], f["t"]): f["fila"]
+            for f in await conn.fetch(serie.filas_sql(), sorted(symbols), serie.intervalo, _hora(desde), _hora(hasta))}
+
+
+def _valores(serie: Serie, filas: dict[Clave, str]) -> dict[Clave, Fila]:
+    return {k: tuple(json.loads(f)[c] for c in serie.campos) for k, f in filas.items()}
+
+
+async def _pon(conn: Any, serie: Serie, filas: dict[Clave, Fila]) -> None:
+    records = [(_hora(t), symbol, serie.intervalo, *f) for (symbol, t), f in sorted(filas.items())]
+    await (ohlcv.repone if serie.dueno is ohlcv else long_short_ratio.upsert)(conn, records)
+
+
+def _tramos(claves: Iterable[Clave], segundos: int) -> list[tuple[str, int, int]]:
+    """Tramos seguidos de una moneda, cortados en cada medianoche."""
+    hechos: list[tuple[str, int, int]] = []
+    for symbol, t in sorted(claves):
+        if hechos and hechos[-1][0] == symbol and hechos[-1][2] == t and t % 86_400:
+            hechos[-1] = (symbol, hechos[-1][1], t + segundos)
+        else:
+            hechos.append((symbol, t, t + segundos))
+    return hechos
+
+
+async def escribe_lote(conn: Any, serie: Serie, plan: Plan, antes: dict[Clave, str], symbols: Iterable[str], desde: date, hasta: date,
+                       carpeta: Path, lote: str) -> int:
+    """El lote entero en una transaccion; la copia, en disco antes de confirmar."""
+    async with conn.transaction():
+        await conn.execute(f"SET LOCAL lock_timeout = '{CERROJO_S}s'")
+        await serie.dueno.cerrojo(conn)
+        if await _filas(conn, serie, symbols, _seg(desde), _seg(hasta)) != antes:
+            raise S.Cambio("la tabla cambio mientras se miraba")
+        await _pon(conn, serie, plan.pone)
+        ahora = await _filas(conn, serie, symbols, _seg(desde), _seg(hasta))
+        marcas, huecos = [], []
+        for symbol, a, b in _tramos(plan.pone, serie.segundos):
+            meta = {"lote": lote, "fuente": VISION, "ficheros": plan.ficheros[symbol, _hora(a).date()], "filas": (b - a) // serie.segundos}
+            puesta = await data_gap.marca_velas(conn, serie.feed, symbol, serie.intervalo, _hora(a), _hora(b), FUENTE, json.dumps(meta))
+            marcas += [puesta] if puesta else []
+        for symbol in sorted({s for s, _ in plan.pone}):
+            for g in await conn.fetch(serie.huecos_sql(), serie.feed, symbol, serie.intervalo, _hora(_seg(desde)), _hora(_seg(hasta))):
+                await data_gap.marca_recuperado(conn, g["id"], FUENTE, json.dumps({**json.loads(g["recovery_metadata"]), "repone": {"lote": lote}}))
+                huecos.append((g["id"], g["fila"]))
+        S._guarda(carpeta / f"{lote}.json.gz", {
+            "v": 1, "lote": lote, "intervalo": "ratio" if serie.campos is RATIO else serie.intervalo, "marcas": marcas, "huecos": huecos,
+            "filas": [[*k, antes.get(k), ahora[k]] for k in sorted(plan.pone)]})
+    return len(plan.pone)
+
+
+async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion: dict[str, int]) -> int:
+    """Cuantas filas vuelven a estar como antes del lote. Todo o nada. Las que la retencion ya se llevo no cuentan."""
+    copia = S._lee_lote(ruta)
+    serie = serie_de(copia["intervalo"])
+    claves = [(s, t) for s, t, _, _ in copia["filas"]]
+    symbols, desde, hasta = {s for s, _ in claves}, min(t for _, t in claves), max(t for _, t in claves) + 1
+    async with conn.transaction():
+        await conn.execute(f"SET LOCAL lock_timeout = '{CERROJO_S}s'")
+        if escribe:
+            await serie.dueno.cerrojo(conn)
+        limite = await _limite(conn, copia["intervalo"], retencion)
+        hay = await _filas(conn, serie, symbols, desde, hasta)
+        filas = [((s, t), a, d) for s, t, a, d in copia["filas"] if (s, t) in hay or t >= limite]
+        if all(hay.get(k) == a for k, a, _ in filas):
+            return 0                                                     # no llego a confirmarse, o ya se deshizo
+        if any(hay.get(k) != d for k, _, d in filas):
+            raise R.NoDeshace("hay filas que ya no son las que dejo este lote; no se deshace ninguna")
+        if escribe:
+            await data_gap.quita_marcas_velas(conn, copia["marcas"], FUENTE)  # antes que las filas: con la marca no se quitan
+            await _pon(conn, serie, _valores(serie, {k: a for k, a, _ in filas if a is not None}))
+            fuera = [k for k, a, _ in filas if a is None]
+            if serie.dueno is ohlcv:
+                for symbol, t in fuera:
+                    await ohlcv.quita(conn, symbol, serie.intervalo, _hora(t))
+            else:
+                await long_short_ratio.quita(conn, [(s, _hora(t)) for s, t in fuera])
+            for _, fila in copia["huecos"]:
+                await data_gap.reabre_repuesto(conn, fila, json.dumps(json.loads(fila)["recovery_metadata"]))
+            hay = await _filas(conn, serie, symbols, desde, hasta)
+            if any(hay.get(k) != a for k, a, _ in filas):
+                raise R.NoDeshace("lo devuelto no es lo de la copia; no se deshace nada")
+    return len(filas)
+
+
+# ---------------------------------------------------------------------------------------------------- la corrida
+async def _limite(conn: Any, intervalo: str, retencion: dict[str, int]) -> float:
+    """Lo mas viejo que la retencion deja, en segundos: `daily` no se poda (app/datos/ohlcv.py RETENCION_SQL)."""
+    dias = retencion.get(intervalo)
+    return -math.inf if dias is None else (await conn.fetchval("SELECT now() - make_interval(days => $1)", dias)).timestamp()
+
+
+def lotes_de(desde: date, hasta: date, intervalo: str) -> list[Tramo]:
+    hechos = []
+    while desde < hasta:
+        fin = min(hasta, fin_de_mes(desde)) if intervalo in ("4hour", "daily") else desde + UN_DIA
+        hechos.append((desde, fin))
+        desde = fin
+    return hechos
+
+
+def _cifra(x: float) -> str:
+    return f"{x:.8f}".rstrip("0").rstrip(".")
+
+
+def _di(plan: Plan, serie: Serie, log: Callable[[str], None]) -> None:
+    for que, cuales in (("distinta", plan.distintas), ("parecida, se queda", plan.parecidas)):
+        for (symbol, t), (nuestra, suya) in sorted(cuales.items()):
+            log(f"{que} {symbol} {serie.intervalo} {_dice(t)} " + " ".join(
+                f"{c}={_cifra(a)}->{_cifra(b)}" for c, a, b in zip(serie.campos, nuestra, suya, strict=True) if not son_iguales(c, a, b)))
+    for que, claves in (("falta", plan.faltan), ("la bolsa no la tiene, se queda", plan.sobran)):
+        for symbol, a, b in _tramos(claves, serie.segundos):
+            log(f"{que} {symbol} {serie.intervalo} {_dice(a)} a {_dice(b)}: {(b - a) // serie.segundos}")
+    for (symbol, motivo), cuales in sorted(plan.sin.items()):
+        log(f"sin juzgar {symbol} {serie.intervalo} {len(cuales)} desde {_dice(cuales[0])}: {motivo}")
+
+
+async def repone(conn: Any, red: Any, desde: date, hasta: date, intervalo: str, *, escribe: bool, retencion: dict[str, int],
+                 copias: Path | None = None, symbols: Iterable[str] = tuple(FUTURES_PAIR_MAP), log: Callable[[str], None] = print,
+                 recibidos: SES.Recibidos | None = None) -> int:
+    ficheros = Ficheros(red, copias / "leidos" if copias and copias.is_dir() else None, recibidos)
+    serie, sale, total = serie_de(intervalo), 0, defaultdict(int)
+    symbols, corrida = sorted(symbols), f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
+    if escribe:
+        R._cabe(copias)
+    # Los ficheros de un mes entero sirven a todos sus dias: 1min y 5min los leen una vez y se reparten.
+    for mes in lotes_de(desde, hasta, "daily") if intervalo != "ratio" else lotes_de(desde, hasta, intervalo):
+        ahora = (await conn.fetchval("SELECT now()")).timestamp()
+        hoy, bolsas = _hora(ahora).date(), {}
+        if intervalo != "ratio":
+            bolsas = {s: bolsa_de_velas(ficheros, FUTURES_PAIR_MAP[s], *mes, serie.segundos, hoy) for s in symbols}
+        for a, b in lotes_de(*mes, intervalo):
+            lote, n = f"repone-velas-{corrida}-{intervalo}-{a}", 0
+            for vuelta in range(VUELTAS):
+                antes = await _filas(conn, serie, symbols, _seg(a), _seg(b))
+                guardadas, limite = _valores(serie, antes), await _limite(conn, intervalo, retencion)
+                if intervalo == "ratio" and not vuelta:
+                    bolsas = {s: bolsa_de_razones(ficheros, FUTURES_PAIR_MAP[s], a, {t: f for (x, t), f in guardadas.items() if x == s}, hoy)
+                              for s in symbols}
+                primeras = await conn.fetch(f"SELECT s, (SELECT min(ts) FROM {serie.tabla} WHERE symbol = s AND interval = $2) AS ts"  # noqa: S608
+                                            " FROM unnest($1::text[]) s", symbols, serie.intervalo)
+                nace = {f["s"]: max(limite, f["ts"].timestamp()) for f in primeras if f["ts"]}
+                suyo = {s: Bolsa({t: f for t, f in x.filas.items() if _seg(a) <= t < _seg(b)},
+                                 {t: m for t, m in x.sin.items() if _seg(a) <= t < _seg(b)}, x.ficheros) for s, x in bolsas.items()}
+                plan = planea(suyo, guardadas, nace, serie.campos, serie.segundos, ahora)
+                if not (escribe and plan.pone):
+                    break
+                try:
+                    n = await escribe_lote(conn, serie, plan, antes, symbols, a, b, copias, lote)
+                    break
+                except (S.Cambio, asyncpg.LockNotAvailableError, asyncpg.DeadlockDetectedError):
+                    if vuelta == VUELTAS - 1:
+                        log(f"{a} sin escribir: la tabla esta ocupada")
+                        sale = 2
+                    await asyncio.sleep(vuelta + 1)
+            _di(plan, serie, log)
+            cuenta = {"iguales": plan.iguales, "distintas": len(plan.distintas), "faltan": len(plan.faltan), "sobran": len(plan.sobran),
+                      "sin_juzgar": sum(map(len, plan.sin.values())), "anteriores": plan.viejas, "abiertas": plan.abiertas,
+                      "parecidas": len(plan.parecidas), "filas": n}
+            for k, x in cuenta.items():
+                total[k] += x
+            sale = 2 if plan.sin else sale
+            log(f"{a} a {b} {intervalo} " + " ".join(f"{k}={x}" for k, x in cuenta.items() if k != "filas")
+                + (f" filas={n}" + (f" lote={lote}" if n else "") if escribe else " ensayo"))
+    log(f"TOTAL {intervalo} " + " ".join(f"{k}={x}" for k, x in total.items()))
+    return sale
+
+
+async def _corre(args: argparse.Namespace) -> int:
+    from app.config import get_settings
+
+    ajustes = get_settings()
+    retencion = {"1min": ajustes.HARD_DATA_RETENTION_DAYS, "5min": ajustes.HTF_DATA_RETENTION_DAYS,
+                 "4hour": ajustes.HTF_DATA_RETENTION_DAYS, "ratio": ajustes.HARD_DATA_RETENTION_DAYS}
+    carpeta = Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS)
+    async with R._conexion(args.dsn) as conn:
+        try:
+            if not args.deshace:
+                return await repone(conn, S.Despacio(), args.desde, args.hasta, args.intervalo, escribe=args.escribe, retencion=retencion,
+                                    copias=carpeta, symbols=set(ajustes.SYMBOLS) & set(FUTURES_PAIR_MAP),
+                                    recibidos=SES.Recibidos(args.ficheros, args.sha256, CABECERA_LEIDOS) if args.ficheros else None)
+            filas = await deshace(conn, carpeta / f"{args.deshace}.json.gz", escribe=args.escribe, retencion=retencion)
+            print(f"filas={filas} {'deshecho' if args.escribe else 'ensayo'}")
+            return 0
+        except (R.SinCopia, R.NoDeshace) as e:
+            print(f"NO: {e}")
+        except asyncpg.LockNotAvailableError:
+            print("NO: la tabla esta ocupada; no se ha tocado nada")
+    return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], allow_abbrev=False)
+    ap.add_argument("--dsn", help="por defecto, el del servicio")
+    ap.add_argument("--desde", type=S._fecha, help="AAAA-MM-DD, UTC; entra")
+    ap.add_argument("--hasta", type=S._fecha, help="igual; no entra")
+    ap.add_argument("--intervalo", choices=tuple(SEGUNDOS))
+    ap.add_argument("--deshace", metavar="LOTE")
+    ap.add_argument("--escribe", action="store_true")
+    ap.add_argument("--ficheros", type=Path, metavar="FICHERO", help="lo que dejo --junta, en vez de bajar los de ordenes; con su --sha256")
+    ap.add_argument("--sha256", metavar="HUELLA")
+    ap.add_argument("--prueba", metavar="ZIP", help="baja y lee aqui ese fichero, y lo compara con el de --ficheros")
+    ap.add_argument("--lee", nargs="+", type=Path, metavar="ZIP", help="sin base: deja en --en lo leido de esos ficheros de aggTrades")
+    ap.add_argument("--en", type=Path, metavar="CARPETA")
+    ap.add_argument("--junta", type=Path, metavar="CARPETA", help="sin base: lo de --lee, junto en CARPETA.tar")
+    args = ap.parse_args(argv)
+    tramo = args.desde or args.hasta or args.intervalo
+    if sum(map(bool, (tramo, args.deshace, args.prueba, args.lee or args.en, args.junta))) != 1:
+        ap.error("una cosa cada vez: --desde, --hasta e --intervalo; --deshace; --prueba; --lee y --en; o --junta")
+    if args.deshace and not LOTE.fullmatch(args.deshace):
+        ap.error("--deshace lleva el nombre de un lote")
+    if tramo and not (args.desde and args.hasta and args.desde < args.hasta and args.intervalo):
+        ap.error("faltan --desde, --hasta (posterior) o --intervalo")
+    if bool(args.lee) != bool(args.en) or args.escribe and not (tramo or args.deshace):
+        ap.error("--lee va con --en, y --escribe, con un tramo o con --deshace")
+    if (bool(args.ficheros) != bool(args.sha256) or args.prueba and not args.ficheros
+            or args.ficheros and not (args.prueba or tramo and args.intervalo != "ratio")):
+        ap.error("--ficheros va con su --sha256, en --prueba o en un tramo de velas")
+    if args.lee:
+        return lee_aqui(args.lee, args.en)
+    if args.junta:
+        return junta(args.junta)
+    if args.prueba:
+        try:
+            return prueba(S.Despacio(), SES.Recibidos(args.ficheros, args.sha256, CABECERA_LEIDOS), args.prueba)
+        except R.SinCopia as e:
+            print(f"NO: {e}")
+            return 1
+    return asyncio.run(_corre(args))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

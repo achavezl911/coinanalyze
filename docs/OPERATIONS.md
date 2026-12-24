@@ -212,6 +212,66 @@ Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan
 
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
 
+**Poner bien las velas guardadas** (140, como root). `coin-op repone-velas --desde D --hasta D --intervalo I` compara cada vela de
+esos días UTC (el de `--hasta` no entra) con la que sale de los ficheros públicos de órdenes agregadas de Binance USD-M, y dice las
+que están mal (campo, la nuestra, la suya), las que faltan, las `parecidas` y las guardadas que la bolsa no tiene. Con `--escribe`
+pone enteras las que están mal y las que faltan; no borra ninguna. Mal es: máximo o mínimo distintos, volumen o volumen comprador a
+más del 1 % del volumen, o apertura o cierre a más del 0,05 %. El intervalo es `1min`, `5min`, `4hour`, `daily` o `ratio`
+(`long_short_ratio`, donde solo pone las que faltan). Sale con 2 si algo quedó sin juzgar, y dice qué y por qué.
+
+Un mes de BTC o de ETH es un fichero de 500 a 1.100 MB, y leerlo ocupa un núcleo varios minutos. Por eso se leen antes, en un servidor
+que no es producción; no usa ninguna base ni la red:
+
+1. `python tools/archivo/repone_velas.py --lee ZIP... --en CARPETA` con los ficheros de aggTrades ya bajados: el del mes cerrado, y los de los
+   días del mes en curso. Uno que no vale lo dice y sigue con los demás; si es el de un mes, se le dan los de sus días.
+2. `python tools/archivo/repone_velas.py --junta CARPETA` comprueba lo leído, lo deja en `CARPETA.tar` y dice su sha256, que es `$H`.
+3. Desde 143, `harness/bin/prod coin-op repone-velas --recibe --sha256 $H < CARPETA.tar`, como el de `repara-diario` (aquí el tope es 256 MiB).
+4. En 140, la prueba: baja y lee allí UNO de los ficheros, el que elija el operador (el de un día son segundos), y lo compara byte a byte con el
+   recibido. Si no dice «igual byte a byte», no se sigue.
+
+```
+coin-op repone-velas --prueba BTCUSDT-aggTrades-2026-11-02.zip --sha256 $H
+```
+
+Con `--sha256` producción solo pide el CHECKSUM de cada fichero. Lo recibido no vale si es de otro fichero, de otros días, de otro lector
+(`LECTOR`), si sus minutos no suman lo que dice o si la bolsa publica hoy otro fichero: lo dice, y esas velas quedan sin juzgar. Sin
+`--sha256` hace lo mismo bajando y leyendo allí los ficheros enteros.
+
+El orden, con el release ya desplegado y después de una pasada completa del proveedor. Los cuatro intervalos de vela en la misma sesión y
+seguidos: con uno arreglado y otro no, K137 sale rojo. `--hasta` es el día siguiente al último leído:
+
+```
+coin-op repone-velas --desde 2026-08-01 --hasta 2026-12-23 --intervalo 1min --sha256 $H
+coin-op repone-velas --desde 2026-07-01 --hasta 2026-12-23 --intervalo 5min --sha256 $H
+coin-op repone-velas --desde 2025-11-01 --hasta 2026-12-23 --intervalo 4hour --sha256 $H
+coin-op repone-velas --desde 2024-08-01 --hasta 2026-12-23 --intervalo daily --sha256 $H
+coin-op repone-velas --desde 2026-08-18 --hasta 2026-12-23 --intervalo ratio
+```
+
+- Cada una, primero así y luego con `--escribe`: `filas` es la suma de `distintas` y `faltan`. Otra vez sin `--escribe` tiene que decir
+  `distintas=0 faltan=0`. `ratio` no usa lo recibido: pide sus propios ficheros, que son pequeños.
+- Se para, sin escribir, si `sobran` no es 0, si en una `distinta` nuestro volumen es mayor que el de la bolsa, si un «sin juzgar» da un motivo
+  que no se esperaba o si sale con 1.
+- Después de las cuatro de vela, K137 tiene que salir verde.
+- Después, una pasada horaria de `daily` (la hora está en `metric_baseline.updated_at`) y, con las velas ya buenas,
+  `coin-op repone-sesiones` para las sesiones cerradas que las usan; al acabar, K81 en verde. `coin-op repara-diario` no sirve para esto:
+  solo llena celdas vacías.
+
+Los meses van enteros para que los cuatro intervalos salgan de los mismos ficheros. Sin `--sha256`, julio de 2025 en `daily` va en dos órdenes
+(del 1 al 31 y del 31 al 1 de agosto): el fichero de ese mes de SOL repite una orden y se rechaza entero, y así salen los de sus días.
+
+Cada petición sale 2 s después de la anterior y ninguna va a la API de la bolsa. Cada tramo puesto deja una marca en `data_gap`
+(`detection_source='tools.archivo.repone_velas'`): con ella, el proveedor no la vuelve a pisar. Una copia por lote queda en
+`/var/lib/coinalyze/repone-velas`; `coin-op repone-velas --deshace LOTE` dice lo que devolvería y con `--escribe` lo devuelve, o nada si
+alguien cambió una fila después. Al deshacer `daily` o `4hour`, el proveedor vuelve a mandar.
+
+Lo que se calcula con ellas: `metric_baseline`, los percentiles y las zonas salen de la vela guardada y se corrigen en su siguiente
+pasada; las sesiones ya cerradas, con `coin-op repone-sesiones`; lo que se apuntó en su momento (señales, entradas y sus resultados,
+`metrics_snapshot`, `daily_verdict_snapshot`) se queda como se vio.
+
+Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. Las velas de ese tramo quedan sin juzgar y las que faltan siguen faltando. Y el de BTC del
+2026-06-04 salta 664 operaciones sueltas entre dos órdenes seguidas, a las 00:24:48Z: tampoco se juzgan sus velas de 4hour y daily.
+
 **Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
 `deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
 Es el único camino: el fichero vivo lleva el token interno, y ni se edita a mano ni se pasa el token en los argumentos de una
@@ -503,7 +563,7 @@ muestras de las esperadas. Cualquier otra para el fichero entero con su línea, 
    filas lleva, qué queda fuera con su motivo y el sha256. Las mismas entradas dan los mismos bytes.
 
 **Llevarlo a 140.** Desde 143; `prod` pasa la entrada estándar solo a esta orden, letra a letra, y a la misma de `repone-oi`,
-`repone-oi-historia` y `repone-sesiones`:
+`repone-oi-historia`, `repone-sesiones` y `repone-velas`:
 
 ```bash
 H=$(sha256sum < filas.tsv | cut -d' ' -f1)

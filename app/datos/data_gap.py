@@ -458,6 +458,16 @@ MOTIVO_SPOT = ("minutos que faltaban o quedaron cortos en spot_trades_agg",
 # LR10-R: no falto nada; lo que faltaba era decirlo
 MOTIVO_SPOT_SIN_SEGUNDOS = ("minutos de spot_trades_agg que no decian cuantos segundos cubren",
                             "el fichero publico del dia prueba que estan enteros; sus cifras no cambian")
+# VEL-1, tools/archivo/repone_velas.py: la marca de un tramo de velas (o de long_short_ratio) puesto desde el fichero de la
+# bolsa. Tambien nace cerrada. De un dia como mucho: app/datos/ohlcv.py la busca asi antes de guardar lo del proveedor.
+MARCA_VELAS_SQL = """
+INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                     detection_reason,detection_source,status,resolved_at,recovered_at,recovered_by,
+                     resolution_reason,recovery_metadata)
+VALUES ($1,'event_stream','binance','perpetual',$2,$3,$4,$5,'source_failure',
+        'filas que faltaban o no eran las de la bolsa',$6,'recovered',now(),now(),$6,
+        'puesto desde el fichero publico de la bolsa, fila entera',jsonb_build_object('repone', $7::jsonb))
+ON CONFLICT DO NOTHING RETURNING id"""
 QUITA_MARCAS_SPOT_SQL = "DELETE FROM data_gap WHERE id = ANY($1::bigint[]) AND feed = 'spot_trades' AND detection_source = $2"
 
 
@@ -560,3 +570,13 @@ async def marca_spot(conn: asyncpg.Connection, venue: str, activo: str, desde: d
 
 async def quita_marcas_spot(conn: asyncpg.Connection, ids: list[int], fuente: str) -> str:
     return await conn.execute(QUITA_MARCAS_SPOT_SQL, ids, fuente)
+
+
+async def marca_velas(conn: asyncpg.Connection, feed: str, symbol: str, intervalo: str, desde: datetime, hasta: datetime,
+                      fuente: str, meta: str) -> Any:
+    """Su id, o None si ese tramo ya lo decia otra reposicion."""
+    return await conn.fetchval(MARCA_VELAS_SQL, feed, symbol, intervalo, desde, hasta, fuente, meta)
+
+
+async def quita_marcas_velas(conn: asyncpg.Connection, ids: list[int], fuente: str) -> str:
+    return await conn.execute("DELETE FROM data_gap WHERE id = ANY($1::bigint[]) AND detection_source = $2", ids, fuente)

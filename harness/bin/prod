@@ -28,16 +28,17 @@ esac
 
 enc=$(printf '%s' "$cmd" | base64 | tr -d '\n')
 
-# CUATRO ordenes, y de una sola forma, llevan entrada estandar (LREP-R): la recepcion del fichero de repara-diario, de
-# repone-oi, de repone-oi-historia y de repone-sesiones,
+# CINCO ordenes, y de una sola forma, llevan entrada estandar (LREP-R): la recepcion del fichero de repara-diario, de
+# repone-oi, de repone-oi-historia, de repone-sesiones y de repone-velas,
 #   prod coin-op VERBO --recibe --sha256 <64 hex> < filas.tsv
 # Se reconoce entera y letra a letra (sin grep: un salto de linea no la parte); a 140 no va $cmd sino la orden rehecha
 # aqui con la huella ya comprobada, y sin base64 ni sh: alli no hay nada que interpretar. Cualquier otra orden, incluida
-# una de las cuatro con otra forma, sigue con ssh -n: no lee nada de aqui.
+# una de las cinco con otra forma, sigue con ssh -n: no lee nada de aqui.
 huella_recibe= verbo_recibe=
 case $cmd in
   "coin-op repara-diario --recibe --sha256 "*|"coin-op repone-oi --recibe --sha256 "*|\
-  "coin-op repone-oi-historia --recibe --sha256 "*|"coin-op repone-sesiones --recibe --sha256 "*)
+  "coin-op repone-oi-historia --recibe --sha256 "*|"coin-op repone-sesiones --recibe --sha256 "*|\
+  "coin-op repone-velas --recibe --sha256 "*)
     verbo_recibe=${cmd#"coin-op "} verbo_recibe=${verbo_recibe%%" "*}
     huella_recibe=${cmd#"coin-op $verbo_recibe --recibe --sha256 "}
     case $huella_recibe in

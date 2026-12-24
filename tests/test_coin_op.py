@@ -625,6 +625,85 @@ def test_no_admite_una_raiz_de_prueba_insegura(m, prefijo):
     assert r.returncode == 2 and not m.traza.exists()
 
 
+# ---------------------------------------------------------------------------------- repone-velas (VEL-1)
+LOTE_VELAS = "repone-velas-20261224T010203000004Z-5min-2026-08-05"
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    *((f"--desde 2026-08-04 --hasta 2026-08-08 --intervalo {i}", 0) for i in ("1min", "5min", "4hour", "daily", "ratio")),
+    ("--desde 2024-02-29 --hasta 2024-03-01 --intervalo daily --escribe", 2), (f"--deshace {LOTE_VELAS}", 0), (f"--deshace {LOTE_VELAS} --escribe", 1),
+])
+def test_repone_velas_y_su_diario_incluso_si_falla(m, opciones, rc):
+    lote = m.raiz / f"var/lib/coinalyze/repone-velas/{LOTE_VELAS}.json.gz"
+    lote.parent.mkdir(parents=True)
+    lote.write_bytes(b"lote")
+    m.llama("repone-velas", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repone-velas-[0-9TZ]+) ", orden)[1]
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} -p StateDirectory=coinalyze/repone-velas -p StateDirectoryMode=0750 -p Nice=10 "
+        f"{m.actual}/.venv/bin/python tools/archivo/repone_velas.py {opciones}")
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
+
+
+@pytest.mark.parametrize("args", [
+    "", "--desde 2026-08-04 --hasta 2026-08-08", "--desde 2026-08-04 --hasta 2026-08-04 --intervalo 5min",
+    "--desde 2026-08-05 --hasta 2026-08-04 --intervalo 5min", "--desde 2026-02-30 --hasta 2026-03-01 --intervalo 5min",
+    "--desde 2026-08-04T10 --hasta 2026-08-05 --intervalo 5min", "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 1hour",
+    "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --dsn", "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --escribe x",
+    "--hasta 2026-08-04 --desde 2026-08-08 --intervalo 5min", f"--deshace {LOTE_VELAS}", "--deshace ../x", f"--deshace {LOTE_VELAS}/../x",
+    f"--deshace {LOTE_VELAS} --dsn", "--escribe",
+    # lo recibido: aqui no hay ninguno, y nada de esto llega a mirarlo
+    "--recibe", f"--recibe --sha256 {HUELLA[:-1]}", f"--recibe --sha256 {HUELLA} --escribe", f"--sha256 {HUELLA}", f"--deshace {LOTE_VELAS} --sha256 {HUELLA}",
+    f"--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --sha256 {HUELLA}", "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --ficheros /tmp/x",
+    f"--prueba BTCUSDT-aggTrades-2026-11-02.zip --sha256 {HUELLA}", "--lee x.zip --en /tmp/x", "--junta /tmp/x",
+])
+def test_repone_velas_rechaza_lo_demas_sin_tocar_nada(m, args):
+    m.rechaza("repone-velas", *args.split())
+
+
+def test_repone_velas_con_lo_recibido(m):
+    (m.raiz / "var/tmp").mkdir()
+    crudo = b"ficheros de repone-velas\n" + b"x" * (5 * MIB)              # pasa del tope de los otros verbos
+    tramo, prueba, sello = "--desde 2026-08-01 --hasta 2026-12-23 --intervalo {}", "--prueba BTCUSDT-aggTrades-{}.zip", f"--sha256 {_suma(crudo)}"
+    m.llama("repone-velas", "--recibe", *sello.split(), entrada=crudo)
+    recibido = m.raiz / "var/tmp/repone-velas/filas.tsv"
+    assert recibido.read_bytes() == crudo and not [x for x in m.llamadas if x.startswith("systemd-run")]
+    for args, mas in ((tramo.format("1min"), ""), (tramo.format("daily"), " --escribe"), (prueba.format("2026-11-02"), ""), (prueba.format("2026-10"), "")):
+        m.llama("repone-velas", *f"{args} {sello}{mas}".split())
+        assert m.llamadas[-2].endswith(f" tools/archivo/repone_velas.py {args} --ficheros {recibido} {sello}{mas}")
+    for mal in (f"{tramo.format('ratio')} {sello}", f"{tramo.format('5min')} {sello} {sello}", f"{tramo.format('5min')} {sello[:-1]}",
+                f"{tramo.format('5min')} --sha256", f"{tramo.format('5min')} --escribe {sello}", prueba.format("2026-11-02"),
+                f"{prueba.format('2026-11-02')} {sello} --escribe", f"{prueba.format('../x')} {sello}", f"{prueba.format('2026-11-02')}/../x {sello}",
+                f"--prueba /tmp/BTCUSDT-aggTrades-2026-11-02.zip {sello}", f"--prueba BTCUSDT-metrics-2026-11-02.zip {sello}"):
+        m.rechaza("repone-velas", *mal.split())
+    m.rechaza("repone-velas", "--prueba", "BTCUSDT-aggTrades-2026-11-02.zip\n", *sello.split())
+    m.rechaza("repone-velas", "--recibe", "--sha256", _suma(b"otra cosa\n"), entrada=b"otra cosa\n")
+    assert recibido.read_bytes() == crudo
+    recibido.unlink()
+    recibido.symlink_to("/etc/hostname")
+    m.rechaza("repone-velas", *f"{tramo.format('5min')} {sello}".split())           # un enlace no es un fichero regular
+
+
+def test_la_cabecera_de_lo_recibido_es_la_de_la_herramienta():
+    from tools.archivo.repone_velas import CABECERA_LEIDOS
+    assert f"[repone-velas]='{CABECERA_LEIDOS.decode().rstrip()}'" in (DEPLOY / "coin-op").read_text()
+
+
+def test_las_ordenes_de_repone_velas_del_manual_las_admite_la_puerta(m):
+    raiz = Path(__file__).resolve().parents[1]
+    recibido = m.raiz / "var/tmp/repone-velas/filas.tsv"
+    recibido.parent.mkdir(parents=True)
+    recibido.write_bytes(b"x")
+    ordenes = [x.replace("$H", HUELLA).split()[1:] for x in (raiz / "docs/OPERATIONS.md").read_text(encoding="utf-8").splitlines()
+               if re.match("coin-op repone-velas --(desde 2|prueba)", x)]
+    assert {x[6] for x in ordenes if x[1] == "--desde"} == {"1min", "5min", "4hour", "daily", "ratio"} and "--prueba" in {x[1] for x in ordenes}
+    for x in ordenes:
+        m.llama(*x)
+    assert 'CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-velas")' in (raiz / "tools/archivo/repone_velas.py").read_text(encoding="utf-8")
+
+
 # ---------------------------------------------------------------------------------- repone-cinta (LR2)
 COPIA = "repone-20261222T061500123456Z-bybit_spot-2026-12-20.jsonl.gz"
 VENUES = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "okx_spot", "okx_swap", "coinbase_spot",
