@@ -111,7 +111,7 @@ function doble(u, ahora) {
       symbol: sim, generated_at: iso(ahora), window_seconds: 900,
       feeds: [{ feed: 'ohlcv_1min', exchange: 'binance', status: 'OK', last_ts: iso(ahora - 12000),
         latency_seconds: 12.3, coverage_pct: 93.3, collector: 'ingest' }],
-      collectors: { ingest: { status: 'OK', age_seconds: 3 } },
+      collectors: { ingest: { status: 'ok', lag_seconds: 3, expected_interval_seconds: 60, stale_after_seconds: 420 } },
     };
   }
   if (r === '/api/scalp/signals') {
@@ -134,7 +134,7 @@ function doble(u, ahora) {
     ];
   }
   if (r === '/api/setup') return { symbol: sim, snapshot_ts: iso(ahora), setups: [] };
-  if (r === '/api/signals/replay') return { rows: [] };
+  if (r === '/api/signals/replay') return { since: iso(ahora - 3600000), until: iso(ahora), count: 0, truncated: false, frames: [] };
   if (r === '/api/scalp/orderbook') {
     const venue = (exchange, vc, b5, a5) => ({ exchange, venue_count: vc, ts: iso(ahora - 2200), mid_px: n.center,
       spread_bps: 0.016, bid_notional_l1: 5e5, ask_notional_l1: 4e5, bid_notional_l5: b5, ask_notional_l5: a5,

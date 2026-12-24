@@ -701,39 +701,34 @@ function pintarFollow(sobre, nodo) {
 function pintarLearn(sobre, nodo) {
   const caja = vaciar(nodo);
   if (!sobre.ok) return fallo(caja, sobre);
-  const filas = (sobre.datos && (sobre.datos.rows || sobre.datos.observations)) || [];
-  if (!filas.length) {
-    return hueco(
-      caja,
-      'learn',
-      'la ruta de replay contesto sin observaciones en la ventana pedida'
-    );
-  }
+  const d = sobre.datos || {};
+  // LA CLAVE ES `frames`. Leia `rows` y `observations`, que esta ruta no sirve, y decia «sin observaciones» con 188
+  // marcos delante. Si algun dia no viene, se dice que no viene: no es lo mismo que una ventana vacia.
+  if (!Array.isArray(d.frames)) return hueco(caja, 'learn', 'la respuesta no trae `frames`: sin dato, no es una ventana vacía');
+  const filas = d.frames;
+  const ventana = 'de ' + horaUTC(d.since) + ' a ' + horaUTC(d.until);
+  if (!filas.length) return hueco(caja, 'learn', 'ninguna decisión guardada ' + ventana);
   const t = el('table', 'rejilla');
   const tr = el('tr');
-  ['fecha', 'sabido en t0', 'resultado posterior', 'evidencia'].forEach((h) =>
-    tr.appendChild(el('th', null, h))
-  );
+function horaUTC(iso) {
+  return esNada(iso) ? 'sin hora' : String(iso).slice(11, 16) + ' UTC';
+}
+
+  ['fecha (UTC)', 'sabido en t0', 'confianza', 'lógica'].forEach((h) => tr.appendChild(el('th', null, h)));
   t.appendChild(tr);
   filas.slice(0, 12).forEach((f) => {
     const r = el('tr');
-    r.appendChild(el('td', null, String(f.ts || f.observed_at || '').slice(0, 19).replace('T', ' ')));
-    r.appendChild(el('td', null, f.state || f.context_state || 'N/D'));
-    const td = el('td');
-    // LO SABIDO EN T0 NUNCA SE MEZCLA CON EL RESULTADO. Sin outcome -> «sin outcome», no 0.
-    const out = f.outcome || f.result;
-    if (esNada(out)) td.appendChild(noSe('ausente', 'sin outcome: aún no finalizado'));
-    else td.textContent = String(out);
-    r.appendChild(td);
-    r.appendChild(el('td', null, 'HISTÓRICO'));
+    const sabido = f.evidence || {}; // el veredicto que se guardo con el marco, tal cual
+    [f.observed_at ? String(f.observed_at).slice(0, 19).replace('T', ' ') : null, sabido.state, sabido.confidence,
+      f.logic_version].forEach((v) => r.appendChild(el('td', esNada(v) ? 'nd' : null, esNada(v) ? 'sin dato' : v)));
     t.appendChild(r);
   });
   caja.appendChild(t);
   pie(
     caja,
-    'el marco guarda su contexto con `context_hash` y `logic_version`; el outcome se finaliza ' +
-      'despues (`finalized_at`) y NUNCA entra en el marco. Una observacion sin resultado se ve ' +
-      'como «sin outcome», no como un cero.'
+    'las últimas ' + Math.min(12, filas.length) + ' de ' + filas.length + ' decisiones guardadas ' + ventana +
+      (d.truncated ? ' (la ruta corta en ' + num(d.limit, 0) + ' y faltan las más nuevas)' : '') +
+      '. Es lo que se sabía al decidir; el resultado posterior no lo trae esta ruta y aquí no se pone.'
   );
   return caja;
 }
