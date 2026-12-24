@@ -609,6 +609,23 @@ del journal perdido en esos 35 días no se puede contestar (rc 2), y no se da po
 borrarlo lo decide el dueño. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
 
+### Checks que llevan noches sin medir, y el reloj (CER-2)
+
+El vigía de 143 avisa cuando un check lleva **tres noches seguidas sin dar veredicto** (`sin_medir:<check>`), con lo que dijo la
+última. No cuenta la noche en que su línea empieza por `SIN OCASION`: miró todo lo que había y lo que él mide no ha ocurrido (una
+parada, un despliegue parcial, un corte). Tampoco avisa si `harness/checks/nomed-explicados.tsv` trae su nombre entero, su tarea,
+hasta qué noche vale y la razón: es la misma forma que `rojos-explicados.tsv`, y una línea caducada no explica nada. Una noche que no
+llegó a correr ni suma ni corta la cuenta.
+
+`reloj` avisa si el error del reloj de 143 **puede** pasar de 2 s, o si el núcleo lo da por no sincronizado. Es un límite, no una
+medida: el núcleo lo sube despacio mientras nadie corrige la hora. 140, 143 y el nodo comparten ese reloj.
+
+`coin-copia-dato` y `coin-liq-evento` se vigilan como las demás unidades (una vuelta al día y 3 h de margen, supuestos hasta que sus
+ficheros estén en `deploy/143`). Donde no estén instaladas no hay aviso: el vigía dice que no las puede juzgar.
+
+En `docs/HALLAZGOS.tsv`, `curado` es un hallazgo con su código y su prueba que nadie ha visto aún funcionar en producción; el motivo
+dice qué falta por ver, y pasa a `cerrado` al verse.
+
 ## Reparar filas viejas de los resúmenes diarios
 
 `coin-op repara-diario` cambia cifras de `open_interest_daily` y `daily_session_agg` desde un fichero de cambios que

@@ -3,6 +3,9 @@
 Registro: docs/HALLAZGOS.tsv, una linea por hallazgo con COLUMNAS. Un hallazgo CERRADO lleva tarea, entrega (#PR, o el tren
 que aun no tiene PR) y una prueba o mas, «fichero.py::funcion» separadas por espacio; uno ABIERTO o DESCARTADO, su motivo.
 
+CURADO (CER-2) es el que tiene su codigo y su prueba pero nadie ha visto aun funcionar en produccion: lleva lo mismo que un cerrado
+y ademas el motivo, que dice que falta por ver. Pasa a cerrado cuando se ve. No hace falta para lo que su prueba ya demuestra entero.
+
 LIMITE es lo que el sistema o la fuente no pueden dar y no hay codigo que lo arregle: un hecho, no un fallo. No lleva severidad y
 su motivo dice donde lo lee quien use ese dato, con la frase: «Escrito en docs/X.md «frase»» o «Escrito en sql/schema.sql::tabla
 «frase»», en el comentario pegado a su CREATE TABLE. Si la frase desaparece de alli, ROJO. Un fallo que se puede reparar es abierto.
@@ -28,7 +31,7 @@ from pathlib import Path
 REGISTRO = "docs/HALLAZGOS.tsv"
 SALTADAS = "tests/saltadas-permitidas.tsv"
 COLUMNAS = ("id", "severidad", "estado", "tarea", "entrega", "prueba", "hallazgo", "motivo")
-ESTADOS = ("cerrado", "abierto", "descartado", "limite")
+ESTADOS = ("cerrado", "curado", "abierto", "descartado", "limite")
 SEVERIDADES = ("ALTA", "MEDIA", "BAJA", "-")
 ZONAS = {"Z1": 21, "Z2": 24, "Z3": 27, "Z4": 25, "Z5": 30}  # las cinco zonas de la auditoria a ciegas: de NN = 01 a la cifra
 ID = re.compile(r"[A-Za-z0-9]+(-[A-Za-z0-9]+)+")
@@ -213,13 +216,15 @@ def comprueba(arbol):
         if not d["hallazgo"] or d["hallazgo"] == "-":
             rojos.append(f"{quien}: no dice cual es el hallazgo")
         sin_motivo = d["motivo"] in ("", "-")
-        if d["estado"] == "cerrado":
+        if d["estado"] in ("cerrado", "curado"):
             if d["tarea"] in ("", "-"):
-                rojos.append(f"{quien}: cerrado sin tarea")
+                rojos.append(f"{quien}: {d['estado']} sin tarea")
             if not ENTREGA.fullmatch(d["entrega"]):
-                rojos.append(f"{quien}: cerrado sin PR ni tren («{d['entrega']}»)")
+                rojos.append(f"{quien}: {d['estado']} sin PR ni tren («{d['entrega']}»)")
             if not pruebas:
-                rojos.append(f"{quien}: cerrado sin prueba")
+                rojos.append(f"{quien}: {d['estado']} sin prueba")
+            if d["estado"] == "curado" and sin_motivo:
+                rojos.append(f"{quien}: curado sin motivo: que falta por ver en produccion")
         elif d["estado"] in ESTADOS:
             if sin_motivo:
                 rojos.append(f"{quien}: {d['estado']} sin motivo")
@@ -250,7 +255,7 @@ def main():
         print(f"ROJO: {len(rojos)} fallos en el registro de hallazgos ({resumen})")
         print("\n".join(f"  {r}" for r in rojos))
         return 1
-    print(f"VERDE: {sum(cuenta.values())} hallazgos ({resumen}); cada cerrado nombra una prueba que existe y no se salta")
+    print(f"VERDE: {sum(cuenta.values())} hallazgos ({resumen}); cada cerrado o curado nombra una prueba que existe y no se salta")
     return 0
 
 
