@@ -45,7 +45,7 @@ async def _planta(con, faltan: dict[str, int] | None = None, tablas=("futures",)
                 f"INSERT INTO {tabla}_trades_realtime(ts, symbol, exchange, buy_vol_usd, sell_vol_usd, {en_rt}, "
                 "trade_count, last_px, last_event_ms, venue_count) SELECT g, $1, 'combined', 2, 1, 0, 0, 5, "
                 "100, (extract(epoch FROM g) * 1000)::bigint, 2 FROM (SELECT generate_series($2::timestamptz - interval "
-                "'13 hours', $2 - interval '1 min', interval '1 min') UNION ALL SELECT generate_series($2, $2 + interval "
+                "'13 hours', $2 - interval '1 min', interval '1 min') UNION ALL SELECT generate_series(date_trunc('minute',$2), $2 + interval "
                 "'20 min', interval '1 second')) x(g)", quien, t)
     for s, seg in (faltan or {}).items():
         minutos, resto = divmod(seg, 60)

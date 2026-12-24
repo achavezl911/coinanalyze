@@ -78,3 +78,8 @@ funcion app.orderflow.repone_podado escribe orderflow_grande
 funcion app.orderflow.repone_podado escribe orderflow_hora_hecha
 funcion app.orderflow.repone_podado escribe orderflow_minuto
 funcion app.orderflow.repone_podado escribe orderflow_minuto_hecha
+funcion app.scalp_logic._evento_hasta retirada
+funcion app.scalp_logic._gap_and_baseline retirada
+funcion app.scalp_logic._gap_threshold_seconds retirada
+funcion app.scalp_logic._gap_too_large retirada
+ruta /api/structure ya no lee futures_trades_realtime

@@ -18,7 +18,6 @@ import pytest
 
 from app.scalp_logic import (
     REALTIME_STALE_SECONDS,
-    _gap_too_large,
     basis_quality,
 )
 
@@ -80,33 +79,22 @@ def test_basis_nunca_devuelve_cero_por_falta_de_dato() -> None:
         assert out["basis_bps"] != 0
 
 
-@pytest.mark.parametrize(
-    ("gap", "esperado"),
-    [
-        (None, False),      # ventana sin filas suficientes para medir
-        (5.0, False),        # cadencia normal
-        (20.0, False),       # el maximo sano observado en 2 h y 6 feeds
-        (REALTIME_STALE_SECONDS, False),
-        (REALTIME_STALE_SECONDS + 0.1, True),
-        (9_840.0, True),     # el hueco de 2 h 44 min medido en ohlcv 1min
-    ],
-)
-def test_puerta_de_huecos(gap, esperado: bool) -> None:
-    assert _gap_too_large(gap) is esperado
-
-
 def test_la_cobertura_no_se_decide_solo_con_los_extremos() -> None:
     """Guarda contra reintroducir el bug: `complete` tiene que mirar el hueco interno."""
     source = (ROOT / "app" / "scalp_logic.py").read_text(encoding="utf-8")
     assert "max_internal_gap" in source
-    assert 'item["complete"] = bool(item.get("span_ok")) and not _gap_too_large(' in source
+    # CAP-3: lo decide app/flujo_ventana.py, minuto a minuto y sin umbral; aqui se guarda que cada uno que suma se lo pregunte
+    for quien, pregunta in (("_realtime_flow", "juzga("), ("_flow_windows", "juzga("), ("_cvd_fut_window", "flujo("), ("scalp_context", "flujo("),
+                            ("scalp_absorption", "flujo(")):
+        assert pregunta in source.split(f"async def {quien}(")[1].split("\nasync def ")[0], quien
+    assert "_gap_too_large" not in source
     # La pata spot de LAS DOS matrices tiene que pasar por la puerta, y por LA MISMA. Hasta el
     # 2026-09-28 cada ruta tenia su copia del criterio y solo una se lo aplicaba al spot: con
     # 90 s de spot ausentes, delta_matrix publicaba null y cvd_matrix una cifra, para la misma
     # cantidad y el mismo as_of. Ahora el criterio vive en `spot_con_guarda` y las dos lo
     # piden ahi; lo que se guarda es eso, no como se escribe la linea.
     guarda = source.split("async def spot_con_guarda")[1].split("\nasync def ")[0]
-    assert re.search(r"_gap_too_large\(\s*peor\b", guarda)
+    assert re.search(r'"complete": bool\(combined.get\("complete"\)\)', guarda)
     for ruta in ("delta_matrix", "cvd_matrix"):
         cuerpo = source.split(f"async def {ruta}")[1].split("\nasync def ")[0]
         assert "spot_con_guarda(" in cuerpo, f"{ruta} no pide la pata spot por la puerta comun"
@@ -115,7 +103,7 @@ def test_la_cobertura_no_se_decide_solo_con_los_extremos() -> None:
     # las dos dentro del mismo /api/ai/context. Volver a quitarla las hace divergir otra vez
     # en cuanto haya una caida de verdad.
     cvd = source.split("async def cvd_matrix")[1].split("\nasync def ")[0]
-    assert "_gap_too_large(" in cvd
+    assert "futures_flow_windows(" in cvd
     assert "internal_gap" in cvd
 
 
