@@ -140,6 +140,10 @@
 #       suyas: lo que la poda se llevo no se juzga. Margenes, los de scripts/sesiones_repone.py: precio 0,05 %, volumen 1 %, CVD 1 %
 #       del volumen, interes abierto 0,5 %; funding, 0,00001 puntos. Si repone-sesiones arreglo la sesion y sus velas siguen cortas,
 #       sale aqui hasta que se reparen las velas: es verdad que no sale de ellas.
+#       CAP-6 · Y cvd_fut_2v_usd, que no sale de ninguna vela: contra la suma de los minutos de la OTRA captura (orderflow_minuto, Binance y
+#       Bybit), en las siete ultimas de esas sesiones y con margen del 1 % de lo que negociaron las dos. La cuenta de segundos no lo ve: el
+#       2026-12-19 tenia el 99,5 % de los suyos y le faltaba el 5 % del volumen de Binance. Solo se juzga la sesion en que orderflow lo oyo
+#       todo: sus horas sumadas y al menos el 99,9 % de los segundos de las dos. Se apaga con coin-op repone-sesiones --flujo.
 #
 # Se comprueba con: bash harness/checks/K81-el-bloque-oscuro-de-la-sesion.sh
 
@@ -166,6 +170,14 @@ WITH s AS (
 ), f AS (
   SELECT j.symbol, j.session_date, count(*) AS n, avg(k.fr_close) AS media
   FROM j JOIN funding_rate k ON k.symbol=j.symbol AND k.interval='5min' AND k.ts >= j.ini AND k.ts < j.fin GROUP BY 1, 2
+), x AS (
+  SELECT j.symbol, j.session_date, c.seg, o.cvd, o.vol
+  FROM j, LATERAL (SELECT sum(k.segundos) AS seg FROM orderflow_cobertura k WHERE k.symbol = left(j.symbol, 3) AND k.ts >= j.ini AND k.ts < j.fin
+                      AND k.venue IN ('binance_usdm', 'bybit_linear') AND k.definitivo
+                      AND EXISTS (SELECT 1 FROM orderflow_minuto_hecha h WHERE h.symbol = k.symbol AND h.ts = date_trunc('hour', k.ts, 'UTC'))) c,
+       LATERAL (SELECT sum(k.compra_usd - k.venta_usd) AS cvd, sum(k.compra_usd + k.venta_usd) AS vol FROM orderflow_minuto k
+                 WHERE k.symbol = left(j.symbol, 3) AND k.ts >= j.ini AND k.ts < j.fin AND k.venue IN ('binance_usdm', 'bybit_linear')) o
+  WHERE j.session_date >= (now() AT TIME ZONE 'America/New_York' - interval '9 hours 30 minutes')::date - 8
 ), malas AS (
   SELECT j.session_date, left(j.symbol, 3) AS activo, concat_ws(',',
     CASE WHEN v.n >= greatest(j.futures_ohlcv_minutes, 0.95 * j.minutos) THEN nullif(concat_ws(',',
@@ -178,8 +190,10 @@ WITH s AS (
     CASE WHEN i.n >= greatest(j.oi_5m_samples, 0.95 * j.minutos / 5) THEN nullif(concat_ws(',',
       CASE WHEN abs(j.oi_open - i.o) > 0.005 * i.o THEN 'oi_open' END,
       CASE WHEN abs(j.oi_close - i.c) > 0.005 * i.c THEN 'oi_close' END), '') END,
-    CASE WHEN f.n >= greatest(j.funding_5m_samples, 0.95 * j.minutos / 5) AND abs(j.fr_avg - f.media) > 0.00001 THEN 'fr_avg' END) AS campos
+    CASE WHEN f.n >= greatest(j.funding_5m_samples, 0.95 * j.minutos / 5) AND abs(j.fr_avg - f.media) > 0.00001 THEN 'fr_avg' END,
+    CASE WHEN x.seg >= 0.999 * 120 * j.minutos AND abs(j.cvd_fut_2v_usd - x.cvd) > 0.01 * x.vol THEN 'cvd_fut_2v_usd' END) AS campos
   FROM j LEFT JOIN v USING (symbol, session_date) LEFT JOIN i USING (symbol, session_date) LEFT JOIN f USING (symbol, session_date)
+         LEFT JOIN x USING (symbol, session_date)
 )
 SELECT (SELECT count(*) FROM s WHERE vieja), (SELECT count(*) FROM s WHERE NOT vieja), (SELECT max(session_date) FROM s WHERE vieja),
        (SELECT count(*) FROM malas WHERE campos <> ''),
@@ -198,7 +212,7 @@ F_SERIE=""
 [ "$VIEJAS" -gt 0 ] && [ "$NUEVAS" -gt 0 ] &&
   F_SERIE="daily_session_agg junta DOS definiciones: $VIEJAS filas del dia UTC -hasta la sesion $HASTA_VIEJA, sin version- con $NUEVAS de la sesion de Nueva York; se rehacen con coin-op repone-sesiones"
 [ "$N_MALAS" -gt 0 ] &&
-  F_SERIE="${F_SERIE:+$F_SERIE · }$N_MALAS sesiones con cifras que no salen de las velas, el interes abierto o el funding que aun guardamos; las primeras: $MALAS"
+  F_SERIE="${F_SERIE:+$F_SERIE · }$N_MALAS sesiones con cifras que no salen de las velas, el interes abierto, el funding o el order flow que aun guardamos; las primeras: $MALAS"
 
 # EL FOCO son las posiciones del reparto de daily_agg.py:302-308 respecto del cierre de sesion
 # (latest_closed_session_date, daily_agg.py:45-49): offset 0 se reescribe, offset 2 ya no.
