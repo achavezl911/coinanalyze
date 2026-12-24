@@ -150,7 +150,7 @@ async def test_pr21_verdict_history_reads_snapshot_not_mutable_projection() -> N
     assert "FROM daily_verdict_snapshot" in conn.query
     assert "FROM daily_verdict WHERE" not in conn.query
     # L26-V: la version en vigor y, detras, la anterior.
-    assert conn.args == ("BTCUSDT_PERP.A", 12, ["daily-verdict-v5", "daily-verdict-v4"], 1)
+    assert conn.args == ("BTCUSDT_PERP.A", 12, ["daily-verdict-v6", "daily-verdict-v5"], 1)
     assert result["available"] is False
     assert "first immutable observed verdict snapshot" in result["note"]
 
@@ -214,7 +214,7 @@ async def test_pr21_snapshot_not_subject_to_daily_retention(monkeypatch) -> None
 
 def test_pr21_daily_verdict_versions_are_domain_specific() -> None:
     assert daily_agg.DAILY_VERDICT_SNAPSHOT_VERSION == 1
-    assert daily_agg.DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v5"
+    assert daily_agg.DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v6"
     source = (ROOT / "app/daily_agg.py").read_text(encoding="utf-8")
     for unrelated in (
         "SIGNAL_EVIDENCE_VERSION",
@@ -260,7 +260,7 @@ async def _persist_pr22_daily_snapshot(monkeypatch: pytest.MonkeyPatch):
 async def test_pr23_new_daily_snapshot_uses_daily_verdict_v3(monkeypatch) -> None:
     query, args = await _persist_pr22_daily_snapshot(monkeypatch)
     assert "regime_logic_version" in query
-    assert args[3] == "daily-verdict-v5"
+    assert args[3] == "daily-verdict-v6"
 
 
 @pytest.mark.asyncio
@@ -284,7 +284,7 @@ async def test_pr23_daily_v3_does_not_copy_legacy_regime(monkeypatch) -> None:
     monkeypatch.setattr(daily_agg, "swing_score", _no_signal)
 
     def reject_legacy_setup(*_args, **_kwargs):
-        raise AssertionError("daily-verdict-v5 must not evaluate a legacy metrics snapshot")
+        raise AssertionError("daily-verdict-v6 must not evaluate a legacy metrics snapshot")
 
     monkeypatch.setattr(daily_agg, "evaluate_setups", reject_legacy_setup)
     await daily_agg.persist_verdicts(conn, ("BTCUSDT_PERP.A",))
@@ -294,7 +294,7 @@ async def test_pr23_daily_v3_does_not_copy_legacy_regime(monkeypatch) -> None:
         if "INSERT INTO daily_verdict_snapshot" in query
     )
     assert "logic_version" in query
-    assert args[3] == "daily-verdict-v5"
+    assert args[3] == "daily-verdict-v6"
     for index in (6, 7, 14, 15, 16, 17, 18, 19, 20):
         assert args[index] is None
 
@@ -302,7 +302,7 @@ async def test_pr23_daily_v3_does_not_copy_legacy_regime(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_pr23_daily_v3_uses_regime_v2_when_available(monkeypatch) -> None:
     _, args = await _persist_pr22_daily_snapshot(monkeypatch)
-    assert args[3] == "daily-verdict-v5"
+    assert args[3] == "daily-verdict-v6"
     assert args[6] == datetime(2026, 8, 11, 15, 0, tzinfo=UTC)
     assert args[7] == daily_agg.REGIME_LOGIC_VERSION
     assert args[14] == 12.0

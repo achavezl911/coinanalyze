@@ -60,6 +60,8 @@ def ctx_completo(**overrides: object) -> dict[str, object]:
         "short_liq": 5_000.0,
         "oi_now": 1_000.0,
         "oi_start": 990.0,
+        "oi_px_now": 100.0,  # PAN-2: el precio de cada barra de OI
+        "oi_px_start": 100.0,
         "oi_window_status": "complete",
         "oi_window_samples": 4,
         # Ventana de precio de 15 m (misma que el OI): sube, y con OI en expansion el OI aporta

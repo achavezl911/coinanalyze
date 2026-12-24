@@ -31,6 +31,7 @@ SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
 MONEDAS = ("BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A")
 BTC = MONEDAS[0]
 V4, V5 = "daily-verdict-v4", "daily-verdict-v5"
+V6 = "daily-verdict-v6"  # PAN-2: la que esta en vigor; la anterior, la que rellena detras, es la v5
 DIA = timedelta(days=1)
 MIN = timedelta(minutes=1)
 VIEJAS, NUEVAS = 40, 15
@@ -168,7 +169,7 @@ async def test_el_ciclo_escribe_cada_resultado_su_dia_con_la_version_de_su_vered
         nuevos = await _pasada(conn, monkeypatch, dia)
         # Vencen ESE dia, y ninguno otro: los de hace 7 y 14 sesiones, sean de la version que sean.
         def version(origen: date) -> str:
-            return V4 if origen < primera else V5
+            return V4 if origen < primera else V6
         assert Counter((f["version"], f["symbol"], f["session_date"], f["h"], f["destino"]) for f in nuevos) == Counter(
             (version(dia - h * DIA), m, dia - h * DIA, h, dia) for m in MONEDAS for h in (7, 14)), dia
         for f in nuevos:
@@ -187,28 +188,28 @@ async def test_el_ciclo_escribe_cada_resultado_su_dia_con_la_version_de_su_vered
     nuevas = await conn.fetch("SELECT * FROM daily_verdict_snapshot WHERE session_date>=$1", primera)
     assert len(nuevas) == 3 * NUEVAS
     assert {(f["logic_version"], f["regime_logic_version"]) for f in nuevas} == {
-        (V5, REGIME_LOGIC_VERSION)}
+        (V6, REGIME_LOGIC_VERSION)}
 
 
 # --- que versiones, y ausente / tarde / fuera de orden / borde exacto --------------------
 
 @pytest.mark.asyncio
-async def test_se_escriben_los_de_v4_y_v5_y_ninguno_mas_viejo(conn):
-    """Las cinco versiones, en sesiones seguidas, con los dos vencimientos medidos: solo salen v4 y v5."""
+async def test_se_escriben_los_de_v4_en_adelante_y_ninguno_mas_viejo(conn):
+    """Las seis versiones, en sesiones seguidas, con los dos vencimientos medidos: solo salen v4, v5 y v6."""
     origen = date(2026, 9, 1)
     ids = {}
-    for n in range(1, 6):
+    for n in range(1, 7):
         ids[f"daily-verdict-v{n}"] = await _veredicto(conn, BTC, origen + n * DIA, f"daily-verdict-v{n}")
         for h in (7, 14):
             await _sesion(conn, BTC, origen + (n + h) * DIA, 100 + n)
-    assert await d.materialize_daily_verdict_outcomes(conn) == 4
+    assert await d.materialize_daily_verdict_outcomes(conn) == 6
     filas = await conn.fetch("SELECT snapshot_id,horizon_sessions FROM daily_verdict_outcome")
-    assert {tuple(f) for f in filas} == {(ids[v], h) for v in (V4, V5) for h in (7, 14)}
+    assert {tuple(f) for f in filas} == {(ids[v], h) for v in (V4, V5, V6) for h in (7, 14)}
     assert await d.materialize_daily_verdict_outcomes(conn) == 0  # repetida
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("version", [V4, V5])
+@pytest.mark.parametrize("version", [V4, V5, V6])
 async def test_vence_a_las_7_exactas_ni_una_sesion_antes_ni_despues(conn, version):
     origen = date(2026, 10, 1)
     await _veredicto(conn, BTC, origen, version)
@@ -225,7 +226,7 @@ async def test_vence_a_las_7_exactas_ni_una_sesion_antes_ni_despues(conn, versio
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("version", [V4, V5])
+@pytest.mark.parametrize("version", [V4, V5, V6])
 async def test_sin_cierre_firme_o_sin_referencia_no_hay_resultado(conn, version):
     """Ausente: falta la vela del cierre o el precio de referencia. Tarde: la vela llega y entonces si."""
     origen = date(2026, 10, 1)
@@ -243,7 +244,7 @@ async def test_sin_cierre_firme_o_sin_referencia_no_hay_resultado(conn, version)
 
 def test_la_version_en_vigor_esta_entre_las_que_registran_resultado():
     """Subir la version sin sumarla a la lista dejaria sus resultados sin escribir para siempre."""
-    assert d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS == (V4, V5)
+    assert d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS == (V4, V5, V6)
     assert set(d.versiones_de_veredicto()) <= set(d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS)
 
 
@@ -353,12 +354,12 @@ async def test_una_sesion_no_puede_tener_las_dos_versiones(conn, monkeypatch):
     await _veredicto(conn, BTC, dia, V4)
     with pytest.raises(asyncpg.UniqueViolationError, match="symbol_session_date"):
         async with conn.transaction():
-            await _veredicto(conn, BTC, dia, V5)
+            await _veredicto(conn, BTC, dia, V6)
     foto = await conn.fetch("SELECT * FROM daily_verdict_snapshot")
     await _pasada(conn, monkeypatch, dia)
     assert await conn.fetch("SELECT * FROM daily_verdict_snapshot WHERE symbol=$1", BTC) == foto
     otras = await conn.fetch("SELECT symbol,logic_version FROM daily_verdict_snapshot WHERE symbol<>$1 ORDER BY 1", BTC)
-    assert [tuple(f) for f in otras] == [(m, V5) for m in MONEDAS[1:]]
+    assert [tuple(f) for f in otras] == [(m, V6) for m in MONEDAS[1:]]
 
 
 def _ciclo_de_main(mp, forma: str):
@@ -406,23 +407,23 @@ async def test_volver_al_codigo_de_main_sobre_la_base_nueva(conn, monkeypatch, f
     # Main registra la suya; la v5 de `a`, que vencio en `e`, no la mira y se queda pendiente.
     assert await escritos() == [(V4, a - DIA, 7)]
     await pasa(d, f_, 220, monkeypatch)
-    assert sorted(await escritos()) == [(V4, a - DIA, 7), (V5, a, 7), (V5, b, 7)]
+    assert sorted(await escritos()) == [(V4, a - DIA, 7), (V6, a, 7), (V6, b, 7)]
     filas = await conn.fetch("SELECT session_date,logic_version,regime_logic_version FROM daily_verdict_snapshot"
                              " WHERE symbol=$1 AND session_date>=$2 ORDER BY session_date", BTC, a)
     assert [tuple(f) for f in filas] == [(dia, v, REGIME_LOGIC_VERSION) for dia, v in zip(
-        (a, b, c_, e, f_), (V5, V5, V4, V4, V5), strict=True)]
+        (a, b, c_, e, f_), (V6, V6, V4, V4, V6), strict=True)]
 
 
 # --- lo que se sirve el dia despues -------------------------------------------------------
 
-BASE = date(2026, 11, 1)  # la primera sesion con v5 de estas pruebas; las v4 acaban el dia antes
+BASE = date(2026, 11, 1)  # la primera sesion con v6 de estas pruebas; las v5 acaban el dia antes
 
 
 async def _siembra(c, nuevas: int, viejas: int = 40) -> None:
     for n in range(viejas):
-        await _veredicto(c, BTC, BASE - (n + 1) * DIA, V4)
+        await _veredicto(c, BTC, BASE - (n + 1) * DIA, V5)
     for n in range(nuevas):
-        await _veredicto(c, BTC, BASE + n * DIA, V5)
+        await _veredicto(c, BTC, BASE + n * DIA, V6)
 
 
 async def _api(c, limite: int = 90, version: str | None = None) -> dict:
@@ -442,39 +443,39 @@ async def test_sin_parametro_v5_y_detras_v4_hasta_completar_lo_pedido(conn, nuev
     await _siembra(conn, nuevas)
     de_v5 = min(nuevas, limite)
     de_v4 = min(40, limite - de_v5)
-    esperadas = [(BASE + n * DIA, V5) for n in range(nuevas - 1, nuevas - 1 - de_v5, -1)] + [
-        (BASE - n * DIA, V4) for n in range(1, de_v4 + 1)]
+    esperadas = [(BASE + n * DIA, V6) for n in range(nuevas - 1, nuevas - 1 - de_v5, -1)] + [
+        (BASE - n * DIA, V5) for n in range(1, de_v4 + 1)]
     r = await _api(conn, limite)
     assert _fechas_y_reglas(r["rows"]) == esperadas
-    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V5, {V5: de_v5, V4: de_v4})
+    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V6, {V6: de_v5, V5: de_v4})
     assert r["coverage"]["served_window"]["observed_buckets"] == len(esperadas) == de_v5 + de_v4 > 0
-    assert V5 in r["note"] and V4 in r["note"]
+    assert V6 in r["note"] and V5 in r["note"]
     sobre = await verdict_history(conn, BTC, limite)
     assert _fechas_y_reglas(sobre["series"]) == esperadas[::-1]
     assert (sobre["available"], sobre["sessions"]) == (True, len(esperadas))
-    assert (sobre["logic_version"], sobre["sessions_by_logic_version"]) == (V5, {V5: de_v5, V4: de_v4})
+    assert (sobre["logic_version"], sobre["sessions_by_logic_version"]) == (V6, {V6: de_v5, V5: de_v4})
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("nuevas", [0, 1, 5, 40])
 async def test_con_el_parametro_una_sola_version(conn, nuevas):
     await _siembra(conn, nuevas)
-    r = await _api(conn, 90, V5)
-    assert _fechas_y_reglas(r["rows"]) == [(BASE + n * DIA, V5) for n in range(nuevas - 1, -1, -1)]
-    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V5, {V5: nuevas})
+    r = await _api(conn, 90, V6)
+    assert _fechas_y_reglas(r["rows"]) == [(BASE + n * DIA, V6) for n in range(nuevas - 1, -1, -1)]
+    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V6, {V6: nuevas})
     assert ("0 filas" in r["note"]) is (nuevas == 0)  # vacia, pero con su motivo
-    r = await _api(conn, 90, V4)
-    assert _fechas_y_reglas(r["rows"]) == [(BASE - n * DIA, V4) for n in range(1, 41)]
-    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V4, {V4: 40})
-    assert V5 not in r["note"] and r["note"].endswith("un target no medido deja el retorno null.")
+    r = await _api(conn, 90, V5)
+    assert _fechas_y_reglas(r["rows"]) == [(BASE - n * DIA, V5) for n in range(1, 41)]
+    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V5, {V5: 40})
+    assert V6 not in r["note"] and r["note"].endswith("un target no medido deja el retorno null.")
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("limite", "de_v4"), [(4, 0), (5, 0), (6, 1)])
 async def test_borde_la_anterior_entra_cuando_falta_una_y_no_antes(conn, limite, de_v4):
     await _siembra(conn, 5)
-    assert (await _api(conn, limite))["sessions_by_logic_version"] == {V5: min(limite, 5), V4: de_v4}
-    assert (await verdict_history(conn, BTC, limite))["sessions_by_logic_version"] == {V5: min(limite, 5), V4: de_v4}
+    assert (await _api(conn, limite))["sessions_by_logic_version"] == {V6: min(limite, 5), V5: de_v4}
+    assert (await verdict_history(conn, BTC, limite))["sessions_by_logic_version"] == {V6: min(limite, 5), V5: de_v4}
 
 
 @pytest.mark.asyncio
@@ -483,8 +484,8 @@ async def test_sin_ninguna_de_las_dos_la_respuesta_dice_por_que(conn):
     await _veredicto(conn, BTC, BASE, "daily-verdict-v3")
     r = await _api(conn)
     assert (r["rows"], r["coverage"], r["sessions_by_logic_version"]) == (
-        [], {"served_window": None}, {V5: 0, V4: 0})
-    assert f"0 filas: {BTC} no tiene ningun veredicto guardado de {V5} ni de {V4}." in r["note"]
+        [], {"served_window": None}, {V6: 0, V5: 0})
+    assert f"0 filas: {BTC} no tiene ningun veredicto guardado de {V6} ni de {V5}." in r["note"]
     sobre = await verdict_history(conn, BTC)
     assert (sobre["available"], sobre["sessions"], sobre["series"]) == (False, 0, [])
 
@@ -493,23 +494,23 @@ async def test_sin_ninguna_de_las_dos_la_respuesta_dice_por_que(conn):
 async def test_fuera_de_orden_una_v4_posterior_a_las_v5(conn):
     """Un dia de vuelta atras deja una v4 despues de las v5: manda la version y las filas salen por fecha."""
     await _siembra(conn, 3, viejas=0)
-    await _veredicto(conn, BTC, BASE + 3 * DIA, V4)
+    await _veredicto(conn, BTC, BASE + 3 * DIA, V5)
     assert _fechas_y_reglas((await _api(conn, 4))["rows"]) == [
-        (BASE + 3 * DIA, V4), (BASE + 2 * DIA, V5), (BASE + DIA, V5), (BASE, V5)]
-    assert (await _api(conn, 3))["sessions_by_logic_version"] == {V5: 3, V4: 0}
-    assert (await verdict_history(conn, BTC, 3))["sessions_by_logic_version"] == {V5: 3, V4: 0}
+        (BASE + 3 * DIA, V5), (BASE + 2 * DIA, V6), (BASE + DIA, V6), (BASE, V6)]
+    assert (await _api(conn, 3))["sessions_by_logic_version"] == {V6: 3, V5: 0}
+    assert (await verdict_history(conn, BTC, 3))["sessions_by_logic_version"] == {V6: 3, V5: 0}
 
 
 @pytest.mark.asyncio
 async def test_cada_retorno_va_en_la_fila_de_su_veredicto(conn):
     """La v4 con su resultado y la v5 pendiente: null, nunca 0. Y la sesion que falta entre las dos se ve."""
-    await _veredicto(conn, BTC, BASE - 2 * DIA, V4)
-    await _veredicto(conn, BTC, BASE, V5)
+    await _veredicto(conn, BTC, BASE - 2 * DIA, V5)
+    await _veredicto(conn, BTC, BASE, V6)
     await _sesion(conn, BTC, BASE + 5 * DIA, 107)
     assert await d.materialize_daily_verdict_outcomes(conn) == 1
     r = await _api(conn)
     assert [(f["logic_version"], f["fwd_return_7s_pct"], f["fwd_return_14s_pct"]) for f in r["rows"]] == [
-        (V5, None, None), (V4, pytest.approx(7), None)]
+        (V6, None, None), (V5, pytest.approx(7), None)]
     ventana = r["coverage"]["served_window"]
     assert (ventana["expected_buckets"], ventana["observed_buckets"], ventana["complete"]) == (3, 2, False)
 
@@ -557,12 +558,12 @@ async def test_que_sesiones_se_miran_y_que_es_distinto(conn, monkeypatch, caplog
     # La ultima que backfill revisa (offset 12 de 13) entra; la siguiente, no. En las dos la foto es distinta.
     for atras in (12, 13):
         await _sesion(conn, BTC, hoy - atras * DIA, 101)
-        await _veredicto(conn, BTC, hoy - atras * DIA, V4, 100)
-    await _veredicto(conn, BTC, hoy - DIA, V5, 100)  # sin fila de sesion no hay con que comparar
+        await _veredicto(conn, BTC, hoy - atras * DIA, V5, 100)
+    await _veredicto(conn, BTC, hoy - DIA, V6, 100)  # sin fila de sesion no hay con que comparar
     await _sesion(conn, BTC, hoy - 2 * DIA, 100.00000000000001)  # un ulp
-    await _veredicto(conn, BTC, hoy - 2 * DIA, V5, 100)
+    await _veredicto(conn, BTC, hoy - 2 * DIA, V6, 100)
     await _sesion(conn, BTC, hoy, 100)
-    await _veredicto(conn, BTC, hoy, V5, None)  # foto sin cierre: ausente no es igual
+    await _veredicto(conn, BTC, hoy, V6, None)  # foto sin cierre: ausente no es igual
     assert await d.fotos_distintas_del_cierre(conn, MONEDAS, 13) == 3
     aviso, = _avisos(caplog)
     assert aviso.startswith(f"{DISTINTA} n=3 {BTC}/{hoy - 12 * DIA}:foto=100.0,cierre=101.0 ")

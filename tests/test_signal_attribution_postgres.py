@@ -125,7 +125,7 @@ async def _insert_observation(
     evidence: dict[str, object],
     is_periodic: bool = True,
     is_transition: bool = False,
-    logic_version: str = "scalp-summary-v2",
+    logic_version: str = "scalp-summary-v3",
     confidence: str = "media",
 ) -> int:
     observed_minute = observed_at.replace(second=0, microsecond=0)

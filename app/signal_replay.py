@@ -14,7 +14,8 @@ from app.scalp_logic import compute_scalp_summary
 
 # v2: sin volumen de futuros no hay divergencia ni voto de flujo, la ventana de 3 min exige
 # cobertura, el precio realtime de futuros tiene tope de edad y la pata caida no es accionable.
-SCALP_SIGNAL_LOGIC_VERSION = "scalp-summary-v2"
+# v3 (PAN-2): el voto del interes abierto sale de su cambio en MONEDAS (app/oi_monedas.py); hasta v2 iba en USD y el precio lo movia.
+SCALP_SIGNAL_LOGIC_VERSION = "scalp-summary-v3"
 REPLAY_CONTEXT_VERSION = 1
 
 

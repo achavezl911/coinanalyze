@@ -31,7 +31,7 @@ def ctx(**over):
     Sin flujo, libro, absorcion, etc.: asi long_score/short_score reflejan SOLO el OI.
     """
     base = {
-        "oi_now": None, "oi_start": None,
+        "oi_now": None, "oi_start": None, "oi_px_now": 100.0, "oi_px_start": 100.0,
         "oi_window_status": "complete", "oi_window_samples": 4,
         "first_px_15m": None, "last_px_15m": None, "bars_15m": 0,
         "fut_delta_3m": None, "spot_delta_3m": None,

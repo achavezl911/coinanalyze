@@ -57,6 +57,7 @@ from app.daily_agg import (  # noqa: E402
 )
 from app.data_gaps import coverage_entry  # noqa: E402
 from app.metrics import session_bounds  # noqa: E402
+from app.oi_monedas import cambio_de_sesion  # noqa: E402
 
 CADENCIA_S = 300
 
@@ -100,13 +101,18 @@ def quien_paga(fr_8h: float | None) -> str:
 async def matriz_de_carry(
     conn: asyncpg.Connection, simbolos: list[str], dias: int
 ) -> dict[str, Any]:
+    # El cambio de interes abierto va en monedas, del cierre de la vispera al de la sesion (app/oi_monedas.py cambio_de_sesion): la
+    # vispera se busca con su fecha exacta y con la misma definicion de sesion (metrics.SESION_COMPARABLE_SQL).
     filas = await conn.fetch(
         """
-        SELECT symbol, session_date, fr_avg, funding_5m_samples,
-               oi_open, oi_close, oi_5m_samples, updated_at
-        FROM daily_session_agg
-        WHERE symbol = ANY($1::text[]) AND session_date > current_date - $2::int
-        ORDER BY session_date, symbol
+        SELECT s.symbol, s.session_date, s.fr_avg, s.funding_5m_samples, s.oi_close, s.price_close, s.oi_5m_samples, s.updated_at,
+               p.session_date AS vispera, p.oi_close AS oi_vispera, p.price_close AS precio_vispera
+        FROM daily_session_agg s
+        LEFT JOIN daily_session_agg p ON p.symbol = s.symbol AND p.session_date = s.session_date - 1
+          AND (p.session_coverage_version IS NOT NULL OR p.session_date > DATE '2026-06-28')
+            = (s.session_coverage_version IS NOT NULL OR s.session_date > DATE '2026-06-28')
+        WHERE s.symbol = ANY($1::text[]) AND s.session_date > current_date - $2::int
+        ORDER BY s.session_date, s.symbol
         """,
         simbolos, dias,
     )
@@ -161,19 +167,25 @@ async def matriz_de_carry(
             else:
                 fila_f[s] = {"pct_8h": round(fr, 6), "muestras": n_fr,
                              "completo": _coverage_complete(n_fr, cubos)}
-            oi_i, oi_f = _pct(d.get("oi_open")), _pct(d.get("oi_close"))
+            chg = cambio_de_sesion(
+                {"session_date": d["vispera"], "oi_close": d["oi_vispera"], "price_close": d["precio_vispera"]}
+                if d.get("vispera") else None, d) if d else None
             n_oi = int(d.get("oi_5m_samples") or 0)
-            if oi_i is None or oi_f is None or oi_i == 0:
+            if chg is None:
                 sin_oi += 1
                 fila_o[s] = None
                 sin_dato.append({
                     "fecha": fecha.isoformat(), "symbol": s, "grupo": "interes_abierto",
                     "medido_el": _iso(d.get("updated_at")),
                     "muestras_cuando_se_calculo": n_oi,
-                    "por_que": f"tenia {n_oi} de {cubos} muestras cuando se calculo",
+                    "por_que": (
+                        f"tenia {n_oi} de {cubos} muestras cuando se calculo" if d.get("oi_close") is None
+                        else "la sesion no tiene precio de cierre: sin el no hay cambio en monedas" if d.get("price_close") is None
+                        else "la sesion anterior no tiene interes abierto y precio de cierre con que comparar"
+                    ),
                 })
             else:
-                fila_o[s] = {"chg_pct": round(100.0 * (oi_f / oi_i - 1.0), 3),
+                fila_o[s] = {"chg_pct": round(chg, 3),
                              "muestras": n_oi, "completo": _coverage_complete(n_oi, cubos)}
         funding_por_dia.append({"fecha": fecha.isoformat(), "valores": fila_f})
         oi_por_dia.append({"fecha": fecha.isoformat(), "valores": fila_o})

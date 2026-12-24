@@ -35,6 +35,8 @@ from typing import Any
 
 import asyncpg
 
+from app.oi_monedas import cambio_pct, monedas, precio_de_barra_sql
+
 # El tramo «ballena» de spot NO VOTA, y esto no es una omision: esta medido. Ver `whale_no_mide`.
 BALLENA_NO_MEDIBLE = (
     "el tramo institucional de spot esta a cero en 0 de 20 118 minutos de BTC porque su umbral "
@@ -69,7 +71,7 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
     barra de 16:00-16:05 entraba en una consulta hasta las 16:02, y la misma consulta daba otra
     estructura al llegar ese cierre (Z3-22). Los recuentos salen de la misma condicion."""
     fila = await conn.fetchrow(
-        """
+        f"""
         SELECT
           (SELECT count(*) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<=$4) AS velas,
           (SELECT open  FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<=$4 ORDER BY ts LIMIT 1) AS px_ini,
@@ -82,6 +84,8 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
             WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS ballena,
           (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts LIMIT 1) AS oi_ini,
           (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts DESC LIMIT 1) AS oi_fin,
+          (SELECT {precio_de_barra_sql('oi')} FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' AND oi.ts>=$3 AND oi.ts<=$5 ORDER BY oi.ts LIMIT 1) AS oi_ini_px,
+          (SELECT {precio_de_barra_sql('oi')} FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' AND oi.ts>=$3 AND oi.ts<=$5 ORDER BY oi.ts DESC LIMIT 1) AS oi_fin_px,
           (SELECT count(*) FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS n_oi,
           (SELECT avg(fr_close) FROM funding_rate WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS funding,
           (SELECT count(*) FROM funding_rate WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS n_fund,
@@ -97,6 +101,7 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         return float(v) + 0.0 if v is not None else None  # -0.0 -> 0.0
     px_i, px_f = f("px_ini"), f("px_fin")
     oi_i, oi_f = f("oi_ini"), f("oi_fin")
+    oi_pct = cambio_pct(monedas(oi_i, f("oi_ini_px")), monedas(oi_f, f("oi_fin_px"))) if oi_f else None  # en monedas, sin el precio
     return {
         "desde": a.isoformat().replace("+00:00", "Z"),
         "hasta": b.isoformat().replace("+00:00", "Z"),
@@ -107,7 +112,7 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         "cvd_spot_usd": f("cvd_spot"), "minutos_spot": int(d.get("n_spot") or 0),
         "ballena_spot_usd": f("ballena"),
         "oi_inicio": oi_i, "oi_fin": oi_f,
-        "oi_pct": None if not (oi_i and oi_f) else _redondea(100.0 * (oi_f / oi_i - 1.0), 3),
+        "oi_pct": None if oi_pct is None else _redondea(oi_pct, 3),
         "muestras_oi": int(d.get("n_oi") or 0),
         # SIN *100: `fr_close` YA es un porcentaje por periodo de 8 h. Multiplicarlo daba
         # 0.276 % por 8 h = 302 % anual. La casa ya lo tenia bien en scalp_logic.py:3447,
@@ -171,10 +176,10 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
     # 3 · INTERES ABIERTO. Es la prueba que distingue traspaso de cierre, y por eso su lado no es
     # alcista ni bajista: es «cambia de manos» o «se cierra».
     if v["oi_pct"] is None:
-        # Un interes abierto de 0 en un extremo no da porcentaje, pero filas SI hay: no se dice lo contrario.
+        # Un interes abierto de 0 en un extremo, o una barra sin su precio, no dan porcentaje, pero filas SI hay: no se dice lo contrario.
         out.append(_prueba("interes_abierto",
                            "sin porcentaje de OI" if v["muestras_oi"] else "sin muestras de OI", None, "N/D",
-                           "hay filas de 5min, pero el interes abierto de un extremo es 0" if v["muestras_oi"]
+                           "hay filas de 5min, pero en un extremo el interes abierto es 0 o falta el precio" if v["muestras_oi"]
                            else "open_interest no tiene filas de 5min en el rango"))
     elif v["muestras_oi"] == 1:
         # La primera y la ultima son la MISMA fila: su 0 % no es un interes abierto quieto, es una resta sin segundo
@@ -183,14 +188,14 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
                            "hacen falta dos muestras de 5min para saber si cambio, y en el rango hay una"))
     elif v["oi_pct"] == 0:
         out.append(_prueba("interes_abierto", "el interes abierto acaba igual que empezo", None,
-                           f'{v["oi_pct"]:+.2f}% sobre {v["muestras_oi"]} muestras',
+                           f'{v["oi_pct"]:+.2f}% en monedas sobre {v["muestras_oi"]} muestras',
                            CERO_MEDIDO + "la primera muestra y la ultima dicen lo mismo"))
     else:
         out.append(_prueba("interes_abierto",
                            "el interes abierto cae: se cierran posiciones" if v["oi_pct"] < 0
                            else "el interes abierto sube: el papel cambia de manos",
                            "cierre" if v["oi_pct"] < 0 else "traspaso",
-                           f'{v["oi_pct"]:+.2f}% sobre {v["muestras_oi"]} muestras'))
+                           f'{v["oi_pct"]:+.2f}% en monedas sobre {v["muestras_oi"]} muestras'))
 
     # 4 · LIQUIDACIONES. Que lado se rompio.
     ll, ls = v.get("liq_largos_usd"), v.get("liq_cortos_usd")

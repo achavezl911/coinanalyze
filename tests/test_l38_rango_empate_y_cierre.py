@@ -153,7 +153,7 @@ def test_una_sola_muestra_de_oi_no_es_un_interes_abierto_quieto():
 
 def test_un_oi_de_cero_en_un_extremo_no_dice_que_no_hay_filas():
     p = next(p for p in _pruebas({**_v(1e6, 2e6), "oi_pct": None}, {}) if p["prueba"] == "interes_abierto")
-    assert (p["vota"], p["cifra"]) == (None, "N/D") and "el interes abierto de un extremo es 0" in p["no_vota_porque"]
+    assert (p["vota"], p["cifra"]) == (None, "N/D") and "en un extremo el interes abierto es 0 o falta el precio" in p["no_vota_porque"]
 
 
 def test_la_ballena_sin_minutos_de_spot_no_es_un_cero():
@@ -236,6 +236,9 @@ async def _spot(c, ts, compra, vende):
 async def _oi(c, ts, v):
     await c.execute("INSERT INTO open_interest(ts,symbol,interval,oi_open,oi_high,oi_low,oi_close)"
                     " VALUES($1,$2,'5min',$3,$3,$3,$3)", ts, SIM, v)
+    # PAN-2: el cambio va en monedas y pide el precio de la barra; siempre el mismo, para que el % sea el de antes
+    await c.execute("INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)"
+                    " VALUES($1,$2,'5min',100,100,100,100,1,0.5,1,1) ON CONFLICT DO NOTHING", ts, SIM)
 
 
 async def _fr(c, ts, v):

@@ -40,6 +40,14 @@ from app.metrics import (
     current_nyse_start,
     segundos_cubiertos_sql,
 )
+from app.oi_monedas import (
+    cambio_de_sesion,
+    cambio_de_ventana,
+    cambio_pct,
+    monedas,
+    monedas_sql,
+    precio_de_barra_sql,
+)
 from app.setups import (
     DIRECTIONS,
     LEGACY_HYPOTHESES,
@@ -389,12 +397,14 @@ async def scalp_context(
                  MAX(ts) AS last_bucket
           FROM open_interest
           WHERE symbol=$1 AND interval='5min' AND ts >= $4 AND ts < $6
-        ), oi AS (
+        ), oi AS (  -- con el ultimo precio de cada una de las dos barras: el cambio se mide en monedas (app/oi_monedas.py)
           SELECT
             CASE WHEN oi_samples=4 AND last_bucket-first_bucket=interval '15 minutes'
                  THEN oi_now END AS oi_now,
             CASE WHEN oi_samples=4 AND last_bucket-first_bucket=interval '15 minutes'
                  THEN oi_start END AS oi_start,
+            (SELECT close FROM ohlcv WHERE symbol=$1 AND interval='5min' AND ts=last_bucket) AS oi_px_now,
+            (SELECT close FROM ohlcv WHERE symbol=$1 AND interval='5min' AND ts=first_bucket) AS oi_px_start,
             oi_samples,
             CASE
               WHEN oi_samples=4 AND last_bucket-first_bucket=interval '15 minutes'
@@ -453,7 +463,7 @@ async def scalp_context(
                  ELSE 'stale'
                END AS book_status,
                EXTRACT(EPOCH FROM $8::timestamptz-COALESCE(book.oldest_source_ts,book.ts))::float8 AS book_lag_seconds,
-               liq.long_liq,liq.short_liq,oi.oi_now,oi.oi_start,vwap.session_vwap,
+               liq.long_liq,liq.short_liq,oi.oi_now,oi.oi_start,oi.oi_px_now,oi.oi_px_start,vwap.session_vwap,
                $5::timestamptz AS oi_window_start,
                $6::timestamptz AS oi_window_end,
                oi.oi_samples AS oi_window_samples,
@@ -678,12 +688,10 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     # Faltando CUALQUIERA de las dos lecturas de OI no hay variacion que medir. El `if oi_now
     # and oi_start else 0.0` anterior publicaba "OI plano" cada vez que el feed callaba, y ese
     # 0.0 entraba al score como un voto neutral con peso 10 que nadie habia medido.
+    # v3: en MONEDAS, con el precio de cada barra. En USD el precio movia el voto. Sin uno de los dos precios, None.
     oi_chg_15m_pct = (
-        ((oi_now - oi_start) / oi_start * 100)
+        cambio_pct(monedas(oi_start, ctx.get("oi_px_start")), monedas(oi_now, ctx.get("oi_px_now")))
         if oi_window_status == "complete"
-        and oi_now is not None
-        and oi_start is not None
-        and oi_start != 0
         else None
     )
     # Sin VWAP la distancia es DESCONOCIDA. Un 0.0 se lee como "el precio esta justo sobre el
@@ -1142,15 +1150,16 @@ async def market_structure(
 
     # ---- mid (30m-4h)
     oi_rows = await conn.fetch(
-        "SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' "
-        "AND ts >= $2::timestamptz-interval '250 minutes' AND ts <= $2::timestamptz-interval '5 minutes' ORDER BY ts",
+        f"SELECT oi.oi_close, {precio_de_barra_sql('oi')} AS precio FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' "
+        "AND oi.ts >= $2::timestamptz-interval '250 minutes' AND oi.ts <= $2::timestamptz-interval '5 minutes' ORDER BY oi.ts",
         symbol,
         cutoff,
     )
-    oi_vals = [as_float(r["oi_close"]) for r in oi_rows if as_float(r["oi_close"]) is not None]
+    oi_vals = [monedas(r["oi_close"], r["precio"]) for r in oi_rows]
     px4h = px_change(m15, 16)
     oi_conf = None
-    if len(oi_vals) >= 2 and oi_vals[-1] > oi_vals[0] and px4h is not None and px4h != 0:
+    oi_4h = cambio_pct(oi_vals[0], oi_vals[-1]) if oi_vals else None
+    if oi_4h is not None and oi_4h > 0 and px4h is not None and px4h != 0:
         oi_conf = (
             px4h > 0
         )  # OI subiendo confirma la direccion del precio; OI bajando = unwind, sin voto
@@ -1539,10 +1548,10 @@ async def zone_analysis(
         f"""
         SELECT s.* FROM unnest($2::date[], $3::date[]) WITH ORDINALITY AS u(desde, hasta, i), LATERAL (
             SELECT CASE WHEN COUNT(cvd_spot_usd)=COUNT(*) THEN SUM(cvd_spot_usd) END AS cvd_spot, COUNT(*)::int AS n,
-                   (array_agg(oi_close ORDER BY session_date)
-                      FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_first,
-                   (array_agg(oi_close ORDER BY session_date DESC)
-                      FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_last,
+                   (array_agg({monedas_sql('oi_close', 'price_close')} ORDER BY session_date)
+                      FILTER (WHERE {monedas_sql('oi_close', 'price_close')} IS NOT NULL))[1] AS oi_first,
+                   (array_agg({monedas_sql('oi_close', 'price_close')} ORDER BY session_date DESC)
+                      FILTER (WHERE {monedas_sql('oi_close', 'price_close')} IS NOT NULL))[1] AS oi_last,
                    AVG(fr_avg) AS fr
             FROM daily_session_agg
             WHERE symbol=$1 AND session_date BETWEEN u.desde AND u.hasta AND {SESION_COMPARABLE_SQL}) s
@@ -1714,7 +1723,7 @@ async def wyckoff_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
     sessions = [
         dict(row)
         for row in await conn.fetch(
-            f"SELECT session_date,cvd_spot_usd,oi_close,fr_avg FROM daily_session_agg WHERE symbol=$1 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 730",
+            f"SELECT session_date,cvd_spot_usd,oi_close,price_close,fr_avg FROM daily_session_agg WHERE symbol=$1 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 730",
             symbol,
         )
     ]
@@ -1865,7 +1874,7 @@ _MACRO_METRICS = (
     ("cvd_spot_usd", "CVD spot"),
     ("cvd_diff_usd", "CVD diff (spot-fut)"),
     ("oi_close", "Open Interest"),
-    ("oi_chg_usd", "Cambio de OI"),
+    ("oi_chg_pct", "Cambio de OI (%, en monedas)"),
     ("fr_avg", "Funding"),
     ("price_chg_pct", "Retorno diario"),
 )
@@ -1959,7 +1968,7 @@ async def macro_context(
     last_closed_session = current_nyse_start(cutoff).date()
     rows = await conn.fetch(
         f"""
-        SELECT session_date, cvd_fut_usd, cvd_spot_usd, cvd_diff_usd, oi_close, oi_chg_usd,
+        SELECT session_date, cvd_fut_usd, cvd_spot_usd, cvd_diff_usd, oi_close,
                fr_avg, price_chg_pct, price_close
         FROM daily_session_agg
         WHERE symbol=$1 AND session_date <= $3 AND {SESION_COMPARABLE_SQL}
@@ -1971,9 +1980,10 @@ async def macro_context(
     )
     if not rows:
         return {"symbol": symbol, "as_of": cutoff.isoformat(), "sessions": 0, "metrics": [], "tension": None}
-    latest = rows[0]
-    asc = list(reversed(rows))
-    closes_asc = [as_float(r["price_close"]) for r in asc]
+    asc = [dict(r) for r in reversed(rows)]
+    for antes, fila in zip([None, *asc], asc, strict=False):  # del cierre anterior al de cada sesion: en monedas, sin el precio
+        fila["oi_chg_pct"] = cambio_de_sesion(antes, fila)
+    rows, latest, closes_asc = asc[::-1], asc[-1], [as_float(r["price_close"]) for r in asc]
     metrics = []
     tension = 0
     for key, label in _MACRO_METRICS:
@@ -3297,6 +3307,7 @@ OI_CADENCE = timedelta(minutes=5)
 # abajo); con dos pasadas perdidas ya no hay cambio "de ahora" que publicar.
 OI_HOLGURA = timedelta(minutes=10)
 PRICE_CADENCE = timedelta(minutes=1)
+ULTIMO_MINUTO = OI_CADENCE - PRICE_CADENCE  # la vela de 1 min cuyo cierre es el ultimo precio de una barra de OI
 # L6-OC: tope de la pata de precio = PRICE_CADENCE + PRECIO_HOLGURA = 180 s, el del latido ohlcv_1m (db.py:22). ingest
 # escribe la ultima vela CERRADA (ingest.py:687) cada 60 s a :05 (ingest.py:1075-1076). Edad (fin - ts): 60 s tras la
 # pasada y 120 s justo antes, lo normal; 180 s, una pasada perdida y aun fresca; 240 s, dos perdidas y ya vieja.
@@ -3351,8 +3362,9 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
     inicio_24h = fin - timedelta(seconds=86400)
     inicio_consulta = inicio_24h - MARGEN_REFERENCIA
     oi_rows = await conn.fetch(
-        "SELECT ts, oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' "
-        "AND ts >= $2 AND ts < $3 ORDER BY ts",
+        f"SELECT oi.ts, oi.oi_close, {precio_de_barra_sql('oi')} AS precio "
+        "FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' "
+        "AND oi.ts >= $2 AND oi.ts < $3 ORDER BY oi.ts",
         symbol,
         inicio_consulta,
         fin,
@@ -3364,7 +3376,8 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         inicio_consulta,
         fin,
     )
-    oi_por_ts = {r["ts"]: as_float(r["oi_close"]) for r in oi_rows}
+    oi_por_ts = {r["ts"]: as_float(r["oi_close"]) for r in oi_rows}  # el nivel, en USD
+    monedas_por_ts = {r["ts"]: monedas(r["oi_close"], r["precio"]) for r in oi_rows}  # el cambio, en monedas
     px_por_ts = {r["ts"]: as_float(r["close"]) for r in px_rows}
     oi_ts = [r["ts"] for r in oi_rows if r["oi_close"] is not None]
     px_ts = [r["ts"] for r in px_rows if r["close"] is not None]
@@ -3387,8 +3400,13 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
             ("bybit", by_rows[0]["ts"] if by_rows else None, OI_CADENCE + OI_HOLGURA),
         )
     }
-    oi_latest = oi_por_ts[oi_latest_ts] if freshness["oi"]["fresh"] else None
-    px_latest = px_por_ts[px_latest_ts] if freshness["price"]["fresh"] else None
+    oi_latest = oi_monedas = None
+    if freshness["oi"]["fresh"]:
+        oi_latest, oi_monedas = oi_por_ts[oi_latest_ts], monedas_por_ts[oi_latest_ts]
+    # PAN-2: el precio acaba donde acaba la barra de OI, y no en la ultima vela de 1 min (5-10 min despues): el cuadrante cruzaba dos
+    # ventanas. Sin OI fresco no hay con que cruzarlo y su ancla es la de siempre, la ultima vela.
+    px_ancla = oi_latest_ts + ULTIMO_MINUTO if freshness["oi"]["fresh"] else px_latest_ts
+    px_latest = px_por_ts.get(px_ancla) if freshness["price"]["fresh"] else None
     bybit = as_float(by_rows[0]["oi_close"]) if freshness["bybit"]["fresh"] else None
 
     def referencia(por_ts, ultima_ts, sec):
@@ -3411,10 +3429,10 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
 
     windows = {}
     for lab, sec in _OI_WINDOWS:
-        oi_ref_ts, oi0 = referencia(oi_por_ts, oi_latest_ts, sec)
-        px_ref_ts, px0 = referencia(px_por_ts, px_latest_ts, sec)
-        oi_chg = (oi_latest / oi0 - 1) * 100 if (oi0 and oi_latest) else None
-        px_chg = (px_latest / px0 - 1) * 100 if (px0 and px_latest) else None
+        oi_ref_ts, oi0 = referencia(monedas_por_ts, oi_latest_ts, sec)
+        px_ref_ts, px0 = referencia(px_por_ts, px_ancla, sec)
+        oi_chg = cambio_pct(oi0, oi_monedas)
+        px_chg = cambio_pct(px0, px_latest)
         windows[lab] = {
             "oi_change_pct": round(oi_chg, 3) if oi_chg is not None else None,
             "price_change_pct": round(px_chg, 3) if px_chg is not None else None,
@@ -3450,7 +3468,7 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         # ademas no se sabria lo vieja que es la cifra "de ahora": oi_latest_ts puede ir
         # varios minutos por detras de la ventana que declara coverage.
         "oi_latest_ts": oi_latest_ts.isoformat(),
-        "price_latest_ts": px_latest_ts.isoformat(),
+        "price_latest_ts": px_ancla.isoformat(),
         "freshness": freshness,
         "windows": windows,
         "coverage": oi_coverage,
@@ -4647,29 +4665,12 @@ async def _realtime_flow(
 async def _oi_change_pct(
     conn: asyncpg.Connection, symbol: str, seconds: int, as_of: datetime | None = None
 ) -> float | None:
-    # L6 (Z3-09). Actual: la ultima CERRADA (ts es el inicio del bucket, :112; ts+5m <= corte) y con edad <= OI_HOLGURA+5m. Referencia en
-    # (cur.ts-ventana-5m, cur.ts-ventana]: en la rejilla de 5 min, solo la exacta. Si falta alguna (o la caida del 12-18): None, nunca 0 ni la vieja.
+    """El % de cambio del interes abierto EN MONEDAS (app/oi_monedas.py): la ultima barra cerrada, con edad <= OI_CADENCE + OI_HOLGURA, contra
+    la de ``seconds`` antes. Termina ahi y no en el corte: hasta 10 min antes que el delta y el precio de su fila, y la pagina lo dice."""
     if seconds < 300:
         return None
-    cutoff = await resolve_matrix_as_of(conn, as_of)
-    return as_float(
-        await conn.fetchval(
-            """
-        WITH cur AS (
-          SELECT ts,oi_close FROM open_interest WHERE symbol=$1 AND interval='5min'
-            AND ts <= $3::timestamptz-$4::interval AND ts >= $3::timestamptz-$5::interval
-          ORDER BY ts DESC LIMIT 1
-        ), ago AS (
-          SELECT oi.oi_close FROM open_interest oi,cur WHERE oi.symbol=$1 AND oi.interval='5min'
-            AND oi.ts <= cur.ts-($2::int*interval '1 second') AND oi.ts > cur.ts-($2::int*interval '1 second')-$4::interval
-          ORDER BY oi.ts DESC LIMIT 1
-        )
-        SELECT CASE WHEN ago.oi_close>0 THEN (cur.oi_close/ago.oi_close-1)*100 END
-        FROM cur LEFT JOIN ago ON true
-        """,
-            symbol, seconds, cutoff, OI_CADENCE, OI_CADENCE + OI_HOLGURA,
-        )
-    )
+    return await cambio_de_ventana(
+        conn, symbol, seconds, await resolve_matrix_as_of(conn, as_of), OI_CADENCE, OI_CADENCE + OI_HOLGURA)
 
 
 async def delta_matrix(
@@ -6419,10 +6420,9 @@ async def trend_matrix(
             # el OI debe medirse sobre las mismas n sesiones que el CVD: usar ds[0]
             # tomaba el extremo de toda la ventana cargada (~60 sesiones).
             if len(daily) > n_back:
-                oi_first = as_float(daily[-n_back - 1]["oi_close"])
-                oi_last = as_float(daily[-1]["oi_close"])
-                if oi_first and oi_last:
-                    oi_chg = (oi_last / oi_first - 1) * 100
+                oi_first = monedas(daily[-n_back - 1]["oi_close"], daily[-n_back - 1]["price_close"])
+                oi_last = monedas(daily[-1]["oi_close"], daily[-1]["price_close"])
+                oi_chg = cambio_pct(oi_first, oi_last)
             mom = (closes[-1] / closes[-2] - 1) * 100 if len(closes) >= 2 else None
             # En 1d/3d el flujo es CVD spot puro: es una sola pata, no hay confirmacion
             # cruzada que medir, asi que el voto sale directo de su signo.

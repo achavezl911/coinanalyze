@@ -68,6 +68,11 @@ async def _oi(c: asyncpg.Connection, *filas: tuple[datetime, float]) -> None:
         "VALUES ($1, $2, '5min', $3, $3, $3, $3)",
         [(ts, SIMBOLO, valor) for ts, valor in filas],
     )
+    await c.executemany(  # PAN-2: con el precio de cada barra, siempre el mismo: el % en monedas es el de antes
+        "INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) "
+        "VALUES ($1, $2, '5min', 100, 100, 100, 100, 1, 0.5, 1, 0)",
+        [(ts, SIMBOLO) for ts, _ in filas],
+    )
 
 
 def _hm(h: int, m: int, s: int = 0, dia: datetime = CORTE) -> datetime:

@@ -23,6 +23,7 @@ from app.data_gaps import (
 )
 from app.datos import metrics_snapshot
 from app.db import INGEST_COMPONENT_MAX_AGES
+from app.oi_monedas import cambio_pct, monedas, precio_de_barra_sql
 
 NY = ZoneInfo("America/New_York")
 WHALE_ACTIVITY_MIN = WHALE_THRESHOLD_MAP
@@ -488,14 +489,14 @@ spot AS (
       AND ts >= $4 - interval '25 hours' AND ts < $4
 ),
 oi_now AS (
-    SELECT oi_close AS value, ts FROM open_interest
-    WHERE symbol = $1 AND interval = '5min' AND ts < $5::timestamptz ORDER BY ts DESC LIMIT 1
+    SELECT oi.oi_close AS value, oi.ts, {precio_de_barra_sql('oi')} AS precio FROM open_interest oi
+    WHERE oi.symbol = $1 AND oi.interval = '5min' AND oi.ts < $5::timestamptz ORDER BY oi.ts DESC LIMIT 1
 ),
 oi_old AS (
-    SELECT oi_close AS value FROM open_interest
-    WHERE symbol = $1 AND interval = '5min' AND ts < $5 - interval '24 hours'
-      AND ts >= $5 - interval '24 hours 10 minutes'
-    ORDER BY ts DESC LIMIT 1
+    SELECT oi.oi_close AS value, {precio_de_barra_sql('oi')} AS precio FROM open_interest oi
+    WHERE oi.symbol = $1 AND oi.interval = '5min' AND oi.ts < $5 - interval '24 hours'
+      AND oi.ts >= $5 - interval '24 hours 10 minutes'
+    ORDER BY oi.ts DESC LIMIT 1
 ),
 oi_b AS (
     SELECT oi_close AS value, ts FROM oi_bybit
@@ -528,7 +529,7 @@ SELECT
   spot.cvd_session AS spot_cvd_session,
   spot.inst_buy, spot.inst_sell,
   spot.covered_24h AS spot_covered_24h, spot.covered_session AS spot_covered_session,
-  oi_now.value AS oi_now, oi_now.ts AS oi_ts, oi_old.value AS oi_old,
+  oi_now.value AS oi_now, oi_now.ts AS oi_ts, oi_old.value AS oi_old, oi_now.precio AS oi_now_px, oi_old.precio AS oi_old_px,
   oi_b.value AS oi_bybit, oi_b.ts AS oi_bybit_ts,
   fund.value AS fr_avg, pfund.value AS pfr_avg,
   liq.long_value AS long_liq, liq.short_value AS short_liq
@@ -709,7 +710,10 @@ async def compute_snapshot(
 
     oi_now = optional_finite(data.get("oi_now"))
     oi_old = optional_finite(data.get("oi_old"))
-    oi_chg = ((oi_now - oi_old) / oi_old * 100.0) if oi_now and oi_old else None
+    # PAN-2: lo que se publica va en monedas. El voto del REGIMEN sigue en USD, y a sabiendas: es la regla 3, y una regla nueva pide
+    # evidencia nueva y sus tres parejas en sql/schema.sql (REGIME_LOGIC_VERSION, arriba). Con la etiqueta 3 serian dos reglas en una.
+    oi_chg = cambio_pct(monedas(oi_old, data.get("oi_old_px")), monedas(oi_now, data.get("oi_now_px"))) if oi_now else None
+    oi_chg_regimen_3 = ((oi_now - oi_old) / oi_old * 100.0) if oi_now and oi_old else None
     vol_24h = optional_finite(data.get("vol_24h"))
     oi_vol_ratio = (oi_now / vol_24h) if oi_now and vol_24h else None
 
@@ -787,7 +791,7 @@ async def compute_snapshot(
     if blocked & regime_sources or not liquidations_measured:
         score, label = None, "Sin datos suficientes"
     else:
-        score, label = compute_regime(snap)
+        score, label = compute_regime({**snap, "oi_chg_24h_pct": oi_chg_regimen_3})
     snap["regime_score"] = score
     snap["regime_label"] = label
     return snap

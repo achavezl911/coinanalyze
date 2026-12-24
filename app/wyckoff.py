@@ -15,6 +15,7 @@ from statistics import median
 from typing import Any
 
 from app.interpretation import number
+from app.oi_monedas import cambio_pct, monedas
 from app.zones import RANGE_PASSES_FOR_FORMING, range_validate_read
 
 RANGE_WINDOWS = (365, 270, 240, 180, 150, 120, 90, 75, 60, 45, 40)
@@ -373,9 +374,9 @@ def _bias_read(
         "neutral": "equilibrio_sin_ventaja",
     }[bias]
 
-    oi_values = [number(row.get("oi_close")) for row in matching_sessions]
-    oi_values = [value for value in oi_values if math.isfinite(value) and value > 0]
-    oi_change = (oi_values[-1] / oi_values[0] - 1) * 100 if len(oi_values) >= 2 else None
+    # en monedas: el cierre de cada sesion entre su precio. Una sesion sin alguno de los dos no cuenta
+    oi_values = [value for row in matching_sessions if (value := monedas(row.get("oi_close"), row.get("price_close")))]
+    oi_change = cambio_pct(oi_values[0], oi_values[-1]) if len(oi_values) >= 2 else None
     funding_values = [number(row.get("fr_avg")) for row in matching_sessions]
     funding_values = [value for value in funding_values if math.isfinite(value)]
     return {

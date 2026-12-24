@@ -261,7 +261,7 @@ def test_el_texto_de_la_version_1_no_cambia_y_el_de_la_2_dice_cuantas_filas_son_
 @pytest.mark.asyncio
 async def test_el_dia_del_cambio_los_informes_no_pierden_el_pasado_y_dicen_que_es_calculado(monkeypatch):
     """Solo hay filas de la version 1. Los cuatro informes, sin decirles nada, las leen con la regla 2."""
-    monkeypatch.setattr(tcc, "MARCA", "scalp-summary-v2")
+    monkeypatch.setattr(tcc, "MARCA", "scalp-summary-v3")
     c, esquema = await tcc._esquema()
     try:
         await tcc.senales_a_escala(c, await tcc._reloj(c), 0.001)
@@ -275,7 +275,7 @@ async def test_el_dia_del_cambio_los_informes_no_pierden_el_pasado_y_dicen_que_e
         gana = pytest.approx((100.1 - 100.05) / 100.05 * 100, abs=1e-12)
         a_mano = """SELECT horizon_minutes, count(*) FROM signal_outcome JOIN signal_observation USING (observation_id)
             WHERE status='evaluated' AND end_price=100.1 AND observation_id % 7 <> 0 AND is_periodic AND evidence_version=7
-              AND logic_version='scalp-summary-v2' AND observed_at >= $1 AND due_at <= $2 GROUP BY 1"""
+              AND logic_version='scalp-summary-v3' AND observed_at >= $1 AND due_at <= $2 GROUP BY 1"""
         for modulo, opciones, haz in (
                 (signal_backtest, "BacktestOptions", "build_signal_backtest_report"),
                 (signal_attribution, "AttributionOptions", "build_signal_attribution_report"),
@@ -285,7 +285,7 @@ async def test_el_dia_del_cambio_los_informes_no_pierden_el_pasado_y_dicen_que_e
             for version in (1, 2):
                 async with c.transaction(isolation="repeatable_read", readonly=True):
                     informe = await getattr(modulo, haz)(c, getattr(modulo, opciones)(
-                        logic_version="scalp-summary-v2", evidence_version=7, lookback_days=100,
+                        logic_version="scalp-summary-v3", evidence_version=7, lookback_days=100,
                         **({"outcome_version": 1} if version == 1 else {})))
                 textos[version] = informe["methodology"]["mature_outcome_rule"]
                 if version == 2 and modulo in (signal_backtest, signal_attribution):

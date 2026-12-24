@@ -196,7 +196,7 @@ async def _insert_manual_observation(
             ) VALUES(
               $1,date_trunc('minute',$1::timestamptz),'BTCUSDT_PERP.A','scalp',
               true,false,
-              'scalp-summary-v2',1,1,
+              'scalp-summary-v3',1,1,
               'evaluable',$2,true,$3,'media','test',
               100.0,'futures_realtime_combined',
               70,30,90,
