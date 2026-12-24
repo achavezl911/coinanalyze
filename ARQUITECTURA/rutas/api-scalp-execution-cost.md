@@ -59,7 +59,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1249`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1285`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
@@ -92,7 +92,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:205`
 - `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:193`
 - `app.rutas.scalp.orden_con_sentido` — `app/rutas/scalp.py:156`
@@ -154,7 +154,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 | 422 | — | `app/rutas/scalp.py:117` | el propio handler |
 | 422 | — | `app/rutas/scalp.py:120` | el propio handler |
 | 422 | sizes debe ser una lista de numeros | `app/rutas/scalp.py:126` | el propio handler |

@@ -22,7 +22,7 @@ Handler `orderflow_indicadores` · `app/rutas/orderflow.py:169` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:178 |
+| `as_of` | literal en app/rutas/comun.py:179 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -43,14 +43,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:167`
-- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:184`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:168`
+- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:185`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
 
 </details>
 
@@ -58,8 +58,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:177` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:178` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -71,7 +71,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K108-orderflow.py:1011`, `harness/checks/K112-banco.py:152`, `harness/checks/K112-control.bash:176`, `harness/checks/K112-control.bash:249` _(+5)_ | `harness/checks/K120-banco.py:20`, `harness/checks/K120-las-liquidaciones-en-el-precio.sh:7`, `harness/checks/K120-liq.py:4` |
 | **herramientas** | `tools/compara_rutas.py:97` | — |
-| **tests** | `tests/js/flujo_ind_refresco.test.js:16` | `tests/test_lr7_barrido.py:2`, `tests/test_orderflow_l41r_corte.py:2`, `tests/test_orderflow_l41r_jueces.py:1` |
+| **tests** | `tests/js/flujo_ind_refresco.test.js:16` | `tests/test_hue1_liquidaciones.py:68`, `tests/test_lr7_barrido.py:2`, `tests/test_orderflow_l41r_corte.py:2`, `tests/test_orderflow_l41r_jueces.py:1` |
 
 **No la llama el panel**, pero si 11 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

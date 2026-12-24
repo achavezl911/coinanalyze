@@ -37,10 +37,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1070`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:488`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -51,22 +51,29 @@ LEE:
   - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:208`
   - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:230`
   - la llena `app.datos.data_gap.archiva_sin_eventos` (UPDATE) — `app/datos/data_gap.py:238`
-  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:247`
-  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:256`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:302`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:302`
+  - la llena `app.datos.data_gap.archiva_sucesos_perdidos` (UPDATE) — `app/datos/data_gap.py:249`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:259`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:268`
+  - la llena `app.datos.data_gap.trozo` (INSERT) — `app/datos/data_gap.py:278`
+  - la llena `app.datos.data_gap.parte` (UPDATE) — `app/datos/data_gap.py:289`
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:31`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
-  - la llena `app.datos.data_gap.tope_a_cobertura` (UPDATE) — `app/datos/data_gap.py:400`
-  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:417`
-  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:428`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:335`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:335`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:368`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:368`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:43`
-  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:450`
-  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:460`
-  - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:469`
-  - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:470`
+  - la llena `app.datos.data_gap.tope_a_cobertura` (UPDATE) — `app/datos/data_gap.py:433`
+  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:450`
+  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:461`
+  - la llena `app.datos.data_gap.junta` (UPDATE) — `app/datos/data_gap.py:499`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:50`
+  - la llena `app.datos.data_gap.quita_trozos` (DELETE) — `app/datos/data_gap.py:507`
+  - la llena `app.datos.data_gap.devuelve` (UPDATE) — `app/datos/data_gap.py:514`
+  - la llena `app.datos.data_gap.devuelve_trozo` (INSERT) — `app/datos/data_gap.py:524`
+  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:531`
+  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:541`
+  - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:550`
+  - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:551`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
@@ -92,9 +99,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
-- `app.rutas.comun.records` — `app/rutas/comun.py:35`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:40`
+- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1011`
 - `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1006`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:437`
@@ -110,7 +117,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1114`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1116`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:274`
@@ -139,7 +146,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 | 422 | Invalid interval for historical endpoint | `app/rutas/series.py:56` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

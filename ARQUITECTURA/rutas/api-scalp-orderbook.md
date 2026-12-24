@@ -20,10 +20,10 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:221` (cuerpo hasta la 233) · d
 | campo | de donde sale |
 |---|---|
 | `freshness` | literal en app/rutas/scalp.py:232 |
-| `freshness.age_seconds` | literal en app/ai_context.py:735 |
-| `freshness.as_of` | literal en app/ai_context.py:734 |
-| `freshness.max_age_seconds` | literal en app/ai_context.py:736 |
-| `freshness.status` | literal en app/ai_context.py:733 |
+| `freshness.age_seconds` | literal en app/ai_context.py:736 |
+| `freshness.as_of` | literal en app/ai_context.py:735 |
+| `freshness.max_age_seconds` | literal en app/ai_context.py:737 |
+| `freshness.status` | literal en app/ai_context.py:734 |
 | `rows` | literal en app/rutas/scalp.py:231 |
 | `symbol` | literal en app/rutas/scalp.py:230 |
 
@@ -46,9 +46,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:728`
-- `app.rutas.comun.records` — `app/rutas/comun.py:35`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:729`
+- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
 
@@ -65,7 +65,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

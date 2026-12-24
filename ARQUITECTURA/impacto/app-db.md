@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`assert_service_ownership`](#assert-service-ownership) | 419 | 0 | **0** | 68 ↑ | **0** |
-| [`fenced_transaction`](#fenced-transaction) | 451 | 0 | **0** | 68 ↑ | **0** |
-| [`heartbeat`](#heartbeat) | 527 | 1 | **14** | 60 ↑ | **14** |
+| [`assert_service_ownership`](#assert-service-ownership) | 419 | 0 | **0** | 69 ↑ | **0** |
+| [`fenced_transaction`](#fenced-transaction) | 451 | 0 | **0** | 69 ↑ | **0** |
+| [`heartbeat`](#heartbeat) | 527 | 1 | **14** | 61 ↑ | **14** |
 | [`heartbeat_owned`](#heartbeat-owned) | 551 | 0 | **0** | 56 ↑ | **0** |
-| [`heartbeat_component`](#heartbeat-component) | 563 | 0 | **14** | 53 ↑ | **14** |
+| [`heartbeat_component`](#heartbeat-component) | 563 | 0 | **14** | 54 ↑ | **14** |
 | [`_duenos_de_otro_reparto`](#-duenos-de-otro-reparto) | 342 | 0 | **0** | 40 ↑ | **0** |
 | [`acquire_service_lock`](#acquire-service-lock) | 364 | 0 | **0** | 40 ↑ | **0** |
 | [`create_pool`](#create-pool) | 227 | 0 | **0** | 40 ↑ | **0** |
@@ -40,7 +40,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/db.py:419` · clave completa `app.db.assert_service_ownership`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 68** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 69** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -53,9 +53,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 68 rutas · **cota superior**
+### Por tabla · k<=2 — 69 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (68 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (69 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -167,6 +167,7 @@ Y esas tablas las leen:
 - [`/api/scalp/orderbook`](../rutas/api-scalp-orderbook.md)
 - [`/api/scalp/signals`](../rutas/api-scalp-signals.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 - [`/api/signals/ledger`](../rutas/api-signals-ledger.md)
 - [`/api/signals/outcomes`](../rutas/api-signals-outcomes.md)
@@ -185,7 +186,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**68 rutas se enteran SOLO por el dato**, sin
+**69 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -239,6 +240,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/orderbook`](../rutas/api-scalp-orderbook.md)
 - [`/api/scalp/signals`](../rutas/api-scalp-signals.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 - [`/api/signals/ledger`](../rutas/api-signals-ledger.md)
 - [`/api/signals/outcomes`](../rutas/api-signals-outcomes.md)
@@ -263,7 +265,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:451` · clave completa `app.db.fenced_transaction`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 68** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 69** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -276,9 +278,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 68 rutas · **cota superior**
+### Por tabla · k<=2 — 69 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (68 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (69 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -390,6 +392,7 @@ Y esas tablas las leen:
 - [`/api/scalp/orderbook`](../rutas/api-scalp-orderbook.md)
 - [`/api/scalp/signals`](../rutas/api-scalp-signals.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 - [`/api/signals/ledger`](../rutas/api-signals-ledger.md)
 - [`/api/signals/outcomes`](../rutas/api-signals-outcomes.md)
@@ -408,7 +411,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**68 rutas se enteran SOLO por el dato**, sin
+**69 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -462,6 +465,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/orderbook`](../rutas/api-scalp-orderbook.md)
 - [`/api/scalp/signals`](../rutas/api-scalp-signals.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 - [`/api/signals/ledger`](../rutas/api-signals-ledger.md)
 - [`/api/signals/outcomes`](../rutas/api-signals-outcomes.md)
@@ -486,7 +490,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:527` · clave completa `app.db.heartbeat`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 60** (mas ancha)
+**Radio exacto: 14 rutas** de 105 · **cota superior: 61** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -515,9 +519,9 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 60 rutas · **cota superior**
+### Por tabla · k<=2 — 61 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (60 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (61 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -593,6 +597,7 @@ Y esas tablas las leen:
 - [`/api/scalp/orderbook`](../rutas/api-scalp-orderbook.md)
 - [`/api/scalp/signals`](../rutas/api-scalp-signals.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/stream`](../rutas/api-stream.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/structure-detail`](../rutas/api-structure-detail.md)
@@ -606,7 +611,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**59 rutas se enteran SOLO por el dato**, sin
+**60 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -656,6 +661,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/orderbook`](../rutas/api-scalp-orderbook.md)
 - [`/api/scalp/signals`](../rutas/api-scalp-signals.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/stream`](../rutas/api-stream.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/structure-detail`](../rutas/api-structure-detail.md)
@@ -835,7 +841,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:563` · clave completa `app.db.heartbeat_component`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 53** (mas ancha)
+**Radio exacto: 14 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -864,9 +870,9 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 53 rutas · **cota superior**
+### Por tabla · k<=2 — 54 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (53 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (54 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -929,6 +935,7 @@ Y esas tablas las leen:
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/structure-detail`](../rutas/api-structure-detail.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
@@ -940,7 +947,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**53 rutas se enteran SOLO por el dato**, sin
+**54 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -986,6 +993,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/api/structure-detail`](../rutas/api-structure-detail.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)

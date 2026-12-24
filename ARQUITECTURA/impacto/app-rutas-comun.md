@@ -8,23 +8,23 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`validate_symbol`](#validate-symbol) | 26 | 68 | **0** | 0 | **68** |
-| [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 150 | 34 | **0** | 0 | **34** |
-| [`_utc_iso`](#-utc-iso) | 143 | 32 | **0** | 0 | **32** |
-| [`records`](#records) | 35 | 22 | **0** | 14 ↑ | **22** |
-| [`_orderflow`](#-orderflow) | 167 | 22 | **0** | 0 | **22** |
-| [`ventana_por_defecto`](#ventana-por-defecto) | 184 | 13 | **0** | 0 | **13** |
-| [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 39 | 4 | **0** | 0 | **4** |
-| [`ventana_pedida`](#ventana-pedida) | 360 | 4 | **0** | 0 | **4** |
-| [`daily_data`](#daily-data) | 221 | 3 | **0** | 0 | **3** |
-| [`declara_ventana`](#declara-ventana) | 403 | 3 | **0** | 0 | **3** |
-| [`fin_servido`](#fin-servido) | 393 | 3 | **0** | 0 | **3** |
-| [`latest_snapshot`](#latest-snapshot) | 194 | 3 | **0** | 0 | **3** |
-| [`scalp_persistence`](#scalp-persistence) | 477 | 2 | **0** | 0 | **2** |
+| [`validate_symbol`](#validate-symbol) | 27 | 68 | **0** | 0 | **68** |
+| [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 151 | 34 | **0** | 0 | **34** |
+| [`_utc_iso`](#-utc-iso) | 144 | 32 | **0** | 0 | **32** |
+| [`records`](#records) | 36 | 22 | **0** | 14 ↑ | **22** |
+| [`_orderflow`](#-orderflow) | 168 | 22 | **0** | 0 | **22** |
+| [`ventana_por_defecto`](#ventana-por-defecto) | 185 | 13 | **0** | 0 | **13** |
+| [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 40 | 4 | **0** | 0 | **4** |
+| [`ventana_pedida`](#ventana-pedida) | 362 | 4 | **0** | 0 | **4** |
+| [`daily_data`](#daily-data) | 222 | 3 | **0** | 0 | **3** |
+| [`declara_ventana`](#declara-ventana) | 405 | 3 | **0** | 0 | **3** |
+| [`fin_servido`](#fin-servido) | 395 | 3 | **0** | 0 | **3** |
+| [`latest_snapshot`](#latest-snapshot) | 195 | 3 | **0** | 0 | **3** |
+| [`scalp_persistence`](#scalp-persistence) | 479 | 2 | **0** | 0 | **2** |
 
 ## validate_symbol
 
-`app/rutas/comun.py:26` · clave completa `app.rutas.comun.validate_symbol`
+`app/rutas/comun.py:27` · clave completa `app.rutas.comun.validate_symbol`
 
 **Radio exacto: 68 rutas** de 105 · **cota superior: 68** (igual al exacto)
 
@@ -114,7 +114,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## rechaza_parametros_desconocidos
 
-`app/rutas/comun.py:150` · clave completa `app.rutas.comun.rechaza_parametros_desconocidos`
+`app/rutas/comun.py:151` · clave completa `app.rutas.comun.rechaza_parametros_desconocidos`
 
 **Radio exacto: 34 rutas** de 105 · **cota superior: 34** (igual al exacto)
 
@@ -170,7 +170,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _utc_iso
 
-`app/rutas/comun.py:143` · clave completa `app.rutas.comun._utc_iso`
+`app/rutas/comun.py:144` · clave completa `app.rutas.comun._utc_iso`
 
 **Radio exacto: 32 rutas** de 105 · **cota superior: 32** (igual al exacto)
 
@@ -224,7 +224,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## records
 
-`app/rutas/comun.py:35` · clave completa `app.rutas.comun.records`
+`app/rutas/comun.py:36` · clave completa `app.rutas.comun.records`
 
 **Radio exacto: 22 rutas** de 105 · **cota superior: 29** (mas ancha)
 
@@ -302,7 +302,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _orderflow
 
-`app/rutas/comun.py:167` · clave completa `app.rutas.comun._orderflow`
+`app/rutas/comun.py:168` · clave completa `app.rutas.comun._orderflow`
 
 **Radio exacto: 22 rutas** de 105 · **cota superior: 22** (igual al exacto)
 
@@ -346,7 +346,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ventana_por_defecto
 
-`app/rutas/comun.py:184` · clave completa `app.rutas.comun.ventana_por_defecto`
+`app/rutas/comun.py:185` · clave completa `app.rutas.comun.ventana_por_defecto`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
@@ -381,7 +381,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mask_gapped_series_rows
 
-`app/rutas/comun.py:39` · clave completa `app.rutas.comun.mask_gapped_series_rows`
+`app/rutas/comun.py:40` · clave completa `app.rutas.comun.mask_gapped_series_rows`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -407,7 +407,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ventana_pedida
 
-`app/rutas/comun.py:360` · clave completa `app.rutas.comun.ventana_pedida`
+`app/rutas/comun.py:362` · clave completa `app.rutas.comun.ventana_pedida`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -433,7 +433,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## daily_data
 
-`app/rutas/comun.py:221` · clave completa `app.rutas.comun.daily_data`
+`app/rutas/comun.py:222` · clave completa `app.rutas.comun.daily_data`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -458,7 +458,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## declara_ventana
 
-`app/rutas/comun.py:403` · clave completa `app.rutas.comun.declara_ventana`
+`app/rutas/comun.py:405` · clave completa `app.rutas.comun.declara_ventana`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -483,7 +483,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## fin_servido
 
-`app/rutas/comun.py:393` · clave completa `app.rutas.comun.fin_servido`
+`app/rutas/comun.py:395` · clave completa `app.rutas.comun.fin_servido`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -508,7 +508,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## latest_snapshot
 
-`app/rutas/comun.py:194` · clave completa `app.rutas.comun.latest_snapshot`
+`app/rutas/comun.py:195` · clave completa `app.rutas.comun.latest_snapshot`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -533,7 +533,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_persistence
 
-`app/rutas/comun.py:477` · clave completa `app.rutas.comun.scalp_persistence`
+`app/rutas/comun.py:479` · clave completa `app.rutas.comun.scalp_persistence`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 

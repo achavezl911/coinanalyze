@@ -44,9 +44,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_verdict_outcome` — `sql/schema.sql:2633`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:832`
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:868`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:675`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:711`
 
 ## Funciones que la componen
 
@@ -55,11 +55,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:105`
-- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:96`
+- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:106`
+- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:97`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
-- `app.rutas.comun.records` — `app/rutas/comun.py:35`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.estructura._session_window` — `app/rutas/estructura.py:99`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
@@ -95,7 +95,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 | 422 | — | `app/rutas/estructura.py:454` | el propio handler |
 
 ## Superficie · quien la consume (medido)

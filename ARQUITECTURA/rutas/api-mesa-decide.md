@@ -20,9 +20,9 @@ Handler `mesa_decide` · `app/rutas/operacion.py:458` (cuerpo hasta la 493) · d
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1997 |
-| `build_started_at` | asignado en app/ai_context.py:1996 |
-| `lectura_scalp` | asignado en app/ai_context.py:1976 |
+| `build_finished_at` | asignado en app/ai_context.py:1998 |
+| `build_started_at` | asignado en app/ai_context.py:1997 |
+| `lectura_scalp` | asignado en app/ai_context.py:1977 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -35,10 +35,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1070`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:488`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1698`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:808`
@@ -53,7 +53,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1249`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1285`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
@@ -107,28 +107,28 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1646`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:477`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1647`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:479`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
 <details><summary>Alcanzables de forma indirecta (59)</summary>
 
-- `app.ai_context._corte_unico` — `app/ai_context.py:918`
-- `app.ai_context._dura` — `app/ai_context.py:1499`
-- `app.ai_context._hora` — `app/ai_context.py:1495`
-- `app.ai_context._round_number` — `app/ai_context.py:240`
-- `app.ai_context._sin_lado` — `app/ai_context.py:1390`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:807`
-- `app.ai_context.campo_mesa` — `app/ai_context.py:1350`
-- `app.ai_context.compact_dict` — `app/ai_context.py:267`
-- `app.ai_context.compact_value` — `app/ai_context.py:251`
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:578`
-- `app.ai_context.frase_del_instante` — `app/ai_context.py:1507`
-- `app.ai_context.latest_snapshot` — `app/ai_context.py:312`
-- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1281`
-- `app.ai_context.palabra_registrada` — `app/ai_context.py:1488`
-- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1514`
-- `app.ai_context.quality_score` — `app/ai_context.py:664`
+- `app.ai_context._corte_unico` — `app/ai_context.py:919`
+- `app.ai_context._dura` — `app/ai_context.py:1500`
+- `app.ai_context._hora` — `app/ai_context.py:1496`
+- `app.ai_context._round_number` — `app/ai_context.py:241`
+- `app.ai_context._sin_lado` — `app/ai_context.py:1391`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:808`
+- `app.ai_context.campo_mesa` — `app/ai_context.py:1351`
+- `app.ai_context.compact_dict` — `app/ai_context.py:268`
+- `app.ai_context.compact_value` — `app/ai_context.py:252`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:579`
+- `app.ai_context.frase_del_instante` — `app/ai_context.py:1508`
+- `app.ai_context.latest_snapshot` — `app/ai_context.py:313`
+- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1282`
+- `app.ai_context.palabra_registrada` — `app/ai_context.py:1489`
+- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1515`
+- `app.ai_context.quality_score` — `app/ai_context.py:665`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
@@ -190,7 +190,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:469` | el propio handler |
 
 ## Superficie · quien la consume (medido)

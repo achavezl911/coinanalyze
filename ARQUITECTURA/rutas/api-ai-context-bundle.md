@@ -21,15 +21,15 @@ Handler `ai_context_bundle` · `app/rutas/operacion.py:130` (cuerpo hasta la 148
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1188 |
-| `build_started_at` | asignado en app/ai_context.py:1187 |
-| `generated_at` | literal en app/ai_context.py:1182 |
-| `interpretation_prompt` | literal en app/ai_context.py:1180 |
-| `local_alerts` | literal en app/ai_context.py:1184 |
-| `profile` | literal en app/ai_context.py:1183 |
-| `rough_token_estimate` | asignado en app/ai_context.py:1189 |
-| `schema_version` | literal en app/ai_context.py:1179 |
-| `symbols` | literal en app/ai_context.py:1185 |
+| `build_finished_at` | asignado en app/ai_context.py:1189 |
+| `build_started_at` | asignado en app/ai_context.py:1188 |
+| `generated_at` | literal en app/ai_context.py:1183 |
+| `interpretation_prompt` | literal en app/ai_context.py:1181 |
+| `local_alerts` | literal en app/ai_context.py:1185 |
+| `profile` | literal en app/ai_context.py:1184 |
+| `rough_token_estimate` | asignado en app/ai_context.py:1190 |
+| `schema_version` | literal en app/ai_context.py:1180 |
+| `symbols` | literal en app/ai_context.py:1186 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -44,14 +44,14 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1070`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:488`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
 - `daily_verdict_outcome` — `sql/schema.sql:2633`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:832`
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:868`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:675`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:711`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -62,22 +62,29 @@ LEE:
   - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:208`
   - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:230`
   - la llena `app.datos.data_gap.archiva_sin_eventos` (UPDATE) — `app/datos/data_gap.py:238`
-  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:247`
-  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:256`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:302`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:302`
+  - la llena `app.datos.data_gap.archiva_sucesos_perdidos` (UPDATE) — `app/datos/data_gap.py:249`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:259`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:268`
+  - la llena `app.datos.data_gap.trozo` (INSERT) — `app/datos/data_gap.py:278`
+  - la llena `app.datos.data_gap.parte` (UPDATE) — `app/datos/data_gap.py:289`
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:31`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
-  - la llena `app.datos.data_gap.tope_a_cobertura` (UPDATE) — `app/datos/data_gap.py:400`
-  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:417`
-  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:428`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:335`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:335`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:368`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:368`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:43`
-  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:450`
-  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:460`
-  - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:469`
-  - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:470`
+  - la llena `app.datos.data_gap.tope_a_cobertura` (UPDATE) — `app/datos/data_gap.py:433`
+  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:450`
+  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:461`
+  - la llena `app.datos.data_gap.junta` (UPDATE) — `app/datos/data_gap.py:499`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:50`
+  - la llena `app.datos.data_gap.quita_trozos` (DELETE) — `app/datos/data_gap.py:507`
+  - la llena `app.datos.data_gap.devuelve` (UPDATE) — `app/datos/data_gap.py:514`
+  - la llena `app.datos.data_gap.devuelve_trozo` (INSERT) — `app/datos/data_gap.py:524`
+  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:531`
+  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:541`
+  - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:550`
+  - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:551`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `external_macro_observation` — `sql/schema.sql:1434`, 5 columnas
@@ -109,7 +116,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1249`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1285`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
@@ -179,42 +186,43 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-228 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+229 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_ai_context` — `app/ai_context.py:1144`
-- `app.ai_context.normalize_profile` — `app/ai_context.py:233`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.ai_context.build_ai_context` — `app/ai_context.py:1145`
+- `app.ai_context.normalize_profile` — `app/ai_context.py:234`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
-<details><summary>Alcanzables de forma indirecta (225)</summary>
+<details><summary>Alcanzables de forma indirecta (226)</summary>
 
-- `app.ai_context._armar_sobre` — `app/ai_context.py:972`
-- `app.ai_context._corte_unico` — `app/ai_context.py:918`
-- `app.ai_context._round_number` — `app/ai_context.py:240`
-- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:954`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:807`
-- `app.ai_context.compact_dict` — `app/ai_context.py:267`
-- `app.ai_context.compact_value` — `app/ai_context.py:251`
-- `app.ai_context.daily_data` — `app/ai_context.py:319`
-- `app.ai_context.daily_history` — `app/ai_context.py:425`
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:578`
-- `app.ai_context.field_disambiguation` — `app/ai_context.py:88`
-- `app.ai_context.latest_orderbook` — `app/ai_context.py:740`
-- `app.ai_context.latest_snapshot` — `app/ai_context.py:312`
-- `app.ai_context.liquidation_levels` — `app/ai_context.py:768`
-- `app.ai_context.local_alerts` — `app/ai_context.py:860`
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:728`
-- `app.ai_context.quality_score` — `app/ai_context.py:664`
-- `app.ai_context.recent_signals` — `app/ai_context.py:752`
-- `app.ai_context.rough_token_estimate` — `app/ai_context.py:297`
-- `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:278`
-- `app.ai_context.verdict_history` — `app/ai_context.py:524`
+- `app.ai_context._armar_sobre` — `app/ai_context.py:973`
+- `app.ai_context._corte_unico` — `app/ai_context.py:919`
+- `app.ai_context._round_number` — `app/ai_context.py:241`
+- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:955`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:808`
+- `app.ai_context.compact_dict` — `app/ai_context.py:268`
+- `app.ai_context.compact_value` — `app/ai_context.py:252`
+- `app.ai_context.daily_data` — `app/ai_context.py:320`
+- `app.ai_context.daily_history` — `app/ai_context.py:426`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:579`
+- `app.ai_context.field_disambiguation` — `app/ai_context.py:89`
+- `app.ai_context.latest_orderbook` — `app/ai_context.py:741`
+- `app.ai_context.latest_snapshot` — `app/ai_context.py:313`
+- `app.ai_context.liquidation_levels` — `app/ai_context.py:769`
+- `app.ai_context.local_alerts` — `app/ai_context.py:861`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:729`
+- `app.ai_context.quality_score` — `app/ai_context.py:665`
+- `app.ai_context.recent_signals` — `app/ai_context.py:753`
+- `app.ai_context.rough_token_estimate` — `app/ai_context.py:298`
+- `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:279`
+- `app.ai_context.verdict_history` — `app/ai_context.py:525`
 - `app.config.get_settings` — `app/config.py:456`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
-- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:105`
-- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:96`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:216`
+- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:106`
+- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:97`
 - `app.data_gaps._anula_diario` — `app/data_gaps.py:1872`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1856`
@@ -436,7 +444,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:144` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -487,12 +495,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.config.get_settings` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-config.md) |
-| `app.metrics.session_bounds` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.session_bounds` | 6 | **0** | 54 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 51 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.external_macro._acaban_antes` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
-| `app.external_macro._calendario_hasta` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
+| `app.external_macro._acaban_antes` | 3 | **0** | 35 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
+| `app.external_macro._calendario_hasta` | 3 | **0** | 35 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
@@ -510,7 +518,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.config.realtime_leg_fresh` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-config.md) |
-| _… y 204 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 205 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

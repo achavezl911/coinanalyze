@@ -21,7 +21,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_session_agg`](#daily-session-agg) | 4 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 27 | 19 | 0 |
+| [`data_gap`](#data-gap) | 34 | 19 | 0 |
 | [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
@@ -31,7 +31,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
-| [`liquidations`](#liquidations) | 2 | 5 | 0 |
+| [`liquidations`](#liquidations) | 2 | 8 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 2 | 3 | 0 |
 | [`macro_event`](#macro-event) | 2 | 3 | 0 |
@@ -233,10 +233,10 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1070`
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:268`
-- `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:449`
-- `app.daily_agg.pon_sesion` — **UPDATE** en `app/daily_agg.py:488`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1106`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:304`
+- `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:485`
+- `app.daily_agg.pon_sesion` — **UPDATE** en `app/daily_agg.py:524`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 28 rutas lo notan:**
 
@@ -275,7 +275,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:832`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:868`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -289,7 +289,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:675`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:711`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -312,22 +312,29 @@ La escriben:
 - `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:208`
 - `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:230`
 - `app.datos.data_gap.archiva_sin_eventos` — **UPDATE** en `app/datos/data_gap.py:238`
-- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:247`
-- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:256`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:302`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:302`
+- `app.datos.data_gap.archiva_sucesos_perdidos` — **UPDATE** en `app/datos/data_gap.py:249`
+- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:259`
+- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:268`
+- `app.datos.data_gap.trozo` — **INSERT** en `app/datos/data_gap.py:278`
+- `app.datos.data_gap.parte` — **UPDATE** en `app/datos/data_gap.py:289`
 - `app.datos.data_gap.registra` — **INSERT** en `app/datos/data_gap.py:31`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:335`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:335`
-- `app.datos.data_gap.tope_a_cobertura` — **UPDATE** en `app/datos/data_gap.py:400`
-- `app.datos.data_gap.marca_spot` — **INSERT** en `app/datos/data_gap.py:417`
-- `app.datos.data_gap.quita_marcas_spot` — **DELETE** en `app/datos/data_gap.py:428`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:335`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:335`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:368`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:368`
 - `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:43`
-- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:450`
-- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:460`
-- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:469`
-- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:470`
+- `app.datos.data_gap.tope_a_cobertura` — **UPDATE** en `app/datos/data_gap.py:433`
+- `app.datos.data_gap.marca_spot` — **INSERT** en `app/datos/data_gap.py:450`
+- `app.datos.data_gap.quita_marcas_spot` — **DELETE** en `app/datos/data_gap.py:461`
+- `app.datos.data_gap.junta` — **UPDATE** en `app/datos/data_gap.py:499`
 - `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:50`
+- `app.datos.data_gap.quita_trozos` — **DELETE** en `app/datos/data_gap.py:507`
+- `app.datos.data_gap.devuelve` — **UPDATE** en `app/datos/data_gap.py:514`
+- `app.datos.data_gap.devuelve_trozo` — **INSERT** en `app/datos/data_gap.py:524`
+- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:531`
+- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:541`
+- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:550`
+- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:551`
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:68`
 - `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:88`
 
@@ -509,12 +516,15 @@ La escriben:
 - `app.datos.liquidations.upsert` — **INSERT** en `app/datos/liquidations.py:16`
 - `app.datos.liquidations.retencion` — **DELETE** en `app/datos/liquidations.py:23`
 
-**Si cambia el contenido o el esquema de `liquidations`, estas 5 rutas lo notan:**
+**Si cambia el contenido o el esquema de `liquidations`, estas 8 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/daily`](rutas/api-daily.md)
+- [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/liquidations`](rutas/api-liquidations.md)
 - [`/api/rango/estructura`](rutas/api-rango-estructura.md)
+- [`/api/setup`](rutas/api-setup.md)
 - [`/api/structure`](rutas/api-structure.md)
 
 ### liquidations_realtime
@@ -607,7 +617,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1249`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1285`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -1011,7 +1021,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1198`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:1074`, `app/daily_agg.py:716`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:1110`, `app/daily_agg.py:752`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1264`, `app/libro.py:1542`
 - `libro_foto` — la escriben 1: `app/libro.py:1260`
@@ -1022,7 +1032,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:191`, `app/opciones_oi.py:60`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:238`, `app/opciones_oi.py:65`
-- `open_interest_daily` — la escriben 3: `app/daily_agg.py:907`, `app/daily_agg.py:907`, `app/daily_agg.py:945`
+- `open_interest_daily` — la escriben 3: `app/daily_agg.py:943`, `app/daily_agg.py:943`, `app/daily_agg.py:981`
 - `orderflow_celda` — la escriben 6: `app/orderflow.py:1018`, `app/orderflow.py:1019`, `app/orderflow.py:1053`, `app/orderflow.py:1058`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1525`, `app/orderflow.py:174`
 - `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1024`, `app/orderflow.py:1061`, `app/orderflow.py:1068`, `app/orderflow.py:1122`
