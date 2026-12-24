@@ -289,5 +289,57 @@ def test_la_diaria_acaba_antes_de_los_controles_de_la_noche():
     assert D.DIAS >= 2
 
 
+# ------------------------------------------------------------------------------------------- el procesador
+
+
+def test_de_un_dia_se_leen_solo_los_tramos_pedidos():
+    t = datetime(2026, 12, 20, tzinfo=UTC)
+    m_ = [t + timedelta(minutes=x) for x in (0, 1, 11, 22, 23, 600)]
+    assert list(B._por_tramos(m_)) == [m_[:3], m_[3:5], m_[5:]]  # diez minutos juntan; once, no
+    assert list(B._por_tramos(m_[:1])) == [m_[:1]]
+
+
+class _Dias(R.DiasUsdm):
+    """Sirve operaciones sin fichero y apunta que tramos le piden."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.pedidos: list[tuple[int, int]] = []
+
+    def ops(self, red, venue, activo, ini, fin):
+        self.pedidos.append((ini, fin))
+        for ts in range(ini, fin, 20_000):
+            yield R.OF.Op(activo, ts, Decimal(100), Decimal(1), Decimal(100), True, str(ts))
+
+
+@pytest.mark.parametrize(("venue", "tramos"), [("binance_usdm", 3), ("binance_spot", 3), ("okx_swap", 3)])
+def test_lo_leido_a_tramos_es_lo_mismo_que_leido_seguido(monkeypatch, venue, tramos):
+    ahora = datetime(2026, 12, 24, tzinfo=UTC)
+    minutos = [datetime(2026, 12, 19, 1, tzinfo=UTC) + timedelta(minutes=x) for x in (0, 1, 60, 300)]
+
+    def lee():
+        dias = _Dias()
+        x = [(m_, len(acc.ids), [o.id for o in ops]) for m_, acc, ops in B._de_la_fuente(None, dias, venue, "BTC", minutos, Decimal(1), ahora, fichero=True)]
+        return x, dias.pedidos
+    a_tramos, pedidos = lee()
+    assert len(pedidos) == tramos and sum(b - a for a, b in pedidos) == 4 * 60_000
+    monkeypatch.setattr(B, "SALTA", timedelta(days=2))
+    seguido, de_una = lee()
+    assert a_tramos == seguido and len(de_una) == 1 and [x[0] for x in seguido] == minutos
+
+
+def test_el_fichero_de_bybit_se_lee_de_una_vez(monkeypatch):
+    """No tiene indice: cada lectura lo baja otra vez."""
+    pedidos = []
+
+    def lee(red, venue, activo, ini, fin):
+        pedidos.append((ini, fin))
+        return iter(())
+    monkeypatch.setattr(B.R, "del_fichero", lambda *_a: lee)
+    minutos = [datetime(2026, 12, 19, h, tzinfo=UTC) for h in (1, 9, 20)]
+    list(B._de_la_fuente(None, _Dias(), "bybit_linear", "BTC", minutos, Decimal(1), datetime(2026, 12, 24, tzinfo=UTC), fichero=True))
+    assert len(pedidos) == 1
+
+
 def test_el_guion_de_la_puerta_se_entiende():
     assert subprocess.run(["bash", "-n", str(RAIZ / "deploy/140/coin-op")], capture_output=True).returncode == 0
