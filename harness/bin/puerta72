@@ -311,10 +311,15 @@ def q_operaciones(a: int, b: int) -> str:
 
 
 def q_huecos(a: int, b: int) -> tuple[str, str]:
-    """cola: en una fila de cinta llena de mas de un minuto, las operaciones de los minutos cuya cuenta no guarda."""
+    """cola: en una fila de cinta llena de mas de un minuto, las operaciones de los minutos cuya cuenta no guarda. motivo: el de
+    una fila partida (HUE-1) lo llevan todos sus trozos y dice los segundos del primer minuto de la fila ENTERA. Solo lo conserva el
+    trozo que empieza ahi (recovery_metadata.partido.desde de la original); en los demas, y si no se encuentra, no habla de su minuto."""
     f = _lista(FEEDS)
+    entera = ("recovery_metadata->$$partido$$ IS NULL OR start_ts = (SELECT (p.recovery_metadata->$$partido$$->>$$desde$$)::timestamptz "
+              "FROM data_gap p WHERE p.id = (g.recovery_metadata->$$partido$$->>$$id$$)::bigint)")
     return ("SELECT feed, exchange AS venue, symbol, extract(epoch FROM start_ts)::bigint AS desde, "
-            "extract(epoch FROM end_ts)::bigint AS hasta, evidence_type AS prueba, left(detection_reason, 300) AS motivo, "
+            "extract(epoch FROM end_ts)::bigint AS hasta, evidence_type AS prueba, "
+            f"CASE WHEN {entera} THEN left(detection_reason, 300) ELSE $$trozo de un hueco partido$$ END AS motivo, "
             "status = $$recovered$$ AS recuperado, recovery_metadata->$$repone$$ IS NOT NULL AS repone, "
             "CASE WHEN evidence_type = $$queue_full$$ AND end_ts - start_ts > make_interval(mins => 1) THEN "
             f"(SELECT sum(coalesce(r.oidas, c.operaciones))::bigint FROM orderflow_cobertura c LEFT JOIN {_ajenos(a, b)} r "
@@ -651,8 +656,8 @@ def repuestos(feed: str, cortes: list[Corte], huecos: dict, a: int, b: int) -> l
     """Los minutos de [a, b) que hoy estan enteros porque se escribieron despues. La puerta pregunta si la captura en
     directo aguanta 72 h, y ahi faltaron: los de una fila de data_gap cerrada o con su marca que no son ya un corte (en
     directo, un minuto de esas filas nunca tiene sus 60 s; si a la fila aun le falta alguno, ese esta en `cortes`). Los
-    segundos que faltaron no quedan en la base: solo los del primer minuto, en el motivo. Los demas cuentan enteros. Una
-    fila de cinta llena con sus celdas enteras no es un minuto cortado: su perdida es de la condicion 3."""
+    segundos que faltaron no quedan en la base: solo los del primer minuto, en el motivo (q_huecos). Los demas cuentan
+    enteros. Una fila de cinta llena con sus celdas enteras no es un minuto cortado: su perdida es de la condicion 3."""
     ya, dichos = {(c.venue, c.activo, c.t) for c in cortes if c.feed == feed}, defaultdict(list)
     for (f, venue, activo), filas in huecos.items():
         for h in filas:

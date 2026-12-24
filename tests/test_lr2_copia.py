@@ -316,8 +316,11 @@ async def test_4_dos_corridas_del_mismo_dia(base, tmp_path, orden):
     cs = copias(tmp_path)
     assert inf["elegidos"] == {} and len(cs) == 2                              # ni copia
     assert (await deshace(base, cs[orden[0]]))[0] == (2, 3)[orden[0]]
-    f = await base.fetchrow("SELECT status, recovery_metadata FROM data_gap WHERE start_ts = $1", M)
-    assert f["status"] == "unrecoverable" and json.loads(f["recovery_metadata"])["repone"]["repuestos"] == 2
+    # HUE-1: antes, la fila entera abierta con «repuestos: 2»; ahora, abierta en los dos que faltan y cerrada en los otros dos
+    fs = await base.fetch("SELECT status, start_ts, end_ts FROM data_gap WHERE detection_source <> $1 AND end_ts - start_ts >= '1 min' ORDER BY 2",
+                          R.FUENTE)
+    estados = ("unrecoverable", "recovered") if orden[0] == 0 else ("recovered", "unrecoverable")
+    assert [tuple(f) for f in fs] == [(estados[0], M, corte), (estados[1], corte, M + 4 * MIN)]
     assert (await deshace(base, cs[orden[1]]))[0] == (2, 3)[orden[1]]
     ahora = await todo(base)
     assert {t: x for t, x in ahora.items() if t != "data_gap"} == {t: x for t, x in antes.items() if t != "data_gap"}

@@ -10,6 +10,10 @@ from decimal import Decimal
 
 import asyncpg
 import pytest
+from test_lr2_copia import base as de_cinta  # noqa: F401 -- la base de la reposicion, con otro nombre: aqui `base` es la de la puerta
+from test_lr2_copia import copias, corre, deshace, todo
+from test_orderflow_repone_pg import M as T0
+from test_orderflow_repone_pg import V, bd, dsn, entero, fila, ms, oye, un_dia  # noqa: F401 -- bd y dsn son fixtures
 
 from app import derivados, orderflow
 from app.datos import data_gap
@@ -30,7 +34,7 @@ SERIES = [(v, a, A - 40 * S1, B + MIN) for v, a in p72.PERPETUOS] + [
 
 @pytest.fixture
 async def base():
-    dsn = os.environ.get("TEST_DATABASE_URL")
+    dsn = os.environ.get("TEST_DATABASE_URL")  # noqa: F811
     if not dsn:
         pytest.skip("TEST_DATABASE_URL is not configured")
     c = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
@@ -278,6 +282,65 @@ async def test_lo_repuesto_con_las_escrituras_de_verdad(base, tmp_path):
     p, _, _ = await _pregunta(base, tmp_path)
     assert [p.condiciones[0].datos["segundos"], p.repuestos, p.medida.volumen[("orderflow", 0, "nuestro")]] == [300, 6, 0]
     assert [c.veredicto for c in p.condiciones[:3]] == ["no", "si", "si"]
+
+
+async def _en_directo(c, minutos: int) -> tuple[dict[int, int], int]:
+    """Lo que la puerta dice que falto EN DIRECTO en V BTC desde T0: los segundos de cada minuto, y el hueco mas largo."""
+    ini, fin = int(T0.timestamp()), int((T0 + minutos * MIN).timestamp())
+
+    async def lee(q):
+        return [dict(f) for f in await c.fetch((q if isinstance(q, str) else q[0]).replace("$$", "'"))]
+    huecos: dict = {}
+    for f in await lee(p72.q_huecos(ini, fin)):
+        huecos.setdefault((f["feed"], f["venue"], f["symbol"]), []).append(
+            p72.Hueco(f["desde"], f["hasta"], f["prueba"], f["motivo"], f["recuperado"], f["repone"]))
+    filas = [f for f in await lee(p72.q_cobertura("orderflow", ini, fin)) if (f["venue"], f["symbol"]) == (V, "BTC")]
+    cortes = [x for x in p72.cortes_de("orderflow", filas, ini, fin, huecos, fin + 3600) if (x.venue, x.activo) == (V, "BTC")]
+    cortes += p72.repuestos("orderflow", cortes, huecos, ini, fin)
+    return {(x.t - ini) // 60: x.s for x in sorted(cortes)}, max(x.s for x in p72.huecos_largos([(x, "x") for x in cortes], 0))
+
+
+@pytest.mark.parametrize(("minutos", "oidos", "corridas", "quedan"), [
+    pytest.param(4, 50, [(0, 4)], [(0, 1)], id="el primero, 50 s, no se deja reponer: 190 s seguidos"),
+    pytest.param(10, 43, [(0, 10)], [], id="entero: 557 s"),
+    pytest.param(10, 43, [(i, i + 1) for i in range(1, 10, 2)], [(i, i + 1) for i in range(0, 10, 2)], id="salteado, abierto el primero"),
+    pytest.param(10, 43, [(i, i + 1) for i in range(0, 10, 2)], [(i, i + 1) for i in range(1, 10, 2)], id="salteado, repuesto el primero"),
+    pytest.param(10, 43, [(1, 10)], [(0, 1)], id="falta solo el primero"),
+    pytest.param(10, 43, [(3, 6), (0, 3), (6, 10)], [], id="por trozos y en desorden hasta el final"),
+])
+async def test_hue1_lo_que_falto_en_directo_no_depende_de_como_se_repuso(de_cinta, tmp_path, minutos, oidos, corridas, quedan):  # noqa: F811
+    """«minuto con N s de 60» habla del primer minuto de la fila ENTERA. Partida, cada trozo lleva el motivo y ninguno puede tomar esos
+    segundos por suyos: la puerta decia menos de lo que falto, y un hueco de 190 s no pasaba de los 180. Con la herramienta de verdad."""
+    red = un_dia(V, *(fila(V, i + 100, ms(T0 + i * MIN, 7), 100000, 12) for i in range(minutos + 1)))
+    await entero(de_cinta, V, T0 - MIN)
+    # con mas de lo que trae la fuente, la herramienta rechaza ese minuto; con nada, lo repone
+    await oye(de_cinta, V, T0, [("solo-vivo", ms(T0, 5), 99000, 3, True)] if quedan == [(0, 1)] and minutos == 4 else [], segundos=oidos)
+    await data_gap.declara_hueco(de_cinta, "orderflow", V, "spot", "BTC", "disconnect", T0, T0 + minutos * MIN,
+                                 f"orderflow: minuto con {oidos} s de 60 cubiertos por la conexion de {V}", "orderflow_sin_cobertura")
+    falto = {0: 60 - oidos, **dict.fromkeys(range(1, minutos), 60)}
+    vivo = (falto, sum(falto.values()))
+    assert await _en_directo(de_cinta, minutos) == vivo
+    pasos = []
+    for i, (x, y) in enumerate(corridas):
+        pasos.append((tmp_path / str(i), await todo(de_cinta)))
+        pasos[-1][0].mkdir()
+        await corre(de_cinta, red, V, T0 + x * MIN, T0 + y * MIN, pasos[-1][0])
+        assert await _en_directo(de_cinta, minutos) == vivo, (x, y)
+    abiertas = await de_cinta.fetch("SELECT start_ts, end_ts FROM data_gap WHERE status = 'unrecoverable' ORDER BY 1")
+    assert [((f[0] - T0) // MIN, (f[1] - T0) // MIN) for f in abiertas] == quedan
+    for carpeta, estado in reversed(pasos):
+        await deshace(de_cinta, copias(carpeta)[0])
+        assert await todo(de_cinta) == estado and await _en_directo(de_cinta, minutos) == vivo
+
+
+async def test_hue1_un_trozo_sin_su_fila_entera_cuenta_el_minuto_entero(de_cinta):  # noqa: F811
+    """Si no se encuentra la fila que se partio, no se sabe de que minuto habla el motivo: se cuenta de mas, nunca de menos."""
+    await data_gap.declara_hueco(de_cinta, "orderflow", V, "spot", "BTC", "disconnect", T0, T0 + 2 * MIN, "orderflow: minuto con 43 s de 60 x",
+                                 "orderflow_sin_cobertura")
+    await de_cinta.execute("UPDATE data_gap SET status = 'recovered', recovered_at = now(), recovery_metadata = '{\"partido\": {\"id\": 0}, \"repone\": {}}'")
+    await de_cinta.execute("INSERT INTO orderflow_cobertura(ts, venue, symbol, segundos, operaciones, definitivo) SELECT $1::timestamptz + i * "
+                        "interval '1 minute', $2, 'BTC', 60, 1, true FROM generate_series(0, 1) i", T0, V)
+    assert await _en_directo(de_cinta, 2) == ({0: 60, 1: 60}, 120)
 
 
 def _como_el_banco(tmp_path) -> dict:

@@ -238,9 +238,21 @@ SIN_EVENTOS_SQL = """
 UPDATE data_gap SET
   status='unrecoverable', resolved_at=clock_timestamp(), recovered_at=NULL,
   recovery_attempts=recovery_attempts+1, last_recovery_attempt_at=clock_timestamp(),
-  resolution_reason='sin eventos del venue en el intervalo y sin liquidaciones en el agregado de 5 min',
+  resolution_reason='sin eventos del venue en el intervalo y sin liquidaciones en el agregado de 5 min' || $3::text,
   recovery_metadata=$2::jsonb || jsonb_build_object('method','liquidaciones_sin_eventos','checked_at',clock_timestamp())
  WHERE id=$1 AND status='unresolved' AND feed='liquidations' AND evidence_type <> 'queue_full'"""
+
+# L76A-N2: nuestra captura estaba sorda. Los sucesos no se recuperan; $3 lo dice, con el importe del agregado ($4, sucesos_perdidos) o,
+# de una bolsa que el agregado no cubre, con que no se sabe (perdidas_sin_importe). Esta ultima corrige tambien las que se cerraron
+# «sin eventos» con el cero del agregado de otra bolsa, y `corrige` guarda que decian y desde cuando.
+SUCESOS_PERDIDOS_SQL = """
+UPDATE data_gap SET
+  status='unrecoverable', resolved_at=clock_timestamp(), recovered_at=NULL,
+  recovery_attempts=recovery_attempts+1, last_recovery_attempt_at=clock_timestamp(), resolution_reason=$3,
+  recovery_metadata=$2::jsonb || jsonb_build_object('method',$4::text,'checked_at',clock_timestamp()) || CASE status WHEN 'unresolved'
+    THEN '{}' ELSE jsonb_build_object('corrige', jsonb_build_object('method', recovery_metadata->>'method', 'resolved_at', resolved_at)) END
+ WHERE id=$1 AND feed='liquidations' AND evidence_type <> 'queue_full' AND (status='unresolved'
+    OR $4::text='liquidaciones_perdidas_sin_importe' AND status='unrecoverable' AND recovery_metadata->>'method'='liquidaciones_sin_eventos')"""
 
 # ---------------------------------------------------------------------------------- scripts/orderflow_repone.py
 GAP_REPUESTO_SQL = """
@@ -260,6 +272,27 @@ VALUES ('orderflow','event_stream',$1,$2,$3,'event',$4::timestamptz,$4::timestam
         $5,$6,'recovered',now(),now(),$6,'repuesto desde el historico publico del venue, con contraste previo',
         jsonb_build_object('repone', $7::jsonb))
 ON CONFLICT DO NOTHING"""
+# HAL1-N1: una fila repuesta a medias se parte. Un trozo repuesto lleva como origen «<herramienta>#<id de la fila partida>»: con
+# app.orderflow, la clave unica se tragaria en silencio el hueco que el servicio declarase despues sobre esos mismos minutos.
+GAP_TROZO_SQL = """
+INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,
+                     detection_source,status,detected_at,resolved_at,recovered_at,recovered_by,recovery_attempts,
+                     last_recovery_attempt_at,resolution_reason,recovery_metadata)
+SELECT feed,feed_class,exchange,market,symbol,granularity,$2,$3,evidence_type,detection_reason,
+       CASE WHEN $5 THEN $6 || '#' || id ELSE detection_source END, CASE WHEN $5 THEN 'recovered' ELSE 'unrecoverable' END,
+       detected_at, resolved_at, CASE WHEN $5 THEN now() END, CASE WHEN $5 THEN $6 END, recovery_attempts,
+       last_recovery_attempt_at, CASE WHEN $5 THEN $7 ELSE recovery_metadata->'partido'->>'motivo' END,
+       recovery_metadata - 'repone' || jsonb_build_object('partido', jsonb_build_object('id', id)) || $4::jsonb
+  FROM data_gap WHERE id = $1
+ON CONFLICT DO NOTHING"""
+GAP_PARTIDO_SQL = """
+UPDATE data_gap SET start_ts = $2, end_ts = $3,
+  recovery_metadata = recovery_metadata - 'repone' || $4::jsonb,
+  recovery_attempts = recovery_attempts + $8, last_recovery_attempt_at = CASE WHEN $8 > 0 THEN now() ELSE last_recovery_attempt_at END,
+  status = CASE WHEN $5 THEN 'recovered' ELSE 'unrecoverable' END,
+  recovered_at = CASE WHEN $5 THEN now() END, recovered_by = CASE WHEN $5 THEN $6 END,
+  resolution_reason = CASE WHEN $5 THEN $7 ELSE $4::jsonb->'partido'->>'motivo' END
+ WHERE id = $1 AND status IN ('unrecoverable', 'recovered')"""
 
 
 async def registra(conn: asyncpg.Connection, feed: str, feed_class: str, exchange: str, market: str, symbol: str,
@@ -359,9 +392,9 @@ async def archiva_ausencia(conn: asyncpg.Connection, feed: str, exchange: str, m
     )
 
 
-async def archiva_sin_eventos(conn: asyncpg.Connection, gap_id: int, prueba: str) -> str:
+async def archiva_sin_eventos(conn: asyncpg.Connection, gap_id: int, prueba: str, cola: str = "") -> str:
     """Un hueco de liquidaciones en el que no hubo nada que perder. La prueba la re-deriva K04."""
-    return await conn.execute(SIN_EVENTOS_SQL, gap_id, prueba)
+    return await conn.execute(SIN_EVENTOS_SQL, gap_id, prueba, cola)
 
 
 async def cierra_partido(conn: asyncpg.Connection, gap_id: int, reason: str, proof_source: str,
@@ -434,6 +467,12 @@ async def alarga_silencio_liquidaciones(conn: asyncpg.Connection, exchange: str,
     return await conn.fetchval(SILENCIO_LIQ_SQL, exchange, desde, hasta, simbolos)
 
 
+async def archiva_sucesos_perdidos(conn: asyncpg.Connection, gap_id: int, prueba: str, razon: str,
+                                   metodo: str = "liquidaciones_sucesos_perdidos") -> str:
+    """unresolved -> unrecoverable: faltan los sucesos; el importe se sabe por el agregado (`prueba`) o, con el otro metodo, no se sabe."""
+    return await conn.execute(SUCESOS_PERDIDOS_SQL, gap_id, prueba, razon, metodo)
+
+
 async def repone(conn: Any, gap_id: int, meta: str, completo: bool, fuente: str, razon: str) -> Any:
     return await conn.execute(GAP_REPUESTO_SQL, gap_id, meta, completo, fuente, razon)
 
@@ -441,6 +480,48 @@ async def repone(conn: Any, gap_id: int, meta: str, completo: bool, fuente: str,
 async def repone_suelto(conn: Any, venue: str, mercado: str, activo: str, ts: datetime, motivo: str, fuente: str,
                         meta: str) -> Any:
     return await conn.execute(GAP_SUELTO_SQL, venue, mercado, activo, ts, motivo, fuente, meta)
+
+
+async def trozo(conn: Any, gap_id: int, desde: datetime, hasta: datetime, meta: str, hecho: bool, fuente: str, razon: str) -> None:
+    """Un trozo de la fila `gap_id`, ya partida: repuesto (`hecho`) o tal como estaba ella. `meta`: su repone, si lo lleva."""
+    await conn.execute(GAP_TROZO_SQL, gap_id, desde, hasta, meta, hecho, fuente, razon)
+
+
+async def parte(conn: Any, gap_id: int, desde: datetime, hasta: datetime, meta: str, hecho: bool, fuente: str, razon: str,
+                intentos: int = 1) -> None:
+    """La fila que se parte se queda con uno de sus trozos. `meta`: partido (de que fila entera viene) y su repone, si lo lleva."""
+    await conn.execute(GAP_PARTIDO_SQL, gap_id, desde, hasta, meta, hecho, fuente, razon, intentos)
+
+
+async def junta(conn: Any, gap_id: int, desde: datetime, hasta: datetime, motivo: str) -> None:
+    """La fila partida, otra vez entera y como estaba sin reponer. Sus trozos se quitan antes (quita_trozos)."""
+    await conn.execute("""
+        UPDATE data_gap SET start_ts = $2, end_ts = $3, status = 'unrecoverable', recovered_at = NULL, recovered_by = NULL,
+               resolution_reason = $4, recovery_metadata = recovery_metadata - 'partido' - 'repone'
+         WHERE id = $1""", gap_id, desde, hasta, motivo)
+
+
+async def quita_trozos(conn: Any, gap_id: int, ids: list[int]) -> None:
+    """Los trozos `ids` de la fila `gap_id`. A ella, nunca."""
+    await conn.execute("""
+        DELETE FROM data_gap WHERE id = ANY($2::bigint[]) AND id <> $1 AND feed = 'orderflow'
+           AND recovery_metadata->'partido'->>'id' = $1::bigint::text""", gap_id, ids)
+
+
+async def devuelve(conn: Any, fila: str) -> None:
+    """Una fila partida, byte a byte como en la copia (row_to_json)."""
+    await conn.execute("""
+        UPDATE data_gap d SET start_ts = v.start_ts, end_ts = v.end_ts, status = v.status, resolved_at = v.resolved_at,
+               recovered_at = v.recovered_at, recovered_by = v.recovered_by, resolution_reason = v.resolution_reason,
+               recovery_attempts = v.recovery_attempts, last_recovery_attempt_at = v.last_recovery_attempt_at,
+               recovery_metadata = v.recovery_metadata
+          FROM json_populate_record(NULL::data_gap, $1::json) v WHERE d.id = v.id""", fila)
+
+
+async def devuelve_trozo(conn: Any, fila: str) -> None:
+    """Un trozo que ya habia, byte a byte como en la copia y con su id."""
+    await conn.execute("""
+        INSERT INTO data_gap OVERRIDING SYSTEM VALUE SELECT v.* FROM json_populate_record(NULL::data_gap, $1::json) v""", fila)
 
 
 async def reabre_repuesto(conn: asyncpg.Connection, antes: str, meta: str) -> None:

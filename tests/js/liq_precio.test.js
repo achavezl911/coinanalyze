@@ -41,6 +41,16 @@ test('lo que la ruta no cubre se dice: retencion, corte y hueco (no el recuperad
   assert.deepStrictEqual(Q.sinDatoLiq({ desde_dato: '2026-11-07T10:00:00.000Z', eventos: [], huecos: [] }, A, B), []);
 });
 
+test('HUE1-S: un hueco sin importe dice «importe desconocido» en la ficha, nunca 0 ni «ninguna»; los demas, como antes', () => {
+  const h = (exchange, evidencia) => ({ exchange, evidencia, estado: 'unrecoverable', desde: '2026-11-07T10:10:00.000Z', hasta: '2026-11-07T10:20:00.000Z' });
+  const s = { desde_dato: '2026-11-07T10:00:00.000Z', eventos: [], huecos: [
+    h('bybit', 'sucesos perdidos, importe desconocido: no se oyo a bybit en ese tramo'), h('binance', 'faltan sucesos: el proveedor da 95 USD'), h('bybit')] };
+  const sin = Q.sinDatoLiq(s, Date.parse('2026-11-07T10:00:00Z'), Date.parse('2026-11-07T11:00:00Z'));
+  assert.deepStrictEqual(Q.fichaLiq([], sin, Date.parse('2026-11-07T10:15:00Z'), Date.parse('2026-11-07T10:16:00Z')), [
+    'liq SIN DATO: hueco de bybit (unrecoverable): sucesos perdidos, importe desconocido',
+    'liq SIN DATO: hueco de binance (unrecoverable): sin dato', 'liq SIN DATO: hueco de bybit (unrecoverable): sin dato']);
+});
+
 test('la ficha: las de su tramo, cuantas mas si no caben, «ninguna» solo con dato, y SIN DATO en un hueco', () => {
   const s = { eventos: [0, 1, 2, 3, 4, 5].map((k) => ev('2026-11-07T10:00:0' + k + '.000Z', k % 2 ? 'short' : 'long', 10000 + k, 100 + k))
     .concat([ev('2026-11-07T10:01:00.000Z', 'long', 50000, 90, 'bybit')]), huecos: [] };

@@ -47,3 +47,13 @@ funcion app.scalp_collector.LocalBook.stats.notional pasa a app.libro_local.Loca
 funcion app.scalp_collector.now_ms pasa a app.libro_local.now_ms
 funcion app.daily_agg.pon_sesion escribe daily_session_agg  # SES-1: la fila rehecha, y la copia al deshacer
 funcion app.data_gaps.rellena_de_captura ya no llama a app.data_gaps._rellena_tramo  # PROV-1: por rellena_buckets
+funcion app.datos.data_gap.trozo escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.parte escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.junta escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.quita_trozos escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.devuelve escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.devuelve_trozo escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.archiva_sucesos_perdidos escribe data_gap  # HUE-1 (L76A-N2): faltan los sucesos, se sabe el importe
+ruta /api/daily lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda
+ruta /api/dashboard/state lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda
+ruta /api/setup lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda

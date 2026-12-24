@@ -349,26 +349,76 @@ mudos=$(leer mudos "SELECT count(*) FROM data_gap
 # Las dos cuentas se repiten contra las TABLAS: un evento o un cubo con liquidaciones dentro lo desmiente, aunque la fila
 # diga cero. Un queue_full nunca entra: es un evento concreto que se tiro. LO QUE NO EXIGE, dicho: con las tablas ya
 # podadas en ese tramo no quedan filas que lo desmientan, y solo se juzga lo que la fila guarda.
+#
+# v13, 2026-12-23 (L76A-N2): EL NOVENO, las liquidaciones cuyos SUCESOS se perdieron y cuyo IMPORTE se sabe. Nuestra captura estaba
+# sorda, el agregado del proveedor dice que hubo y ninguna bolsa publica las pasadas. scripts/recupera_huecos.py lo cierra asi:
+#   liquidaciones_sucesos_perdidos   0 eventos de ese venue en el intervalo, mas de 9 dias despues de acabar, y los cubos de 5 min con
+#                                    USD que lo tocan, uno a uno (hora, largos, cortos), con sus sumas y las cuatro marcas de alrededor.
+# Se repite contra las TABLAS: un evento dentro lo desmiente, y los cubos guardados tienen que ser los de la tabla, exactos y ni uno mas
+# ni uno menos. Un agregado que cambio despues es ROJO: la fila dice un importe que ya no es. LO QUE NO EXIGE, dicho: los cubos
+# anteriores a la primera fila que le queda a la tabla ya no se pueden comparar.
+#
+# v14, 2026-12-24 (HUE1-S). DE QUIEN ES EL AGREGADO: de una sola bolsa, AGREGADO_DE. Las dos pruebas de arriba son suyas y de nadie mas:
+# el cero de Binance no dice que en Bybit no hubiera nada. Las demas bolsas llevan EL DECIMO:
+#   liquidaciones_perdidas_sin_importe   0 eventos de ese venue en el intervalo, con uno suyo antes y otro despues, y mas de 9 dias
+#                                        despues de acabar. No sabe el importe y la fila no lo lleva: ni una cifra, ni un cero.
+# Y LA COLA OIDA, en las tres: el hueco acaba cuando se apunta el suceso con que volvio la captura, y ese lleva la hora de la bolsa, un
+# poco antes. Con `oido_desde` se juzga hasta el: tiene que ser el UNICO de dentro y caer en los ultimos 2 s (COLA_OIDA, el doble
+# de lo mayor visto en 140). Otro suceso, o el mismo mas lejos del final, es ROJO; y que no este, tambien, mientras la tabla llegue ahi.
+AGREGADO_DE=binance
+LIQ_HASTA="coalesce((g.recovery_metadata->>'oido_desde')::timestamptz, g.end_ts)"
+LIQ_SORDA="g.feed = 'liquidations' AND g.feed_class = 'event_stream' AND g.evidence_type <> 'queue_full'
+          AND (g.recovery_metadata->>'eventos')::bigint = 0
+          AND (g.recovery_metadata->>'evento_antes')::timestamptz < g.start_ts
+          AND (g.recovery_metadata->>'evento_despues')::timestamptz >= g.end_ts
+          AND $LIQ_HASTA > g.start_ts AND $LIQ_HASTA <= g.end_ts AND $LIQ_HASTA >= g.end_ts - interval '2 seconds'
+          AND (SELECT count(*) <= ($LIQ_HASTA < g.end_ts)::int AND coalesce(bool_and(e.ts = $LIQ_HASTA), true)
+                 FROM liquidations_realtime e
+                WHERE e.exchange = g.exchange AND e.ts >= g.start_ts AND e.ts < g.end_ts)
+          AND ($LIQ_HASTA = g.end_ts
+               OR EXISTS (SELECT 1 FROM liquidations_realtime e WHERE e.exchange = g.exchange AND e.ts = $LIQ_HASTA)
+               OR NOT EXISTS (SELECT 1 FROM liquidations_realtime e
+                               WHERE e.exchange = g.exchange AND e.ts < g.start_ts AND e.ts >= g.start_ts - interval '7 days'))"
 LIQ_RAMA=""
+LIQ_CUBOS="(SELECT (x->>0)::timestamptz AS ts, (x->>1)::float8 AS largos, (x->>2)::float8 AS cortos
+              FROM jsonb_array_elements(g.recovery_metadata->'cubos') x) q"
 liq_tabla=$(leer liq_tabla "SELECT (to_regclass('liquidations_realtime') IS NOT NULL
                                     AND to_regclass('liquidations') IS NOT NULL)::int") || exit 2
 if [ "$liq_tabla" -eq 1 ]; then
   LIQ_RAMA="WHEN 'liquidaciones_sin_eventos' THEN
-              g.feed = 'liquidations' AND g.feed_class = 'event_stream' AND g.evidence_type <> 'queue_full'
-          AND (g.recovery_metadata->>'eventos')::bigint = 0
+              $LIQ_SORDA AND g.exchange = '$AGREGADO_DE'
           AND (g.recovery_metadata->>'agregado_usd')::float8 = 0
-          AND (g.recovery_metadata->>'evento_antes')::timestamptz < g.start_ts
-          AND (g.recovery_metadata->>'evento_despues')::timestamptz >= g.end_ts
           AND (g.recovery_metadata->>'agregado_antes')::timestamptz <= g.start_ts - interval '5 minutes'
           AND (g.recovery_metadata->>'agregado_despues')::timestamptz >= g.end_ts
-          AND NOT EXISTS (SELECT 1 FROM liquidations_realtime e
-                           WHERE e.exchange = g.exchange AND e.ts >= g.start_ts AND e.ts < g.end_ts)
           AND NOT EXISTS (SELECT 1 FROM liquidations a
                            WHERE a.symbol = g.symbol AND a.interval = '5min'
-                             AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < g.end_ts
-                             AND a.long_liq + a.short_liq > 0)"
+                             AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < $LIQ_HASTA
+                             AND a.long_liq + a.short_liq > 0)
+        WHEN 'liquidaciones_sucesos_perdidos' THEN
+              $LIQ_SORDA AND g.exchange = '$AGREGADO_DE' AND g.recovery_metadata->>'agregado_de' = '$AGREGADO_DE'
+          AND g.resolved_at > g.end_ts + interval '9 days'
+          AND (g.recovery_metadata->>'agregado_antes')::timestamptz <= g.start_ts - interval '5 minutes'
+          AND (g.recovery_metadata->>'agregado_despues')::timestamptz >= g.end_ts
+          AND (SELECT count(*) > 0 AND min(largos + cortos) > 0
+                  AND min(ts) > g.start_ts - interval '5 minutes' AND max(ts) < $LIQ_HASTA
+                  AND abs(sum(largos) - (g.recovery_metadata->>'largos_usd')::float8) <= 1e-9 * sum(largos)
+                  AND abs(sum(cortos) - (g.recovery_metadata->>'cortos_usd')::float8) <= 1e-9 * sum(cortos)
+                  AND abs(sum(largos + cortos) - (g.recovery_metadata->>'agregado_usd')::float8) <= 1e-9 * sum(largos + cortos)
+                 FROM $LIQ_CUBOS)
+          AND NOT EXISTS (
+                SELECT 1 FROM (SELECT * FROM $LIQ_CUBOS
+                                WHERE ts >= (SELECT min(m.ts) FROM liquidations m WHERE m.symbol = g.symbol AND m.interval = '5min')) c
+                  FULL JOIN (SELECT a.ts, a.long_liq, a.short_liq FROM liquidations a
+                              WHERE a.symbol = g.symbol AND a.interval = '5min' AND a.long_liq + a.short_liq > 0
+                                AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < $LIQ_HASTA) t USING (ts)
+                 WHERE (c.largos, c.cortos) IS DISTINCT FROM (t.long_liq, t.short_liq))
+        WHEN 'liquidaciones_perdidas_sin_importe' THEN
+              $LIQ_SORDA AND g.exchange <> '$AGREGADO_DE'
+          AND g.resolved_at > g.end_ts + interval '9 days'
+          AND NOT g.recovery_metadata ?| ARRAY['agregado_usd', 'largos_usd', 'cortos_usd', 'cubos']"
 fi
-sin_prueba=$(leer sin_prueba "SELECT count(*) FROM data_gap g
+# Sin JIT, como la herramienta: compilaba una vez por particion diaria. En 140, con 48, 15,3 s de los 60 que da prodsql; asi, 1,0 s (2026-12-24).
+sin_prueba=$(leer sin_prueba "SET jit = off; SELECT count(*) FROM data_gap g
   WHERE status='unrecoverable'
     AND NOT coalesce(
       CASE recovery_metadata->>'method'

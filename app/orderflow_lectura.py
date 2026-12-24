@@ -591,11 +591,12 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
                   FROM orderflow_cobertura c JOIN ({AJENOS_SQL}) a USING (venue, ts) WHERE c.symbol = $1 GROUP BY venue""",
             activo, vs, a, b)} if ajenos else {}
         huecos: dict[str, list[dict[str, Any]]] = {}
-        for f in await conn.fetch(
-            """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
-                WHERE feed = 'orderflow' AND symbol = $1 AND exchange = ANY($2::text[])
-                  AND start_ts < $4 AND end_ts > $3
-                ORDER BY exchange, start_ts LIMIT $5""", activo, vs, a, b, TOPE_HUECOS + 1):
+        for f in await conn.fetch(  # el tope, de cada venue: con uno para todos, los trozos de uno escondian los huecos de otro (HUE-1)
+            """SELECT g.* FROM unnest($2::text[]) AS v(venue) CROSS JOIN LATERAL (
+                      SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+                       WHERE feed = 'orderflow' AND symbol = $1 AND exchange = v.venue AND start_ts < $4 AND end_ts > $3
+                       ORDER BY start_ts, end_ts, id LIMIT $5) g
+                ORDER BY g.exchange, g.start_ts, g.end_ts""", activo, vs, a, b, TOPE_HUECOS + 1):
             huecos.setdefault(f["exchange"], []).append({
                 "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]), "evidencia": f["evidence_type"],
                 "estado": f["status"]})
@@ -606,7 +607,8 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
             "venue": venue, "minutos_esperados": esperados,
             **{k: int(f[k]) - (menos.get(venue, 0) if k == "operaciones" else 0) if f else 0 for k in (
                 "filas", "completos", "segundos", "operaciones", "tardias", "fuera", "reconexiones")},
-            "huecos_declarados": huecos.get(venue, []),
+            "huecos_declarados": huecos.get(venue, [])[:TOPE_HUECOS],
+            **({"huecos_truncados": True} if len(huecos.get(venue, [])) > TOPE_HUECOS else {}),
         })
     return {"que": "la cobertura: por venue, minutos con fila, minutos completos (60 s entregando) y huecos "
                    "declarados en data_gap; un minuto incompleto se declara y no se rellena"
@@ -1196,7 +1198,10 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
                 SUELTAS_SQL, simbolo, borde, b, TOPE_SUELTAS + 1, activo, VENUE_CINTA_LIQ["binance"],
                 VENUE_CINTA_LIQ["bybit"], VENTANA_EJECUCION)
         huecos = await conn.fetch(
-            """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+            """SELECT exchange, start_ts, end_ts, status,
+                      CASE WHEN recovery_metadata->>'method' IN ('liquidaciones_sucesos_perdidos', 'liquidaciones_perdidas_sin_importe')
+                           THEN resolution_reason
+                           ELSE evidence_type END AS evidence_type FROM data_gap
                 WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
                 ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
     eventos = sueltas[-TOPE_SUELTAS:]

@@ -441,7 +441,9 @@ async def test_2_lo_que_no_se_prueba_no_se_escribe_y_lo_demas_si(bd, v, api_usdm
     cob = "SELECT segundos, operaciones FROM orderflow_cobertura WHERE ts >= $1 ORDER BY ts"
     assert [tuple(f) for f in await bd.fetch(cob, M)] == [(60, 2), (60, 2), (30, 1), (60, 2)]
     assert await bd.fetchval("SELECT compras FROM orderflow_celda WHERE ts = $1", M + 2 * MIN) == 1
-    assert await bd.fetchval("SELECT status FROM data_gap") == "unrecoverable"
+    # HUE-1: abierto, solo el minuto sin probar; antes, el hueco entero
+    assert [tuple(f) for f in await bd.fetch("SELECT start_ts, end_ts FROM data_gap WHERE status = 'unrecoverable'")] == [
+        (M + 2 * MIN, M + 3 * MIN)]
     inf, _ = await corre(bd, Averia(v, filas), v, M, M + 4 * MIN)
     assert R.codigo(inf) == 0 and [tuple(f) for f in await bd.fetch(cob, M)] == [(60, 2)] * 4
     assert await bd.fetchval("SELECT status FROM data_gap") == "recovered"

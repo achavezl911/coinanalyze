@@ -155,6 +155,10 @@ hueco. `--deshace COPIA --escribe` devuelve lo que había: sale 0 si vuelve todo
 nada) o si quedan minutos que esa corrida no apuntó, y 3 si vuelve lo apuntado por una corrida que se cortó.
 Sin argumentos lista las copias de `/var/lib/coinalyze/repone-cinta` y lo que ocupan. Nada las borra.
 
+`coin-op repone-cinta --parte` no baja nada y no lleva venue ni fechas: busca los huecos repuestos a medias que siguen enteros y dice
+cuántos minutos de cada uno ya tienen 60 s; con `--escribe` guarda copia y los parte, y solo queda abierto lo que falta. Se deshace como
+las demás.
+
 Un minuto solo se escribe si está probado que la bolsa lo dio entero: los números de operación siguen de uno en uno, o
 lo leído suma exactamente el volumen de la vela de 1 minuto que publica. Si no, sale `PENDIENTE, sin probar que este
 entero` con el motivo, el minuto se queda como estaba, los demás se escriben y la salida es 2: se repite la orden más

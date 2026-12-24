@@ -11,6 +11,7 @@ from app.config import WS_SYMBOL_MAP, get_settings
 from app.daily_agg import (
     DAILY_VERDICT_LOGIC_VERSION,
     DAILY_VERDICT_OUTCOME_VERSION,
+    liquidaciones_que_faltan,
     sesiones_por_version,
     versiones_de_veredicto,
 )
@@ -517,7 +518,7 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "sessions_*_measured/unmeasured exponen la cobertura",
         },
         "note": "sesiones NYSE (09:30 ET a 09:30 ET). Para leer acumulacion o distribucion "
-        "usa cvd_spot_usd y su acumulado, no el diferencial." + notas["note"],
+        "usa cvd_spot_usd y su acumulado, no el diferencial." + notas["note"] + await liquidaciones_que_faltan(conn, symbol, rows),
     }
 
 

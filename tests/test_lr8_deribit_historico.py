@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal as D
 
 import pytest
+from hue1_enteras import enteras  # noqa: E402
 from test_lr2_copia import base, copias, deshace, todo  # noqa: F401 -- base es una fixture
 from test_orderflow_repone_pg import DIA, MIN, M, R, bd, dsn, ms  # noqa: F401 -- bd y dsn son fixtures
 
@@ -106,8 +107,7 @@ async def corre(bd, red, ahora: datetime, carpeta=None, *, desde=M - H, hasta=M 
 
 
 async def huecos(bd) -> list[tuple]:  # noqa: F811
-    return [(f["status"], R._json(f["recovery_metadata"]).get("repone")) for f in await bd.fetch(
-        "SELECT status, recovery_metadata FROM data_gap WHERE feed = 'orderflow' ORDER BY start_ts")]
+    return [(f["status"], f["repone"]) for f in await enteras(bd)]            # HUE-1: un hueco a medias son varias filas
 
 
 async def igual_que_la_verdad(bd, ops: list[dict], minutos: list[datetime]) -> set[datetime]:  # noqa: F811

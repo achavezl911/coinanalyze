@@ -648,6 +648,7 @@ def _copia(m, nombre=COPIA):
     ("--desde 2026-12-19T23 --hasta 2026-12-20 --venue bybit_spot", 0),
     ("--desde 2026-12-31T23 --hasta 2027-01-01T00 --venue bybit_spot", 0),
     (f"--deshace {COPIA}", 0), (f"--deshace {COPIA} --escribe", 1),
+    ("--parte", 0), ("--parte --escribe", 0), ("--parte", 1),      # HUE1-S: sin venue ni fechas, y en seco si no se pide
 ])
 def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
     copia = _copia(m)
@@ -779,10 +780,25 @@ def test_repone_cinta_no_lista_una_carpeta_que_es_un_enlace(m):
     ("--deshace", COPIA[:-3]), ("--deshace", COPIA + ".sha256"), ("--deshace", COPIA.replace("bybit_spot", "otro")),
     ("--deshace", COPIA.replace("12-20.", "02-30.")), ("--deshace", COPIA, "--dsn"), ("--deshace", COPIA, "--escribe", "--escribe"),
     ("--deshace", COPIA, "--desde", "2026-12-20", "--hasta", "2026-12-21", "--escribe"), ("--escribe", "--deshace", COPIA),
+    ("--parte", "--parte"), ("--parte", ""), ("--parte", "--escribe", "--escribe"), ("--escribe", "--parte"), ("--parte", "--deshace"),
+    ("--parte", "--deshace", COPIA), ("--deshace", "--parte"), ("--parte", "--venue", "bybit_spot"), ("--parte", COPIA), ("--parte\n",),
+    ("--parte", "--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot"), ("--partes",),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot", "--parte"),
 ])
 def test_repone_cinta_rechaza_sin_efectos(m, args):
     _copia(m)
     m.rechaza("repone-cinta", *args)
+
+
+def test_deshace_sin_copia_lo_dice_y_no_revienta(m):
+    """HUE1-S: con --parte entran dos argumentos, y «--deshace» solo llegaba a un $2 que no existe («unbound variable»)."""
+    m.rechaza("repone-cinta", "--deshace")
+    assert "nombre de copia inválido" in m.dicho and "unbound" not in m.dicho
+
+
+def test_bordes_cinta_no_parte(m):
+    m.rechaza("bordes-cinta", "--parte")
+    m.rechaza("bordes-cinta", "--parte", "--escribe")
 
 
 # ---------------------------------------------------------------------------------- bordes-cinta (LR8-B-R)

@@ -122,8 +122,10 @@ async def test_n2_un_tramo_no_da_por_bueno_el_hueco_ni_el_dia(base, tmp_path):  
     antes = await todo(base)
 
     async def el_corte():
-        f = await base.fetchrow("SELECT status, recovery_metadata FROM data_gap WHERE start_ts = $1", CORTE)
-        return f["status"], (json.loads(f["recovery_metadata"]).get("repone") or {}).get("repuestos", 0)
+        # HUE-1: a medias son varias filas, las de lo que falta y las de lo repuesto; antes, una con la cuenta
+        fs = await base.fetch("SELECT status, recovery_metadata FROM data_gap WHERE start_ts >= $1 AND detection_source <> $2", CORTE, R.FUENTE)
+        return (min((f["status"] for f in fs), key=lambda s: s != "unrecoverable"),
+                sum((json.loads(f["recovery_metadata"]).get("repone") or {}).get("repuestos", 0) for f in fs))
 
     inf, _ = await horas(base, red, 18, 20, tmp_path)
     assert len(inf["minutos"]) == 58 and await el_corte() == ("unrecoverable", 58) and inf["cerrados"] == []

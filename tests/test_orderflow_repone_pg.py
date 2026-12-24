@@ -36,6 +36,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 sys.path.insert(0, str(RAIZ))
 import orderflow_repone as R  # noqa: E402
 from conftest import _borra, _con_base  # noqa: E402
+from hue1_enteras import enteras  # noqa: E402
 from test_orderflow_repone import es_vela, filas_de_bybit, velas_de  # noqa: E402
 
 DIA = datetime(2026, 10, 10, tzinfo=UTC)
@@ -430,8 +431,8 @@ async def test_la_segunda_mitad_antes_que_la_primera_acaba_como_una(bd):
     red = await parada(bd)
     await cubre(bd, V, M + 5 * MIN, 60)   # el contraste de la segunda mitad mira M-1, el unico entero
     await corre(bd, red, V, M + 2 * MIN, M + 5 * MIN)
-    abierto = (await foto(bd))["huecos"][0]
-    assert abierto[2] == "unrecoverable" and json.loads(abierto[6])["repone"]["repuestos"] == 2
+    abierto, (entero_, *_) = (await foto(bd))["huecos"][0], await enteras(bd)                 # HUE-1: abiertos, solo los dos que faltan
+    assert abierto[:3] == (M, M + 2 * MIN, "unrecoverable") and (entero_["status"], entero_["repone"]["repuestos"]) == ("unrecoverable", 2)
     await corre(bd, red, V, M, M + 2 * MIN)
     await bd.execute("DELETE FROM orderflow_cobertura WHERE ts = $1", M + 5 * MIN)
     assert await foto(bd) == una_sola
@@ -640,9 +641,8 @@ async def tres_dias(bd, v: str) -> list[tuple[datetime, datetime]]:
 
 async def como(bd) -> list[tuple]:
     """(inicio, estado, minutos repuestos, rechazos) de cada hueco."""
-    return [(f["start_ts"], f["status"], k.get("repuestos"), k.get("rechazos")) for f in await bd.fetch(
-        "SELECT start_ts, status, recovery_metadata FROM data_gap ORDER BY 1")
-        for k in [json.loads(f["recovery_metadata"]).get("repone") or {}]]
+    # HUE-1: de un hueco a medias, sus filas juntas
+    return [(f["start_ts"], f["status"], k.get("repuestos"), k.get("rechazos")) for f in await enteras(bd) for k in [f["repone"] or {}]]
 
 
 @pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear"])

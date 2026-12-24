@@ -42,6 +42,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import os
 import sys
 import time
@@ -1014,19 +1015,27 @@ SELECT g.id, g.feed, g.feed_class, g.exchange, g.market, g.symbol, g.granularity
   LEFT JOIN unnest($3::text[], $4::text[], $5::text[], $6::timestamptz[]) AS s(feed, exchange, granularity, borde)
     ON g.feed_class='cadence' AND g.evidence_type='missing_interval'
    AND s.feed=g.feed AND s.exchange=g.exchange AND s.granularity=g.granularity
- WHERE g.status='unresolved' AND g.id > $1 AND g.symbol = ANY($2::text[])
-   AND (g.end_ts <= s.borde OR (g.feed='liquidations' AND g.feed_class='event_stream'))
+ WHERE g.id > $1 AND g.symbol = ANY($2::text[])
+   AND (g.status='unresolved' AND (g.end_ts <= s.borde OR (g.feed='liquidations' AND g.feed_class='event_stream'))
+        -- cerradas «sin eventos» con el cero del agregado de OTRA bolsa: no lo prueba, y se vuelven a juzgar
+        OR g.status='unrecoverable' AND g.feed='liquidations' AND g.exchange <> $8
+           AND g.recovery_metadata->>'method' = 'liquidaciones_sin_eventos')
  ORDER BY g.id LIMIT $7"""
+
+# Lo que tarda en apuntarse el suceso con que vuelve la captura. En 140, de los 234 huecos abiertos el 2026-12-24 solo seis tienen un
+# suceso dentro, y es ese: a 1,069 s del final (12-19) y a 0,051 s (12-22). El limite es el doble del mayor.
+COLA_OIDA = timedelta(seconds=2)
 
 # Lo que se sabe de cada hueco de liquidaciones. Los eventos son del VENUE, de cualquier simbolo; el agregado, de su
 # simbolo y de todo cubo de 5 min que toque el intervalo. Las cuatro marcas de alrededor dicen que las dos tablas llegan
 # ahi: una tabla podada tambien tiene cero filas dentro. Las de eventos se buscan simbolo a simbolo, que es como esta el
 # indice; y sin JIT, que compilaba una vez por particion diaria. Medido con 404 particiones y 301 huecos: 27 s con max() y
 # JIT, 0,7 s asi; la conexion corta a los 20 (statement_timeout) y la corrida moriria sin latido.
-LIQUIDACIONES_SQL = """
+# `oido_desde`: el suceso con que volvio la captura lleva la hora de la bolsa, y el hueco acaba cuando se apunto, un poco despues. Si
+# es el UNICO de dentro y cae a COLA_OIDA o menos del final, se juzga el tramo hasta el: de ahi en adelante ya se oia.
+LIQUIDACIONES_SQL = f"""
 SELECT g.id, g.exchange, g.symbol, g.start_ts, g.end_ts, g.evidence_type,
-       (SELECT count(*) FROM liquidations_realtime e
-         WHERE e.exchange=g.exchange AND e.ts >= g.start_ts AND e.ts < g.end_ts) AS eventos,
+       d.eventos, o.oido_desde,
        (SELECT max(x.ts) FROM symbols s CROSS JOIN LATERAL (
            SELECT e.ts FROM liquidations_realtime e WHERE e.symbol=s.symbol AND e.exchange=g.exchange
               AND e.ts < g.start_ts AND e.ts >= g.start_ts - interval '7 days' ORDER BY e.ts DESC LIMIT 1) x) AS evento_antes,
@@ -1034,12 +1043,26 @@ SELECT g.id, g.exchange, g.symbol, g.start_ts, g.end_ts, g.evidence_type,
            SELECT e.ts FROM liquidations_realtime e WHERE e.symbol=s.symbol AND e.exchange=g.exchange
               AND e.ts >= g.end_ts AND e.ts < g.end_ts + interval '7 days' ORDER BY e.ts LIMIT 1) x) AS evento_despues,
        (SELECT coalesce(sum(a.long_liq + a.short_liq), 0) FROM liquidations a WHERE a.symbol=g.symbol
-           AND a.interval='5min' AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < g.end_ts) AS agregado_usd,
+           AND a.interval='5min' AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < coalesce(o.oido_desde, g.end_ts)) AS agregado_usd,
        (SELECT max(a.ts) FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
            AND a.ts <= g.start_ts - interval '5 minutes' AND a.ts >= g.start_ts - interval '1 day') AS agregado_antes,
        (SELECT min(a.ts) FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
-           AND a.ts >= g.end_ts AND a.ts < g.end_ts + interval '1 day') AS agregado_despues
-  FROM data_gap g WHERE g.id = ANY($1::bigint[]) ORDER BY g.start_ts, g.id"""
+           AND a.ts >= g.end_ts AND a.ts < g.end_ts + interval '1 day') AS agregado_despues,
+       (SELECT coalesce(jsonb_agg(jsonb_build_array(to_char(a.ts AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI"Z"'), a.long_liq, a.short_liq)
+                                  ORDER BY a.ts), '[]') FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
+           AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < coalesce(o.oido_desde, g.end_ts) AND a.long_liq + a.short_liq > 0) AS cubos
+  FROM data_gap g
+ CROSS JOIN LATERAL (SELECT count(*) AS eventos, min(e.ts) AS primero FROM liquidations_realtime e
+                      WHERE e.exchange=g.exchange AND e.ts >= g.start_ts AND e.ts < g.end_ts) d
+ CROSS JOIN LATERAL (SELECT CASE WHEN d.eventos = 1 AND d.primero > g.start_ts AND d.primero >= g.end_ts - interval '{COLA_OIDA.total_seconds()} seconds'
+                                 THEN d.primero END AS oido_desde) o
+ WHERE g.id = ANY($1::bigint[]) ORDER BY g.start_ts, g.id"""
+
+# L76A-N2. De que bolsa es el agregado `liquidations`: sus simbolos (*_PERP.A) son los perpetuos de Binance. Medido el 2026-12-23 en la
+# muestra de siete dias: su total diario es el de nuestros sucesos de Binance (44,64 contra 44,66 M USD) y los de Bybit van aparte. De
+# otra bolsa no dice nada, ni un importe ni un cero: su hueco se cierra sin cifra (SIN_IMPORTE), nunca con las pruebas de esta.
+AGREGADO_DE = "binance"
+ESPERA_SUCESOS = timedelta(days=9)  # antes de eso, un suceso que falta aun puede llegar
 
 
 class Ritmo:
@@ -1143,21 +1166,65 @@ async def _archiva_serie(conn, client, plan, gaps: list[DataGap], cuenta: Counte
     return str(control)
 
 
-def decide_liquidaciones(f, corte: datetime | None) -> str:
-    """'' si no hubo nada que perder; si no, por que sigue abierto. `corte`: hasta donde certifica el agregado la ingesta."""
+def decide_liquidaciones(f, corte: datetime | None, ahora: datetime) -> str:
+    """'' si no hubo nada que perder; PERDIDOS si lo hubo y no se puede volver a pedir; SIN_IMPORTE si ademas nadie dice cuanto; si no, por
+    que sigue abierto. `corte`: hasta donde certifica el agregado la ingesta."""
     if f["evidence_type"] == "queue_full":
         return "evento_tirado"  # un evento concreto se perdio: que no este en la tabla es el hueco, no su prueba
-    if f["eventos"] or f["agregado_usd"]:
+    if f["eventos"] and f["oido_desde"] is None:
         return "no_concuerdan"
+    sin_agregado = f["exchange"] != AGREGADO_DE
+    if (sin_agregado or f["agregado_usd"]) and ahora - f["end_ts"] <= ESPERA_SUCESOS:
+        return "aun_puede_llegar"
+    if sin_agregado:
+        return "sin_tabla_ahi" if f["evento_antes"] is None else "aun_no" if f["evento_despues"] is None else SIN_IMPORTE
     if f["evento_antes"] is None or f["agregado_antes"] is None:
         return "sin_tabla_ahi"  # podada o sin empezar: cero filas no dice nada
-    if corte is None or corte < f["end_ts"] or f["evento_despues"] is None or f["agregado_despues"] is None:
+    fin = _techo(f["end_ts"], timedelta(minutes=5)) if f["agregado_usd"] else f["end_ts"]  # el importe, del ultimo cubo entero
+    if corte is None or corte < fin or f["evento_despues"] is None or f["agregado_despues"] is None:
         return "aun_no"
-    return ""
+    return PERDIDOS if f["agregado_usd"] else ""
 
 
-async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter) -> list[int]:
-    """Las de un venue y un dia. Devuelve los ids en que los eventos y el agregado no concuerdan."""
+PERDIDOS, SIN_IMPORTE = "sucesos_perdidos", "perdidas_sin_importe"
+NO_VUELVEN = "ninguna bolsa publica sus liquidaciones pasadas: no se pueden volver a pedir"
+
+
+def _usd(x: float) -> str:
+    return f"{x:,.0f}".replace(",", ".") + " USD" if x >= 1 or x == 0 else "menos de 1 USD"
+
+
+def _perdidos(f) -> tuple[dict, str]:
+    """(la prueba, el motivo) de un hueco en que faltan los sucesos y se sabe el importe."""
+    cubos = json.loads(f["cubos"])
+    largos, cortos = (math.fsum(c[i] for c in cubos) for i in (1, 2))
+    return ({"agregado_de": AGREGADO_DE, "largos_usd": largos, "cortos_usd": cortos, "cubos": cubos, "agregado_usd": largos + cortos},
+            f"faltan sucesos: el proveedor da {_usd(largos + cortos)} en ese tramo (largos {_usd(largos)}, cortos {_usd(cortos)}), en "
+            + (f"el cubo de 5 min de {cubos[0][0]}" if len(cubos) == 1 else f"{len(cubos)} cubos de 5 min, de {cubos[0][0]} a {cubos[-1][0]}")
+            + "; " + NO_VUELVEN)
+
+
+def _sin_importe(f) -> tuple[dict, str]:
+    """(la prueba, el motivo) de un hueco de una bolsa que el agregado no cubre: ni un importe, tampoco un cero, ni si hubo alguno."""
+    return {}, (f"sucesos perdidos, importe desconocido: no se oyo a {f['exchange']} en ese tramo y el agregado del proveedor es solo de "
+                f"{AGREGADO_DE}, asi que no se sabe cuantos hubo ni de cuanto; {NO_VUELVEN}")
+
+
+def _prueba(f, motivo: str) -> tuple[dict, str]:
+    """Lo que guarda la fila y lo que dice, segun lo que decidio decide_liquidaciones."""
+    marcas = ("evento_antes", "evento_despues", *(() if motivo == SIN_IMPORTE else ("agregado_antes", "agregado_despues")))
+    suya, razon = _perdidos(f) if motivo == PERDIDOS else _sin_importe(f) if motivo else ({"agregado_usd": 0}, "")
+    prueba = {"eventos": 0} | suya | {k: f[k].isoformat() for k in marcas}
+    if f["oido_desde"] is not None:
+        prueba["oido_desde"] = f["oido_desde"].isoformat()
+        razon += (f"; hasta {f['oido_desde']:%Y-%m-%dT%H:%M:%S.%f}Z, el suceso con que volvio la captura, "
+                  f"{(f['end_ts'] - f['oido_desde']).total_seconds():.3f} s antes del final")
+    return prueba, razon
+
+
+async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter, ahora: datetime) -> list[int]:
+    """Las de un venue y un dia. Devuelve los ids que siguen abiertos porque los eventos y el agregado no dicen lo mismo; los que solo
+    esperan van en la cuenta y no en esa lista."""
     corte = await conn.fetchval(CORTE_SQL, LATIDO_AGREGADO)
     tx = conn.transaction(readonly=True)
     await tx.start()
@@ -1168,17 +1235,19 @@ async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter) -> list[
         await tx.rollback()  # y no commit: el controlador puede dejar jit cambiado en la sesion (app/flujo_neto.py)
     abiertos = []
     for f in filas:
-        motivo = decide_liquidaciones(f, corte)
-        if motivo:
+        motivo = decide_liquidaciones(f, corte, ahora)
+        if motivo and motivo not in (PERDIDOS, SIN_IMPORTE):
             cuenta[motivo] += 1
             if motivo == "no_concuerdan":
                 abiertos.append(int(f["id"]))
             continue
-        prueba = {"eventos": 0, "agregado_usd": 0} | {
-            k: f[k].isoformat() for k in ("evento_antes", "evento_despues", "agregado_antes", "agregado_despues")}
+        prueba, razon = _prueba(f, motivo)
         try:
-            hecho = await DG.archiva_sin_eventos(conn, f["id"], json.dumps(prueba, sort_keys=True))
-            cuenta["sin_eventos"] += int(hecho.split()[-1])
+            if motivo:
+                hecho = await DG.archiva_sucesos_perdidos(conn, f["id"], json.dumps(prueba, sort_keys=True), razon, f"liquidaciones_{motivo}")
+            else:
+                hecho = await DG.archiva_sin_eventos(conn, f["id"], json.dumps(prueba, sort_keys=True), razon)
+            cuenta[motivo or "sin_eventos"] += int(hecho.split()[-1])
         except asyncpg.exceptions.LockNotAvailableError:
             cuenta["aplazada"] += 1
     return abiertos
@@ -1193,7 +1262,7 @@ async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previ
     planes = {(f["clave"][0], f["exchange"] or "binance", f["clave"][1]): f for f in _fuentes()}
     filas = await conn.fetch(
         CANDIDATOS_SQL, cursor, sorted(permitidos), [k[0] for k in planes], [k[1] for k in planes], [k[2] for k in planes],
-        [ahora - f["horizonte"] for f in planes.values()], maximo + 1)
+        [ahora - f["horizonte"] for f in planes.values()], maximo + 1, AGREGADO_DE)
     sobran, filas = len(filas) > maximo, filas[:maximo]
     grupos: dict[tuple, list] = {}
     for f in filas:
@@ -1212,7 +1281,7 @@ async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previ
         en_cola: list[int] = []  # los de este grupo que no dio tiempo a preguntar
         try:
             if feed == "liquidations":
-                listados = await _archiva_liquidaciones(conn, [f["id"] for f in suyos], cuenta)
+                listados = await _archiva_liquidaciones(conn, [f["id"] for f in suyos], cuenta, ahora)
             else:
                 cerrados = sum(total[k] for k in ("horizonte", "ausencia", "sin_eventos"))
                 async with asyncio.timeout(tope_grupo_s):
