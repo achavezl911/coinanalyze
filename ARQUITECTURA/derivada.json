@@ -31311,7 +31311,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/escucha.py:654",
+        "sitio": "app/escucha.py:657",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -31435,7 +31435,7 @@
           "/api/whale/delta"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/escucha.py:571",
+        "sitio": "app/escucha.py:574",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
