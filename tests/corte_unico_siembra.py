@@ -77,11 +77,12 @@ SELECT t, '{simbolo}', e.x, '1min', 1000.0 * {{f}} * (1 + {{k}} % 3) * e.n, 1500
 
 
 def _rt(tabla: str, simbolo: str, mas: str) -> str:
+    # Todos los cubos, que uno que falte deja la ventana sin cifra (CAP-3); su ultima operacion, a los 4,9 s: en el que contiene T es posterior.
     # compras x FACTOR^2: un solo cubo de 5 s que se cuele da la vuelta al signo de la ventana, que es lo que se vota
     return f"""INSERT INTO {tabla} (ts, symbol, exchange, buy_vol_usd, sell_vol_usd, {mas}, trade_count, last_px,
        last_event_ms, venue_count)
 SELECT t, '{simbolo}', e.x, 100.0 * {{f}} * {{f}} * (1 + {{k}} % 3) * e.n, 150.0 * (1 + {{k}} % 2) * e.n, 0, 0, 5,
-       {{px}} * (1 + 0.0005 * sin({{k}})), (extract(epoch FROM t) * 1000)::bigint + 4000, e.n
+       {{px}} * (1 + 0.0005 * sin({{k}})), (extract(epoch FROM t) * 1000)::bigint + 4900, e.n
   FROM {{serie}}, (VALUES ('binance', 1), ('bybit', 1), ('combined', 2)) AS e(x, n)"""
 
 
@@ -97,8 +98,8 @@ SERIES: dict[str, list[tuple[int, int, float, str]]] = {
                                           "mid_sell_usd, retail_buy_usd, retail_sell_usd",
                                           "100.0 * {f}, 50, 0, 0, 100, 100"))],
     "futures_trades_agg": [(60, 60, 34, _agg("futures_trades_agg", PERP, "large_buy_usd, large_sell_usd", "0, 0"))],
-    "futures_trades_realtime": [(15, 5, 9, _rt("futures_trades_realtime", PERP, "large_buy_usd, large_sell_usd"))],
-    "spot_trades_realtime": [(15, 5, 9, _rt("spot_trades_realtime", ACTIVO, "inst_buy_usd, inst_sell_usd"))],
+    "futures_trades_realtime": [(5, 5, 9, _rt("futures_trades_realtime", PERP, "large_buy_usd, large_sell_usd"))],
+    "spot_trades_realtime": [(5, 5, 9, _rt("spot_trades_realtime", ACTIVO, "inst_buy_usd, inst_sell_usd"))],
     "open_interest": [(300, 300, 34, _de_5min("open_interest", "oi", "1e9"))],
     "oi_bybit": [(300, 300, 34, _de_5min("oi_bybit", "oi", "5e8"))],
     "funding_rate": [(300, 300, 34, _de_5min("funding_rate", "fr", "0.01"))],

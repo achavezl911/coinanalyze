@@ -11,9 +11,9 @@
    "absorption": {
     "[]": {
      "absorption,as_of,threshold_source,timeframe,window": "texto",
-     "context": {"status": "texto"},
+     "context": {"band?,status": "texto", "reference?": {"p50,p75,p90,p95": "num"}, "robust_z?,sample_count?": "num"},
      "coverage": {"buckets,span_ratio,span_seconds,window_seconds": "num"},
-     "min_ratio,price_move_pct": "num"
+     "delta_ratio,fut_delta,fut_volume,min_ratio,price_move_pct,score": "num"
     }
    },
    "asset,build_finished_at,build_started_at,generated_at,interpretation_prompt,profile,schema_version,symbol": "texto",
@@ -45,20 +45,33 @@
     "windows": {
      "15m,1h,1m,30m,4h,5m,8h": {
       "by_venue": {
-       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
+       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "num"}
       },
-      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {"available": "bool", "end_gap_seconds,source": "null", "freshness,reason": "texto", "max_gap_seconds": "num"},
+      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min,window_seconds": "num",
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds": "num", "freshness,source": "texto", "reason": "null"},
       "spot_status": {
        "available": "bool",
-       "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,reason,source": "texto",
-       "precision_seconds": "num"
+       "end_gap_seconds,max_gap_seconds,precision_seconds": "num",
+       "freshness,source": "texto",
+       "reason": "null"
       },
-      "window": "texto",
-      "window_seconds": "num"
+      "window": "texto"
      },
-     "24h,3d,7d": {
+     "24h": {
+      "by_venue": {
+       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "num"}
+      },
+      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min,window_seconds": "num",
+      "futures_status": {"available": "bool", "end_gap_seconds": "num", "freshness,source": "texto", "max_gap_seconds,reason": "null"},
+      "spot_status": {
+       "available": "bool",
+       "end_gap_seconds,precision_seconds": "num",
+       "freshness,source": "texto",
+       "max_gap_seconds,reason": "null"
+      },
+      "window": "texto"
+     },
+     "3d,7d": {
       "by_venue": {
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
@@ -89,7 +102,7 @@
    "data_confidence": {
     "book_venues_live,combined_book_lag_seconds,flow_8h_futures_end_gap_seconds,flow_8h_spot_end_gap_seconds,futures_venues_live,quality_score,snapshot_lag_seconds,spot_venues_live": "num",
     "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool",
-    "flow_8h_futures_coverage_reason,flow_8h_futures_source,flow_8h_spot_coverage_reason,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
+    "flow_8h_futures_source,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
    },
    "data_quality": {
     "collectors": {
@@ -104,11 +117,16 @@
     "[]": {
      "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
      "as_of,coverage_status,futures_coverage_status,futures_source,spot_coverage_status,spot_source,window,window_type": "texto",
-     "diff,fut_delta,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_max_gap_seconds,oi_change_pct,spot_delta,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null|num",
-     "fut_delta_context": {"band,robust_z": "null", "status": "texto"},
-     "fut_delta_ratio,fut_imbalance,imbalance_diff,spot_imbalance,spot_max_gap_seconds": "null",
-     "futures_coverage_reason,spot_coverage_reason": "null|texto",
-     "futures_end_gap_seconds,spot_end_gap_seconds": "num"
+     "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "num",
+     "fut_delta_context": {
+      "band": "null|texto",
+      "reference?": {"p50,p75,p90,p95": "num"},
+      "robust_z": "null|num",
+      "sample_count?": "num",
+      "status": "texto"
+     },
+     "futures_coverage_reason,spot_coverage_reason": "null",
+     "oi_change_pct": "null|num"
     }
    },
    "divergences": {
@@ -256,7 +274,7 @@
      "detail": {
       "book_venues_live,combined_book_lag_seconds,flow_8h_futures_end_gap_seconds,flow_8h_spot_end_gap_seconds,futures_venues_live,quality_score,snapshot_lag_seconds,spot_venues_live": "num",
       "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool",
-      "flow_8h_futures_coverage_reason,flow_8h_futures_source,flow_8h_spot_coverage_reason,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
+      "flow_8h_futures_source,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
      },
      "message,priority,side": "texto"
     }
@@ -297,7 +315,7 @@
     "layers": {
      "[]": {
       "bias,distinct_from,horizon,layer,method,price_structure,price_structure_note": "texto",
-      "components": {"cvd15m?,cvd1h?,cvd4h?": "null", "cvd7d?,liq15m?,liq4h?,oi?,px15m?,px7d?,racha?": "bool", "piv": "bool|null"},
+      "components": {"cvd15m?,cvd1h?,cvd4h?,cvd7d?,liq15m?,liq4h?,oi?,px15m?,px7d?,racha?": "bool", "piv": "bool|null"},
       "votes_total,votes_up": "num"
      }
     }
@@ -335,17 +353,16 @@
     "freshness": {"age_seconds,max_age_seconds": "num", "as_of,status": "texto"}
    },
    "passive_flow": {
-    "as_of,location,note,reading_method,symbol": "texto",
+    "as_of,location,note,reading_method,summary,symbol": "texto",
     "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": "num"},
     "horizons": {
      "15m,1h,4h,8h": {
-      "absorbed_usd_per_pct,absorption,confidence,diff_usd,directional_ratio,fut_delta_usd,legs_agree,reading,spot_delta_usd": "null",
-      "coverage_status,flow_state,spot_source": "texto",
-      "oi_change_pct,price_move_pct": "num"
+      "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,price_move_pct,spot_delta_usd": "num",
+      "absorption,confidence,coverage_status,flow_state,reading,spot_source": "texto",
+      "legs_agree": "bool"
      }
     },
     "price": "num",
-    "summary": "null",
     "value_area": {"poc,vah,val": "num"}
    },
    "positioning": {
@@ -403,15 +420,15 @@
    "rough_token_estimate": "num",
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_quadrant,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
-    "absorption_context": {"status,threshold_source": "texto"},
-    "basis_bps,book_lag_seconds,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_price,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
+    "absorption_context": {"band,status,threshold_source": "texto", "reference": {"p50,p75,p90,p95": "num"}, "robust_z,sample_count": "num"},
+    "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,price_move_3m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
     "basis_detail": {
      "basis_bps,fut_age_seconds,fut_price,skew_ms,spot_age_seconds,spot_price,stale_after_seconds": "num",
      "status": "texto"
     },
     "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto"}},
     "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-    "missing_components": {"[]": "texto"}
+    "missing_components": "[]"
    },
    "scalp_liquidations": {
     "matrix": {"[]": {"events,long_liq,short_liq": "num", "venues": {"[]": "texto"}, "window": "texto"}},
@@ -498,8 +515,9 @@
     "timeframes": {
      "15m,1h": {
       "bias,flow_source,flow_state,flow_status,structure": "texto",
-      "cvd_diff,cvd_spot,fut_delta_usd,legs_agree,spot_delta_usd": "null",
-      "momentum_pct,oi_change_pct,votes_down,votes_up": "num"
+      "cvd_diff,fut_delta_usd,momentum_pct,oi_change_pct,spot_delta_usd,votes_down,votes_up": "num",
+      "cvd_spot": "null",
+      "legs_agree": "bool"
      },
      "1d,3d": {
       "bias,flow_source,flow_state,flow_status,structure": "texto",
@@ -508,8 +526,9 @@
      },
      "4h,8h": {
       "bias,flow_source,flow_state,flow_status": "texto",
-      "cvd_diff,cvd_spot,fut_delta_usd,legs_agree,spot_delta_usd,structure": "null",
-      "momentum_pct,oi_change_pct,votes_down,votes_up": "num"
+      "cvd_diff,fut_delta_usd,momentum_pct,oi_change_pct,spot_delta_usd,votes_down,votes_up": "num",
+      "cvd_spot,structure": "null",
+      "legs_agree": "bool"
      }
     }
    },
@@ -1049,7 +1068,7 @@
      }
     }
    },
-   "rough_token_estimate": 23074,
+   "rough_token_estimate": 23094,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1158,7 +1177,7 @@
     "[]": {
      "asset,message,priority,side,source,symbol": "texto",
      "detail": {
-      "(o),flow_8h_futures_coverage_reason,flow_8h_futures_source,flow_8h_spot_coverage_reason,flow_8h_spot_source,quality_score_basis,status,symbol": "texto",
+      "(o),flow_8h_futures_coverage_reason?,flow_8h_futures_source,flow_8h_spot_coverage_reason?,flow_8h_spot_source,quality_score_basis,status,symbol": "texto",
       "book_venues_live,combined_book_lag_seconds?,flow_8h_futures_end_gap_seconds?,flow_8h_spot_end_gap_seconds?,futures_venues_live,quality_score,snapshot_lag_seconds,spot_venues_live": "num",
       "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool"
      }
@@ -1170,9 +1189,9 @@
      "absorption": {
       "[]": {
        "absorption,as_of,threshold_source,timeframe,window": "texto",
-       "context": {"status": "texto"},
+       "context": {"band?,status": "texto", "reference?": {"p50,p75,p90,p95": "num"}, "robust_z?,sample_count?": "num"},
        "coverage": {"buckets,span_ratio?,span_seconds?,window_seconds": "num"},
-       "min_ratio,price_move_pct?": "num"
+       "delta_ratio?,fut_delta?,fut_volume?,min_ratio,price_move_pct?,score?": "num"
       }
      },
      "asset,build_finished_at,build_started_at,generated_at,profile,schema_version,symbol": "texto",
@@ -1205,25 +1224,49 @@
       "windows": {
        "15m,1h,1m,30m,4h,5m,8h": {
         "by_venue": {
-         "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
+         "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null|num"}
         },
-        "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
+        "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null|num",
         "futures_status": {
          "available": "bool",
-         "end_gap_seconds,source": "null",
-         "freshness,reason": "texto",
-         "max_gap_seconds": "null|num"
+         "end_gap_seconds,max_gap_seconds": "null|num",
+         "freshness": "texto",
+         "reason,source": "null|texto"
         },
         "spot_status": {
          "available": "bool",
-         "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,reason,source": "texto",
-         "precision_seconds": "num"
+         "end_gap_seconds,max_gap_seconds": "null|num",
+         "freshness,source": "texto",
+         "precision_seconds": "num",
+         "reason": "null|texto"
         },
         "window": "texto",
         "window_seconds": "num"
        },
-       "24h,3d,7d": {
+       "24h": {
+        "by_venue": {
+         "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null|num"}
+        },
+        "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null|num",
+        "futures_status": {
+         "available": "bool",
+         "end_gap_seconds": "null|num",
+         "freshness": "texto",
+         "max_gap_seconds": "null",
+         "reason,source": "null|texto"
+        },
+        "spot_status": {
+         "available": "bool",
+         "end_gap_seconds": "null|num",
+         "freshness,source": "texto",
+         "max_gap_seconds": "null",
+         "precision_seconds": "num",
+         "reason": "null|texto"
+        },
+        "window": "texto",
+        "window_seconds": "num"
+       },
+       "3d,7d": {
         "by_venue": {
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
@@ -1257,7 +1300,7 @@
      "data_confidence": {
       "book_venues_live,combined_book_lag_seconds?,flow_8h_futures_end_gap_seconds?,flow_8h_spot_end_gap_seconds?,futures_venues_live,quality_score,snapshot_lag_seconds,spot_venues_live": "num",
       "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool",
-      "flow_8h_futures_coverage_reason,flow_8h_futures_source,flow_8h_spot_coverage_reason,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
+      "flow_8h_futures_coverage_reason?,flow_8h_futures_source,flow_8h_spot_coverage_reason?,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
      },
      "data_quality": {
       "collectors": {
@@ -1272,9 +1315,14 @@
       "[]": {
        "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
        "as_of,coverage_status,futures_coverage_status,futures_source,spot_coverage_status,spot_source,window,window_type": "texto",
-       "diff,fut_delta,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null|num",
-       "fut_delta_context": {"band,robust_z": "null", "status": "texto"},
-       "fut_delta_ratio,fut_imbalance,imbalance_diff,spot_imbalance,spot_max_gap_seconds": "null",
+       "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null|num",
+       "fut_delta_context": {
+        "band": "null|texto",
+        "reference?": {"p50,p75,p90,p95": "num"},
+        "robust_z": "null|num",
+        "sample_count?": "num",
+        "status": "texto"
+       },
        "futures_coverage_reason,spot_coverage_reason": "null|texto"
       }
      },
@@ -1407,7 +1455,7 @@
      "local_alerts": {
       "[]": {
        "detail": {
-        "(o)?,flow_8h_futures_coverage_reason,flow_8h_futures_source,flow_8h_spot_coverage_reason,flow_8h_spot_source,quality_score_basis,status,symbol": "texto",
+        "(o)?,flow_8h_futures_coverage_reason?,flow_8h_futures_source,flow_8h_spot_coverage_reason?,flow_8h_spot_source,quality_score_basis,status,symbol": "texto",
         "book_venues_live,combined_book_lag_seconds?,flow_8h_futures_end_gap_seconds?,flow_8h_spot_end_gap_seconds?,futures_venues_live,quality_score,snapshot_lag_seconds,spot_venues_live": "num",
         "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool"
        },
@@ -1452,7 +1500,7 @@
       "layers": {
        "[]": {
         "bias,price_structure": "null|texto",
-        "components": {"cvd15m?,cvd1h?,cvd4h?": "null", "cvd7d?,liq15m?,liq4h?,oi?,piv,px7d?,racha?": "bool|null", "px15m?": "bool"},
+        "components": {"cvd15m?,cvd1h?,cvd4h?,cvd7d?,liq15m?,liq4h?,oi?,piv,px7d?,racha?": "bool|null", "px15m?": "bool"},
         "distinct_from,horizon,layer,method,price_structure_note": "texto",
         "votes_total,votes_up": "num"
        }
@@ -1496,14 +1544,15 @@
       "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": "num"},
       "horizons": {
        "15m,1h,4h,8h": {
-        "absorbed_usd_per_pct,absorption,confidence,diff_usd,directional_ratio,fut_delta_usd,legs_agree,reading,spot_delta_usd": "null",
+        "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,spot_delta_usd": "null|num",
+        "absorption,confidence,reading": "null|texto",
         "coverage_status,flow_state,spot_source": "texto",
-        "oi_change_pct": "null|num",
+        "legs_agree": "bool|null",
         "price_move_pct": "num"
        }
       },
       "price": "num",
-      "summary": "null",
+      "summary": "null|texto",
       "value_area": {"poc,vah,val": "num"}
      },
      "positioning": {
@@ -1563,15 +1612,19 @@
      "rough_token_estimate": "num",
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_quadrant?,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
-      "absorption_context": {"status,threshold_source": "texto"},
-      "basis_bps?,book_lag_seconds?,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_price?,imbalance_l10?,imbalance_l1?,imbalance_l5?,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct?,oi_directional_support?,oi_now?,oi_start?,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_price?,spread_bps?,vwap_dist_pct,wall_down_pct?,wall_up_pct?": "num",
+      "absorption_context": {
+       "band?,status,threshold_source": "texto",
+       "reference?": {"p50,p75,p90,p95": "num"},
+       "robust_z?,sample_count?": "num"
+      },
+      "absorption_delta_ratio?,basis_bps?,book_lag_seconds?,diff_3m?,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m?,fut_delta_3m?,fut_price?,fut_volume_1m?,imbalance_l10?,imbalance_l1?,imbalance_l5?,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct?,oi_directional_support?,oi_now?,oi_start?,oi_window_samples,price_move_15m_pct,price_move_3m_pct?,session_vwap,short_liq_5m,short_score,spot_delta_3m?,spot_fut_divergence_norm?,spot_price?,spread_bps?,vwap_dist_pct,wall_down_pct?,wall_up_pct?": "num",
       "basis_detail": {
        "basis_bps?,fut_age_seconds?,fut_price?,skew_ms?,spot_age_seconds?,spot_price?,stale_after_seconds": "num",
        "reason?,status": "texto"
       },
       "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto"}},
       "liquidations_measured,oi_contributes_direction,oi_new_positioning?": "bool",
-      "missing_components": {"[]": "texto"}
+      "missing_components": {"(o)": "[]", "[]": "texto"}
      },
      "scalp_liquidations": {
       "matrix": {"[]": {"events,long_liq?,short_liq?": "num", "venues": {"[]": "texto"}, "window": "texto"}},
@@ -1660,9 +1713,10 @@
       "timeframes": {
        "15m,1h": {
         "bias,flow_source,flow_state,flow_status,structure": "texto",
-        "cvd_diff,cvd_spot,fut_delta_usd,legs_agree,spot_delta_usd": "null",
-        "momentum_pct,votes_down,votes_up": "num",
-        "oi_change_pct": "null|num"
+        "cvd_diff,fut_delta_usd,oi_change_pct,spot_delta_usd": "null|num",
+        "cvd_spot": "null",
+        "legs_agree": "bool|null",
+        "momentum_pct,votes_down,votes_up": "num"
        },
        "1d,3d": {
         "bias,structure": "null|texto",
@@ -1673,9 +1727,10 @@
        },
        "4h,8h": {
         "bias,flow_source,flow_state,flow_status": "texto",
-        "cvd_diff,cvd_spot,fut_delta_usd,legs_agree,spot_delta_usd,structure": "null",
-        "momentum_pct,votes_down,votes_up": "num",
-        "oi_change_pct": "null|num"
+        "cvd_diff,fut_delta_usd,oi_change_pct,spot_delta_usd": "null|num",
+        "cvd_spot,structure": "null",
+        "legs_agree": "bool|null",
+        "momentum_pct,votes_down,votes_up": "num"
        }
       }
      },
@@ -1764,7 +1819,7 @@
      }
     }
    },
-   "rough_token_estimate": 39776,
+   "rough_token_estimate": 39816,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2232,7 +2287,7 @@
        }
       }
      },
-     "rough_token_estimate": 23074,
+     "rough_token_estimate": 23094,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -2479,20 +2534,33 @@
    "windows": {
     "15m,1h,1m,30m,4h,5m,8h": {
      "by_venue": {
-      "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
+      "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "num"}
      },
-     "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {"available": "bool", "end_gap_seconds,source": "null", "freshness,reason": "texto", "max_gap_seconds": "num"},
+     "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min,window_seconds": "num",
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds": "num", "freshness,source": "texto", "reason": "null"},
      "spot_status": {
       "available": "bool",
-      "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,reason,source": "texto",
-      "precision_seconds": "num"
+      "end_gap_seconds,max_gap_seconds,precision_seconds": "num",
+      "freshness,source": "texto",
+      "reason": "null"
      },
-     "window": "texto",
-     "window_seconds": "num"
+     "window": "texto"
     },
-    "24h,3d,7d": {
+    "24h": {
+     "by_venue": {
+      "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "num"}
+     },
+     "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min,window_seconds": "num",
+     "futures_status": {"available": "bool", "end_gap_seconds": "num", "freshness,source": "texto", "max_gap_seconds,reason": "null"},
+     "spot_status": {
+      "available": "bool",
+      "end_gap_seconds,precision_seconds": "num",
+      "freshness,source": "texto",
+      "max_gap_seconds,reason": "null"
+     },
+     "window": "texto"
+    },
+    "3d,7d": {
      "by_venue": {
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
@@ -2829,16 +2897,15 @@
    "market_memory": {"available": "bool", "reason,symbol": "texto", "sessions": "num"},
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_quadrant,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
-    "absorption_context": {"band,robust_z": "null", "status,threshold_source": "texto"},
-    "absorption_delta_ratio,diff_3m,fut_delta_1m,fut_delta_3m,fut_volume_1m,price_move_3m_pct,spot_delta_3m,spot_fut_divergence_norm": "null",
-    "basis_bps,book_lag_seconds,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_price,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
+    "absorption_context": {"band,status,threshold_source": "texto", "reference": {"p50,p75,p90,p95": "num"}, "robust_z,sample_count": "num"},
+    "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,price_move_3m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
     "basis_detail": {
      "basis_bps,fut_age_seconds,fut_price,skew_ms,spot_age_seconds,spot_price,stale_after_seconds": "num",
      "status": "texto"
     },
     "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
     "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-    "missing_components": {"[]": "texto"}
+    "missing_components": "[]"
    },
    "scalp_persistence": {
     "as_of,etiqueta": "texto",
@@ -2908,7 +2975,8 @@
     "[]": {
      "book_venues_live,combined_book_lag_seconds,flow_8h_futures_end_gap_seconds,flow_8h_spot_end_gap_seconds,futures_venues_live,quality_score,snapshot_lag_seconds,spot_venues_live": "num",
      "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool",
-     "flow_8h_futures_coverage_reason,flow_8h_futures_source,flow_8h_spot_coverage_reason,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
+     "flow_8h_futures_coverage_reason,flow_8h_spot_coverage_reason": "null",
+     "flow_8h_futures_source,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
     }
    }
   },
@@ -2987,10 +3055,16 @@
     "delta_matrix": {
      "[]": {
       "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-      "as_of,coverage_status,futures_coverage_reason,futures_coverage_status,futures_source,spot_coverage_reason,spot_coverage_status,spot_source,window,window_type": "texto",
-      "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,imbalance_diff,spot_delta,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
-      "fut_delta_context": {"band,robust_z": "null", "status": "texto"},
-      "futures_end_gap_seconds,futures_max_gap_seconds,spot_end_gap_seconds": "num",
+      "as_of,coverage_status,futures_coverage_status,futures_source,spot_coverage_status,spot_source,window,window_type": "texto",
+      "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "num",
+      "fut_delta_context": {
+       "band": "null|texto",
+       "reference?": {"p50,p75,p90,p95": "num"},
+       "robust_z": "null|num",
+       "sample_count?": "num",
+       "status": "texto"
+      },
+      "futures_coverage_reason,spot_coverage_reason": "null",
       "oi_change_pct": "null|num"
      }
     },
@@ -2998,7 +3072,7 @@
      "computed_at,context,direction,direction_label,label,note,profile,setup,setup_label,setup_state,timing": "texto",
      "counts": {"a_favor,en_contra,neutral,no_evaluable,pendiente": "num"},
      "data_coverage_pct,profile_coverage_pct,spread_bps": "num",
-     "evidence": {"a_favor,no_evaluable,pendiente": {"[]": {"detail,signal,source": "texto"}}, "en_contra,neutral": "[]"},
+     "evidence": {"a_favor,no_evaluable,pendiente": "[]", "en_contra,neutral": {"[]": {"detail,signal,source": "texto"}}},
      "execution": {
       "bands_note,horizon,note,plan_coherence,profile,profile_label,status,verdict": "texto",
       "cost_components_bps": {"fees_bps,funding_bps,slippage_bps": "null", "spread_bps": "num"},
@@ -3009,8 +3083,7 @@
       "spread_warn_bps,total_cost_bps": "num"
      },
      "hypothesis": "null",
-     "invalidations": "[]",
-     "pending_conditions": {"[]": "texto"},
+     "invalidations,pending_conditions": "[]",
      "setup_evaluation": {
       "confirmation_evaluable,confirmation_met,confirmation_total,coverage_pct,critical_evaluable,critical_met,critical_total,requisitos_evaluables,requisitos_totales": "num",
       "cumplidos,faltantes,invalidaciones,missing_confirmation,missing_critical,no_evaluables,pendientes,requisitos": "[]",
@@ -3036,22 +3109,16 @@
     },
     "profile": {
      "bias,computed_at,confidence,invalidation,profile,profile_label,weights_note": "texto",
-     "contradictions": {"[]": {"detalle,efecto,entre,motivo": "texto"}},
+     "contradictions,missing_data": "[]",
      "coverage_pct,net_score": "num",
      "layers": {
-      "confirmacion,contexto": {
+      "confirmacion,contexto,gatillo": {
        "bias": "texto",
        "contribution,effective_weight,expected_timeframes,measurable_timeframes,score,weight": "num",
        "timeframes": {"[]": {"bias,detail,source,timeframe": "texto"}}
-      },
-      "gatillo": {
-       "bias": "texto",
-       "contribution,score": "null",
-       "effective_weight,expected_timeframes,measurable_timeframes,weight": "num",
-       "timeframes": {"[]": {"bias,detail,source,timeframe": "texto"}}
       }
      },
-     "missing_data,reference_only": {"[]": "texto"}
+     "reference_only": {"[]": "texto"}
     },
     "reference_levels": {
      "computed_at,note,symbol": "texto",
@@ -3064,24 +3131,28 @@
     },
     "scalp": {
      "absorption,basis_status,book_status,computed_at,confidence,fut_leg_status,liquidations_window,oi_price_quadrant,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
-     "absorption_context": {"band,robust_z": "null", "status,threshold_source": "texto"},
-     "absorption_delta_ratio,diff_3m,fut_delta_1m,fut_delta_3m,fut_volume_1m,price_move_3m_pct,spot_delta_3m,spot_fut_divergence_norm": "null",
-     "basis_bps,book_lag_seconds,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_price,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
+     "absorption_context": {
+      "band,status,threshold_source": "texto",
+      "reference": {"p50,p75,p90,p95": "num"},
+      "robust_z,sample_count": "num"
+     },
+     "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,price_move_3m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
      "basis_detail": {
       "basis_bps,fut_age_seconds,fut_price,skew_ms,spot_age_seconds,spot_price,stale_after_seconds": "num",
       "status": "texto"
      },
      "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
      "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-     "missing_components": {"[]": "texto"}
+     "missing_components": "[]"
     },
     "trend_matrix": {
      "as_of,bias_method,computed_at,distinct_from,medium_term_alignment,note,structure_method,symbol": "texto",
      "timeframes": {
       "15m,1h": {
        "bias,flow_source,flow_state,flow_status,structure": "texto",
-       "cvd_diff,cvd_spot,fut_delta_usd,legs_agree,spot_delta_usd": "null",
-       "momentum_pct,oi_change_pct,votes_down,votes_up": "num"
+       "cvd_diff,fut_delta_usd,momentum_pct,oi_change_pct,spot_delta_usd,votes_down,votes_up": "num",
+       "cvd_spot": "null",
+       "legs_agree": "bool"
       },
       "1d,3d": {
        "bias,flow_source,flow_state,flow_status,structure": "texto",
@@ -3090,16 +3161,14 @@
       },
       "4h,8h": {
        "bias,flow_source,flow_state,flow_status": "texto",
-       "cvd_diff,cvd_spot,fut_delta_usd,legs_agree,spot_delta_usd,structure": "null",
-       "momentum_pct,oi_change_pct,votes_down,votes_up": "num"
+       "cvd_diff,fut_delta_usd,momentum_pct,oi_change_pct,spot_delta_usd,votes_down,votes_up": "num",
+       "cvd_spot,structure": "null",
+       "legs_agree": "bool"
       }
      }
     }
    },
-   "partial": {
-    "profile_coverage_pct,scalp_coverage_pct": "num",
-    "profile_missing_data,scalp_missing_components": {"[]": "texto"}
-   },
+   "partial": {"profile_coverage_pct,scalp_coverage_pct": "num", "profile_missing_data,scalp_missing_components": "[]"},
    "source_timestamps": {
     "basis_status,book_status": "texto",
     "book_lag_seconds,liquidations_last_event_age_s": "num",
@@ -3879,7 +3948,7 @@
    "as_of,context,direction,direction_label,label,note,profile,setup,setup_label,setup_state,symbol,timing": "texto",
    "counts": {"a_favor,en_contra,neutral,no_evaluable,pendiente": "num"},
    "data_coverage_pct,profile_coverage_pct,spread_bps": "num",
-   "evidence": {"a_favor,no_evaluable,pendiente": {"[]": {"detail,signal,source": "texto"}}, "en_contra,neutral": "[]"},
+   "evidence": {"a_favor,no_evaluable,pendiente": "[]", "en_contra,neutral": {"[]": {"detail,signal,source": "texto"}}},
    "execution": {
     "bands_note,cost_to_risk_band,cost_to_target_band,horizon,note,plan_coherence,profile,profile_label,status,verdict": "texto",
     "cost_components_bps": {"fees_bps,slippage_bps,spread_bps": "num", "funding_bps": "null"},
@@ -3894,8 +3963,7 @@
     "plan_warning,spread_warning": "null"
    },
    "hypothesis": "null",
-   "invalidations": "[]",
-   "pending_conditions": {"[]": "texto"},
+   "invalidations,pending_conditions": "[]",
    "setup_evaluation": {
     "confirmation_evaluable,confirmation_met,confirmation_total,coverage_pct,critical_evaluable,critical_met,critical_total,requisitos_evaluables,requisitos_totales": "num",
     "cumplidos,faltantes,invalidaciones,missing_confirmation,missing_critical,no_evaluables,pendientes,requisitos": "[]",
@@ -5244,17 +5312,16 @@
  },
  "passive-flow": {
   "con_dato": {
-   "as_of,location,note,reading_method,symbol": "texto",
+   "as_of,location,note,reading_method,summary,symbol": "texto",
    "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": "num"},
    "horizons": {
     "15m,1h,4h,8h": {
-     "absorbed_usd_per_pct,absorption,confidence,diff_usd,directional_ratio,fut_delta_usd,legs_agree,reading,spot_delta_usd": "null",
-     "coverage_status,flow_state,spot_source": "texto",
-     "oi_change_pct,price_move_pct": "num"
+     "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,price_move_pct,spot_delta_usd": "num",
+     "absorption,confidence,coverage_status,flow_state,reading,spot_source": "texto",
+     "legs_agree": "bool"
     }
    },
    "price": "num",
-   "summary": "null",
    "value_area": {"poc,vah,val": "num"}
   },
   "vacia": {
@@ -5337,22 +5404,16 @@
  "profile": {
   "con_dato": {
    "as_of,bias,confidence,invalidation,profile,profile_label,symbol,weights_note": "texto",
-   "contradictions": {"[]": {"detalle,efecto,entre,motivo": "texto"}},
+   "contradictions,missing_data": "[]",
    "coverage_pct,net_score": "num",
    "layers": {
-    "confirmacion,contexto": {
+    "confirmacion,contexto,gatillo": {
      "bias": "texto",
      "contribution,effective_weight,expected_timeframes,measurable_timeframes,score,weight": "num",
      "timeframes": {"[]": {"bias,detail,source,timeframe": "texto"}}
-    },
-    "gatillo": {
-     "bias": "texto",
-     "contribution,score": "null",
-     "effective_weight,expected_timeframes,measurable_timeframes,weight": "num",
-     "timeframes": {"[]": {"bias,detail,source,timeframe": "texto"}}
     }
    },
-   "missing_data,reference_only": {"[]": "texto"}
+   "reference_only": {"[]": "texto"}
   },
   "vacia": {
    "as_of,bias,confidence,invalidation,profile,profile_label,symbol,weights_note": "texto",
@@ -5544,10 +5605,15 @@
   "con_dato": {
    "[]": {
     "absorption,as_of,threshold_source,timeframe,window": "texto",
-    "context": {"band,robust_z": "null", "status": "texto"},
+    "context": {
+     "band": "null|texto",
+     "reference?": {"p50,p75,p90,p95": "num"},
+     "robust_z": "null|num",
+     "sample_count?": "num",
+     "status": "texto"
+    },
     "coverage": {"buckets,span_ratio,span_seconds,window_seconds": "num"},
-    "delta_ratio,fut_delta,fut_volume,score": "null",
-    "min_ratio,price_move_pct": "num"
+    "delta_ratio,fut_delta,fut_volume,min_ratio,price_move_pct,score": "num"
    }
   },
   "vacia": {
@@ -5561,7 +5627,7 @@
   }
  },
  "scalp/alerts": {
-  "con_dato": {"alerts": {"[]": {"detail,message,priority": "texto", "side": "null"}}, "symbol": "texto"},
+  "con_dato": {"alerts": "[]", "symbol": "texto"},
   "vacia": {"alerts": {"[]": {"detail,message,priority": "texto", "side": "null|texto"}}, "symbol": "texto"}
  },
  "scalp/basis": {
@@ -5580,11 +5646,16 @@
    "[]": {
     "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
     "as_of,coverage_status,futures_coverage_status,futures_source,spot_coverage_status,spot_source,window,window_type": "texto",
-    "diff,fut_delta,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_max_gap_seconds,oi_change_pct,spot_delta,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null|num",
-    "fut_delta_context": {"band,robust_z": "null", "status": "texto"},
-    "fut_delta_ratio,fut_imbalance,imbalance_diff,spot_imbalance,spot_max_gap_seconds": "null",
-    "futures_coverage_reason,spot_coverage_reason": "null|texto",
-    "futures_end_gap_seconds,spot_end_gap_seconds": "num"
+    "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,imbalance_diff,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_net_rate_usd_per_min,spot_trades,spot_volume": "num",
+    "fut_delta_context": {
+     "band": "null|texto",
+     "reference?": {"p50,p75,p90,p95": "num"},
+     "robust_z": "null|num",
+     "sample_count?": "num",
+     "status": "texto"
+    },
+    "futures_coverage_reason,spot_coverage_reason": "null",
+    "futures_max_gap_seconds,oi_change_pct,spot_max_gap_seconds": "null|num"
    }
   },
   "vacia": {
@@ -5724,16 +5795,15 @@
  "scalp/summary": {
   "con_dato": {
    "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_quadrant,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state,symbol": "texto",
-   "absorption_context": {"band,robust_z": "null", "status,threshold_source": "texto"},
-   "absorption_delta_ratio,diff_3m,fut_delta_1m,fut_delta_3m,fut_volume_1m,price_move_3m_pct,spot_delta_3m,spot_fut_divergence_norm": "null",
-   "basis_bps,book_lag_seconds,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_price,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
+   "absorption_context": {"band,status,threshold_source": "texto", "reference": {"p50,p75,p90,p95": "num"}, "robust_z,sample_count": "num"},
+   "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,price_move_3m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
    "basis_detail": {
     "basis_bps,fut_age_seconds,fut_price,skew_ms,spot_age_seconds,spot_price,stale_after_seconds": "num",
     "status": "texto"
    },
    "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
    "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-   "missing_components": {"[]": "texto"}
+   "missing_components": "[]"
   },
   "vacia": {
    "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state,symbol": "texto",
@@ -5901,7 +5971,7 @@
    "layers": {
     "[]": {
      "bias,distinct_from,horizon,layer,method,price_structure,price_structure_note": "texto",
-     "components": {"cvd15m?,cvd1h?,cvd4h?": "null", "cvd7d?,liq15m?,liq4h?,oi?,px15m?,px7d?,racha?": "bool", "piv": "bool|null"},
+     "components": {"cvd15m?,cvd1h?,cvd4h?,cvd7d?,liq15m?,liq4h?,oi?,px15m?,px7d?,racha?": "bool", "piv": "bool|null"},
      "votes_total,votes_up": "num"
     }
    }
@@ -6008,8 +6078,9 @@
    "timeframes": {
     "15m,1h": {
      "bias,flow_source,flow_state,flow_status,structure": "texto",
-     "cvd_diff,cvd_spot,fut_delta_usd,legs_agree,spot_delta_usd": "null",
-     "momentum_pct,oi_change_pct,votes_down,votes_up": "num"
+     "cvd_diff,fut_delta_usd,momentum_pct,oi_change_pct,spot_delta_usd,votes_down,votes_up": "num",
+     "cvd_spot": "null",
+     "legs_agree": "bool"
     },
     "1d,3d": {
      "bias,flow_source,flow_state,flow_status,structure": "texto",
@@ -6018,8 +6089,9 @@
     },
     "4h,8h": {
      "bias,flow_source,flow_state,flow_status": "texto",
-     "cvd_diff,cvd_spot,fut_delta_usd,legs_agree,spot_delta_usd,structure": "null",
-     "momentum_pct,oi_change_pct,votes_down,votes_up": "num"
+     "cvd_diff,fut_delta_usd,momentum_pct,oi_change_pct,spot_delta_usd,votes_down,votes_up": "num",
+     "cvd_spot,structure": "null",
+     "legs_agree": "bool"
     }
    }
   },
