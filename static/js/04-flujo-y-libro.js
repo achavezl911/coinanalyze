@@ -300,11 +300,24 @@ function orderbookNote(freshness, filas) {
   if (estado === 'fresh') return `${filas} venue${filas === 1 ? '' : 's'} · ${antiguedad}`;
   return 'No hay lectura del libro: el servidor no respondio o no declara su frescura';
 }
+// PAN-1 · ESTO NO ES UN MURO. Es a que distancia del precio medio esta el MAYOR de los diez primeros niveles, y en BTC
+// los diez caben en un dolar: siempre salia pegado al precio. A menos de dos ticks no hay nada que ver, y se dice. El
+// tick del perpetuo es el mismo en Binance y Bybit para estas tres monedas; de otra no se sabe, y no se cuenta en ticks.
+const TICK_PERPETUO = { BTCUSDT: 0.1, ETHUSDT: 0.01, SOLUSDT: 0.01 };
+function mayorDeDiez(fila, distancia) {
+  const d = asNumber(distancia);
+  if (d === null) return 'sin dato';
+  const medio = asNumber(fila.mid_px);
+  const tick = TICK_PERPETUO[String(fila.symbol || '').split('_')[0]];
+  const ticks = medio && tick ? Math.round(d / 100 * medio / tick * 10) / 10 : null;  // en medios ticks: un decimal sobra
+  if (ticks !== null && ticks < 2) return 'pegado al precio: nada que ver';
+  return `a ${number(d, 4)}%${ticks === null ? '' : ` (${number(ticks, 1)} ticks)`}`;
+}
 function renderOrderbook(result) {
   const body = $('orderbook-body');
   body.replaceChildren();
   const filas = safeArray(result.rows);
-  for (const r of filas) { const tr = document.createElement('tr'); td(tr, r.exchange, ''); td(tr, nd(r.spread_bps, v => `${number(v, 2)} bps`), 'neutral'); imbalanceCell(tr, r.imbalance_l1); imbalanceCell(tr, r.imbalance_l5); imbalanceCell(tr, r.imbalance_l10); td(tr, pct(r.wall_up_pct), 'neutral'); td(tr, pct(r.wall_down_pct), 'neutral'); body.append(tr); }
+  for (const r of filas) { const tr = document.createElement('tr'); td(tr, r.exchange, ''); td(tr, nd(r.spread_bps, v => `${number(v, 2)} bps`), 'neutral'); imbalanceCell(tr, r.imbalance_l1); imbalanceCell(tr, r.imbalance_l5); imbalanceCell(tr, r.imbalance_l10); td(tr, mayorDeDiez(r, r.wall_up_pct), 'neutral'); td(tr, mayorDeDiez(r, r.wall_down_pct), 'neutral'); body.append(tr); }
   const nota = $('orderbook-note');
   if (!nota) return;
   const fresco = result.freshness && result.freshness.status === 'fresh';
