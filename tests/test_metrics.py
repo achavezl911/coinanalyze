@@ -112,6 +112,8 @@ class _SnapshotConnection:
             "oi_now": 250.0,
             "oi_ts": datetime(2026, 8, 9, 12, 0, tzinfo=UTC),
             "oi_old": 100.0,
+            "oi_now_px": 50.0,
+            "oi_old_px": 50.0,
         }
 
     async def fetch(self, _query, *_args):

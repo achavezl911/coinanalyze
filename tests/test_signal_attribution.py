@@ -16,7 +16,7 @@ def test_default_options_are_version_isolated_and_cover_all_v1_components() -> N
     validate_attribution_options(options)
 
     assert options.components == SCALP_COMPONENTS
-    assert options.logic_version == "scalp-summary-v2"
+    assert options.logic_version == "scalp-summary-v3"
     assert options.evidence_version == 1
     assert options.sampling_version == 1
     assert options.context_version == 1

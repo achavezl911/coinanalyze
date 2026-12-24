@@ -190,7 +190,7 @@ def test_pr24_version_boundaries_and_regime_guards() -> None:
     assert "evidence_version NOT IN (3,4,5)" in schema
     assert "'daily-verdict-v2','daily-verdict-v3','daily-verdict-v4','daily-verdict-v5')" in schema
     assert "logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND regime_logic_version" in schema
-    assert SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v2"
+    assert SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v3"
     assert SIGNAL_SAMPLING_VERSION == 1
     assert REPLAY_CONTEXT_VERSION == 1
     # K62/K64, 2026-08-30: el escritor cambio de regla el 2026-08-27T04:43:05Z

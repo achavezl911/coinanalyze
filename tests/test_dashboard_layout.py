@@ -208,7 +208,7 @@ def test_delta_matrix_exposes_window_coverage_and_oi_resolution():
     # "Spot | Futuros | Diferencia" porque la diferencia ya no encabeza la lectura.
     assert "<th>Horizonte</th><th>Cobertura</th><th>Δ spot</th><th>Δ futuros</th>" in HTML
     assert "<th>Δ/vol spot</th><th>Δ/vol fut</th><th>Cuadrante</th>" in HTML
-    assert "ΔOI (5m+)" in HTML
+    assert "ΔOI monedas (5m+)" in HTML
     assert "coverage_status" in delta
     assert "Cobertura 8h:" in JS
     assert ".summary-card .value { overflow-wrap: anywhere" in CSS

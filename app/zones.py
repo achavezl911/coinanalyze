@@ -26,6 +26,7 @@ from statistics import median
 from typing import Any
 
 from app.interpretation import number
+from app.oi_monedas import cambio_pct
 
 # Minimo para emitir veredicto: 12 barras de 4 h = 2 dias dentro de la zona. Por debajo, el
 # delta acumulado es demasiado ruidoso para separar absorcion de un simple paso por el nivel.
@@ -239,9 +240,7 @@ def zone_character_read(visit: dict[str, Any], baseline: dict[str, Any]) -> dict
     session_count = int(sessions.get("count") or 0)
     cvd_spot = sessions.get("cvd_spot_usd")
     oi_first, oi_last = sessions.get("oi_first"), sessions.get("oi_last")
-    oi_change_pct = (
-        (oi_last / oi_first - 1) * 100 if (oi_first and oi_last and oi_first > 0) else None
-    )
+    oi_change_pct = cambio_pct(oi_first, oi_last) if oi_last else None
     funding = sessions.get("funding_avg")
 
     median_abs_spot = baseline.get("median_abs_cvd_spot") or 0.0
@@ -406,7 +405,8 @@ def zone_character_read(visit: dict[str, Any], baseline: dict[str, Any]) -> dict
             "renormalised_over": [c["key"] for c in measurable],
             "unavailable": missing,
             "label_capped_by": label_capped_by,
-            "clocks": "delta de futuros en UTC de 4 h; CVD spot en sesión NYSE. No se suman.",
+            "clocks": "delta de futuros en UTC de 4 h; CVD spot en sesión NYSE. No se suman. El open interest va en monedas, "
+            "del cierre de la primera sesión al de la última.",
         },
         "warning": (
             "La absorción se infiere de esfuerzo agresivo contra desplazamiento de precio, no "

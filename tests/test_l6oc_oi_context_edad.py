@@ -88,6 +88,12 @@ async def _oi(c, ultima: datetime, n: int, tabla: str = "open_interest", base: f
         "VALUES ($1, $2, '5min', $3, $3, $3, $3)",
         [(ultima - k * OI_CADENCE, SIMBOLO, base - 1e6 * k) for k in range(n)],
     )
+    if tabla == "open_interest":  # PAN-2: con el precio de cada barra, siempre el mismo: el % en monedas es el de antes
+        await c.executemany(
+            "INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) "
+            "VALUES ($1, $2, '5min', 100, 100, 100, 100, 1, 0.5, 1, 0)",
+            [(ultima - k * OI_CADENCE, SIMBOLO) for k in range(n)],
+        )
 
 
 async def _px(c, ultima: datetime, n: int, base: float = VALOR_PX) -> None:
@@ -157,8 +163,9 @@ async def test_a_oi_de_hace_14_horas_no_es_de_ahora(conn) -> None:
     assert _fr(s)["price"]["fresh"] is True and _fr(s)["bybit"]["fresh"] is True
 
 
-# Huella de la salida de main aa328505 (sin `freshness`, que no existia) sobre la siembra de (b).
-HUELLA_B = "6b6c14da43919b7838cbefba72066197e59636dc73dddbc604df70cb98346430"
+# Huella de la salida (sin `freshness`) sobre la siembra de (b). Era la de main aa328505, 6b6c14da...; PAN-2 la cambia a proposito y solo
+# en la pata de precio, que ahora acaba donde la barra de OI y no 5 min despues. El OI, con el precio de las barras quieto, sale igual.
+HUELLA_B = "d4083c77fe7eb6c15752633aeb11589c51fe3d399efb18e95f2db4b8d05c0545"
 
 
 # (b) Retraso normal (OI y Bybit 10 min, precio 1 min): las mismas cifras que hoy, byte a byte.
@@ -168,7 +175,7 @@ async def test_b_retraso_normal_da_las_cifras_de_hoy(conn) -> None:
     assert huella == HUELLA_B, (huella, _canonico(s))
     w = s["windows"]
     assert w["5m"]["oi_change_pct"] == round((VALOR_OI / (VALOR_OI - 1e6) - 1) * 100, 3)
-    assert w["24h"]["price_change_pct"] == round((VALOR_PX / (VALOR_PX - 3.0 * 1440) - 1) * 100, 3)
+    assert w["24h"]["price_change_pct"] == round(((VALOR_PX - 15.0) / (VALOR_PX - 15.0 - 3.0 * 1440) - 1) * 100, 3)
     assert s["by_venue"]["two_venue_total_usd"] == VALOR_OI + VALOR_BY
     assert s["by_venue"]["bybit_share_of_two_venues_pct"] == 40.0
     assert _fr(s) == {
@@ -250,7 +257,7 @@ async def test_f_nada_con_ts_igual_o_posterior_a_fin(conn) -> None:
     s = await _siembra(conn, oi=FIN - 10 * M, px=FIN - M, by=FIN - 10 * M)
     assert s["by_venue"]["bybit_oi_usd"] == VALOR_BY, s["by_venue"]
     assert s["by_venue"]["binance_oi_usd"] == VALOR_OI
-    assert s["oi_latest_ts"] == (FIN - 10 * M).isoformat() and s["price_latest_ts"] == (FIN - M).isoformat()
+    assert s["oi_latest_ts"] == (FIN - 10 * M).isoformat() and s["price_latest_ts"] == (FIN - 6 * M).isoformat()  # PAN-2: donde acaba la barra de OI
     assert all(datetime.fromisoformat(p["latest_ts"]) < FIN for p in _fr(s).values())
 
 
@@ -282,5 +289,5 @@ async def test_g_una_pasada_perdida_se_aguanta_y_dos_no(conn, monkeypatch) -> No
         for lab, _ in _OI_WINDOWS:
             for k in ("price_change_pct", "price_reference_ts", "quadrant"):
                 assert (s["windows"][lab][k] is not None) is fresca, (perdidas, lab, k, s["windows"][lab])
-        assert s["price_latest_ts"] == ultima.isoformat()
+        assert s["price_latest_ts"] == (FIN - 6 * M).isoformat()  # PAN-2: el ultimo minuto de la barra de OI, no la ultima vela
         assert pata_oi(s) == oi_sin_perdidas, perdidas  # la pata de OI no se entera

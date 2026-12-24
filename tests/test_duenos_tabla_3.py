@@ -278,6 +278,8 @@ def test_d_cierre_de_imports(tmp_path):
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
         ganan[modulo] |= {"app/escucha.py"}  # L73-S: si una conexion callada sigue viva; no toca la base
+    for modulo in ("app.scalp_collector", "app.bot", "app.bot.vigia"):  # PAN-2: el cambio del OI en monedas; solo lee ohlcv
+        ganan[modulo] |= {"app/oi_monedas.py"}
     for modulo in ("app.bot", "app.bot.vigia"):  # L67: lo importa app.libro; escribe solo libro_reposicion
         ganan[modulo] |= {"app/libro_reposicion.py"}
         ganan[modulo] |= {"app/direccion.py"}  # PAN-1: lo importa app.scalp_logic; no lee la base

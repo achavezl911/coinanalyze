@@ -1,6 +1,6 @@
 """Z3-25 · La matriz de carry mide la cobertura contra lo que dura CADA sesion: 23, 24 o 25 h."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -25,7 +25,9 @@ class _Conn:
 
 def _fila(fecha, n_fr, n_oi=None, **otros):
     return {"symbol": S, "session_date": fecha, "fr_avg": 0.01, "funding_5m_samples": n_fr,
-            "oi_open": 100.0, "oi_close": 101.0, "oi_5m_samples": n_fr if n_oi is None else n_oi, **otros}
+            "oi_close": 101.0, "price_close": 10.0,
+            "vispera": fecha - timedelta(days=1), "oi_vispera": 100.0, "precio_vispera": 10.0,  # PAN-2: el cambio es contra la vispera
+            "oi_5m_samples": n_fr if n_oi is None else n_oi, **otros}
 
 
 async def _completas(*filas):
@@ -58,7 +60,7 @@ async def test_cada_dia_de_la_matriz_lleva_su_propio_denominador():
 
 @pytest.mark.parametrize("fecha,esperadas,_minimo", SESIONES, ids=["23h", "24h", "25h"])
 async def test_el_hueco_dice_de_cuantas_y_sigue_siendo_nulo(fecha, esperadas, _minimo):
-    fila = _fila(fecha, 200, fr_avg=None, oi_open=None, oi_close=None)
+    fila = _fila(fecha, 200, fr_avg=None, oi_close=None)
     m = await matriz_de_carry(_Conn([fila], fecha), [S], 15)
     assert m["funding_por_dia"][0]["valores"][S] is None and m["oi_por_dia"][0]["valores"][S] is None
     assert [x["por_que"].startswith(f"tenia 200 de {esperadas} muestras") for x in m["sin_dato"]] == [True, True]

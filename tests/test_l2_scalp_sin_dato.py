@@ -156,7 +156,7 @@ def _ctx_puro(**cambios: object) -> dict[str, object]:
 def test_z3_02_divergencia_exige_las_dos_patas() -> None:
     # Libro (20), OI (10) y VWAP (5). No hay operaciones de futuros en 3 min.
     ctx = dict(book_status="ok", imbalance_l5=0.75,
-               oi_start=100, oi_now=100, oi_window_status="complete",
+               oi_start=100, oi_now=100, oi_px_start=10, oi_px_now=10, oi_window_status="complete",
                first_px_15m=100, last_px_15m=100, bars_15m=15,
                price=100, session_vwap=100, spot_delta_3m=800, spot_volume_3m=1000,
                fut_delta_3m=None, fut_volume_3m=None)
@@ -387,7 +387,7 @@ async def test_colector_ledger_y_repeticion_con_la_pata_caida(
             "SELECT o.observation_id,o.logic_version,o.actionable,o.evidence,f.context "
             "FROM signal_observation o JOIN signal_replay_frame f USING(observation_id) "
             "WHERE o.symbol=$1", SIMBOLO)
-        assert obs["logic_version"] == SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v2"
+        assert obs["logic_version"] == SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v3"
         assert obs["actionable"] is False
         evidencia, marco = json.loads(obs["evidence"]), json.loads(obs["context"])
         assert evidencia["spot_fut_divergence_norm"] is None

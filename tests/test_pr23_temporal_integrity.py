@@ -262,7 +262,7 @@ def test_pr24_versions_change_only_evidence_and_daily_logic() -> None:
     # congelado: subir el escritor NO reinterpreta lo publicado.
     assert SIGNAL_EVIDENCE_VERSION == 7
     assert DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v6"
-    assert SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v2"
+    assert SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v3"
     assert SIGNAL_SAMPLING_VERSION == 1
     assert REPLAY_CONTEXT_VERSION == 1
     # K62/K64: subio a 3 el 2026-08-30, CON la evidencia 7 y con las tres

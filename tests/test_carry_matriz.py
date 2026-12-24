@@ -33,11 +33,13 @@ class ConexionDeDosDias:
         filas = []
         for s in self.simbolos:
             filas.append({"symbol": s, "session_date": date(2026, 8, 27), "fr_avg": FR_BTC,
-                          "funding_5m_samples": 288, "oi_open": 9_000_000_000.0,
-                          "oi_close": 9_090_000_000.0, "oi_5m_samples": 288})
+                          "funding_5m_samples": 288, "oi_close": 9_090_000_000.0, "price_close": 60_000.0,
+                          "vispera": date(2026, 8, 26), "oi_vispera": 9_000_000_000.0, "precio_vispera": 60_000.0,
+                          "oi_5m_samples": 288})
             # EL HUECO REAL: fila presente, 219 muestras contadas, valores en NULL.
             filas.append({"symbol": s, "session_date": date(2026, 8, 28), "fr_avg": None,
-                          "funding_5m_samples": 219, "oi_open": None, "oi_close": None,
+                          "funding_5m_samples": 219, "oi_close": None, "price_close": 60_000.0,
+                          "vispera": date(2026, 8, 27), "oi_vispera": 9_090_000_000.0, "precio_vispera": 60_000.0,
                           "oi_5m_samples": 219})
         return filas
 

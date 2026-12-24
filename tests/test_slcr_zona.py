@@ -38,8 +38,8 @@ FUNDING = ("SELECT fr_avg FROM daily_session_agg WHERE symbol=$1 AND fr_avg IS N
            "ORDER BY session_date DESC LIMIT 365")
 SESIONES = """
 SELECT count(*)::int AS count, CASE WHEN COUNT(cvd_spot_usd)=COUNT(*) THEN SUM(cvd_spot_usd) END AS cvd_spot_usd,
-       (array_agg(oi_close ORDER BY session_date) FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_first,
-       (array_agg(oi_close ORDER BY session_date DESC) FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_last,
+       (array_agg(oi_close / price_close ORDER BY session_date) FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_first,
+       (array_agg(oi_close / price_close ORDER BY session_date DESC) FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_last,
        AVG(fr_avg) AS funding_avg
   FROM daily_session_agg WHERE symbol=$1 AND session_date BETWEEN $2 AND $3
 """
@@ -80,8 +80,10 @@ async def siembra(c, visitas: int, semilla: int, dias: int = 330, sin_volumen: f
     await c.copy_records_to_table("ohlcv", records=velas, columns=[
         "ts", "symbol", "interval", "open", "high", "low", "close", "volume", "buy_volume", "tx", "btx"])
     if not sin_sesiones:
+        # PAN-2: cada sesion con su precio de cierre, distinto cada dia, que el OI se compara en monedas
+        ses = [(*fila, 100.0 + fila[0].toordinal() % 7) for fila in ses]
         await c.copy_records_to_table("daily_session_agg", records=ses, columns=[
-            "session_date", "symbol", "cvd_spot_usd", "fr_avg", "oi_close"])
+            "session_date", "symbol", "cvd_spot_usd", "fr_avg", "oi_close", "price_close"])
         await de_la_definicion_de_hoy(c)
     return INICIO + n * VELA
 

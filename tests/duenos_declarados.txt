@@ -94,3 +94,4 @@ funcion app.scalp_logic.compute_swing_score.stb retirada # PAN-1: el voto de la 
 ruta /api/scalp/delta-matrix lee futures_trades_realtime # PAN3-N8: hasta donde han llegado los dos mercados
 ruta /api/scalp/delta-matrix lee spot_trades_realtime # PAN3-N8: hasta donde han llegado los dos mercados
 funcion app.orderflow.cambia_marca_orden escribe orderflow_orden_hecha # CAP-6: la hora repuesta sin sus ordenes, por perdida, y su deshacer
+ruta /api/scalp/delta-matrix lee ohlcv # PAN-2: el precio de cada barra, para el cambio del OI en monedas
