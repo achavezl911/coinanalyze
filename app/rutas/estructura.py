@@ -526,7 +526,7 @@ async def verdicts(
     if logic_version is None:
         nota += (
             f" Sin logic_version se sirven las sesiones de {versiones[0]} y, mientras sean menos que limit, "
-            f"detras las de {versiones[1]}: son dos reglas, cada fila lleva la suya y sessions_by_logic_version dice "
+            f"detras las de {' y '.join(versiones[1:])}: son reglas distintas, cada fila lleva la suya y sessions_by_logic_version dice "
             "cuantas hay de cada una. coverage cuenta fechas de sesion con veredicto, sea de la regla que sea. "
             "Una tasa se calcula dentro de una sola version."
         )

@@ -281,7 +281,7 @@ async def _veredictos(c, reloj: datetime) -> None:
     for k, d in enumerate(sesiones):
         # Las ultimas cinco sesiones con la regla en vigor y el resto con la anterior, cada una con su regimen: la
         # respuesta por defecto de /api/verdicts sirve las dos y asi se compara con filas de ambas.
-        version, regimen = ("daily-verdict-v5", 3) if k >= len(sesiones) - 5 else ("daily-verdict-v4", 2)
+        version, regimen = ("daily-verdict-v6", 3) if k >= len(sesiones) - 5 else ("daily-verdict-v4", 2)
         fin = fin_de_sesion(d)
         visto = fin + timedelta(minutes=5)
         cierre = round(PRECIO[SIMBOLO] * (1 + _onda(k + 1)), 4)

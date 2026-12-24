@@ -190,6 +190,50 @@ def test_la_mesa_dice_por_que_no_hay_nivel():
     assert con_motivo_del_nivel(campo_mesa({}, "9d.invalidation_level", "k"), "9d", {})["status"] == "ausente"
 
 
+# ------------------------------------------------------------------------------------------------ 4 · el voto del funding
+def voto(percentil, tasa):
+    r = s.compute_swing_score({"macro_context": {"metrics": [{"key": "fr_avg", "percentile": percentil, "value": tasa}]}})
+    c = next(c for c in r["components"] if c["name"].startswith("Funding"))
+    return c["contribution"], c["direction"], c["status"], c["why"]
+
+
+@pytest.mark.parametrize("tasa", [0.0099, 0.0084, 0.0083, 0.009999, 0.01, 0.010000000000000002, 0.0, -0.002])
+def test_en_lo_alto_de_su_historia_pero_sin_pasar_de_la_tasa_base_no_vota(tasa):
+    aporte, lado, estado, texto = voto(96.0, tasa)
+    assert (aporte, lado, estado) == (0.0, "neutral", "neutral"), texto
+    assert "no pasa de la tasa base" in texto and "amontonad" not in texto
+
+
+def test_por_encima_de_la_tasa_base_y_en_lo_alto_vota_short_como_antes():
+    for percentil, tasa in ((80, 0.010001), (96, 0.03)):
+        aporte, lado, estado, texto = voto(percentil, tasa)
+        assert (aporte, lado, estado) == (-15.0, "short", "signal") and "longs amontonados" in texto
+    assert voto(79.9, 0.03)[:3] == (0.0, "neutral", "neutral"), "el umbral del percentil no cambia"
+
+
+def test_negativo_se_dice_solo_de_un_numero_negativo():
+    for percentil, tasa in ((20, 0.002), (3, 0.0)):
+        aporte, lado, estado, texto = voto(percentil, tasa)
+        assert (aporte, lado, estado) == (15.0, "long", "signal"), "peso y umbral del otro lado no cambian"
+        assert "sin ser negativo" in texto and "shorts pagan" not in texto
+    assert "negativo, los shorts pagan" in voto(3, -0.004)[3] and "-0.004 %" in voto(3, -0.004)[3]
+    assert voto(20.1, -0.004)[:3] == (0.0, "neutral", "neutral")
+
+
+@pytest.mark.parametrize("percentil, tasa", [(None, None), (96.0, None), (None, 0.03), (96.0, float("nan"))])
+def test_sin_la_tasa_o_sin_su_percentil_no_hay_voto(percentil, tasa):
+    assert voto(percentil, tasa)[:3] == (None, None, "unavailable")
+
+
+def test_quien_paga_ahora_no_es_un_sesgo_por_debajo_de_la_tasa_base():
+    from app.direccion import lectura_funding as lee
+
+    assert lee(0.010001, 0.01) == "longs pagan (sesgo largo apalancado)"
+    assert {lee(t, 0.01) for t in (0.01, 0.000001)} == {"longs pagan la tasa base (0.01 %) o menos: sin sesgo"}
+    assert (lee(0.0, 0.0), lee(-0.000001, 0.0)) == ("neutro", "shorts pagan (sesgo corto)")
+    assert lee(None, 0.01) is None and lee(0.02, None) is None
+
+
 # ----------------------------------------------------------- todas las lecturas de sesiones, con la base de verdad
 @pytest.fixture
 async def conn():
@@ -240,3 +284,13 @@ async def test_trend_matrix_3d_no_cambia_dentro_de_la_barra(conn):
         dias = [FIN + timedelta(days=3 * barra + i) for i in range(3)]
         vistos = {(await s.trend_matrix(conn, BTC, datetime.combine(d, time(16), UTC)))["timeframes"]["3d"]["structure"] for d in dias}
         assert len(vistos) == 1, f"barra que cierra el {dias[0]}: {vistos}"
+
+
+# ------------------------------------------------------------------------------------------------ la version del veredicto
+def test_la_regla_nueva_lleva_version_nueva_y_las_viejas_se_siguen_viendo():
+    from app import daily_agg as d
+
+    assert d.DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v6"
+    assert d.versiones_de_veredicto() == ["daily-verdict-v6", "daily-verdict-v5", "daily-verdict-v4"]
+    assert d.versiones_de_veredicto("daily-verdict-v5") == ["daily-verdict-v5"]
+    assert d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS == ("daily-verdict-v4", "daily-verdict-v5", "daily-verdict-v6")

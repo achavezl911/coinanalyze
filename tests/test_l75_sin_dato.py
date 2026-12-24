@@ -256,7 +256,9 @@ async def _tasa(c, hace: timedelta, valor: float) -> None:
 
 
 @pytest.mark.parametrize(("hace", "valor", "regimen"), [
-    (5 * MIN, 0.01, "longs pagan (sesgo largo apalancado)"), (5 * MIN, -0.01, "shorts pagan (sesgo corto)"),
+    # PAN-1: la tasa base (0,01 % por 8 h) la paga el largo aunque nadie empuje; el sesgo empieza por encima de ella.
+    (5 * MIN, 0.01, "longs pagan la tasa base (0.01 %) o menos: sin sesgo"), (5 * MIN, 0.0101, "longs pagan (sesgo largo apalancado)"),
+    (5 * MIN, -0.01, "shorts pagan (sesgo corto)"),
     (5 * MIN, 0.0, "neutro"),                    # un cero cobrado es un cero
     (9 * DIA, 0.01, None),                       # existe, y es de hace nueve dias
     (8 * HORA - 5 * MIN, 0.0, "neutro"), (8 * HORA + 10 * MIN, 0.0, None)])  # a un lado y a otro de su periodo de 8 h

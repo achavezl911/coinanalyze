@@ -94,6 +94,10 @@ Dashboard interno de microestructura y scalping para BTC, ETH y SOL. Incluye API
   que no confirma ni contradice; fuerza relativa con k+1 cierres y juzgada sin redondear; ni un empate de pivotes ni una
   ausencia cuentan como lectura medida. Ninguna fila v4 se recalcula ni se re-etiqueta, y sus resultados a +7 y +14
   sesiones se siguen escribiendo a su vencimiento.
+- **`daily-verdict-v6` (2026-12-24)**: la estructura de 1d y 3d sale de barras de 1 y 3 sesiones seguidas, con su máximo
+  y su mínimo y un ancla fija, y no de un cierre de cada tres; el funding vota SHORT solo por encima de la tasa base
+  (0.01 % cada 8 h). Ninguna fila v4 ni v5 se recalcula, y sus resultados se siguen escribiendo. Sin `logic_version`,
+  `/api/verdicts` sirve v6 y detrás v5 y v4.
 
 ## v1.4.8 — lectura rápida del flujo sin look-ahead
 

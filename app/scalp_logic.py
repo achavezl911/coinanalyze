@@ -30,7 +30,9 @@ from app.datos.ohlcv import finales, tabla_finales
 from app.direccion import (
     barras_de_sesiones,
     cierre_de_la_ultima,
+    lectura_funding,
     quita_la_cruzada,
+    voto_funding,
 )
 from app.interpretation import (
     BARRIER_INTRADAY_TARGET_BARS,
@@ -3775,12 +3777,7 @@ async def funding_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
         "history_avg_pct": hist,
         "coverage": funding_coverage,
         "next_funding_time_utc": nxt.isoformat(),
-        "regime": (
-            None if cur is None or hist["8h"] is None  # sin tasa, o sin una sola en su propio periodo de 8 h
-            else "longs pagan (sesgo largo apalancado)" if cur > 0
-            else "shorts pagan (sesgo corto)" if cur < 0
-            else "neutro"
-        ),
+        "regime": lectura_funding(cur, hist["8h"]),
         "note": "funding % por periodo 8h; anualizado = fr x 3 x 365",
     }
 
@@ -6586,14 +6583,8 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "Absorcion de ventas en zona baja=reacumulacion; de compras en zona alta=redistribucion",
         "unavailable" if ps is None or (ps == "neutral" and not ps_medida) else ("neutral" if ps == "neutral" else "signal"),
     )
-    fp = (metrics.get("fr_avg") or {}).get("percentile")
-    add(
-        "Funding (posicionamiento)",
-        (-1 if fp >= 80 else (1 if fp <= 20 else 0)) if fp is not None else 0,
-        15,
-        "Funding extremo alto=longs amontonados (riesgo caida); bajo/negativo=espacio para subir",
-        "unavailable" if fp is None else ("signal" if (fp >= 80 or fp <= 20) else "neutral"),
-    )
+    signed, status, why = voto_funding(metrics.get("fr_avg"))
+    add("Funding (posicionamiento)", signed, 15, why, status)
     cp = (metrics.get("cvd_spot_usd") or {}).get("percentile")
     add(
         "CVD spot vs 1 anio",
