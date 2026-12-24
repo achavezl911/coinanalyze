@@ -453,6 +453,7 @@ async def pool(monkeypatch):
     conn = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
     tx = conn.transaction()
     await tx.start()
+    await conn.execute("DELETE FROM pipeline_heartbeat")  # las filas que otra prueba dejo en esta base no son de estas
 
     async def nada(*_a, **_k):
         return None
