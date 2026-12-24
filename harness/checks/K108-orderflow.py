@@ -40,6 +40,9 @@ TRIANGULO = {"binance_spot": ("spot", "binance"), "bybit_spot": ("spot", "bybit"
 TRI_MEDIANA = Decimal("0.005")
 TRI_COLA, TRI_COLA_MAX = Decimal("0.02"), Decimal("0.05")
 TRI_MINUTOS = 30
+# CAP-4 · minutos de un dia en que las dos capturas dicen 60 s y no suman lo mismo. En la muestra del 2026-12-07 al 14, con esta regla,
+# ningun dia pasa de 2 por venue y activo; en produccion hubo 6 de BTC el 2026-12-21 y 16 el 22.
+CAP_DIF, CAP_MINUTOS_DIA = Decimal("0.01"), 3
 VENTANA = timedelta(hours=int(os.environ.get("K108_HORAS", "6")))
 VENTANA_CINTA = timedelta(hours=1)
 COBERTURA_MIN = Decimal("0.90")
@@ -165,6 +168,24 @@ def value_area(totales: dict[Decimal, Decimal]) -> tuple[Decimal, Decimal, Decim
             lo -= 1
             vol += totales[orden[lo]]
     return orden[lo], orden[hi], vol
+
+
+def no_cuadran(pares: dict[tuple[str, str, int], tuple[Decimal, ...]]) -> dict[tuple[str, str], list[tuple[int, Decimal]]]:
+    """CAP-4 · {(venue, activo): [(minuto, diferencia)]} de los que se separan mas de CAP_DIF del minuto. `pares`: por (venue,
+    activo, minuto), compra y venta de orderflow y las del colector viejo. Una operacion junta a caballo de dos minutos cae entera en uno
+    donde el otro la parte: lo que sobra en uno es lo que falta en el de al lado, no se ha perdido nada y no cuenta."""
+    d = {k: (b - pb, s - ps) for k, (b, s, pb, ps) in pares.items()}
+    malos: dict[tuple[str, str], list[tuple[int, Decimal]]] = {}
+    for (v, sym, ts), (x, y) in sorted(d.items()):
+        b, s, pb, ps = pares[v, sym, ts]
+        tope = CAP_DIF * max(b + s, pb + ps)
+        if abs(x) + abs(y) <= tope:
+            continue
+        lados = (d.get((v, sym, ts + p)) for p in (-60, 60))
+        if any(o is not None and abs(o[0]) + abs(o[1]) > tope / 2 and abs(x + o[0]) + abs(y + o[1]) <= tope for o in lados):
+            continue
+        malos.setdefault((v, sym), []).append((ts, (abs(x) + abs(y)) / max(b + s, pb + ps)))
+    return malos
 
 
 def ajenos_sql(desde: str, hasta: str) -> str:
@@ -739,7 +760,8 @@ def juzga() -> int:
                 f"{'produccion' if SUJETO == 'produccion' else 'base local'}")
     w, wc, f_ = _ts(ini), _ts(ini_c), _ts(fin)
 
-    def triangula() -> None:
+    def dos_capturas(w: str) -> list[tuple[str, str, int, Decimal, Decimal, Decimal, Decimal]]:
+        """Los minutos desde `w` en que las dos dicen 60 s: (venue, activo, minuto, compra y venta de orderflow, las del otro)."""
         cel = sql(db, f"""SELECT c.venue, c.symbol, extract(epoch FROM c.ts)::bigint, coalesce(sum(x.compra_usd),0),
                                  coalesce(sum(x.venta_usd),0)
                             FROM orderflow_cobertura c LEFT JOIN orderflow_celda x
@@ -758,12 +780,26 @@ def juzga() -> int:
                              AND ts >= '{w}' AND ts < '{f_}'""")
         inv = {v: k for k, v in TRIANGULO.items()}
         otro = {(inv[(t, ex)], sym, int(ts)): (Decimal(b), Decimal(s)) for t, ex, sym, ts, b, s in ag}
+        return [(v, sym, int(ts), Decimal(b), Decimal(s), *otro[v, sym, int(ts)]) for v, sym, ts, b, s in cel if (v, sym, int(ts)) in otro]
+
+    def minutos_del_dia() -> None:
+        dia = dos_capturas(_ts(fin - timedelta(hours=24)))
+        if not dia:
+            nomed.append("(a) CAP-4: ningun minuto de 60 s en las dos capturas en 24 h")
+            return
+        malos = no_cuadran({x[:3]: x[3:] for x in dia})
+        for (v, sym), m in malos.items():
+            linea = (f"(a) CAP-4: {v} {sym}: {len(m)} minutos de las ultimas 24 h dicen 60 s en las dos capturas y no suman lo mismo (> "
+                     f"{CAP_DIF * 100:.0f}%); el peor {_iso(datetime.fromtimestamp(max(m, key=lambda z: z[1])[0], UTC))}, "
+                     f"{max(z[1] for z in m) * 100:.1f}%")
+            (rojos if len(m) > CAP_MINUTOS_DIA else info).append(linea + f" (hasta {CAP_MINUTOS_DIA} al dia)")
+        if not malos:
+            info.append(f"(a) CAP-4: {len(dia)} minutos de 60 s en las dos capturas en 24 h y ninguno se separa mas de {CAP_DIF * 100:.0f}%")
+
+    def triangula() -> None:
         difs: dict[str, list[Decimal]] = {v: [] for v in TRIANGULO}
-        for v, sym, ts, b, s in cel:
-            par = otro.get((v, sym, int(ts)))
-            if par is None:
-                continue
-            for x, y in ((Decimal(b), par[0]), (Decimal(s), par[1])):
+        for v, _sym, _t, b, s, pb, ps in dos_capturas(w):
+            for x, y in ((b, pb), (s, ps)):
                 if max(x, y) > 0:
                     difs[v].append(abs(x - y) / max(x, y))
         for v, ds in difs.items():
@@ -1052,7 +1088,7 @@ def juzga() -> int:
         info.append("(f) concordancia del tick con el agresor: " + "; ".join(
             f"{v} {', '.join(x)}" for v, x in sorted(juzgados.items())))
 
-    for letra, brazo in (("a", triangula), ("b", consistencia), ("c", cubre), ("d", servido), ("d", horas), ("d", perfiles),
+    for letra, brazo in (("a", triangula), ("a", minutos_del_dia), ("b", consistencia), ("c", cubre), ("d", servido), ("d", horas), ("d", perfiles),
                          ("d", indicadores), ("e", retiene), ("f", agresor)):
         try:
             brazo()
