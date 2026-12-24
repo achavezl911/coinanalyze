@@ -183,3 +183,30 @@ async def test_el_que_baja_despues_deja_de_decir_que_sus_celdas_estan_enteras(es
     await _corre(c, alm, 131)
     assert await of.rebaja_minuto(c, V, "BTC", T0, 60, 40, "disconnect", "orderflow: se supo despues")
     assert [x[2:] for x in await _filas(c) if x[1] == "queue_full"] == [(of.SIN_COBERTURA, ROTA)]
+
+
+# --------------------------------------------------------------------------------------------- la lista para la reposicion
+
+
+async def test_la_lista_de_los_cortos_contra_la_vela(esquema):  # noqa: F811
+    """En el formato que lee --lista. Sale el que suma menos que la vela; no el del borde, ni el que la vela trae de menos, ni el que no dice
+    60, ni el de una hora sin sumar, ni una bolsa sin vela."""
+    nom, c = esquema
+    casos = {  # minuto -> (venue, segundos, operaciones, lo que suma o None, la vela)
+        0: (V, 60, 9, "72", 100), 1: (V, 60, 9, "99.9", 100), 2: (V, 60, 9, "99.89", 100), 3: (V, 60, 9, "110", 100), 4: (V, 59, 9, "10", 100),
+        5: (V, 60, 9, None, 100), 6: (V, 60, 0, None, 100), 7: ("bybit_linear", 60, 9, "10", 100), 8: (V, 60, 0, None, 0)}
+    for m, (venue, seg, n, suma, vela) in casos.items():
+        ts = of._ts(T0 + 60 * m)
+        for activo in ("BTC", "ETH"):  # dos monedas en el mismo minuto son una linea
+            await c.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES($1,$2,$3,$4,$5,true)",
+                            ts, venue, activo, seg, n)
+            if suma:
+                await c.execute("INSERT INTO orderflow_minuto(ts,venue,symbol,compra_base,venta_base,compra_usd,venta_usd,compras,ventas,"
+                                "compra_grande_usd,venta_grande_usd,compras_grandes,ventas_grandes) VALUES($1,$2,$3,$4,0,1,0,1,0,0,0,0,0)", ts, venue, activo, D(suma))
+            await c.execute("INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx) VALUES($1,$2,'1min',1,1,1,1,$3,0,1,0) "
+                            "ON CONFLICT DO NOTHING", ts, f"{activo}USDT_PERP.A", float(vela))
+    guion = (RAIZ / "tools/minutos_cortos.sql").read_text(encoding="utf-8")
+    sale = subprocess.run(["psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-d", os.environ["TEST_DATABASE_URL"]], text=True, capture_output=True,
+                          input=f'SET search_path TO "{nom}", public;\n{guion}', check=True).stdout
+    assert sale == "".join(f"{V}\t{of._ts(T0 + 60 * m):%Y-%m-%dT%H:%M}\n" for m in (0, 2, 6))
+    assert R.lee_lista(sale) == ({V: [of._ts(T0 + 60 * m) for m in (0, 2, 6)]}, 0)
