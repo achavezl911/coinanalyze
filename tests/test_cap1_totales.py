@@ -487,3 +487,40 @@ async def test_n6_la_que_llega_mientras_se_escribe_su_cero_tambien_lo_corrige(ba
     assert llegadas and (await banco.fila(w, "combined"))[:2] == (1, 100.0) and await banco.fila(w, "bybit") is None
     await banco.vuelca((w + 32) * 1000)
     assert (await banco.fila(w, "bybit"))[:2] == (1, 40.0) and (await banco.fila(w, "combined"))[:2] == (2, 140.0)
+
+
+# ------------------------------------------------------------------------------------------- CAP1-N3 · se corta antes de leer la primera tardia
+@pytest.mark.parametrize("que,bolsa,numerada", [("spot", "binance", "ETH"), ("spot", "bybit", "BTC"), ("futuros", "binance", "ETH")])
+async def test_n3_cortada_antes_de_la_primera_tardia_la_numerada_no_deja_ceros(que, bolsa, numerada, conn, monkeypatch):  # noqa: F811
+    """La moneda se retrasa 60 s y a los 40 se corta, sin haber leido ninguna suya tarde. Los numeros no llegaron a decir que callara: sin
+    total desde lo ultimo suyo hasta el corte, y todos los demas, buenos."""
+    otra = "SOL"
+    ops = {m: _latido(numerada, -110, 200, 0.5) + _latido(otra, -110, 200, 0.5) for m in MERCADOS}
+    numera(monkeypatch, ops)
+    con = {bolsa: [Conexion(M - 111, M + 40), Conexion(M + 43)], OTRA[bolsa]: [Conexion(M - 111)]}
+    tarda = {bolsa: lambda o: 60.0 if o.moneda == numerada and M <= o.ms / 1000 < M + 40 else 0.05, OTRA[bolsa]: lambda _o: 0.05}
+    c, hay = await corre(monkeypatch, conn, que, {m: Mercado(ops[m], con[m], cruce=tarda[m]) for m in MERCADOS}, M + 400)
+    suya = juzga(c, hay, numerada)
+    assert suya["cero falso"] == [] and {t for t in suya["sin total"] if M - 100 <= t < M + 180} == set(range(M, M + 40, 5))
+    assert {t for t in range(M - 100, M + 180, 5)} - {M + 40} <= set(juzga(c, hay, otra)["entero"])
+
+
+@pytest.mark.parametrize(("seguidas", "callada"), [(0, True), (oido.RACHA_MIN - 1, True), (oido.RACHA_MIN, False)])
+def test_n3_el_corte_no_da_por_callada_a_la_numerada(seguidas, callada, monkeypatch):
+    """La que no se numera, o aun no ha probado que va de una en una, sigue con la regla de siempre (180 s)."""
+    monkeypatch.setattr(oido, "time", SimpleNamespace(time=lambda: M + 60.0, monotonic=lambda: 0.0))
+    e = oido.Escucha("binance")
+    e.corte()
+    e.oye("ETH", (M - 40) * 1000, "")
+    e.oye("ETH", (M - 21) * 1000, "")
+    for i in range(seguidas):
+        e.oye("ETH", (M - 20) * 1000 + 90 * i, 7_000 + i)
+    suya = e._suyas["ETH"]
+    e.oye("BTC", (M + 30) * 1000, "")
+    e.corte()
+    e.oye("BTC", (M + 33) * 1000, "")
+    e.oye("ETH", (M + 34) * 1000, 9_000)
+    e.oye("BTC", (M + 50) * 1000, "")
+    e.oye("ETH", (M + 50) * 1000, 9_001)
+    assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH")) is callada
+    assert oido.se_oyo_entero(suya - 1, suya - 0.5, e.dudas("ETH")) and oido.se_oyo_entero(M + 40, M + 45, e.dudas("ETH"))

@@ -449,18 +449,20 @@ class Escucha:
     def _sin_voz(self, moneda: str) -> list[tuple[float, float | None]]:
         """Los tramos en que el silencio de esa moneda no se cree: pasados CALLADA_MONEDA_S de lo ultimo suyo -si la bolsa la numera, detras
         mismo de lo ultimo suyo: que no falta ninguna lo dice el numero de la siguiente (CIN2-N5)-, y desde cada corte hasta lo primero suyo
-        por la conexion nueva. Acaban cuando vuelve a operar, o en el corte siguiente. La que venia tarde cuando se corto (L73T-N5) dejo en
+        por la conexion nueva. Acaban cuando vuelve a operar, o en el corte siguiente: tras el
+        ya no hay siguiente que valga, y la numerada se queda con la duda (CAP1-N3). La que venia tarde cuando se corto (L73T-N5) dejo en
         el socket lo que le faltaba: su duda acaba en el corte, y que luego vuelva no la quita."""
         tramos: list[tuple[float, float | None]] = [(a, b) for m, a, b in self._solas if m == moneda]
+        cuenta = self._numeros.get(moneda)
+        se_cree = 0.0 if cuenta is not None and cuenta.prueba() else CALLADA_MONEDA_S
         for i, c in enumerate(self._cortes):
             if moneda in c.antes:
-                tramos.append((c.antes[moneda] + CALLADA_MONEDA_S, c.desde))
+                tramos.append((c.antes[moneda] + se_cree, c.desde))
             if moneda in c.tarde:
                 tramos.append((c.tarde[moneda], c.desde))
             tramos.append((c.desde, c.despues.get(moneda, self._cortes[i + 1].desde if i + 1 < len(self._cortes) else None)))
         if moneda in self._suyas:
-            cuenta = self._numeros.get(moneda)
-            tramos.append((self._suyas[moneda] + (0.0 if cuenta is not None and cuenta.prueba() else CALLADA_MONEDA_S), None))
+            tramos.append((self._suyas[moneda] + se_cree, None))
         if moneda in self._tarde:
             tramos.append((self._tarde[moneda], None))
         return tramos
