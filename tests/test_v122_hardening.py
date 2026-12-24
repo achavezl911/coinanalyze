@@ -8,7 +8,6 @@ import pytest
 import app.scalp_collector as scalp
 from app import libro_local
 from app.scalp_collector import (
-    BookResyncRequired,
     BookStore,
     TradeBucket,
     TradeStore,
@@ -73,9 +72,8 @@ async def test_binance_late_orderbook_event_forces_stale(monkeypatch: pytest.Mon
         "stream": "btcusdt@depth10@100ms",
         "data": {"s": "BTCUSDT", "E": 1_000, "b": [["100", "1"]], "a": [["101", "1"]]},
     }
-    with pytest.raises(BookResyncRequired):
-        await handle_binance(message)
-    assert scalp.BINANCE_BOOK_STALE_TOTAL == 1
+    await handle_binance(message)  # L73-T: se queda sin libro, y la conexion de las operaciones no se corta
+    assert scalp.BINANCE_BOOK_STALE_TOTAL == 1 and not scalp.BOOK_STORE.books
 
 
 def test_disconnect_immediately_invalidates_only_that_exchange(monkeypatch: pytest.MonkeyPatch) -> None:

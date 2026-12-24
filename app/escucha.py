@@ -71,6 +71,15 @@ SEGUIDOS = 128  # L73 y L73-S-R: los mensajes que ya esperaban en la cola que un
 # Pasado esto desde el final de la ventana ya no puede llegar una prueba que valga: la operacion que la da es, como mucho, de
 # CALLADA_S + CRUCE_S despues, y con mas de ATRASO_MAX_MS de retraso no se guarda. Los 10 s son del volcado.
 ESPERA_PRUEBA_S = CALLADA_S + CRUCE_S + ATRASO_MAX_MS / 1000 + 10.0
+# L73T-N2 · una conexion que lleva PERDIDA_S trayendo solo operaciones de hace mas de ATRASO_MAX_MS, que se tiran, ya no tiene nada que
+# salvar en el socket: se corta y se vuelve a abrir. Si la nueva tambien viene asi, la tarde es la bolsa y cortar no lo arregla: hasta que
+# llegue una a tiempo hacen falta PERDIDA_OTRA_S.
+PERDIDA_S, PERDIDA_OTRA_S = 10.0, 60.0
+
+
+class TodoTarde(TimeoutError):
+    """Lo lanza `tira` dentro del bucle de la conexion. Es un TimeoutError porque los cuatro bucles de operaciones ya lo tratan como un corte
+    corriente (su linea, `corte`, su espera y otra conexion), y `cierre` dice que cerramos nosotros."""
 
 
 def a_tiempo(ts_ms: int, ahora_ms: int) -> bool:
@@ -106,6 +115,8 @@ class Escucha:
         self.tiradas: Counter[str] = Counter()  # motivo -> cuantas, desde que arranco el proceso
         self._por_decir: Counter[str] = Counter()  # "BTC 06:27" -> cuantas, desde la ultima linea
         self._dicho = -math.inf
+        self._todo_tarde: float | None = None  # reloj monotonico de la primera atrasada sin ninguna a tiempo detras, en esta conexion
+        self._cortada = False  # se corto por eso, y desde entonces no ha llegado ninguna a tiempo
 
     def mensaje(self) -> None:
         """Ha llegado algo. No cuenta como oir: es para decir en el corte cuanto llevaba callado."""
@@ -114,6 +125,7 @@ class Escucha:
     def corte(self) -> None:
         """No se oye: antes de la primera conexion, al caerse, y al parar. Un reintento fallido no cambia nada."""
         self._viva = self._rota = True
+        self._todo_tarde = None
         self._dice(True)
 
     def oye(self, moneda: str, ts_ms: int) -> bool:
@@ -139,6 +151,8 @@ class Escucha:
             self._suyas[moneda] = hora
         if hora > self._hasta:
             self._hasta = hora
+        if self._todo_tarde is not None or self._cortada:
+            self._todo_tarde, self._cortada = None, False
         if self._seguidas:
             self._seguidas.discard(moneda)
         if self._por_decir:
@@ -148,7 +162,7 @@ class Escucha:
     def tira(self, moneda: str | None, precio: object, cantidad: object, ts_ms: object) -> None:
         """Una operacion que no se guarda: se cuenta, se dice y su minuto deja de estar entero. `moneda` None: de cual era no se
         sabe, y cuenta para todas. Sin precio o sin cantidad (0) no quita volumen a nadie: asi vienen en los futuros de Binance
-        las que no son de mercado."""
+        las que no son de mercado. Lanza TodoTarde si la conexion ya no trae nada que se guarde."""
         ahora = time.time()
         try:
             usd = float(precio) * float(cantidad)  # type: ignore[arg-type]
@@ -181,6 +195,16 @@ class Escucha:
             if moneda is not None and creible:
                 self._seguidas.add(moneda)
         self._dice()
+        if motivo == "atrasada" and creible:  # una fecha de otro dia no dice que la conexion vaya tarde
+            self._mira_si_corta()
+
+    def _mira_si_corta(self) -> None:
+        ahora, plazo = time.monotonic(), PERDIDA_OTRA_S if self._cortada else PERDIDA_S
+        if self._todo_tarde is None:
+            self._todo_tarde = ahora
+        elif ahora - self._todo_tarde >= plazo:
+            self._todo_tarde, self._cortada = None, True
+            raise TodoTarde(f"{plazo:.0f} s trayendo solo operaciones de hace mas de {ATRASO_MAX_MS // 1000} s")
 
     def _dice(self, ya: bool = False) -> None:
         ahora = time.monotonic()

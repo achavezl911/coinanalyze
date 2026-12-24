@@ -158,3 +158,5 @@ def _sin_la_conexion_de_otra_prueba():
     if colector := sys.modules.get("app.scalp_collector"):
         colector.BINANCE_WS.clear()
         colector.BINANCE_OIDO.clear()
+        if tarde := getattr(colector, "LIBROS_TARDE", None):  # y el libro que esa prueba dejo tarde (L73-T)
+            tarde.__init__()

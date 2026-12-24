@@ -237,6 +237,33 @@ def juzga_ultimo(fino: dict, grueso: dict, base: Decimal, paso: Decimal) -> tupl
 
 
 # --------------------------------------------------------------------------------------------- juicio
+def sql_rellenada(w: str, f_: str, n_s: int) -> str:
+    """Las seis cuentas de (c), en el orden en que se dicen.
+
+    L73-T: la foto de un libro que iba mas de 10 s por detras de la bolsa (LIBRO_TARDE_S, app/libro.py) se guarda con su hora
+    y su segundo no se cubre: no cuenta como foto de mas. Y al reves: si se leyo tarde, sus segundos no pueden estar contados. Lo
+    prueba la foto de mas de 10 + n_s s cuyo libro avanzo desde la anterior: ese cambio se leyo hace n_s s como mucho, o sea a mas
+    de 10, y desde la anterior el libro no estuvo a tiempo. Una que no avanza es un libro quieto, y cuenta (L67). De 10 a 10 + n_s
+    las filas no dicen si iba tarde o quieto."""
+    return f"""
+        WITH y AS (SELECT venue, symbol, ts, ts - ts_libro AS edad, ts_libro > lag(ts_libro) OVER v AS avanza FROM libro_foto
+                    WHERE ts >= '{w}' AND ts < '{f_}' WINDOW v AS (PARTITION BY venue, symbol ORDER BY ts)),
+        x AS (SELECT venue, symbol, date_trunc('minute', ts) AS ts, count(*) AS n,
+                          count(*) FILTER (WHERE edad <= interval '10 seconds') AS al_dia,
+                          count(*) FILTER (WHERE avanza AND edad > interval '1 second' * (10 + {n_s})) AS tarde
+                FROM y GROUP BY 1, 2, 3),
+        c AS (SELECT * FROM libro_cobertura WHERE ts >= '{w}' AND ts < '{f_}')
+        SELECT (SELECT count(*) FROM c LEFT JOIN x USING (venue, symbol, ts) WHERE coalesce(x.n, 0) <> c.fotos),
+               (SELECT count(*) FROM c JOIN x USING (venue, symbol, ts) WHERE x.al_dia > c.segundos / {n_s} + 1),
+               (SELECT count(*) FROM c WHERE segundos = 60 AND fotos <> 60 / {n_s}),
+               (SELECT count(*) FROM x LEFT JOIN c USING (venue, symbol, ts) WHERE c.ts IS NULL),
+               (SELECT count(*) FROM c WHERE segundos = 60 AND EXISTS (
+                    SELECT 1 FROM data_gap g WHERE g.feed = 'libro' AND g.exchange = c.venue AND g.symbol = c.symbol
+                       AND g.start_ts <= c.ts AND g.end_ts >= c.ts + interval '1 minute')),
+               (SELECT count(*) FROM c JOIN x USING (venue, symbol, ts)
+                 WHERE x.tarde > 0 AND c.segundos > least(59, 60 - {n_s} * (x.tarde - 1)))"""
+
+
 def juzga() -> int:
     """Cinco brazos. Cada uno captura SU canal: un brazo que no se pudo medir es NO MEDIDO, y un ROJO medido en otro
     brazo manda sobre el. Solo el preludio (las tablas, el reloj, la vida del servicio) decide por todos."""
@@ -396,27 +423,18 @@ def juzga() -> int:
                 rojos.append(f"(c) {venue}: solo {comp} de {esp} minutos-activo completos ({frac * 100:.1f}% < "
                              f"{COBERTURA_MIN * 100:.0f}%)")
         info.append("(c) minutos completos por venue: " + ", ".join(partes))
-        # NUNCA RELLENADO: lo que la cobertura dice tiene que cuadrar con las fotos que hay y con los huecos declarados
-        cuenta, mas_fotos, completo_corto, sin_fila, declarado_completo = una(db, f"""
-            WITH x AS (SELECT venue, symbol, date_trunc('minute', ts) AS ts, count(*) AS n FROM libro_foto
-                        WHERE ts >= '{w}' AND ts < '{f_}' GROUP BY 1, 2, 3),
-            c AS (SELECT * FROM libro_cobertura WHERE ts >= '{w}' AND ts < '{f_}')
-            SELECT (SELECT count(*) FROM c LEFT JOIN x USING (venue, symbol, ts) WHERE coalesce(x.n, 0) <> c.fotos),
-                   (SELECT count(*) FROM c WHERE fotos > c.segundos / {n_s} + 1),
-                   (SELECT count(*) FROM c WHERE segundos = 60 AND fotos <> 60 / {n_s}),
-                   (SELECT count(*) FROM x LEFT JOIN c USING (venue, symbol, ts) WHERE c.ts IS NULL),
-                   (SELECT count(*) FROM c WHERE segundos = 60 AND EXISTS (
-                        SELECT 1 FROM data_gap g WHERE g.feed = 'libro' AND g.exchange = c.venue AND g.symbol = c.symbol
-                           AND g.start_ts <= c.ts AND g.end_ts >= c.ts + interval '1 minute'))""")
+        # NUNCA RELLENADO: lo que la cobertura dice tiene que cuadrar con las fotos que hay y con los huecos declarados.
+        cuenta, mas_fotos, completo_corto, sin_fila, declarado_completo, tarde_contada = una(db, sql_rellenada(w, f_, n_s))
         for n, frase in ((cuenta, "minutos cuya cobertura no cuenta las fotos que hay"),
                          (mas_fotos, f"minutos con mas fotos de las que caben en sus segundos (una cada {n_s} s)"),
                          (completo_corto, f"minutos completos sin sus {60 // n_s} fotos"),
                          (sin_fila, "minutos con fotos y sin fila de cobertura"),
-                         (declarado_completo, "minutos completos que tienen un hueco declarado encima")):
+                         (declarado_completo, "minutos completos que tienen un hueco declarado encima"),
+                         (tarde_contada, "minutos que cuentan segundos de un libro leido a mas de 10 s de la bolsa")):
             if int(n):
                 rojos.append(f"(c) cobertura RELLENADA: {n} {frase}")
-        info.append(f"(c) cobertura sin rellenar: fotos contadas/de mas/completos cortos/sin fila/declarados completos: "
-                    f"{cuenta}/{mas_fotos}/{completo_corto}/{sin_fila}/{declarado_completo} defectos")
+        info.append(f"(c) cobertura sin rellenar: fotos contadas/de mas/completos cortos/sin fila/declarados completos/tarde "
+                    f"contados: {cuenta}/{mas_fotos}/{completo_corto}/{sin_fila}/{declarado_completo}/{tarde_contada} defectos")
 
     def servido() -> None:
         hasta_d, desde_d = ventana_d(fin, primero)

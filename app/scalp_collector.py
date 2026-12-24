@@ -37,7 +37,7 @@ from app.db import (
 )
 from app.escucha import Callados, Escucha, Totales, mensajes
 from app.guardian import Guardian, base_contesta
-from app.libro_local import BookStats, BookStore, now_ms
+from app.libro_local import BookStats, BookStore, LibrosTarde, now_ms
 from app.logging_setup import configure_logging
 from app.partitioning import apply_temporal_retention
 from app.scalp_logic import compute_scalp_summary, scalp_context
@@ -327,6 +327,7 @@ LIQ_WS: dict[str, Any] = {}
 # La conexion de operaciones y libro de Binance y, por moneda y canal, cuando trajo algo por ultima vez (corta_binance_mudo).
 BINANCE_WS: dict[str, Any] = {}
 BINANCE_OIDO: dict[tuple[str, str], float] = {}
+LIBROS_TARDE = LibrosTarde()  # L73-T: las fotos de Binance fuera de plazo
 BINANCE_MUDO_S = 300
 CANAL_MUDO_CADA_S = 600.0
 CANAL_MUDO = {"ultima": 0.0}
@@ -1037,6 +1038,7 @@ async def binance_loop() -> None:
                     await handle_binance(json.loads(raw))
                 LOGGER.warning("binance_futures_disconnected error=- code=%s retry=%.1fs", ESCUCHA["binance"].cierre(ws=ws), backoff)
         except asyncio.CancelledError:
+            LIBROS_TARDE.corte()
             ESCUCHA["binance"].corte()
             raise
         except BookResyncRequired as exc:
@@ -1053,6 +1055,7 @@ async def binance_loop() -> None:
         except Exception:
             LOGGER.exception("binance_futures_ws_error retry=%.1fs", backoff)
         BINANCE_WS.clear()
+        LIBROS_TARDE.corte()
         await BOOK_STORE.drop_exchange("binance")
         ESCUCHA["binance"].corte()
         mark_exchange_disconnected("binance")
@@ -1094,7 +1097,14 @@ async def handle_binance(message: dict[str, Any]) -> None:
                 f"invalid Binance orderbook event timestamp for {symbol}"
             ) from None
         lag_s = (reception_ms - ts_ms) / 1000
-        if ts_ms <= 0 or lag_s < 0 or lag_s > SETTINGS.BINANCE_BOOK_MAX_EVENT_LAG_SECONDS:
+        if ts_ms > 0 and lag_s > SETTINGS.BINANCE_BOOK_MAX_EVENT_LAG_SECONDS:
+            # L73-T: tarde. depth10 es una foto entera y la siguiente la sustituye: no hay nada que volver a pedir. Esta moneda se queda
+            # sin libro hasta su primera foto dentro del plazo, y la conexion sigue: por ella vienen tambien las operaciones, y cortarla
+            # tiraba las que quedaban en el socket (151 veces en siete dias).
+            BINANCE_BOOK_STALE_TOTAL += LIBROS_TARDE.tarde(symbol, lag_s)
+            await BOOK_STORE.drop(symbol, "binance")
+            return
+        if ts_ms <= 0 or lag_s < 0:
             BINANCE_BOOK_STALE_TOTAL += 1
             LOGGER.warning(
                 "binance_orderbook_invalid_event_time symbol=%s lag_seconds=%.3f",
@@ -1106,6 +1116,8 @@ async def handle_binance(message: dict[str, Any]) -> None:
                 f"invalid Binance orderbook event time for {symbol}"
             )
         await BOOK_STORE.set_snapshot(symbol, "binance", bids, asks, ts_ms)
+        if LIBROS_TARDE.ratos:
+            LIBROS_TARDE.a_tiempo(symbol)
     elif event_type == "forceOrder":
         order = data.get("o") or {}
         parsed = valid_trade(order.get("p") or order.get("ap"), order.get("q"), order.get("T") or data.get("E"))
