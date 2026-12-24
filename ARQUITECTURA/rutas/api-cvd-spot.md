@@ -37,10 +37,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1113`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:311`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:492`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:531`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1178`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:371`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -80,9 +80,9 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:546`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:602`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:675`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:105`
   - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:119`
@@ -124,7 +124,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1116`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1136`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:274`
@@ -165,7 +165,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K02-cobertura-hueco.sh:56`, `harness/checks/K31-cubos.py:40`, `harness/checks/K88-control.bash:470`, `harness/checks/K88-control.bash:512` |
-| **tests** | `tests/test_duenos_tabla_2.py:267`, `tests/test_rutas_mercado.py:42`, `tests/test_whale_delta_minutes_postgres.py:294` | `tests/test_l34c_series.py:1`, `tests/test_whale_delta_minutes_postgres.py:202`, `tests/test_whale_delta_minutes_postgres.py:276` |
+| **tests** | `tests/test_duenos_tabla_2.py:271`, `tests/test_rutas_mercado.py:42`, `tests/test_whale_delta_minutes_postgres.py:294` | `tests/test_l34c_series.py:1`, `tests/test_whale_delta_minutes_postgres.py:202`, `tests/test_whale_delta_minutes_postgres.py:276` |
 
 **No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

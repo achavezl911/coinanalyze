@@ -36,10 +36,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1113`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:311`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:492`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:531`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1178`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:371`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
 
 ## Funciones que la componen
 

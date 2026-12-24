@@ -35,10 +35,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1113`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:311`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:492`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:531`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1178`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:371`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -80,15 +80,15 @@ Llamadas directas del handler:
 
 - `app.direccion.barras_de_sesiones` — `app/direccion.py:27`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:222`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:265`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:366`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:314`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:254`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:224`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:267`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:368`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:316`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:256`
 - `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:52`
-- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:417`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:323`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:394`
+- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:419`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:325`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:396`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
 - `app.metrics.current_nyse_start` — `app/metrics.py:64`
 - `app.metrics.optional_finite` — `app/metrics.py:102`

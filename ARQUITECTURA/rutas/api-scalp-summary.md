@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_summary` · `app/rutas/scalp.py:50` (cuerpo hasta la 54) · decorador en la linea 49.
+Handler `scalp_summary` · `app/rutas/scalp.py:51` (cuerpo hasta la 55) · decorador en la linea 50.
 
 ## Parametros de entrada
 
@@ -84,7 +84,7 @@ Handler `scalp_summary` · `app/rutas/scalp.py:50` (cuerpo hasta la 54) · decor
 | `spot_price` | literal en app/scalp_logic.py:921 |
 | `spread_bps` | literal en app/scalp_logic.py:929 |
 | `state` | literal en app/scalp_logic.py:901 |
-| `symbol` | literal en app/rutas/scalp.py:54 |
+| `symbol` | literal en app/rutas/scalp.py:55 |
 | `vwap_dist_pct` | literal en app/scalp_logic.py:970 |
 | `wall_down_pct` | literal en app/scalp_logic.py:934 |
 | `wall_up_pct` | literal en app/scalp_logic.py:933 |
@@ -98,7 +98,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:813`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
@@ -108,7 +108,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1292`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1357`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -122,8 +122,8 @@ LEE:
   - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:911`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:975`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:926`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:990`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:483`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:503`
@@ -158,29 +158,29 @@ Llamadas directas del handler:
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:222`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:265`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:366`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:314`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:254`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:224`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:267`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:368`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:316`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:256`
 - `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:52`
-- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:417`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:323`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:394`
+- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:419`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:325`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:396`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
 - `app.metrics.current_nyse_start` — `app/metrics.py:64`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:595`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:133`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:134`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:642`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:618`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2633`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:554`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:566`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:610`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:107`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:108`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:173`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:254`

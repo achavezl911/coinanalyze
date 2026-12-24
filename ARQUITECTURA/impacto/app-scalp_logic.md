@@ -18,7 +18,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`baseline_band`](#baseline-band) | 173 | 14 | **0** | 11 ↑ | **14** |
 | [`basis_quality`](#basis-quality) | 254 | 11 | **0** | 11 ↑ | **11** |
 | [`classify_absorption`](#classify-absorption) | 216 | 11 | **0** | 11 ↑ | **11** |
-| [`_closed_5m_oi_bounds`](#-closed-5m-oi-bounds) | 133 | 10 | **0** | 11 ↑ | **10** |
+| [`_closed_5m_oi_bounds`](#-closed-5m-oi-bounds) | 134 | 10 | **0** | 11 ↑ | **10** |
 | [`_closed_window_move_pct`](#-closed-window-move-pct) | 642 | 10 | **0** | 11 ↑ | **10** |
 | [`_first_present`](#-first-present) | 554 | 10 | **0** | 11 ↑ | **10** |
 | [`_liquidation_window_measured`](#-liquidation-window-measured) | 566 | 10 | **0** | 11 ↑ | **10** |
@@ -37,7 +37,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_estructura_de_barras`](#-estructura-de-barras) | 2470 | 10 | **0** | 0 | **10** |
 | [`_structure_from_swings`](#-structure-from-swings) | 2428 | 10 | **0** | 0 | **10** |
 | [`_swings`](#-swings) | 2414 | 10 | **0** | 0 | **10** |
-| [`_utc_now`](#-utc-now) | 107 | 10 | **0** | 0 | **10** |
+| [`_utc_now`](#-utc-now) | 108 | 10 | **0** | 0 | **10** |
 | [`flow_confirmation`](#flow-confirmation) | 4650 | 10 | **0** | 0 | **10** |
 | [`_acuerdo`](#-acuerdo) | 1046 | 9 | **0** | 0 | **9** |
 | [`_atr`](#-atr) | 3226 | 9 | **0** | 0 | **9** |
@@ -806,7 +806,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 19 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 20 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## basis_quality
 
@@ -940,7 +940,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _closed_5m_oi_bounds
 
-`app/scalp_logic.py:133` · clave completa `app.scalp_logic._closed_5m_oi_bounds`
+`app/scalp_logic.py:134` · clave completa `app.scalp_logic._closed_5m_oi_bounds`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
@@ -1786,7 +1786,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _utc_now
 
-`app/scalp_logic.py:107` · clave completa `app.scalp_logic._utc_now`
+`app/scalp_logic.py:108` · clave completa `app.scalp_logic._utc_now`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
