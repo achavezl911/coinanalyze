@@ -471,6 +471,27 @@ async def test_al_primer_freno_no_se_pide_mas_en_esa_corrida(conn, bolsa, codigo
     assert len(bolsa.pedidas) == 2  # la siguiente vuelve a probar, una vez
 
 
+@pytest.mark.parametrize("codigo", [403, 418, 429])
+@pytest.mark.parametrize("minuto,vecino,pedidas", [(0, "2026-12-10", 1), (1439, "2026-12-12", 3), (None, "metrics-2026-12-13", 1)])
+async def test_el_freno_a_mitad_de_un_dia_es_lo_ultimo_que_se_pide(conn, bolsa, minuto, vecino, pedidas, codigo) -> None:
+    """El fichero del dia es bueno y el freno llega con el de al lado: el de la vispera se pide ANTES que el suyo, y su fallo solo cuenta como
+    que no se pudo leer. O llega con el primero de `metrics`, que tiene detras la API. Despues no sale nada, ni de esa moneda ni de otra."""
+    dia = datetime(2026, 12, 11, tzinfo=UTC)
+    cuenta = datetime(2026, 12, 13, 20, tzinfo=UTC)
+    for s, par in ((BTC, "BTCUSDT"), (ETH, "ETHUSDT"), (SOL, "SOLUSDT")):
+        for d in (-1, 0, 1):
+            bolsa.pon(fichero_ops(par, (dia + d * 24 * H).date()))
+        bolsa.pon(fichero_metrics(par, cuenta.date()))
+        await siembra_testigo(conn, cuenta.date(), symbol=s)
+        await falta(conn, cuenta, 1, feed="long_short_ratio", symbol=s)
+        if minuto is not None:
+            await falta(conn, dia + minuto * M1, 1, symbol=s)
+    bolsa.codigos[vecino] = codigo
+    r = await corre(conn, mudo(), AHORA, publico=publico(), permitidos=(BTC, ETH, SOL))
+    assert len(bolsa.pedidas) == pedidas and r["publico_frenado"] is True, bolsa.pedidas
+    assert not await conn.fetchval("SELECT (SELECT count(*) FROM ohlcv) + (SELECT count(*) FROM long_short_ratio)")
+
+
 async def test_un_500_no_se_insiste_y_no_frena_a_las_demas(conn, bolsa) -> None:
     for s in (BTC, ETH, SOL):
         await falta(conn, datetime(2026, 12, 11, 3, tzinfo=UTC), 1, symbol=s)
