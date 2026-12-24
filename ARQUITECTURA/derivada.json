@@ -64849,7 +64849,7 @@
             "tests/test_nginx_instala.py:196",
             "tests/test_nginx_instala.py:252",
             "tests/test_nginx_instala.py:263",
-            "tests/test_nginx_instala_real.py:141",
+            "tests/test_nginx_instala_real.py:143",
             "tests/test_pg_reinicio.py:223",
             "tests/test_pool1_ranuras.py:270",
             "tests/test_pool1_ranuras.py:277",
@@ -68581,27 +68581,29 @@
         "checks": {
           "llamadas": [
             "harness/checks/K112-banco.py:160",
-            "harness/checks/K113-raton.py:411",
-            "harness/checks/K113-raton.py:938",
-            "harness/checks/K113-raton.py:1016"
+            "harness/checks/K113-raton.py:412",
+            "harness/checks/K113-raton.py:946",
+            "harness/checks/K113-raton.py:1033"
           ],
           "menciones": [
             "harness/checks/K111-banco.py:255",
-            "harness/checks/K113-raton.py:409"
+            "harness/checks/K113-raton.py:410"
           ]
         },
         "tests": {
           "llamadas": [
             "tests/js/terminal_escalera.test.js:38",
             "tests/js/terminal_escalera.test.js:133",
-            "tests/js/terminal_escalera.test.js:248"
+            "tests/js/terminal_escalera.test.js:248",
+            "tests/test_k113_carrera_del_vivo.py:32",
+            "tests/test_k113_carrera_del_vivo.py:87"
           ],
           "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 7,
+        "n_llamadas": 9,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -75508,8 +75510,8 @@
           "llamadas": [
             "tests/js/vivo1_conexion.test.js:43",
             "tests/nginx_casos.py:350",
-            "tests/test_nginx_instala_real.py:292",
-            "tests/test_nginx_instala_real.py:302",
+            "tests/test_nginx_instala_real.py:294",
+            "tests/test_nginx_instala_real.py:304",
             "tests/test_ngxt_rutas_largas.py:30",
             "tests/test_ngxt_rutas_largas.py:194",
             "tests/test_posicion.py:263",
@@ -77600,13 +77602,13 @@
             "harness/checks/K112-indicadores.py:1332",
             "harness/checks/K112-indicadores.py:1336",
             "harness/checks/K113-control.bash:172",
-            "harness/checks/K113-raton.py:452",
-            "harness/checks/K113-raton.py:1602",
-            "harness/checks/K113-raton.py:1608",
-            "harness/checks/K113-raton.py:1611",
-            "harness/checks/K113-raton.py:1614",
-            "harness/checks/K113-raton.py:1661",
-            "harness/checks/K113-raton.py:1666",
+            "harness/checks/K113-raton.py:453",
+            "harness/checks/K113-raton.py:1619",
+            "harness/checks/K113-raton.py:1625",
+            "harness/checks/K113-raton.py:1628",
+            "harness/checks/K113-raton.py:1631",
+            "harness/checks/K113-raton.py:1678",
+            "harness/checks/K113-raton.py:1683",
             "harness/checks/K120-control.bash:68",
             "harness/checks/K120-liq.py:207",
             "harness/checks/K120-liq.py:243",
@@ -78257,7 +78259,7 @@
             "tests/js/vivo1_conexion.test.js:2",
             "tests/test_la_puerta.py:3",
             "tests/test_la_puerta.py:128",
-            "tests/test_nginx_instala_real.py:291",
+            "tests/test_nginx_instala_real.py:293",
             "tests/test_rutas_operacion.py:5"
           ]
         }
