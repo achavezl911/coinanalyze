@@ -1,0 +1,16 @@
+# CIN-3 · una vez al dia, a las 14:45Z. A que hora sale el fichero de un dia (Last-Modified, medido el 2026-12-23 y el 24): OKX, a las 23:18 del
+# suyo; Bybit, a las 01:12 (swap) y a las 02:01 (contado) del siguiente; Binance, a las 02:43 (contado) y entre las 06:18 y las 09:46
+# (futuros), el ultimo de todos. A las 14:45Z han salido los seis con 5 h de margen, y systemd la para a las 19:15Z si no ha acabado: fuera de
+# 01:30-02:30Z, 06:10-10:10Z, 13:30-14:30Z y 22:50-00:10Z.
+[Unit]
+Description=Coinalyze cinta diaria: a las 14:45Z
+
+[Timer]
+OnCalendar=*-*-* 14:45:00 UTC
+AccuracySec=1min
+# Sin recuperar la corrida perdida: tras un apagon arrancaria a cualquier hora. La del dia siguiente mira tres dias.
+Persistent=false
+Unit=coinalyze-cinta.service
+
+[Install]
+WantedBy=timers.target
