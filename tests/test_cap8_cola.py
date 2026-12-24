@@ -13,6 +13,7 @@ import pytest
 from sla_base import CONTADO, CORTE, FUTUROS, MIN, SEG, cubo, cubos, mercado, minutos
 
 from app.flujo_ventana import Ventana, juzga
+from app.scalp_logic import cvd_matrix, delta_matrix
 
 PATAS = pytest.mark.parametrize("pata", [FUTUROS, CONTADO], ids=["futuros", "contado"])
 SERIES = ("combined", "binance", "bybit")
@@ -63,6 +64,33 @@ async def test_la_cola_muda_del_minuto_en_curso_tampoco(pata):
         await minutos(c, CORTE - 10 * MIN, CORTE + MIN, 240, 120, pata=pata)
         dicen = await juicio(c, pata, corte)
         assert not any(confirmada(v) for v in dicen.values()), dicen
+
+
+@PATAS
+async def test_la_ventana_que_empieza_a_mitad_del_minuto_mudo_tampoco(pata):
+    async with mercado() as c:
+        await escena(c, pata)
+        assert {(v.entera, v.razon) for v in (await juicio(c, pata, segundos=40)).values()} == {(False, "silence_unconfirmed")}
+
+
+@PATAS
+async def test_con_un_hueco_y_una_cola_inferida_se_dice_el_hueco(pata):
+    """Se publica un motivo, el de lo que peor se sabe: a las 15:57Z no se oyo a nadie."""
+    async with mercado() as c:
+        await escena(c, pata)
+        for p in (pata, otra(pata)):
+            await quita(c, p, CORTE - 3 * MIN, CORTE - 3 * MIN + CUBO)
+        assert {(v.entera, v.razon) for v in (await juicio(c, pata, segundos=300)).values()} == {(False, "internal_gap")}
+
+
+async def test_las_dos_matrices_publican_el_motivo_y_ninguna_cifra():
+    async with mercado() as c:
+        for pata in (FUTUROS, CONTADO):
+            await escena(c, pata)
+        w = (await cvd_matrix(c, FUTUROS[1], CORTE))["windows"]["1m"]
+        d, = await delta_matrix(c, FUTUROS[1], [("1m", 60)], CORTE)
+    assert (w["spot"], w["futures"], d["spot_delta"], d["fut_delta"]) == (None,) * 4
+    assert {w["spot_status"]["reason"], w["futures_status"]["reason"], d["spot_coverage_reason"], d["futures_coverage_reason"]} == {"silence_unconfirmed"}
 
 
 # ------------------------------------------------------------------------------------------------------------------ silencio confirmado

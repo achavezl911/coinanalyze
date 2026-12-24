@@ -97,3 +97,14 @@ async def test_el_minuto_de_despues_con_cero_operaciones_no_prueba_nada(pool, qu
     await dice_of(pool, venues[corto], 37, 9, t=M + 2 * MIN)
     antes = await lee(pool, tabla)
     assert await tarea().pasada(pool, None, A_TIEMPO) == 0 and await lee(pool, tabla) == antes
+
+
+@CORTO
+@MERCADO
+async def test_la_bolsa_sin_fila_que_si_opero_no_es_un_callado(pool, que, corto):  # noqa: F811
+    """orderflow le oyo 9 operaciones y sus celdas no las traen: ese minuto no se puede rehacer. Darla por callada escribiria 60 s sin su volumen."""
+    tabla, tarea = await escena(pool, que, corto, (60, True))
+    await dice_of(pool, DE[que][3][OTRA[corto]], 60, 9)
+    assert await tarea.pasada(pool, None, A_TIEMPO) == 1
+    r = await lee(pool, tabla)
+    assert set(r) == {corto} and r[corto]["covered_seconds"] == 60

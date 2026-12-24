@@ -295,6 +295,17 @@ def test_el_minuto_en_que_una_bolsa_callo_cuenta_cero():
     asyncio.run(caso())
 
 
+def test_el_cero_de_un_minuto_en_que_no_se_oyo_a_nadie_por_esa_bolsa_no_cuenta():
+    """CAP-8: el 60 y cero de una conexion muda (Bybit, 2026-12-03 21:23Z) no es un cero de BTC. A ese minuto le falta una bolsa."""
+    async def caso():
+        async with mercado(Mundo(nuestro={("bybit", 300): None}, suyo={("bybit", 300): (0.0, 0.0, 60)})) as c:
+            await c.execute("DELETE FROM orderflow_cobertura WHERE symbol = 'ETH' AND venue = 'bybit_linear' AND ts = $1", S_INI + 300 * MIN)
+            f = await daily_agg.flujo_de_sesion(c, BTC, S, S_INI)
+            assert (f["minutos"], f["segundos"], f["sin"]) == (1439, 86_340, [S_INI + 300 * MIN])
+            assert (await lee(c))["cvd_fut_2v_minutes"] == 1439
+    asyncio.run(caso())
+
+
 def test_el_contado_igual_y_su_institucional_sale_solo_de_nuestras_filas():
     async def caso():
         async with mercado(Mundo(nuestro=corta_en_binance() | {("bybit", 900): None}), de=CONTADO) as c:
@@ -317,12 +328,16 @@ HUECO = """INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granulari
 
 @pytest.mark.parametrize(("hueco", "podado", "prueba"), [
     (None, True, True), (None, False, False), (("disconnect", "unrecoverable"), True, False), (("disconnect", "recovered"), True, True),
-    (("queue_full", "unrecoverable"), True, True), ("sin_total", True, False), ("en_el_siguiente", True, False), ("siguiente_cortado", True, False)])
+    (("queue_full", "unrecoverable"), True, True), ("sin_total", True, False), ("en_el_siguiente", True, False), ("siguiente_cortado", True, False),
+    ("siguiente_sin_nada", True, False), ("siguiente_en_cero", True, False)])
 def test_un_minuto_sin_fila_de_cobertura_solo_vale_si_la_poda_se_la_llevo_y_no_queda_un_hueco(hueco, podado, prueba):
+    """El siguiente prueba con su fila -60 s y alguna operacion- o, podado, con su total: sin nada no se sabe si callaba o no se oia (CAP-8)."""
     async def caso():
         t = session_bounds(S)[0] + 200 * MIN
+        suyo = {"sin_total": {("binance", 200): None}, "siguiente_cortado": CORTADO, "siguiente_sin_nada": {("binance", 201): None},
+                "siguiente_en_cero": {("binance", 201): (0.0, 0.0, 60)}}
         mundo = Mundo(nuestro={("binance", 200): None}, sin_fila={("binance", 200)} | ({("binance", 201)} if hueco == "en_el_siguiente" else set()),
-                      suyo={("binance", 200): None} if hueco == "sin_total" else CORTADO if hueco == "siguiente_cortado" else {})
+                      suyo=suyo.get(hueco, {}) if isinstance(hueco, str) else {})
         async with mercado(mundo) as c:
             if isinstance(hueco, tuple):
                 await c.execute(HUECO, t, t + MIN, *hueco)
