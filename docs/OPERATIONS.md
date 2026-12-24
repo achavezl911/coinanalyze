@@ -234,12 +234,25 @@ coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
 Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan un núcleo más de una hora: las dos órdenes corren con
 `Nice=10`, por detrás de la captura en vivo. Si se corta la sesión, la corrida sigue en su unidad (`coinop-<orden>-<hora>`).
 
+- **Contra la vela.** `tools/minutos_cortos.sql` (solo lee) escribe esa lista con los minutos de los futuros de Binance que dicen 60 s y
+  suman menos que su vela desde el 2026-11-11: `psql -XAtq -f tools/minutos_cortos.sql > lista.tsv`. De las otras bolsas no hay vela
+  guardada, y que no salgan no dice que estén enteras.
+
+Un hueco que dice «minuto sin confirmar» es de un minuto que decía 60 s: perdió cinta por su tope y la conexión se cortó en el
+siguiente. Sus operaciones oídas siguen ahí, pero no se sabe si son todas; queda en 59 s y la reposición lo toma como a los demás.
+
+**Lo que ocupan de la línea.** Las órdenes de reposición (cinta, bordes, contado, sesiones, velas), la corrida diaria y
+`coinalyze-recupera` bajan como mucho 1 MB por segundo cada una. Se cambia con `--techo MEGAS` al final de la orden, de 0.1 a 10:
+`coin-op bordes-cinta --lista HUELLA --techo 0.5`. Un fichero de 158 MB tarda así 2 min 40 s como poco. Una bajada no se entera de
+si la captura en vivo se corta mientras: si pasa, se para la orden y se repite más tarde con un techo menor.
+
 Las celdas de los minutos enteros viven `ORDERFLOW_CELL_RETENTION_DAYS` días. Un minuto que ya no las tiene se lista y no se baja.
 
-**La cinta, sola cada día** (140, como root). `coinalyze-cinta.timer` lanza a las 14:45Z una corrida que hace lo de arriba con los tres
+**La cinta, sola cada día** (140, como root). `coinalyze-cinta.timer` lanza a las 02:45Z una corrida que hace lo de arriba con los tres
 últimos días cerrados de Binance, Bybit y OKX: compara con el fichero público los minutos que dicen 60 s, baja los cortos y repone todos los
 que faltan, con copia. Solo pide ficheros públicos, de uno en uno y con 5 s entre medias; no usa ninguna API. Coinbase, Bitget y Deribit no
-publican fichero y siguen a mano. Se instala apagada y no toca ningún día anterior al de encenderla. Antes de la primera vez, con este
+publican fichero y siguen a mano. A esa hora aún no han salido los futuros de Binance del día anterior: se reponen la noche
+siguiente. Se instala apagada y no toca ningún día anterior al de encenderla. Antes de la primera vez, con este
 release desplegado, `coin-op desplegador-instala` y `coin-op puerta-instala`: el desplegador de antes ni la para ni la vuelve a arrancar.
 
 ```bash
@@ -251,7 +264,7 @@ coin-op cinta-diaria --apaga       # si hay una corrida en marcha, la para; lo y
 
 - **Deshacer.** Primero `--apaga`: encendida, la corrida siguiente lo volvería a reponer. Después `coin-op repone-cinta` lista las copias, y
   `coin-op repone-cinta --deshace COPIA --escribe` devuelve cada una, de la más nueva a la más vieja.
-- **De una en una.** Mientras corre (de 14:45Z a 19:15Z como mucho), `repone-cinta` y `bordes-cinta` dicen que hay otra orden en marcha y no
+- **De una en una.** Mientras corre (de 02:45Z a 06:05Z como mucho), `repone-cinta` y `bordes-cinta` dicen que hay otra orden en marcha y no
   hacen nada; si la orden a mano va antes, la que no hace nada es la corrida de ese día. Un despliegue la para sin dejar nada a medias y lo
   que falte lo hace la del día siguiente, pero K138 puede salir rojo hasta que acabe.
 - **Si una bolsa frena** (403, 418 o 429), la corrida para entera y `--estado` dice «PARO». No se lanza `--seco` ni ninguna orden que baje
@@ -446,7 +459,13 @@ Dos series no se rellenan solas, porque lo que publica la bolsa no es la cifra q
 - El interés abierto de Bybit: la apertura y el cierre de cada 5 min difieren del proveedor en 7 a 20 de cada 100 barras, y el máximo y
   el mínimo no los publica. A mano, `coin-op repone-oi`, con su fuente apuntada.
 
-Tampoco se rellena lo de otra bolsa, ni lo que ya se archivó, ni un minuto en el que a la propia Binance le faltan operaciones: el
+El proveedor deja sin publicar algún bucket suelto de la cuenta de largos y cortos, sobre todo de SOL: del 2026-12-07 al 13 dio de 259
+a 270 de los 288 de cada día (BTC y ETH, de 286 a 288). No es que se le pida pronto: se le vuelve a pedir cada 5 min durante 26 h y sigue
+contestando sin él. Esos huecos se archivan a los 5 o 10 min (`source_response_absence`) y no esperan a que se agote el plazo: en cuanto
+sale el fichero diario de Binance, la corrida siguiente los rellena con él. Lo mismo las velas archivadas. Si el fichero tampoco lo trae,
+se mira tres veces, y la fila se queda archivada con el motivo en `recovery_metadata.fichero_publico`.
+
+Tampoco se rellena lo de otra bolsa, ni un minuto en el que a la propia Binance le faltan operaciones: el
 2026-10-27 perdió las de 00:02:46 a 00:30:05, y el número de sus órdenes no salta, pero el de sus operaciones sueltas sí. El latido
 (`/var/lib/coinalyze-recupera/latido.json`) lleva `rellenados:<serie>:<fuente>`, `publico_avisos` (qué no se pudo usar y por qué),
 `publico_frenado` (Binance contestó 403, 418 o 429: esa corrida no le pide más) y, cuando el proveedor vuelve,
