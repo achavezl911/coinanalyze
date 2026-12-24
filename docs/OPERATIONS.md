@@ -514,7 +514,8 @@ saltos de numeración y `operaciones_tiradas` hablan solo de la de operaciones.
   Vuelve a los 0,5 s, unas 10 veces en 5 minutos. Si se repite, la bolsa no entrega `aggTrade` por esa dirección; el latido dice
   `trade_binance_*:-1s` y `degraded` mientras dure.
 - Si callan las dos, operaciones y libro, está parada la bolsa (un mantenimiento): no se corta hasta los 5 minutos (`binance_futures_canal_mudo`), como
-  antes, y sus segundos se cuentan como oídos. El latido dice `degraded` a los 90 s.
+  antes. Un parón de hasta 3 minutos se cuenta como oído; en uno más largo sus minutos dicen 0 s, porque nadie sabe si hubo operaciones. El
+  latido dice `degraded` a los 90 s y hasta que vuelve.
 - `trade_count`, `large_buy_usd` y `large_sell_usd` de Binance en `futures_trades_agg` y `futures_trades_realtime` cuentan desde CAP-5 lo mismo
   que orderflow y que Bybit: una orden que se cruza a un precio es una operación. Las filas de antes cuentan ejecuciones sueltas (de 2 a 7 por
   operación) y menos volumen de grandes; se quedan como están y se podan a las 168 h (las de 5 s, a las `SCALP_TRADE_RETENTION_HOURS`). El volumen es el mismo en las dos.
