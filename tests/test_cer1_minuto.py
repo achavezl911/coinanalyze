@@ -9,6 +9,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import subprocess
 from datetime import timedelta
 from decimal import Decimal as D
@@ -189,12 +190,14 @@ async def test_el_que_baja_despues_deja_de_decir_que_sus_celdas_estan_enteras(es
 
 
 async def test_la_lista_de_los_cortos_contra_la_vela(esquema):  # noqa: F811
-    """En el formato que lee --lista. Sale el que suma menos que la vela; no el del borde, ni el que la vela trae de menos, ni el que no dice
-    60, ni el de una hora sin sumar, ni una bolsa sin vela."""
+    """En el formato que lee --lista, con la cabecera que pide --recibe. Sale el que suma menos que la vela; no el del borde, ni el que la vela
+    trae de menos, ni el que no dice 60, ni el de una hora sin sumar, ni una bolsa sin vela. Se pregunta dia a dia: los dos minutos de una
+    medianoche salen, y una vez, tambien con la zona horaria de produccion."""
     nom, c = esquema
     casos = {  # minuto -> (venue, segundos, operaciones, lo que suma o None, la vela)
         0: (V, 60, 9, "72", 100), 1: (V, 60, 9, "99.9", 100), 2: (V, 60, 9, "99.89", 100), 3: (V, 60, 9, "110", 100), 4: (V, 59, 9, "10", 100),
-        5: (V, 60, 9, None, 100), 6: (V, 60, 0, None, 100), 7: ("bybit_linear", 60, 9, "10", 100), 8: (V, 60, 0, None, 0)}
+        5: (V, 60, 9, None, 100), 6: (V, 60, 0, None, 100), 7: ("bybit_linear", 60, 9, "10", 100), 8: (V, 60, 0, None, 0),
+        -421: (V, 60, 0, None, 100), -420: (V, 60, 0, None, 100)}
     for m, (venue, seg, n, suma, vela) in casos.items():
         ts = of._ts(T0 + 60 * m)
         for activo in ("BTC", "ETH"):  # dos monedas en el mismo minuto son una linea
@@ -206,10 +209,18 @@ async def test_la_lista_de_los_cortos_contra_la_vela(esquema):  # noqa: F811
             await c.execute("INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx) VALUES($1,$2,'1min',1,1,1,1,$3,0,1,0) "
                             "ON CONFLICT DO NOTHING", ts, f"{activo}USDT_PERP.A", float(vela))
     guion = (RAIZ / "tools/minutos_cortos.sql").read_text(encoding="utf-8")
-    sale = subprocess.run(["psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-d", os.environ["TEST_DATABASE_URL"]], text=True, capture_output=True,
-                          input=f'SET search_path TO "{nom}", public;\n{guion}', check=True).stdout
-    assert sale == "".join(f"{V}\t{of._ts(T0 + 60 * m):%Y-%m-%dT%H:%M}\n" for m in (0, 2, 6))
-    assert R.lee_lista(sale) == ({V: [of._ts(T0 + 60 * m) for m in (0, 2, 6)]}, 0)
+
+    def psql(que: str) -> str:
+        return subprocess.run(["psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-d", os.environ["TEST_DATABASE_URL"]], text=True, capture_output=True,
+                              input=f"SET search_path TO \"{nom}\", public; SET TIME ZONE 'America/Mexico_City';\n{que}", check=True).stdout
+    sale = psql(guion)
+    salen = [of._ts(T0 + 60 * m) for m in (-421, -420, 0, 2, 6)]
+    assert sale == "venue\tminuto\n" + "".join(f"{V}\t{t:%Y-%m-%dT%H:%M}\n" for t in salen)
+    assert R.lee_lista(sale) == ({V: salen}, 0)
+    assert "[lista-cinta]=$'" + sale.splitlines()[0].replace("\t", "\\t") + "'" in (RAIZ / "deploy/140/coin-op").read_text(encoding="utf-8")
+    # cada consulta lleva escrito su dia, y juntos no dejan hueco: es lo que le permite ir por la clave
+    dias = re.findall(r"c\.ts >= '([^']+)' AND c\.ts < '([^']+)'", psql(guion.replace("\\gexec", ";")))
+    assert len(dias) >= 40 and all(a[1] == b[0] for a, b in zip(dias, dias[1:], strict=False)) and dias[0][0] == "2026-11-10 18:00:00-06"
 
 
 # --------------------------------------------------------------------------------------------- el nivel de la parada
