@@ -5882,7 +5882,7 @@
      "sample_count?": "num",
      "status": "texto"
     },
-    "futures_coverage_reason,spot_coverage_reason": "null",
+    "futures_coverage_reason,spot_coverage_reason": "null|texto",
     "futures_end_gap_seconds,futures_gap_threshold_seconds,spot_end_gap_seconds,spot_gap_threshold_seconds": "num"
    }
   },
