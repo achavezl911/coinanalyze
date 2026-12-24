@@ -400,12 +400,11 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion_h: int = 16
 
 # ---------------------------------------------------------------------------------------------------- el flujo de futuros (CAP-6)
 def _colector() -> minuto_entero.Rehace:
-    """La tarea de CAP-4 del colector de futuros, con las tres monedas: sus sentencias, su umbral y su regla. Desde este proceso no se sabe
-    cuantas operaciones faltaron segun la numeracion de la bolsa: la cuenta es la cota de siempre."""
+    """La tarea de CAP-4 del colector de futuros, con las tres monedas: sus sentencias, su umbral y su regla."""
     from app import scalp_collector
 
     tarea = scalp_collector.minutos_enteros()
-    tarea.activos, tarea.faltaron = dict(WS_SYMBOL_MAP), lambda _symbol, _exchange, _minuto: 0
+    tarea.activos = dict(WS_SYMBOL_MAP)
     tarea.umbral = scalp_collector.LARGE_TRADE_THRESHOLD_MAP.__getitem__
     return tarea
 

@@ -308,8 +308,8 @@ class Rehace:
         # Antes que la base: el minuto que ya no este en la memoria esta escrito, y se lee ya escrito.
         esperan = await self.en_memoria()
         for r in await busca(conn, self.mercado, self.activos, desde, hasta):
-            symbol, exchange, minuto = r["symbol"], r["exchange"], int(r["ts"].timestamp())
-            if (symbol, minuto) in esperan:
+            symbol = r["symbol"]
+            if (symbol, int(r["ts"].timestamp())) in esperan:
                 continue
             if r["operaciones"] == 0 and r["covered_seconds"] is None:
                 plan.tocados.add((symbol, r["ts"]))
