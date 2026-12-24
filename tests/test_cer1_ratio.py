@@ -150,6 +150,14 @@ async def test_la_vela_archivada_tambien_sale_de_su_fichero(conn, bolsa) -> None
     assert await velas(conn) == {T: vela(T), T + M1: vela(T + M1)} and (await fila(conn, gid))["recovered_by"] == AGG
 
 
+async def test_la_vela_archivada_no_gasta_intento_hasta_que_su_fichero_ya_no_va_a_salir(conn, bolsa) -> None:  # noqa: F811
+    gid = await archivada(conn, T, 2, feed="ohlcv_1min")
+    for espera, van in ((timedelta(0), (0, "")), (timedelta(days=2), (0, "")), (timedelta(days=4), (1, "sin publicar"))):
+        await corre(conn, mudo(), AHORA + espera, publico=publico())
+        n, motivo = await intentos(conn, gid)
+        assert (n, "sin publicar" if "sin publicar" in motivo else motivo) == van
+
+
 async def test_lo_abierto_sigue_esperando_su_cuarto_de_plazo(conn, bolsa) -> None:  # noqa: F811
     """La fila que el proveedor aun puede dar no se adelanta porque la de al lado este archivada."""
     bolsa.pon(fichero_metrics("BTCUSDT", T.date()))
