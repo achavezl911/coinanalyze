@@ -19,7 +19,8 @@ app/libro.py y, con `mensajes`, app/scalp_collector.py: una sola de cada para to
 
 EL TOTAL DE LOS DOS MERCADOS (COMB1). La fila «combined» exige que cada mercado tenga operaciones en la ventana o que se le oyera
 durante toda ella: el callado cuenta como cero, y no tiene fila. Un corte, una duda o una conexion que no ha vuelto a hablar no son
-silencio: sin prueba no hay total. Lo lleva `Totales`, uno por tabla en los dos colectores.
+silencio: sin prueba no hay total. Tampoco lo es la moneda que lleva mas de CALLADA_MONEDA_S sin operar por su conexion. Lo lleva
+`Totales`, uno por tabla en los dos colectores.
 """
 
 from __future__ import annotations
@@ -54,6 +55,11 @@ CRUCE_S = 1.0
 # Medido en la muestra del 2026-12-14: el mayor silencio de una conexion entera en 60 min de cinta es de 6 s (contado de Bybit), y
 # en 7 dias no hay un minuto en que una conexion viva no dijera nada.
 CALLADA_S = 60.0
+# Y lo mismo moneda a moneda: el canal de una puede morir solo, con las otras hablando por la misma conexion. Una ventana sin nada suyo
+# es silencio si esa moneda se oyo por esa conexion como mucho esto antes de que la ventana acabe; mas alla, o si por esa conexion
+# aun no se ha oido, no se sabe, tambien cuando luego vuelve. El mayor silencio medido de una moneda con su bolsa viva es de 35 s en
+# futuros y de un minuto en contado; y el libro mudo de Binance se corta a los 300 s (scalp_collector.corta_binance_mudo).
+CALLADA_MONEDA_S = 180.0
 MERCADOS = ("binance", "bybit")
 # Las tiradas se cuentan todas y se dicen juntas, como mucho una linea en este rato.
 AVISO_CADA_S = 60.0
@@ -93,6 +99,7 @@ class Escucha:
         self._suyas: dict[str, float] = {}  # moneda -> su ultima operacion en esta conexion
         self._cortes: list[Corte] = []
         self._mudas: list[tuple[float, float]] = []  # ratos de mas de CALLADA_S sin una operacion de nadie, sin corte
+        self._solas: list[tuple[str, float, float]] = []  # (moneda, desde que paso de CALLADA_MONEDA_S, su vuelta), sin corte
         self._tirados: dict[str | None, deque[list[float]]] = {}  # moneda -> [primera, ultima] tiradas sin nada bueno en medio
         self._seguidas: set[str] = set()  # monedas cuya ultima operacion se tiro
         self._mensaje: float | None = None  # reloj monotonico del ultimo mensaje, sea el que sea
@@ -125,6 +132,9 @@ class Escucha:
         suya = self._suyas.get(moneda)
         if suya is None:
             self._cortes[-1].despues[moneda] = hora
+        elif hora - suya > CALLADA_MONEDA_S:
+            self._solas = [s for s in self._solas if s[2] > hora - PODA_SEGUNDOS]
+            self._solas.append((moneda, suya + CALLADA_MONEDA_S, hora))
         if suya is None or hora > suya:
             self._suyas[moneda] = hora
         if hora > self._hasta:
@@ -207,9 +217,22 @@ class Escucha:
         return tuple(tramos)
 
     def dudas(self, moneda: str) -> tuple[tuple[float, float | None], ...]:
-        """Lo que impide decir que esa moneda estaba callada: sus cortes, lo que va detras de lo ultimo oido y los ratos en que no
-        hablo nadie. Vacio solo si no hay Escucha en marcha, y entonces tampoco hay prueba (`se_oyo_entero`)."""
-        return (*self.cortes(moneda), *self._mudas) if self._viva else ()
+        """Lo que impide decir que esa moneda estaba callada: sus cortes, lo que va detras de lo ultimo oido, los ratos en que no
+        hablo nadie y los que ella lleva de mas sin hablar (`_sin_voz`). Vacio solo si no hay Escucha en marcha, y entonces tampoco hay
+        prueba (`se_oyo_entero`)."""
+        return (*self.cortes(moneda), *self._mudas, *self._sin_voz(moneda)) if self._viva else ()
+
+    def _sin_voz(self, moneda: str) -> list[tuple[float, float | None]]:
+        """Los tramos en que el silencio de esa moneda no se cree: pasados CALLADA_MONEDA_S de lo ultimo suyo, y desde cada corte hasta
+        lo primero suyo por la conexion nueva. Acaban cuando vuelve a operar, o en el corte siguiente."""
+        tramos: list[tuple[float, float | None]] = [(a, b) for m, a, b in self._solas if m == moneda]
+        for i, c in enumerate(self._cortes):
+            if moneda in c.antes:
+                tramos.append((c.antes[moneda] + CALLADA_MONEDA_S, c.desde))
+            tramos.append((c.desde, c.despues.get(moneda, self._cortes[i + 1].desde if i + 1 < len(self._cortes) else None)))
+        if moneda in self._suyas:
+            tramos.append((self._suyas[moneda] + CALLADA_MONEDA_S, None))
+        return tramos
 
     @staticmethod
     def _borde(moneda: str, hasta: float, suyas: dict[str, float]) -> list[tuple[float, float | None]]:

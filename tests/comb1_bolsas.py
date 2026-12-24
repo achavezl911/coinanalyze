@@ -19,7 +19,7 @@ import app.ws_collector as ws
 
 MERCADOS = ("binance", "bybit")
 MONEDAS = ("BTC", "ETH", "SOL")
-CRUCE_S, MUDA_S = 1.0, 60.0  # las dos holguras de app/escucha.py, dichas aqui aparte
+CRUCE_S, MUDA_S, MUDA_MONEDA_S = 1.0, 60.0, 180.0  # las holguras de app/escucha.py, dichas aqui aparte
 
 
 @dataclass(frozen=True)
@@ -249,12 +249,15 @@ class Colector:
 
     # ------------------------------------------------------------------ lo que dice la cinta, sin mirar app/escucha.py
     def oyo_entero(self, mercado: str, moneda: str, desde: float, hasta: float) -> bool:
-        """Una misma conexion oyo operaciones a los dos lados de [desde, hasta), sin callar mas de MUDA_S ni tirar una suya dentro."""
+        """Una misma conexion oyo operaciones a los dos lados de [desde, hasta), sin callar mas de MUDA_S ni tirar una suya dentro, y la
+        ultima de esa moneda, antes de la ventana y por ella, es de como mucho MUDA_MONEDA_S antes de que acabe."""
         for oido in self.leido[mercado]:
             ops = [(o.ms / 1000, o.moneda) for o, _, guarda in oido.ops if guarda]
             if not any(t < desde - (0 if m == moneda else CRUCE_S) for t, m in ops):
                 continue
             if not any(t >= hasta + (0 if m == moneda else CRUCE_S) for t, m in ops):
+                continue
+            if hasta - max((t for t, m in ops if m == moneda and t < desde), default=-math.inf) > MUDA_MONEDA_S:
                 continue
             horas, tope = [], -math.inf
             for t, _ in ops:

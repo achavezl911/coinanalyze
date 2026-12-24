@@ -146,7 +146,7 @@ async def test_doscientas_mezclas_el_total_es_la_cinta_o_no_hay_total(que, tanda
             _juzga(c, que, paso, await filas(conn, que, paso), cuenta[paso])
     print(cuenta)
     # la tanda prueba algo: de las clases que separa esta regla hay muchas
-    assert min(cuenta[5].get(k, 0) for k in ("callado", "sin total", "dos", "entera")) > 50, cuenta
+    assert min(cuenta[5].get(k, 0) for k in ("callado", "sin total", "dos", "entera")) > 40, cuenta
 
 
 # ------------------------------------------------------------------------------------------- uno a uno
@@ -293,6 +293,7 @@ async def test_lo_que_suelta_el_tope_de_memoria_no_es_silencio(que, conn, monkey
     monkeypatch.setattr(time, "time", lambda: M + 20.0)
     for e in modulo.ESCUCHA.values():
         e.corte()
+    modulo.ESCUCHA["bybit"].oye(simbolo, (M - 11) * 1000)
     for s in range(-10, 19):
         await almacen.add(simbolo, "binance", (M + s) * 1000, 100.0, 1.0, True)
         modulo.ESCUCHA["binance"].oye(simbolo, (M + s) * 1000)
@@ -324,26 +325,77 @@ def _oida(*cosas) -> Escucha:
     ([], False),  # nadie ha oido nada
     (["corte"], False),
     (["corte", ("BTC", -5)], False),  # no ha vuelto a hablar
-    (["corte", ("BTC", -5), ("BTC", 6)], True),
-    (["corte", ("BTC", -5), ("BTC", 5.999)], False),  # la otra moneda, a menos de lo que se cruzan
+    (["corte", ("SOL", -9), ("BTC", -5), ("BTC", 6)], True),
+    (["corte", ("SOL", -9), ("BTC", -5), ("BTC", 5.999)], False),  # la otra moneda, a menos de lo que se cruzan
     (["corte", ("SOL", -5), ("SOL", 5)], True),  # una suya prueba sin holgura, y justo en el borde ya es de la siguiente
     (["corte", ("SOL", -5), ("SOL", 4.999)], False),
     (["corte", ("BTC", -1), ("BTC", 9)], False),  # la primera oida toca el borde: en ese milisegundo pudo haber otra
-    (["corte", ("BTC", -1.001), ("BTC", 9)], True),
-    (["corte", ("BTC", -5), "corte", ("BTC", 9)], False),  # un corte dentro
-    (["corte", ("BTC", -5), ("BTC", 6), "corte", ("BTC", 9)], True),  # el corte, despues
-    (["corte", ("BTC", 6), ("BTC", -5), ("BTC", 9)], False),  # desordenada: la primera leida es de despues
-    (["corte", ("BTC", -5), ("BTC", 9), ("BTC", 9), ("BTC", 6)], True),  # repetidas y desordenadas: no quitan la prueba
-    (["corte", ("BTC", -5), ("BTC", 55)], True),
-    (["corte", ("BTC", -5), ("BTC", 55.001)], False),  # ha callado de mas la conexion entera
+    (["corte", ("BTC", -1), ("SOL", -0.001), ("BTC", 9)], True),  # una suya, antes del borde, si lo prueba
+    (["corte", ("SOL", -9), ("BTC", -5), "corte", ("BTC", 9)], False),  # un corte dentro
+    (["corte", ("SOL", -9), ("BTC", -5), ("BTC", 6), "corte", ("BTC", 9)], True),  # el corte, despues
+    (["corte", ("BTC", 6), ("SOL", -9), ("BTC", -5), ("BTC", 9)], False),  # desordenada: la primera leida es de despues
+    (["corte", ("SOL", -9), ("BTC", -5), ("BTC", 9), ("BTC", 9), ("BTC", 6)], True),  # repetidas y desordenadas: no quitan la prueba
+    (["corte", ("SOL", -9), ("BTC", -5), ("BTC", 55)], True),
+    (["corte", ("SOL", -9), ("BTC", -5), ("BTC", 55.001)], False),  # ha callado de mas la conexion entera
 ])
 def test_los_bordes_de_la_prueba(cosas, calla):
     assert oido.se_oyo_entero(M, M + 5, _oida(*cosas).dudas("SOL")) is calla
 
 
+def _con_btc(*cosas, desde=-200, hasta=60) -> Escucha:
+    """BTC no para de hablar por esa conexion; las otras, cuando se dice."""
+    btc = [("BTC", s) for s in range(desde, hasta, 10)]
+    return _oida("corte", *sorted([*btc, *cosas], key=lambda c: c[1]))
+
+
+@pytest.mark.parametrize(("cosas", "desde", "calla"), [
+    ([("SOL", -175)], 0, True),  # lo ultimo suyo, 180 s justos antes de que la ventana acabe
+    ([("SOL", -175.001)], 0, False),
+    ([("SOL", -175)], 5, False),  # y la ventana siguiente ya no
+    ([], 0, False),  # por esta conexion no se ha oido nunca
+    ([("SOL", -175.001), ("SOL", 7)], 0, False),  # que vuelva no arregla las de en medio
+    ([("SOL", -175), ("SOL", 7)], 0, True),
+    ([("SOL", -175.001), ("SOL", 7)], 10, True),  # y desde que vuelve, otra vez silencio
+    ([("SOL", -175.001), ("SOL", 7), ("SOL", 7), ("SOL", -3)], 10, True),  # repetida y desordenada
+    ([("ETH", -1), ("SOL", -175.001)], 0, False),  # que hable otra no vale por ella
+])
+def test_la_moneda_que_lleva_180_s_sin_operar_no_prueba_que_callaba(cosas, desde, calla):
+    assert oido.se_oyo_entero(M + desde, M + desde + 5, _con_btc(*cosas).dudas("SOL")) is calla
+
+
+def test_tras_un_corte_el_plazo_de_la_moneda_empieza_cuando_vuelve_a_oirse():
+    def calla(desde, *cosas):
+        e = _oida("corte", ("SOL", -20), ("BTC", -10), ("BTC", 6), "corte", ("BTC", 11), *cosas)
+        return oido.se_oyo_entero(M + desde, M + desde + 5, e.dudas("SOL"))
+    assert calla(0, ("BTC", 40))  # antes del corte, por la conexion de antes
+    assert not calla(15, ("BTC", 40))  # despues, SOL no ha hablado por la nueva
+    assert not calla(15, ("SOL", 21), ("BTC", 40))
+    assert calla(25, ("SOL", 21), ("BTC", 40))
+    # una conexion entera sin una suya, y otra detras
+    assert not calla(15, ("BTC", 30), "corte", ("BTC", 41), ("SOL", 42), ("BTC", 60))
+    # el plazo que se cumplio antes del corte sigue cumplido despues
+    e = _oida("corte", ("SOL", -176), *(("BTC", s) for s in range(-170, 20, 10)), "corte", ("SOL", 21), ("BTC", 40))
+    assert not oido.se_oyo_entero(M, M + 5, e.dudas("SOL")) and oido.se_oyo_entero(M - 5, M, e.dudas("SOL"))
+
+
+@pytest.mark.parametrize("que", QUE)
+async def test_una_moneda_que_muere_sola_deja_de_tener_total_a_los_180_s(que, conn, monkeypatch):
+    """En Bybit, SOL deja de llegar del :00 al :600 y BTC sigue por la misma conexion: 180 s de ceros como mucho, y no diez minutos."""
+    otra = _latido("BTC", hasta=700) + _latido("SOL", hasta=0) + _latido("SOL", desde=600, hasta=700)
+    await _corre(monkeypatch, conn, que, Mercado(_latido("SOL", hasta=700, cada=2.0), [Conexion(M - 21)]),
+                 Mercado(otra, [Conexion(M - 21)]), M + 900, cada_rt=5.0)
+    for paso, ultima in ((5, M + 170), (60, M + 60)):  # lo ultimo de SOL es de M - 1: la ventana que acaba en M + 180 ya no
+        hay = await filas(conn, que, paso)
+        dentro = [t for m, t in hay if m == "SOL" and M <= t < M + 600]
+        assert len(dentro) == 600 // paso and all("bybit" not in hay["SOL", t] for t in dentro)
+        assert max(t for t in dentro if "combined" in hay["SOL", t]) == ultima
+        assert all("combined" in hay["SOL", t] for t in dentro if t <= ultima)
+        assert all("combined" in hay["SOL", t] for m, t in hay if m == "SOL" and M + 600 <= t < M + 690 // paso * paso)
+
+
 def test_una_tirada_de_esa_moneda_no_deja_decir_que_callaba(monkeypatch):
     monkeypatch.setattr(time, "time", lambda: M + 130.0)
-    e = _oida("corte", ("BTC", -5), ("BTC", 9))
+    e = _oida("corte", ("SOL", -9), ("ETH", -9), ("BTC", -5), ("BTC", 9))
     e.tira("ETH", "100", "1", (M + 2) * 1000)
     assert oido.se_oyo_entero(M, M + 5, e.dudas("SOL")) and not oido.se_oyo_entero(M, M + 5, e.dudas("ETH"))
     e.tira(None, None, None, (M + 2) * 1000)  # de no se sabe cual: de todas
@@ -362,7 +414,7 @@ def test_la_espera_acaba(monkeypatch):
     reloj = [M + 8.0]
     monkeypatch.setattr(time, "time", lambda: reloj[0])
     t = oido.Totales(5)
-    e = {"binance": _oida("corte", ("SOL", -5), ("SOL", 9)), "bybit": _oida("corte", ("BTC", -5))}
+    e = {"binance": _oida("corte", ("SOL", -5), ("SOL", 9)), "bybit": _oida("corte", ("SOL", -9), ("BTC", -5))}
     fotos = [(("SOL", "binance", M), None)]
     memoria = {("SOL", "binance", M)}
     assert t.callados(fotos, memoria, e) == {} and t.espera
@@ -381,7 +433,7 @@ def test_la_espera_acaba(monkeypatch):
 
 def test_con_los_dos_en_la_memoria_no_hay_callado(monkeypatch):
     monkeypatch.setattr(time, "time", lambda: M + 8.0)
-    e = {m: _oida("corte", ("BTC", -5), ("BTC", 9)) for m in MERCADOS}
+    e = {m: _oida("corte", ("SOL", -9), ("BTC", -5), ("BTC", 9)) for m in MERCADOS}
     claves = [("SOL", m, M) for m in MERCADOS]
     assert oido.Totales(5).callados([(claves[0], None)], set(claves), e) == {}
     assert oido.Totales(5).callados([(claves[0], None)], {claves[0]}, e) == {("SOL", M): ["bybit"]}
