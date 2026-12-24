@@ -255,6 +255,8 @@ async def test_la_cuenta_las_grandes_y_el_volumen_son_los_de_orderflow(monkeypat
         reloj[0] = d["E"] + 50
         m = {"stream": f"{d['s'].lower()}@aggTrade", "data": d}
         await sc.handle_binance(m)
+        # la misma operacion como ejecucion suelta, si un dia llegara tambien: no se suma dos veces
+        await sc.handle_binance({"stream": f"{d['s'].lower()}@trade", "data": {**d, "e": "trade", "t": d["a"]}})
         (op,) = of.interpreta("binance_usdm", json.dumps(m))
         f, usd = suyo[f"{op.activo}USDT_PERP.A", op.ts_ms // 60_000 * 60], float(op.usd)
         f[0] += 1
