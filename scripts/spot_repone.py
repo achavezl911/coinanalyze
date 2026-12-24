@@ -636,7 +636,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--enteros", action="store_true", help="mira tambien los minutos que dicen 60 segundos y los que no dicen cuantos")
     ap.add_argument("--deshace", metavar="LOTE")
     ap.add_argument("--escribe", action="store_true")
+    R.TR.argumento(ap)
     args = ap.parse_args(argv)
+    R.TR.instala(args.techo)
     if args.deshace:
         if args.desde or args.hasta or args.enteros or not LOTE.fullmatch(args.deshace):
             ap.error("--deshace va solo, con el nombre de un lote")

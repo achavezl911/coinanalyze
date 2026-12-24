@@ -491,7 +491,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sha256", metavar="HUELLA")
     ap.add_argument("--baja", type=Path, metavar="CARPETA", help="sin base: bajar los ficheros a CARPETA y juntarlos en CARPETA.tar")
     ap.add_argument("--escribe", action="store_true")
+    S.R.TR.argumento(ap)
     args = ap.parse_args(argv)
+    S.R.TR.instala(args.techo)
     if args.deshace:
         if args.desde or args.hasta or args.ficheros or args.sha256 or args.baja or not LOTE.fullmatch(args.deshace):
             ap.error("--deshace va solo, con el nombre de un lote")

@@ -1660,7 +1660,9 @@ def main() -> int:
     p.add_argument("--gap", type=int, action="append", default=[], help="con --parte: solo la union que contiene este id")
     p.add_argument("--desde", type=_utc, help="con --parte: solo uniones que acaban despues (ISO con zona)")
     p.add_argument("--hasta", type=_utc, help="con --parte: solo uniones que empiezan antes (ISO con zona)")
+    OR.TR.argumento(p)
     a = p.parse_args()
+    OR.TR.instala(a.techo)  # lo que pide a la bolsa; al proveedor no se le baja ningun fichero
     if not a.parte:
         if a.seco or a.gap or a.desde or a.hasta:
             p.error("--seco, --gap, --desde y --hasta van con --parte")

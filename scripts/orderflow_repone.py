@@ -201,6 +201,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import orderflow as OF  # noqa: E402
 from app import orderflow_poda as OP  # noqa: E402
 from app.datos import data_gap as DG  # noqa: E402
+from scripts import techo_red as TR  # noqa: E402
 
 FUENTE = "scripts.orderflow_repone"
 URL_BINANCE = {"binance_spot": "https://api.binance.com/api/v3/aggTrades",
@@ -3241,7 +3242,9 @@ def main() -> int:
     ap.add_argument("--grandes", action="store_true", help="solo las grandes que faltan en minutos con sus celdas enteras")
     ap.add_argument("--deshace", type=Path, metavar="COPIA", help="la copia .jsonl.gz de un dia que dejo --escribe")
     ap.add_argument("--parte", action="store_true", help="parte los huecos repuestos a medias que siguen enteros; no baja nada")
+    TR.argumento(ap)
     args = ap.parse_args()
+    TR.instala(args.techo)
     try:
         with una_orden(de_la_orden(args), "repone-cinta"):
             return _corre(ap, args)

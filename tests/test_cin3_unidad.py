@@ -44,7 +44,9 @@ def test_la_hora_y_su_tope_no_tocan_ninguna_ventana(prohibida):
     de, a = (datetime.combine(empieza.date(), time.fromisoformat(x)) for x in prohibida)
     a += timedelta(days=a < de)
     assert acaba <= de or a <= empieza
-    assert empieza.time() > time(9, 46)  # la salida mas tardia medida: los futuros de Binance
+    # CER-1: de madrugada, cuando el mercado esta quieto. Los futuros de Binance (salen hasta las 09:46Z) se reponen la noche siguiente: por
+    # eso se miran tres dias cerrados y no uno
+    assert empieza.time() > time(2, 1) and D.DIAS >= 2  # la salida mas tardia de Bybit, contado incluido
     # el fichero mas grande de verdad lleva unos 55 min con esa CPU: el que empiece justo antes del limite acaba antes de que lo maten
     assert timedelta(seconds=D.LIMITE_S, minutes=90) < acaba - empieza
 

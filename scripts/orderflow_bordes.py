@@ -615,7 +615,9 @@ def main() -> int:
     ap.add_argument("--todo", action="store_true", help="todos los minutos de 60 s de --desde/--hasta, contra el fichero de su dia")
     ap.add_argument("--venue", action="append", choices=sorted(OF.VENUES_CELDA), help="uno o varios; por defecto los nueve")
     ap.add_argument("--escribe", action="store_true")
+    R.TR.argumento(ap)
     args = ap.parse_args()
+    R.TR.instala(args.techo)
     try:
         with R.una_orden(R.de_la_orden(args), "bordes-cinta"):
             return _corre(ap, args)
