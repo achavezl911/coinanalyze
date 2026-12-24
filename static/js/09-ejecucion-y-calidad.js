@@ -390,10 +390,15 @@ function renderFunding(result) {
   const dl = $('funding-list');
   if (!dl) return;
   dl.replaceChildren();
-  rowDL(dl, 'Funding actual', result.current_pct == null ? 'Sin dato' : rate(result.current_pct), result.current_pct == null ? 'neutral' : signClass(-result.current_pct));
+  rowDL(dl, 'Funding actual', result.current_pct == null ? 'Sin dato' : rate(result.current_pct), claseFunding(result.current_pct));
   rowDL(dl, 'Predicho', result.predicted_pct == null ? 'Sin dato' : rate(result.predicted_pct), 'neutral');
   rowDL(dl, 'Divergencia pred-actual', result.divergence_pred_minus_current == null ? '—' : rate(result.divergence_pred_minus_current), 'neutral');
-  rowDL(dl, 'Media histórica', result.history_avg_pct == null ? '—' : rate(result.history_avg_pct), 'neutral');
+  // `history_avg_pct` son TRES medias, una por ventana, y no una cifra: leida como cifra salia «—» siempre.
+  for (const ventana of ['8h', '24h', '7d']) {
+    const media = asNumber((result.history_avg_pct || {})[ventana]);
+    const entera = ((result.coverage || {})[ventana] || {}).complete;
+    rowDL(dl, `Media ${ventana}`, media === null ? 'Sin dato' : `${rate(media)}${entera === false ? ' · parcial' : ''}`, 'neutral');
+  }
   rowDL(dl, 'Anualizado', result.annualized_pct == null ? '—' : `${number(result.annualized_pct, 2)}%`, 'neutral');
   rowDL(dl, 'Próximo pago (UTC)', result.next_funding_time_utc || '—', 'neutral');
   rowDL(dl, 'Régimen', result.regime || 'Sin dato', 'neutral');
@@ -760,7 +765,7 @@ function renderScalpHistorial(res) {
     td(tr, r.state || '—', 'neutral');
     td(tr, r.long_score == null ? 'N/D' : number(r.long_score, 2), 'neutral');
     td(tr, r.short_score == null ? 'N/D' : number(r.short_score, 2), 'neutral');
-    td(tr, r.confidence == null ? 'N/D' : number(r.confidence, 2), 'neutral');
+    td(tr, r.confidence || 'N/D', 'neutral');
     td(tr, r.book_status || '—', 'neutral');
     td(tr, r.basis_bps == null ? 'N/D' : number(r.basis_bps, 2), 'neutral');
     td(tr, r.reason || '—', 'neutral');
