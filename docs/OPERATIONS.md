@@ -828,9 +828,32 @@ vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y
   que no se puede (oímos más que orderflow, o en el contado su cinta no trae todas las operaciones).
 - Si orderflow tiene cortado el minuto siguiente no se rehace, y no lo dice: con un corte detrás, su 60 ha sido falso (9 de 17 del
   2026-12-17 al 21). K92 y K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan con él.
-- Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros aún no tienen verbo (CAP4-N3).
+- Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros, con
+  `coin-op repone-sesiones --flujo` (abajo).
 - En los futuros de Binance, `trade_count` y `large_*` de un minuto rehecho son cotas por abajo: aquí se cuentan operaciones y orderflow las recibe juntas (aggTrade). La cuenta es la de las oídas más las que
   faltan según la numeración de la bolsa, y al menos una más si falta volumen. Las grandes son las que se oyeron. El volumen es exacto.
 - Una operación junta de Binance a caballo de dos minutos cae entera en uno donde quien las cuenta una a una la parte:
   el volumen de un minuto suelto puede separarse varios puntos entre las dos capturas sin que falte nada, y lo que sobra en uno es lo que
   falta en el de al lado. K108 no la cuenta; lo demás, si pasa de 3 minutos en 24 h por mercado y moneda, sale en rojo.
+
+## Las sesiones que se sumaron con minutos cortos (CAP-6)
+
+`cvd_fut_2v_usd` y `cvd_spot_usd` de `daily_session_agg` se suman minuto a minuto con las dos capturas: un minuto que la tabla del colector
+tiene corto, o no tiene, sale de orderflow si orderflow lo prueba entero. Lo de antes se rehace una vez:
+
+1. `coin-op repone-sesiones --desde 2026-11-11 --hasta AAAA-MM-DD --flujo` solo mira: una línea por sesión que cambiaría, con lo guardado y lo
+   que daría, cuántos minutos salen de orderflow y cuáles no tiene enteros ninguna captura. No usa la red. También dice los minutos de
+   `futures_trades_agg` de la última semana (la tabla guarda 168 h) que rehace, con la misma cuenta que el colector.
+2. Con `--escribe`, lo hace: un mes, un lote, con su copia en la misma carpeta que las demás de `repone-sesiones`. La segunda vez,
+   `cambiadas=0`. Sale con 2 si alguna sesión se queda «sin probar»: su cifra no se toca.
+3. `coin-op repone-sesiones --deshace LOTE` (y `--escribe`) devuelve las filas y los minutos de ese lote, o nada si algo cambió después.
+
+Una cifra guardada solo se cambia si los minutos sin probar llevan como mucho el 1 % del volumen de la sesión. Donde no había cifra vale la
+regla de siempre, el 95 % de los segundos. Las sesiones que la pasada de cada hora aún rehace se dicen y no se escriben aquí: salen con la
+misma cuenta. K81 compara las siete últimas con la suma de orderflow. Antes de esto, los minutos de orderflow tienen que estar repuestos
+(`bordes-cinta`, `repone-cinta`): si no, saldrán «sin probar».
+
+`coin-op repone-cinta --ordenes` busca las horas repuestas antes de que las órdenes vinieran con el minuto: dicen que están sumadas y casi no
+tienen órdenes grandes. Si los minutos sin las suyas llevan la mitad o más del volumen de la hora, `--escribe` pone en su marca que se
+perdieron, y las rutas de órdenes grandes la dan sin dato. Con menos, la lista y la deja. Su copia se llama `repone-…-ordenes-DÍA.jsonl.gz` y
+se deshace con `coin-op repone-cinta --deshace`.
