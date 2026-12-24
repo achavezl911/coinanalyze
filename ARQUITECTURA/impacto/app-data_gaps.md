@@ -9,11 +9,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`reconcile_cadence_coverage`](#reconcile-cadence-coverage) | 491 | 0 | **19** | 55 ↑ | **19** |
-| [`sin_pisar_captura`](#sin-pisar-captura) | 1759 | 0 | **0** | 55 ↑ | **0** |
-| [`_candado_captura`](#-candado-captura) | 1537 | 0 | **0** | 49 ↑ | **0** |
-| [`buckets_de_captura`](#buckets-de-captura) | 1739 | 0 | **0** | 49 ↑ | **0** |
-| [`_guardadas`](#-guardadas) | 1455 | 0 | **0** | 47 ↑ | **0** |
-| [`_igual`](#-igual) | 1449 | 0 | **0** | 47 ↑ | **0** |
+| [`sin_pisar_captura`](#sin-pisar-captura) | 1763 | 0 | **0** | 55 ↑ | **0** |
+| [`_candado_captura`](#-candado-captura) | 1538 | 0 | **0** | 49 ↑ | **0** |
+| [`buckets_de_captura`](#buckets-de-captura) | 1743 | 0 | **0** | 49 ↑ | **0** |
+| [`_guardadas`](#-guardadas) | 1456 | 0 | **0** | 47 ↑ | **0** |
+| [`_igual`](#-igual) | 1450 | 0 | **0** | 47 ↑ | **0** |
 | [`blocking_requirement_keys`](#blocking-requirement-keys) | 117 | 17 | **0** | 15 ↑ | **17** |
 | [`_aware_utc`](#-aware-utc) | 66 | 19 | **0** | 19 ↑ | **19** |
 | [`_validated_window`](#-validated-window) | 72 | 15 | **0** | 19 ↑ | **15** |
@@ -21,15 +21,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`expected_buckets`](#expected-buckets) | 254 | 12 | **0** | 19 ↑ | **12** |
 | [`from_record`](#from-record) | 1162 | 0 | **0** | 19 ↑ | **0** |
 | [`_apunta_y_reabre`](#-apunta-y-reabre) | 476 | 0 | **19** | 19 | **19** |
-| [`_buckets`](#-buckets) | 1530 | 0 | **0** | 19 ↑ | **0** |
-| [`_candidatas_captura`](#-candidatas-captura) | 1612 | 0 | **0** | 19 ↑ | **0** |
+| [`_buckets`](#-buckets) | 1531 | 0 | **0** | 19 ↑ | **0** |
+| [`_candidatas_captura`](#-candidatas-captura) | 1616 | 0 | **0** | 19 ↑ | **0** |
 | [`_cubierto_por_otro_detector`](#-cubierto-por-otro-detector) | 438 | 0 | **0** | 19 ↑ | **0** |
 | [`_filas`](#-filas) | 797 | 0 | **0** | 19 ↑ | **0** |
 | [`_load_gap`](#-load-gap) | 1242 | 0 | **0** | 19 ↑ | **0** |
 | [`_mark_unrecoverable`](#-mark-unrecoverable) | 1252 | 0 | **19** | 19 | **19** |
 | [`_record_recovery_failure`](#-record-recovery-failure) | 1267 | 0 | **19** | 19 | **19** |
-| [`_rellena_tramo`](#-rellena-tramo) | 1647 | 0 | **19** | 19 | **19** |
-| [`_tramos`](#-tramos) | 1519 | 0 | **0** | 19 ↑ | **0** |
+| [`_rellena_tramo`](#-rellena-tramo) | 1651 | 0 | **19** | 19 | **19** |
+| [`_tramos`](#-tramos) | 1520 | 0 | **0** | 19 ↑ | **0** |
 | [`archive_beyond_source_horizon`](#archive-beyond-source-horizon) | 803 | 0 | **19** | 19 | **19** |
 | [`archive_source_response_absence`](#archive-source-response-absence) | 851 | 0 | **19** | 19 | **19** |
 | [`close_partitioned_gap`](#close-partitioned-gap) | 1081 | 0 | **19** | 19 | **19** |
@@ -40,15 +40,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`record_data_gap`](#record-data-gap) | 296 | 0 | **19** | 19 | **19** |
 | [`recover_gap`](#recover-gap) | 1275 | 0 | **19** | 19 | **19** |
 | [`recover_unresolved_gaps`](#recover-unresolved-gaps) | 1335 | 0 | **0** | 19 ↑ | **0** |
-| [`rellena_buckets`](#rellena-buckets) | 1723 | 0 | **0** | 19 ↑ | **0** |
+| [`rellena_buckets`](#rellena-buckets) | 1727 | 0 | **0** | 19 ↑ | **0** |
 | [`validate_recovery`](#validate-recovery) | 1198 | 0 | **0** | 19 ↑ | **0** |
 | [`align_down`](#align-down) | 241 | 15 | **0** | 0 | **15** |
 | [`coverage_entry`](#coverage-entry) | 262 | 14 | **0** | 0 | **14** |
 | [`declared_gap_windows`](#declared-gap-windows) | 206 | 10 | **0** | 0 | **10** |
-| [`ventana_de_sesion`](#ventana-de-sesion) | 1893 | 4 | **0** | 0 | **4** |
-| [`_anula_diario`](#-anula-diario) | 1872 | 3 | **0** | 0 | **3** |
-| [`_huecos_diarios`](#-huecos-diarios) | 1856 | 3 | **0** | 0 | **3** |
-| [`enmascara_diario`](#enmascara-diario) | 1914 | 3 | **0** | 0 | **3** |
+| [`ventana_de_sesion`](#ventana-de-sesion) | 1897 | 4 | **0** | 0 | **4** |
+| [`_anula_diario`](#-anula-diario) | 1876 | 3 | **0** | 0 | **3** |
+| [`_huecos_diarios`](#-huecos-diarios) | 1860 | 3 | **0** | 0 | **3** |
+| [`enmascara_diario`](#enmascara-diario) | 1918 | 3 | **0** | 0 | **3** |
 
 ## reconcile_cadence_coverage
 
@@ -229,7 +229,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sin_pisar_captura
 
-`app/data_gaps.py:1759` · clave completa `app.data_gaps.sin_pisar_captura`
+`app/data_gaps.py:1763` · clave completa `app.data_gaps.sin_pisar_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 55** (mas ancha)
 
@@ -388,7 +388,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _candado_captura
 
-`app/data_gaps.py:1537` · clave completa `app.data_gaps._candado_captura`
+`app/data_gaps.py:1538` · clave completa `app.data_gaps._candado_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 49** (mas ancha)
 
@@ -528,7 +528,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## buckets_de_captura
 
-`app/data_gaps.py:1739` · clave completa `app.data_gaps.buckets_de_captura`
+`app/data_gaps.py:1743` · clave completa `app.data_gaps.buckets_de_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 49** (mas ancha)
 
@@ -668,7 +668,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _guardadas
 
-`app/data_gaps.py:1455` · clave completa `app.data_gaps._guardadas`
+`app/data_gaps.py:1456` · clave completa `app.data_gaps._guardadas`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 47** (mas ancha)
 
@@ -803,7 +803,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _igual
 
-`app/data_gaps.py:1449` · clave completa `app.data_gaps._igual`
+`app/data_gaps.py:1450` · clave completa `app.data_gaps._igual`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 47** (mas ancha)
 
@@ -1518,7 +1518,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _buckets
 
-`app/data_gaps.py:1530` · clave completa `app.data_gaps._buckets`
+`app/data_gaps.py:1531` · clave completa `app.data_gaps._buckets`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -1592,7 +1592,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _candidatas_captura
 
-`app/data_gaps.py:1612` · clave completa `app.data_gaps._candidatas_captura`
+`app/data_gaps.py:1616` · clave completa `app.data_gaps._candidatas_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -2070,7 +2070,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _rellena_tramo
 
-`app/data_gaps.py:1647` · clave completa `app.data_gaps._rellena_tramo`
+`app/data_gaps.py:1651` · clave completa `app.data_gaps._rellena_tramo`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2161,7 +2161,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _tramos
 
-`app/data_gaps.py:1519` · clave completa `app.data_gaps._tramos`
+`app/data_gaps.py:1520` · clave completa `app.data_gaps._tramos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -3077,7 +3077,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rellena_buckets
 
-`app/data_gaps.py:1723` · clave completa `app.data_gaps.rellena_buckets`
+`app/data_gaps.py:1727` · clave completa `app.data_gaps.rellena_buckets`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -3330,7 +3330,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ventana_de_sesion
 
-`app/data_gaps.py:1893` · clave completa `app.data_gaps.ventana_de_sesion`
+`app/data_gaps.py:1897` · clave completa `app.data_gaps.ventana_de_sesion`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -3356,7 +3356,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _anula_diario
 
-`app/data_gaps.py:1872` · clave completa `app.data_gaps._anula_diario`
+`app/data_gaps.py:1876` · clave completa `app.data_gaps._anula_diario`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3381,7 +3381,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _huecos_diarios
 
-`app/data_gaps.py:1856` · clave completa `app.data_gaps._huecos_diarios`
+`app/data_gaps.py:1860` · clave completa `app.data_gaps._huecos_diarios`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3406,7 +3406,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## enmascara_diario
 
-`app/data_gaps.py:1914` · clave completa `app.data_gaps.enmascara_diario`
+`app/data_gaps.py:1918` · clave completa `app.data_gaps.enmascara_diario`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
