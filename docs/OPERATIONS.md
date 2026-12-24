@@ -472,6 +472,16 @@ sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso»
 journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
 ```
 
+### Una operación que falta con la conexión abierta (CAP-1)
+
+Binance numera sus operaciones de una en una, en contado y en futuros, y Bybit solo las de BTC en contado. Si se salta un número, el
+minuto de esa moneda dice menos de 60 segundos (`covered_seconds`) y a los dos minutos el journal del colector lo dice con cuántas
+faltan: `operaciones_tiradas … saltada`. No se apunta en `data_gap` ni lo cuenta K92c, que mira el order flow: un hueco
+`futures_trades` dejaría sin dato el flujo de futuros de la sesión entera.
+
+En los futuros de Bybit no se puede ver: cada operación trae un identificador sin orden. Un minuto suyo con 60 segundos dice que la
+conexión no se cortó, no que no falte ninguna. En ETH y SOL del contado de Bybit pasa lo mismo.
+
 ### Una fecha pasada del calendario que su fuente ya no da (MAC-1)
 
 Cada hora la ingesta lee la página de la Fed, el `.ics` de BLS y sus páginas anuales. Una fecha **ya pasada** de `macro_event`
