@@ -216,6 +216,21 @@ function liqProfileMark(price) {
   return mark;
 }
 
+// PAN-1 · CUANTOS RECHAZOS SON DE ESTE LADO. Una zona junta los rechazos por arriba y por abajo: «SOPORTE FUERTE, 5
+// rechazos» salia con los cinco como resistencia. Un soporte rechaza en los minimos; una resistencia, en los maximos. Los
+// puntos no cambian; la palabra FUERTE pide al menos uno del propio lado.
+function rechazosPorLado(zone, cls) {
+  const [abajo, arriba] = [asNumber(zone.low_rejections), asNumber(zone.high_rejections)];
+  const propios = cls === 'support' ? abajo : arriba;
+  const fuerte = String(zone.difficulty).toLowerCase() === 'fuerte';
+  const cuantos = `${number(zone.touches, 0)} rechazos`;
+  const lados = [`${abajo} como soporte`, `${arriba} como resistencia`];
+  return {
+    palabra: !fuerte || propios > 0 ? String(zone.difficulty).toUpperCase() : propios === null ? 'LADO SIN DATO' : 'SIN RECHAZO PROPIO',
+    texto: abajo === null || arriba === null ? `${cuantos}, de qué lado sin dato`
+      : `${cuantos}: ${(cls === 'support' ? lados : lados.reverse()).join(', ')}`,
+  };
+}
 function renderBarrierZone(label, zone, cls) {
   const card = document.createElement('article');
   card.className = `barrier-zone ${cls}`;
@@ -224,7 +239,8 @@ function renderBarrierZone(label, zone, cls) {
   const name = document.createElement('span');
   name.textContent = label;
   const strength = document.createElement('strong');
-  strength.textContent = zone ? `${String(zone.difficulty).toUpperCase()} ${number(zone.score, 0)}/100` : 'SIN NIVEL';
+  const lados = zone && rechazosPorLado(zone, cls);
+  strength.textContent = zone ? `${lados.palabra} ${number(zone.score, 0)}/100` : 'SIN NIVEL';
   heading.append(name, strength);
   card.append(heading);
   if (!zone) {
@@ -239,7 +255,7 @@ function renderBarrierZone(label, zone, cls) {
   const reading = document.createElement('p');
   // reaction_atr es la MEDIANA de las reacciones (interpretation.py), no lo que hizo cada
   // toque: la mitad de los rechazos se quedaron por debajo de esa cifra.
-  reading.textContent = `${number(zone.touches, 0)} rechazos; reacción mediana de ${number(zone.reaction_atr, 2)} ATR con ${number(zone.volume_multiple, 2)}x el volumen normal. Distancia ${number(zone.distance_pct, 2)}%.`;
+  reading.textContent = `${lados.texto}; reacción mediana de ${number(zone.reaction_atr, 2)} ATR con ${number(zone.volume_multiple, 2)}x el volumen normal. Distancia ${number(zone.distance_pct, 2)}%.`;
   const refs = zone.volume_reference_usd || {};
   const volume = document.createElement('small');
   const parts = [];

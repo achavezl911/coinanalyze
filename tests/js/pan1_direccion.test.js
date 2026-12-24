@@ -89,6 +89,26 @@ test('umbral · es el que sirve la ruta, y sin el no se escribe ninguna cifra', 
   }
 });
 
+// ------------------------------------------------------------------------------------------------ 3 · las barreras
+const zona = extra => ({ low: 48035, high: 48862, score: 76, difficulty: 'fuerte', touches: 5, high_rejections: 5, low_rejections: 0, reaction_atr: 2, volume_multiple: 1.2, distance_pct: 1, ...extra });
+const pinta = (z, clase = 'support') => app.renderBarrierZone('X', z, clase).textContent;
+
+test('barreras · dice cuantos rechazos son de su lado, y FUERTE pide al menos uno propio', () => {
+  const soporte = pinta(zona());
+  assert.match(soporte, /5 rechazos: 0 como soporte, 5 como resistencia;/);
+  assert.match(soporte, /SIN RECHAZO PROPIO 76\/100/); assert.doesNotMatch(soporte, /FUERTE/);
+  assert.match(pinta(zona(), 'resistance'), /FUERTE 76\/100.*5 rechazos: 5 como resistencia, 0 como soporte;/);
+  assert.match(pinta(zona({ touches: 4, high_rejections: 0, low_rejections: 4 }), 'resistance'), /SIN RECHAZO PROPIO.*0 como resistencia, 4 como soporte/);
+  assert.match(pinta(zona({ high_rejections: 4, low_rejections: 1 })), /FUERTE 76/, 'con uno basta');
+  for (const palabra of ['media', 'débil']) assert.match(pinta(zona({ difficulty: palabra })), new RegExp(`${palabra.toUpperCase()} 76`));
+});
+
+test('barreras · sin las cuentas por lado no se dice FUERTE ni un cero', () => {
+  const t = pinta(zona({ high_rejections: null, low_rejections: undefined }));
+  assert.match(t, /LADO SIN DATO 76\/100.*5 rechazos, de qué lado sin dato/); assert.doesNotMatch(t, /FUERTE|0 como|null|undefined/);
+  assert.match(pinta(null), /SIN NIVEL/);
+});
+
 // ------------------------------------------------------------------------------------------------ 2 · el panel de la Mesa
 test('mesa · un nivel que el cierre ya cruzo dice «ya rota»; el que falta, N/D', () => {
   const m = mesa.cargaMesa().ctx;
