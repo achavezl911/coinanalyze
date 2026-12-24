@@ -69,7 +69,7 @@ Llamadas directas del handler:
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics.session_bounds` — `app/metrics.py:74`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
 
 </details>
 

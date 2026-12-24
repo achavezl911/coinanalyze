@@ -61,7 +61,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1464`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1488`
 
 <details><summary>Alcanzables de forma indirecta (15)</summary>
 
@@ -70,8 +70,8 @@ Llamadas directas del handler:
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1458`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
+- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1482`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
 - `app.zones._effort_result` — `app/zones.py:128`
@@ -116,7 +116,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-control.bash:138`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:458` | `harness/checks/K43-foto-unica.sh:106` |
 | **panel** | `static/js/10-contexto-y-estructura.js:320` | — |
-| **tests** | — | `tests/test_l35_fin_de_ventana.py:4`, `tests/test_p0_data_integrity.py:130` |
+| **tests** | — | `tests/test_l35_fin_de_ventana.py:4`, `tests/test_p0_data_integrity.py:118` |
 
 **La llama el panel: es superficie de producto.**
 
