@@ -581,6 +581,8 @@ def main(argv: list[str] | None = None, arbol=arbol_congelado) -> int:
     a.add_argument("--noche", metavar="AAAA-MM-DD", type=lambda s: f"{datetime.strptime(s, '%Y-%m-%d'):%Y-%m-%d}",
                    help="con --detalle, que noche; sin ella, la ultima que tenga algo de ese check")
     o = a.parse_args(argv)
+    if o.noche and not o.detalle:  # sin esto empezaria una pasada entera, de una hora
+        a.error("--noche dice de que noche es el detalle y pide --detalle CHECK; una pasada se corre sin ninguno de los dos")
     if o.detalle:
         return muestra(o.detalle, o.noche, (o.srv / "harness/estado/noche/detalle",))
     os.umask(0o022)

@@ -371,6 +371,14 @@ def test_si_falla_una_sola_de_las_veces_que_se_filtra_no_se_guarda(srv, monkeypa
     assert dicho.split("\n")[1:] == ["[no se guarda: no se pudo mirar si llevaba un secreto]", ""]
 
 
+def test_noche_sin_detalle_es_un_error_y_no_empieza_una_pasada(srv, capsys):
+    _check(srv, "K01-rojo", f"touch '{srv}/corrio'; exit 1")
+    with pytest.raises(SystemExit) as e:
+        _main(srv, "--noche", "2026-12-24")
+    assert e.value.code == 2 and "--detalle CHECK" in capsys.readouterr().err
+    assert not (srv / "corrio").exists() and not _tablas(srv)
+
+
 # ------------------------------------------------------------------------------------------------ el sitio
 def test_dos_noches_a_la_vez_una_corre_y_la_otra_no_toca_nada(srv, capsys):
     _check(srv, "K01-rojo", "echo rojo; exit 1")
