@@ -675,7 +675,8 @@ def test_el_guion_muerto_en_cualquier_paso(b):
             b.vivo.write_bytes(antes)
             b.vivo.chmod(0o644)
             b.guion("--solo-nginx", rc=None, corte=corte, senal=senal, cuando=cuando)
-            assert b.rc or senal != "KILL", b.pasos[-1]
+            # Espera a nginx mirando cada 0,2 s: con la maquina cargada, la vuelta de arriba da mas pasos que esta y el corte no llega.
+            assert b.rc or senal != "KILL" or len(b.pasos) < corte, b.pasos[-1]
             hay = b.vivo.read_bytes()
             assert hay in (antes, b.nuevo) and b.vivo.stat().st_mode & 0o7777 == (0o640 if hay == b.nuevo else 0o644)
             restos = [f for f in b.sitios.iterdir() if f != b.vivo]
