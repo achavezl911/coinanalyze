@@ -72,6 +72,7 @@ def _row(minutes: int = 1440) -> dict:
     return {
         "samples": minutes, "spot_2v_minutes": minutes, "fut_2v_minutes": minutes,
         "spot_2v_seconds": minutes * 60, "fut_2v_seconds": minutes * 60,
+        "fut_2v_de_orderflow": 0,  # CAP-6: los minutos que puso orderflow_minuto
         "inst_minutes": minutes, "inst_seconds": minutes * 60,                    # CAP-6: inst_delta, solo de nuestras filas
         "oi_5m_samples": samples5, "funding_5m_samples": samples5,
         "cvd_fut": -5.0, "price_open": 100.0, "price_close": 101.0,

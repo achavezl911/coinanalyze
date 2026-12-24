@@ -257,7 +257,7 @@ async def flujo_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_va
 async def futuros_podados(conn: asyncpg.Connection, symbol: str, inicio: datetime) -> bool:
     """Si la retencion ya paso por el principio de esa sesion: futures_trades_agg no guarda nada de antes de `inicio`."""
     return not await conn.fetchval("""SELECT EXISTS (SELECT 1 FROM futures_trades_agg
-        WHERE symbol=$1 AND exchange='combined' AND interval='1min' AND ts < $2)""", symbol, inicio)
+        WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min' AND ts < $2)""", symbol, inicio)
 
 
 PRIMERA_LIQ_SQL = """

@@ -313,6 +313,17 @@ async def test_el_mapa_de_carry_y_los_percentiles_en_monedas(conn):
     assert (oi["key"], oi["value"]) == ("oi_chg_pct", None)  # la ultima sesion no tiene vispera: sin dato, no 0
 
 
+async def test_la_tendencia_y_los_percentiles_dividen_cada_cierre_entre_su_precio(conn):
+    # ocho sesiones seguidas: el precio sube 1.000 por sesion y los contratos bajan 100 de 100.000; en USD, el interes abierto sube siempre
+    dias = [date(2026, 8, 25) + timedelta(days=k) for k in range(8)]
+    await _sesiones(conn, [(d, (100000 - 100 * k) * (60000.0 + 1000 * k), 60000.0 + 1000 * k) for k, d in enumerate(dias)])
+    tendencia = (await scalp_logic.trend_matrix(conn, BTC, CORTE))["timeframes"]
+    assert tendencia["1d"]["oi_change_pct"] == round((99300 / 99400 - 1) * 100, 2) == -0.1
+    assert tendencia["3d"]["oi_change_pct"] == round((99300 / 99600 - 1) * 100, 2) == -0.3
+    macro = await scalp_logic.macro_context(conn, BTC, as_of=CORTE)
+    assert next(x for x in macro["metrics"] if x["key"] == "oi_chg_pct")["value"] == pytest.approx((99300 / 99400 - 1) * 100, abs=1e-9)
+
+
 def test_wyckoff_en_monedas_y_la_sesion_sin_precio_no_cuenta():
     barras = [{"ts": datetime(2026, 9, d, tzinfo=UTC), "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 10.0,
                "buy_volume": 5.0} for d in range(1, 21)]
