@@ -189,10 +189,12 @@ ON CONFLICT DO NOTHING
 # cosas: ahi solo se alarga la del mismo metodo. Lo ya declarado (`ya`) lo esta con cualquiera.
 # CIN2-N8: la fila guarda el motivo de su primer minuto. Un minuto al que le faltan operaciones con la conexion abierta
 # (CON_ELLA_ABIERTA, app/orderflow_cobertura.py) y uno sin operaciones que oir no comparten fila: la puerta de 72 h los distingue por el.
+# CER-1: tampoco uno que comprobo que sus celdas estan enteras (ENTERAS) y uno que no lo sabe.
 HUECO_ORDERFLOW_SQL = """
 WITH suyas AS (
   SELECT id, end_ts, start_ts, (evidence_type <> 'queue_full' OR recovery_metadata->>'method' = $8::text)
-         AND (strpos(detection_reason, 'con ella abierta faltan ') > 0) = (strpos($7::text, 'con ella abierta faltan ') > 0) AS suya
+         AND (strpos(detection_reason, 'con ella abierta faltan ') > 0) = (strpos($7::text, 'con ella abierta faltan ') > 0)
+         AND (strpos(detection_reason, '; celdas enteras') > 0) = (strpos($7::text, '; celdas enteras') > 0) AS suya
     FROM data_gap
    WHERE feed='orderflow' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
      AND evidence_type=$4 AND detection_source='app.orderflow' AND status='unrecoverable'
@@ -456,10 +458,11 @@ async def recorta_hueco(conn: asyncpg.Connection, gap_id: int, hasta: datetime, 
 
 async def tope_a_cobertura(conn: asyncpg.Connection, venue: str, activo: str, minuto: datetime) -> None:
     """LR6-N3: `minuto` perdio cinta y se cerro con 60 s que despues bajaron (app.orderflow.rebaja_minuto). Su hueco deja de decir
-    orderflow_tope, que afirma los 60 s, y dice lo que habria dicho de saberse al cerrar. La fila entera: si junta minutos con sus
-    60 s, su cuenta de operaciones los sostiene (K04, la misma prueba de las filas de antes de L76-A)."""
+    orderflow_tope, que afirma los 60 s, y dice lo que habria dicho de saberse al cerrar: tampoco que sus celdas esten enteras (CER-1).
+    La fila entera: si junta minutos con sus 60 s, su cuenta de operaciones los sostiene (K04, la misma prueba de las filas de antes de L76-A)."""
     await conn.execute("""
-        UPDATE data_gap SET recovery_metadata = recovery_metadata || '{"method": "orderflow_sin_cobertura"}'::jsonb
+        UPDATE data_gap SET recovery_metadata = recovery_metadata || '{"method": "orderflow_sin_cobertura"}'::jsonb,
+               detection_reason = replace(detection_reason, '; celdas enteras', '')
          WHERE feed='orderflow' AND exchange=$1 AND symbol=$2 AND start_ts<=$3 AND end_ts>$3
            AND recovery_metadata->>'method'='orderflow_tope'""", venue, activo, minuto)
 
