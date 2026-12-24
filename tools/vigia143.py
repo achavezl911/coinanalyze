@@ -27,6 +27,14 @@ CONTRATO (P1)
                    instalacion olvidada. Con main quieto y la copia al dia, nada. Sin poder leer la punta, o sin tabla
                    de verify (sin directorio, sin ninguna terminada o sin poder leerla: Z5-25): sin_juzgar.
                    La punta es un DATO de devops: solo decide esta alarma; nada de repo/ se ejecuta (lee_punta)
+    sin_medir:<check>  (CER-2) ese check de verify salio NOMED en las ultimas NOCHES_MUDAS (3) noches con tabla. No cuenta la
+                   fila que empieza por SIN OCASION (sin algo que ocurra no se puede medir, y lo dice), ni calla quien este en
+                   harness/checks/nomed-explicados.tsv hasta su fecha (las columnas de rojos-explicados.tsv): ese, sin_juzgar.
+                   Una noche con rc=ARBOL no cuenta; a una de rc=124 pueden faltarle checks: del que falta, se mira la de antes
+    reloj          (CER-2) la hora de 143, que es la del nodo y la de 140 (son contenedores del mismo), puede ir desviada mas de 2 s:
+                   el error maximo que da el nucleo (adjtimex, solo leer). Es una cota y no una medida: vuelve a casi cero
+                   cada vez que el servicio de hora la corrige y sin el crece 0,5 ms por segundo, asi que pasa de 2 s a la hora larga de no
+                   corregirse. En los 10 min tras un arranque o sin poder leerlo: sin_juzgar
     unidad_fallo:<u>  (L17) para cada unidad de UNIDADES (las de 143 que instala deploy/143/instala.sh, menos este
                    vigia y, desde 2026-12-21, menos coinalyze-bot-semanal, APAGADO por el dueno): su ultima corrida acabo en failed (ActiveState=failed, o inactive con Result distinto de
                    success) y la racha de fallos empezo (InactiveEnterTimestamp del PRIMER fallo que el vigia vio tras
@@ -37,7 +45,9 @@ CONTRATO (P1)
                    corridas (fallidas o en curso), cuando la primera de ellas ya pasa el tope, y si no se puede fechar,
                    sin_juzgar; si NUNCA corrio (sin InactiveExitTimestamp desde el arranque y nada en la memoria),
                    cuando su timer lleva activo (ActiveEnterTimestamp del .timer) mas de periodo + margen; un .timer
-                   inactivo o una unidad no cargada (LoadState) es unidad_vieja al momento.
+                   inactivo o una unidad no cargada (LoadState) es unidad_vieja al momento. Las de SIN_REPO (CER-2:
+                   coin-copia-dato y coin-liq-evento, que solo estan en 143) si no estan cargadas y el vigia nunca las vio
+                   correr: sin_juzgar; si las vio, como las demas
                    L17-R3: con una corrida EN CURSO que arranco hace 10 min o menos (EN_CURSO_MAX) y la anterior acabada
                    (InactiveEnterTimestamp) dentro del tope, sin_juzgar: ni salta ni se resuelve, porque systemd ya borro
                    el resultado de la anterior. Ese silencio tiene fin: si el ultimo resultado que el vigia vio de <u> (o,
@@ -52,12 +62,12 @@ CONTRATO (P1)
                    Lectura (L17-R1): el vigia NO llama a systemctl (en 143 el bus del sistema rechaza el uid dinamico,
                    medido). La FOTO la saca el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service: root, sin bus
                    (socket privado de PID 1), `systemctl show --no-pager --timestamp=unix -p <PROPS> <NOMBRES>` con las
-                   12 unidades escritas a mano, tras esperar (hasta 24 s) a que acabe una corrida de libretas en curso
+                   16 unidades escritas a mano, tras esperar (hasta 24 s) a que acabe una corrida de libretas en curso
                    (en curso, systemd ya dice Result=success; L17-R3: su timer sale 2 min 30 s antes que este), a FOTO
                    (RuntimeDirectory 0700 del usuario dinamico: solo la lee este vigia). foto() la juzga: ausente,
                    ilegible, vacia, de mas de 1 MiB, no UTF-8, cortada (sin el \n final, o un bloque o propiedad de
-                   las 12 que falta) o VIEJA (su mtime, que pone root al escribirla, mas de 2 min antes del reloj del
-                   vigia, o mas de 1 min despues): las 12 claves a sin_juzgar, nunca resueltas. Dentro de una foto
+                   las 16 que falta) o VIEJA (su mtime, que pone root al escribirla, mas de 2 min antes del reloj del
+                   vigia, o mas de 1 min despues): las 16 claves a sin_juzgar, nunca resueltas. Dentro de una foto
                    entera, una marca que no es @<segundos UTC> o un estado desconocido: las dos claves de esa unidad
   Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}, "unidades": {u: {"exito": iso, "fallo_desde":
     iso, "visto": iso, "sin_ver": iso, "reinicio": iso}}, "arranque": identidad} (cada marca, solo si la hay: ver _memoria),
@@ -80,6 +90,8 @@ Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F] [--copia-fue
 from __future__ import annotations
 
 import argparse
+import contextlib
+import ctypes
 import importlib.util
 import json
 import os
@@ -93,12 +105,16 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 SERIE = pathlib.Path("/srv/coinanalyze/harness/estado/healthz-serie.jsonl")
 COPIA_FUERA = pathlib.Path("/srv/coinanalyze/harness/estado/copia-fuera.tsv")
 NOCHE = pathlib.Path("/srv/coinanalyze/harness/estado/noche")
 NOCHE_ROOT = pathlib.Path("/var/lib/coinalyze-verify-noche")
+NOMED_EXPLICADOS = pathlib.Path(__file__).resolve().parents[1] / "harness/checks/nomed-explicados.tsv"
+NOCHES_MUDAS, NOCHES_LEE = 3, 10
+SIN_OCASION = "SIN OCASION"  # asi empieza lo que dice un check que no se puede medir si no ocurre algo antes
+RELOJ_MAX_S = 2.0
 REPO = pathlib.Path("/srv/coinanalyze/repo")
 UMBRALES = {"140_mudo": timedelta(minutes=10), "healthz_largo": timedelta(minutes=30),
             "captura_parada": timedelta(minutes=10), "verify_noche": timedelta(hours=27),
@@ -129,7 +145,12 @@ UNIDADES = {
     # TimeoutStartSec=2h45min; tope 50 h 46 min
     "coinalyze-verify-noche": (timedelta(days=1), timedelta(hours=2, minutes=45) + _M,
                                "deploy/143/coinalyze-verify-noche.timer:10"),
+    # CER-2: dos tareas de cada dia que viven solo en 143 (el libro por minuto, el flujo por minuto y por hora y las velas de 4 h; las
+    # liquidaciones por suceso). Sus ficheros no estan en el repo: el margen de 3 h es supuesto y se coteja cuando se traigan. Tope 51 h 1 min
+    "coin-copia-dato": (timedelta(days=1), timedelta(hours=3) + _M, "solo en 143, sin fichero en deploy/143"),
+    "coin-liq-evento": (timedelta(days=1), timedelta(hours=3) + _M, "solo en 143, sin fichero en deploy/143"),
 }
+SIN_REPO = frozenset({"coin-copia-dato", "coin-liq-evento"})
 # L17-R1: la foto de systemctl show que escribe el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service (root). Las
 # PROPS y los NOMBRES (en este orden) estan escritos a mano tambien en esa linea: tests/test_vigia143_foto.py los coteja.
 FOTO = pathlib.Path("/run/coinalyze-vigia143/unidades.show")
@@ -300,6 +321,48 @@ def verify_noche(ahora: datetime, ultima: tuple | None, existe: bool = True,
     return mal, {}
 
 
+def sin_medir(noches: list[dict], explicados: dict[str, list[date]], notificados: dict) -> tuple[dict, dict]:
+    """Nucleo puro (CER-2). noches = lee_noches(), la mas nueva primero; explicados = lee_explicados()[0]. -> (problemas,
+    sin_juzgar) con sin_medir:<check>. Uno explicado va a sin_juzgar: si ya se aviso, no se da por resuelto sin medirse."""
+    if not noches:
+        return {}, {k: "sin ninguna tabla de verify que leer" for k in notificados if k.startswith("sin_medir:")}
+    filas = [{f[0]: f for f in t["filas"] if len(f) >= 2} for t in noches]
+    mal, sj = {}, {}
+    for check in dict.fromkeys(c for f in filas for c in f):
+        mudas = []
+        for t, f in zip(noches, filas, strict=True):
+            if check not in f:
+                if t["cab"].get("rc") == "124":
+                    continue
+                break
+            dijo = f[check][3] if len(f[check]) > 3 else ""
+            if f[check][1] != "NOMED" or dijo.startswith(SIN_OCASION):
+                break
+            mudas.append((t["cab"]["fecha"], dijo))
+        if len(mudas) < NOCHES_MUDAS:
+            continue
+        k, hasta = f"sin_medir:{check}", max(explicados.get(check, ()), default=None)
+        if hasta is not None and date.fromisoformat(mudas[0][0]) <= hasta:
+            sj[k] = f"{len(mudas)} noches sin medir, explicado hasta la del {hasta} (nomed-explicados.tsv)"
+        else:
+            mal[k] = (f"{k}: lleva {len(mudas)} noches seguidas sin medir (de la del {mudas[-1][0]} a la del {mudas[0][0]})"
+                      + (f", y su explicacion caduco con la del {hasta}" if hasta else "") + f"; la ultima dijo: {mudas[0][1] or 'nada'}")
+    return mal, sj
+
+
+def reloj(ahora: datetime, leido: float | str, arranque: datetime | None) -> tuple[dict, dict]:
+    """Nucleo puro (CER-2). leido = lee_reloj(): segundos que puede ir desviada la hora, o el motivo si no se sabe."""
+    if isinstance(leido, str):
+        return {}, {"reloj": leido}
+    if leido <= RELOJ_MAX_S:
+        return {}, {}
+    if arranque is not None and ahora - arranque < timedelta(minutes=10):
+        return {}, {"reloj": f"143 arranco hace {_dura(ahora - arranque)}: el servicio de hora aun puede no haberla corregido"}
+    return {"reloj": f"reloj: la hora de 143 y del nodo (la misma que usa 140) puede ir desviada hasta {leido:.1f} s (tope {RELOJ_MAX_S:.0f} s): "
+                     "el servicio de hora lleva mas de una hora sin corregirla, o su fuente no es de fiar. En el nodo: chronyc tracking o "
+                     "timedatectl"}, {}
+
+
 def _dura(d: timedelta) -> str:
     s = int(d.total_seconds())
     partes = [(s // 86400, "d"), (s % 86400 // 3600, "h"), (s % 3600 // 60, "min"), (s % 60, "s")]
@@ -333,9 +396,9 @@ def parsea_show(texto: str) -> dict[str, dict[str, str]]:
 
 def foto(ahora: datetime, leida: tuple[bytes, datetime] | str) -> dict[str, dict[str, str]] | str:
     """Nucleo puro (L17-R1, D3). leida = lee_foto(): (contenido, mtime) o el motivo. -> parsea_show() de una foto ENTERA
-    y de esta pasada, o el motivo (las 12 claves a sin_juzgar). Vieja = mtime de mas de _FRESCA antes de ahora (la de la
+    y de esta pasada, o el motivo (las 16 claves a sin_juzgar). Vieja = mtime de mas de _FRESCA antes de ahora (la de la
     pasada anterior tiene 5 min; esta, segundos) o de mas de _ADELANTO despues. Entera = UTF-8, acaba en \\n y trae los
-    12 bloques con las 7 PROPS (systemctl las da todas, vacias si no hay marca, incluso de una unidad not-found): un corte
+    16 bloques con las 7 PROPS (systemctl las da todas, vacias si no hay marca, incluso de una unidad not-found): un corte
     en cualquier byte deja sin \\n final, sin una propiedad o sin un bloque."""
     if isinstance(leida, str):
         return leida
@@ -394,6 +457,8 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
     fk, vk = f"unidad_fallo:{u}", f"unidad_vieja:{u}"
     if srv is None or any(k not in srv for k in PROPS):
         raise ValueError(f"systemctl show no trae {u}.service con sus propiedades")
+    if srv["LoadState"] != "loaded" and u in SIN_REPO and not m:
+        return {}, {k: f"{u}: no esta instalada en 143, y este vigia nunca la vio correr" for k in (fk, vk)}, m
     if srv["LoadState"] != "loaded":
         return ({vk: f"{vk}: {u}.service no esta cargada en 143 (LoadState={srv['LoadState'][:40]}): instala.sh"},
                 {fk: f"{u}.service no esta cargada"}, m)
@@ -604,6 +669,59 @@ def lee_noche(*dirs: pathlib.Path) -> tuple[tuple | None, bool]:
     return mejor, existe
 
 
+def lee_noches(*dirs: pathlib.Path) -> list[dict]:
+    """Una tabla por noche (la que acabo la ultima; las de rc=ARBOL no midieron nada y no cuentan) de las NOCHES_LEE ultimas, la mas
+    nueva primero."""
+    vn, por = _hermano("verify_noche"), {}
+    for d in dirs:
+        with contextlib.suppress(FileNotFoundError):
+            for n in os.listdir(d):
+                if m := vn.NOMBRE.match(n):
+                    por.setdefault(m.group(1), []).append(d / n)
+    sale = []
+    for dia in sorted(por, reverse=True):
+        tablas = [vn.lee_tabla(f.read_text(encoding="utf-8", errors="replace")) for f in por[dia]]
+        suyas = [t for t in tablas if t["fin"] is not None and t["cab"].get("rc") != "ARBOL" and t["cab"].get("fecha") == dia]
+        if suyas:
+            sale.append(max(suyas, key=lambda t: t["fin"]))
+        if len(sale) == NOCHES_LEE:
+            break
+    return sale
+
+
+def lee_explicados(f: pathlib.Path) -> tuple[dict[str, list[date]], list[int]]:
+    """-> ({check: [ultima noche que explica]}, lineas que no se entienden). Las reglas de rojos-explicados.tsv: check, tarea, hasta
+    (AAAA-MM-DD) y razon, los cuatro; una linea mala no explica nada."""
+    sale, malas = {}, []
+    try:
+        lineas = f.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return {}, []
+    for n, linea in enumerate(lineas, 1):
+        if not linea.strip() or linea.startswith("#"):
+            continue
+        c = [x.strip() for x in linea.split("\t")]
+        try:
+            if len(c) != 4 or not all(c) or len(c[2]) != 10:
+                raise ValueError
+            sale.setdefault(c[0], []).append(date.fromisoformat(c[2]))
+        except ValueError:
+            malas.append(n)
+    return sale, malas
+
+
+def lee_reloj() -> float | str:
+    """Los segundos que como mucho va desviada la hora, segun el nucleo: el maxerror (us) de adjtimex sin modos, que no cambia nada ni
+    pide permiso. Es el quinto campo largo de struct timex en un Linux de 64 bits."""
+    try:
+        t = (ctypes.c_long * 64)()
+        if ctypes.sizeof(ctypes.c_long) != 8 or ctypes.CDLL(None, use_errno=True).adjtimex(t) < 0:
+            return f"no puedo leer el reloj del nucleo (errno {ctypes.get_errno()})"
+    except (OSError, AttributeError) as e:
+        return f"no puedo leer el reloj del nucleo ({type(e).__name__})"
+    return t[3] / 1e6
+
+
 _TOPE_AS, _TOPE_COMMIT, _TOPE_S = 128 << 20, 64 << 10, 30  # lee_punta: memoria de cada git, objeto HEAD, segundos
 
 
@@ -782,10 +900,18 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
         motivo = f"no puedo leer {o.noche} con tools/verify_noche.py ({type(e).__name__})"
         vo, vsj = {}, {"verify_noche": motivo, "copia_vieja": motivo}  # Z5-25: tampoco se da por resuelta
     estado = lee_estado(o.estado)
+    explicados, malas = lee_explicados(NOMED_EXPLICADOS)
+    if malas:
+        print(f"CAUSA=VIGIA143_NOMED_EXPLICADOS lineas que no se entienden y no explican nada: {malas}", flush=True)
+    try:
+        no, nsj = sin_medir(lee_noches(o.noche, o.noche_root), explicados, estado["notificados"])
+    except (OSError, ImportError, SyntaxError, AttributeError) as e:
+        no, nsj = {}, {k: f"no puedo leer las tablas de {o.noche} ({type(e).__name__})" for k in estado["notificados"] if k.startswith("sin_medir:")}
     boot, arranque = lee_arranque(ahora)
+    ro, rsj = reloj(ahora, lee_reloj(), arranque)
     uo, usj, memoria = unidades(ahora, foto(ahora, lee_foto(o.unidades)), estado.get("unidades"), arranque,
                                 otro=boot is None or boot != estado.get("arranque"))
-    actuales, sj = {**actuales, **fo, **vo, **uo}, {**sj, **fsj, **vsj, **usj}
+    actuales, sj = {**actuales, **fo, **vo, **no, **ro, **uo}, {**sj, **fsj, **vsj, **nsj, **rsj, **usj}
     notificados = estado["notificados"]
     nuevos, resueltos = transicion(notificados, actuales, frozenset(sj))
     print(f"vigia143 {ahora:%Y-%m-%dT%H:%M:%SZ}: {len(actuales)} problema(s), {len(sj)} sin juzgar, "
