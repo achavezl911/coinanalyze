@@ -246,3 +246,28 @@ async def test_una_ventana_de_la_que_no_se_ha_leido_nada_no_es_un_cero_medido(tr
     assert (corta["spot_delta"], corta["fut_delta"]) == ((C_SPOT - V_SPOT, C_FUT - V_FUT) if leido else (None, None))
     assert (corta["coverage_status"] == "complete") is leido
     assert media["coverage_status"] == "complete" and media["fut_delta"] > 0
+
+
+@pytest.mark.parametrize("pata", [FUTUROS, CONTADO], ids=["futuros", "spot"])
+async def test_un_tramo_con_una_sola_de_las_dos_bolsas_aun_no_esta_servido(monkeypatch, pata):
+    """El total de los ultimos 5 s lleva solo una bolsa: la otra viene detras. Las tres acaban un tramo antes, enteras."""
+    async with mercado() as c:
+        await llena(c, CORTE)
+        await c.execute(f"UPDATE {pata[0]}_trades_realtime SET venue_count = 1 WHERE exchange = 'combined' AND ts = $1", CORTE - 5 * SEG)
+        filas = await lee(c, monkeypatch, CORTE + 2 * SEG)
+    for nombre, s in CORTAS.items():
+        mide(filas[nombre], s // 5)
+        assert filas[nombre]["coverage_status"] == "complete"
+        assert filas[nombre]["spot_end_gap_seconds"] == filas[nombre]["futures_end_gap_seconds"] == 12
+
+
+async def test_el_tramo_que_aun_no_ha_cerrado_no_cuenta_aunque_ya_este_escrito(monkeypatch):
+    """Los dos mercados traen ya el tramo que empezo hace 2 s: la ventana no acaba 3 s despues de la lectura."""
+    async with mercado() as c:
+        await llena(c, CORTE)
+        for p in (FUTUROS, CONTADO):
+            await cubo(c, CORTE, 9_000, 0, pata=p)
+        filas = await lee(c, monkeypatch, CORTE + 2 * SEG)
+    for nombre, s in CORTAS.items():
+        mide(filas[nombre], s // 5)
+        assert filas[nombre]["spot_end_gap_seconds"] == filas[nombre]["futures_end_gap_seconds"] == 7
