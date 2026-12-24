@@ -35,20 +35,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:792`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:869`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:933`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:911`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:975`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:459`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:479`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:483`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:503`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -71,7 +71,7 @@ Llamadas directas del handler:
 - `app.db._ingest_required_max_ages` — `app/db.py:49`
 - `app.db.ai_context_required_max_ages` — `app/db.py:65`
 - `app.db.required_heartbeat_failures` — `app/db.py:172`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
 
 </details>
 

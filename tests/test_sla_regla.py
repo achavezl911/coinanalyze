@@ -55,7 +55,9 @@ async def test_la_cola_posterior_no_prueba_que_el_feed_siguiera_vivo(pata, event
         await cubos(c, CORTE - 10 * MIN, CORTE - 40 * SEG, 20, 10, pata=pata)
         await cubo(c, CORTE, 0, 1000, ms(C) + evento, pata=pata)
         v = (await LEE[pata[0]](c, pata[1], [("5m", 300)], C))["5m"]["combined"]
-        assert (v["source"], v["complete"]) == (("realtime", True) if entra else ("realtime_partial", False))
+        # CAP-3: ni aunque entre. Quedan 40 s sin una fila y nada prueba que fuera silencio: el umbral de antes salia de esta misma ventana.
+        assert (v["source"], v["complete"], v["delta"] is None) == ("realtime_partial", False, False)
+        assert v["end_gap_seconds"] == (2.0 if entra else 47.0)
 
 
 @BORDE

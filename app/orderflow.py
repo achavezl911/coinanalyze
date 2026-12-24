@@ -83,6 +83,7 @@ from app.orderflow_cobertura import (
     _ms_iso,
     _ts,
     clase_rara,
+    dice_salto,
     es_pong,
     estado,
     hereda_saltos,
@@ -898,6 +899,12 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
         if nada:
             async with _conexion(pool) as conn:
                 await conn.fetchval("SELECT 1")
+        tramos, nuevos = alm.por_decir()  # antes de los cierres: el minuto que sigue al salto alarga la fila que ya lo dice
+        if tramos:
+            async with _conexion(pool) as conn, fenced_transaction(conn, own):
+                for v, a, m, hasta in tramos:
+                    await dice_salto(conn, alm, v, a, m, hasta, ahora)
+        alm.dichos |= nuevos
         for grupo, final in [*((g, True) for g in _grupos(alm, finales, len(ACTIVOS), LOTE_FILAS)),
                              *((g, False) for g in _grupos(alm, solo_primera, len(ACTIVOS), LOTE_FILAS))]:
             if final and grupo[0] > alm.proximo_final:

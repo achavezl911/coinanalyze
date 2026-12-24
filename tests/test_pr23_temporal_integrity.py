@@ -150,7 +150,8 @@ async def test_scalp_context_uses_one_injected_cutoff_for_every_window() -> None
     await scalp_logic.scalp_context(conn, SYMBOL, cutoff)  # type: ignore[arg-type]
 
     assert "now()" not in conn.query.lower()
-    assert conn.args[-1] == cutoff
+    # CAP3: detras del corte van los principios de las ventanas; ninguna hora puede pasar de el
+    assert max(a for a in conn.args if isinstance(a, datetime)) == cutoff
     assert conn.baseline_args[-1] == cutoff
     for source in (
         "ohlcv",

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -14,7 +14,11 @@ class FlowConnection:
         self.query = ""
 
     async def fetch(self, query, *_args):
-        if "data_gap" in query:
+        if "AS que" in query:  # CAP3: el juicio de la cola que aun no tiene total; aqui cada minuto de la ultima hora cuadra
+            corte = _args[2]
+            return [("b", corte, None, None, None, None, None, corte - timedelta(hours=1), corte - timedelta(seconds=5),
+                     [corte - timedelta(minutes=k) for k in range(1, 61)])]
+        if "WITH requested" not in query:  # data_gap, y lo que el juicio pregunta de mas cuando algo no cuadra
             return []
         self.query = query
         return [
@@ -75,12 +79,15 @@ async def test_la_ventana_se_cuenta_y_el_silencio_de_data_gap_no_la_completa(cub
 
         async def fetch(self, query, *_args):
             self.queries.append(query)
-            return [{**fila, "complete": cubierta} for fila in await super().fetch(query, *_args)]
+            filas = await super().fetch(query, *_args)
+            return [{**fila, "complete": cubierta} for fila in filas] if "WITH requested" in query else filas
 
     conn = RecordingFlowConnection()
     result = await spot_flow_windows(conn, "BTC", [("4h", 14400), ("8h", 28800)], CUTOFF)
 
-    assert ["data_gap" in q for q in conn.queries] == [False, True]  # primero se cuenta, y la cuenta no la mira
+    cuenta = next(i for i, q in enumerate(conn.queries) if "WITH requested" in q)
+    assert [i for i, q in enumerate(conn.queries) if "data_gap" in q] == [len(conn.queries) - 1]  # una vez y la ultima
+    assert cuenta < len(conn.queries) - 1  # primero se cuenta, y la cuenta no la mira
     assert "LEAST(COALESCE(t.covered_seconds, 0), 60)" in conn.query
     assert result["4h"]["combined"]["complete"] is cubierta
     assert result["4h"]["combined"]["coverage_reason"] != "data_gap"

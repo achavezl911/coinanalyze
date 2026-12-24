@@ -211,7 +211,8 @@ def test_lo_que_contesta_github_con_y_sin_entrega(tmp_path, dice, entrega):
     r = _despliega(b, B, entrega=entrega, **env)
     if dice[:1] == "4" and dice != "429":
         assert f"repositorio privado o commit inexistente (GitHub contesta {dice}): 140 no puede comprobar que {B} es main" in r.stderr
-        assert "github-lectura, y ese fichero no esta; nada se ha tocado" in r.stderr and "143" not in r.stderr
+        assert "github-lectura, y ese fichero no esta; nada se ha tocado" in r.stderr
+        assert "143" not in r.stderr.replace(str(tmp_path), "")  # la carpeta de la prueba puede ser pytest-143
     else:
         assert f"is not origin/main on GitHub (main={E if dice == 'otro-main' else 'unreachable'})" in r.stderr
         assert "privado" not in r.stderr

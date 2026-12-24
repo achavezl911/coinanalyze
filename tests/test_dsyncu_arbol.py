@@ -321,7 +321,8 @@ def test_una_credencial_que_no_es_como_tiene_que_ser_no_se_usa(tmp_path, mala):
     r = _despliega(b, E, GH_PRIVADO=CREDENCIAL)
     assert r.returncode == 16 and f"en {f}, y ese fichero " in r.stderr and f"{dice}; nada se ha tocado" in r.stderr, r.stderr[-1500:]
     assert _foto(b) == antes and _preguntas(b)[desde:] == ["commits/main sin"]
-    assert "143" not in r.stderr and CREDENCIAL not in r.stderr + r.stdout + _log(b, "log/deploy.log") + _log(b, "curl.argv")
+    assert "143" not in r.stderr.replace(str(tmp_path), "")  # la carpeta de la prueba puede ser pytest-143
+    assert CREDENCIAL not in r.stderr + r.stdout + _log(b, "log/deploy.log") + _log(b, "curl.argv")
 
 
 def test_una_credencial_que_github_no_acepta_se_dice(tmp_path):

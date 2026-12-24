@@ -60,8 +60,9 @@ def test_a_k130_un_solo_escritor(tmp_path):
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines()]
     # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4); 22: los dos de deshace (LR2);
     # 23: SIN_EVENTOS_SQL (L76-A); 25: el DELETE y el UPDATE de deshace_rebaja (LR8-B-R);
-    # 27: la marca de lo repuesto en spot_trades_agg y quitarla (LR10); 37: la de las velas y quitarla (VEL-1)
-    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "37"]]
+    # 27: la marca de lo repuesto en spot_trades_agg y quitarla (LR10); 37: la de las velas y quitarla (VEL-1);
+    # 38: el hueco corriente que pasa a decir su salto (CAP-2)
+    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "38"]]
     assert not [f for f in filas if f[0] == "sin_resolver" and f[1] == "app/data_gaps.py"]
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
@@ -158,8 +159,11 @@ def test_d_cierre_de_imports(tmp_path):
         lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()
         l67 = {"app/libro_reposicion.py"} if modulo == "app.libro" else set()  # la escritura de su tabla
         l73s = {"app/escucha.py"}  # si una conexion callada sigue viva; no toca la base (scalp ya la importaba)
+        # CAP3: el juicio de las ventanas de flujo entra por app.scalp_logic; solo lee
+        cap3 = {"app/flujo_ventana.py"} if modulo == "app.scalp_collector" else set()
         pool1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
-        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | pool1, modulo
+        cap4 = {"app/minuto_entero.py"} if modulo == "app.scalp_collector" else set()  # rehace el minuto corto; escribe el colector
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)

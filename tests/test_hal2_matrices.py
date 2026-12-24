@@ -35,10 +35,11 @@ async def _las_dos(c, corte):
 
 # ---------------------------------------------------------------------------------------------- SLA-N6 · la cola
 @pytest.mark.parametrize(("callado", "hay"), [
-    (timedelta(seconds=5), True), (timedelta(seconds=30), True), (timedelta(seconds=30) + MILI, False), (timedelta(seconds=70), False),
+    (timedelta(seconds=5), True), (timedelta(seconds=30), False), (timedelta(seconds=30) + MILI, False), (timedelta(seconds=70), False),
     (timedelta(seconds=106), False)])
 async def test_n6_con_el_canal_parado_las_dos_dicen_lo_mismo(callado, hay):
-    """El canal calla y el ultimo cubo abrio hace `callado` (30 s: la regla de siempre de delta_matrix y del contado)."""
+    """El canal calla y el ultimo cubo abrio hace `callado` (30 s: la regla de siempre de delta_matrix y del contado).
+    CAP-3: esta lectura es del pasado, y ahi los cinco cubos que faltan a los 30 s ya tenian que estar; en vivo es test_cap3 quien lo mira."""
     corte = CORTE - 5 * SEG + callado
     async with mercado() as c:
         for pata in (FUTUROS, CONTADO):
@@ -50,7 +51,7 @@ async def test_n6_con_el_canal_parado_las_dos_dicen_lo_mismo(callado, hay):
             estado = cvd[w]["futures_status"]
             assert estado["available"] is hay
             if not hay:  # sin dato no es cero, ni un lado, ni una edad
-                assert (estado["reason"], estado["freshness"], estado["end_gap_seconds"]) == ("missing_recent_bucket", "unavailable", None)
+                assert (estado["reason"], estado["freshness"], estado["end_gap_seconds"]) == ("internal_gap" if callado == timedelta(seconds=30) else "missing_recent_bucket", "unavailable", None)
                 assert cvd[w]["fut_imbalance"] is cvd[w]["fut_net_rate_usd_per_min"] is cvd[w]["diff_spot_futures"] is None
                 assert {v["futures"] for v in cvd[w]["by_venue"].values()} == {None}
 
@@ -122,13 +123,18 @@ async def test_n7_en_vivo_la_bolsa_que_ya_opero_espera_a_la_otra(pata):
         assert await _bolsas_y_combinado(c) == limpio
 
 
-async def test_n7_un_cubo_cerrado_de_una_sola_bolsa_cuenta_como_siempre():
-    """Fuera del cubo del corte no cambia nada: el que abrio 5 s justos antes ya esta cerrado y entra con lo que tenga."""
+async def test_n7_un_cubo_cerrado_de_una_sola_bolsa_no_es_un_total():
+    """Fuera del cubo del corte: el que abrio 5 s justos antes ya esta cerrado y entra con lo que tenga. CAP-3: si la fila del total no esta,
+    de la otra bolsa no se sabe nada, y la ventana del futuro va sin cifra (antes, el total sin ese cubo). El contado, entero, no se toca."""
     async with mercado() as c:
         await _dia(c)
-        limpio = await _bolsas_y_combinado(c, CORTE + 5 * SEG)
-        await _venue(c, FUTUROS, "binance", 7, ms(CORTE) + 4999)
-        d = await _bolsas_y_combinado(c, CORTE + 5 * SEG)
-        assert d["5m", "futures"] == (limpio["5m", "futures"][0], limpio["5m", "futures"][1] + 7)
+        for pata in (FUTUROS, CONTADO):
+            await cubos(c, CORTE, CORTE + 5 * SEG, 20, 10, pata=pata)
+        limpio = (await cvd_matrix(c, S, CORTE + 5 * SEG))["windows"]["5m"]
+        await c.execute("DELETE FROM futures_trades_realtime WHERE ts=$1 AND exchange <> 'binance'", CORTE)
+        d = (await cvd_matrix(c, S, CORTE + 5 * SEG))["windows"]["5m"]
+        assert d["futures"] is d["by_venue"]["bybit"]["futures"] is d["by_venue"]["binance"]["futures"] is None
+        assert d["futures_status"]["reason"] == "internal_gap"
+        assert d["spot"] == limpio["spot"] and limpio["futures"] is not None
         antes = await _bolsas_y_combinado(c, CORTE + 5 * SEG - MILI)  # un milisegundo antes sigue siendo el del corte
         assert antes["5m", "futures"][0] == antes["5m", "futures"][1]

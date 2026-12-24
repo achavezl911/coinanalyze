@@ -344,7 +344,8 @@ async def test_pr22_market_structure_query_excludes_trade_after_as_of() -> None:
             ) VALUES($1,'BTCUSDT_PERP.A','combined',$2,$3,0,0,1,100,2)
             """,
             [
-                (cutoff - timedelta(seconds=10), 70.0, 30.0),
+                # el minuto entero: con un cubo suelto no hay cifra (CAP-3)
+                *((cutoff - timedelta(seconds=5 * n), 70.0 if n == 2 else 0.0, 30.0 if n == 2 else 0.0) for n in range(1, 13)),
                 (cutoff + timedelta(seconds=1), 1_000.0, 0.0),
             ],
         )

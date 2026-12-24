@@ -1285,6 +1285,18 @@ async def run_aligned_feed(
                 await on_error(exc)
 
 
+async def opciones_por_hora(stop: asyncio.Event, pool: asyncpg.Pool, settings, ownership: ServiceOwnership | None) -> None:
+    """T34 y CAP-2: la foto que le falte a la hora en que arranca el servicio y, despues, la de cada hora. Una detras de otra."""
+    await opciones_oi.al_arrancar(pool, settings, ownership=ownership)
+    await run_aligned_feed(
+        stop,
+        lambda: opciones_oi.vuelta(pool, settings, ownership=ownership),
+        cadence_seconds=opciones_oi.CADENCIA_S,
+        offset_seconds=opciones_oi.MINUTO_FOTO * 60,
+        name="opciones_oi",
+    )
+
+
 async def marca_error(
     pool: asyncpg.Pool,
     guardia: Guardian,
@@ -1435,17 +1447,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
             # T34 · el OI de opciones, una foto por hora al minuto 5. Tampoco en critical_tasks ni en el ciclo de
             # metricas: si la fuente falla queda en opciones_oi_foto y la ingesta de mercado no se entera.
             if settings.OPCIONES_OI_ENABLED:
-                extras += (
-                    asyncio.create_task(
-                        run_aligned_feed(
-                            stop,
-                            lambda: opciones_oi.vuelta(pool, settings, ownership=service_lock),
-                            cadence_seconds=opciones_oi.CADENCIA_S,
-                            offset_seconds=opciones_oi.MINUTO_FOTO * 60,
-                            name="opciones_oi",
-                        )
-                    ),
-                )
+                extras += (asyncio.create_task(opciones_por_hora(stop, pool, settings, service_lock)),)
             # T41 PR-4 · el ratio de posiciones de las cuentas grandes, cada 15 min fuera del minuto 5. Igual que T34:
             # fuera de critical_tasks y de pipeline_heartbeat; la vuelta rellena lo que falte de los ultimos 29 dias.
             if settings.RATIO_POSICIONES_ENABLED:

@@ -287,9 +287,20 @@ sol AS (
 SELECT to_char(s.min,'YYYY-MM-DD\"T\"HH24:MI') AS minuto,
        s.caido                                 AS caido,
        COUNT(a.ts)                             AS filas,
-       COALESCE(MAX(a.covered_seconds), -1)    AS cov
+       COALESCE(MAX(a.covered_seconds) FILTER (WHERE NOT p.probada), -1) AS cov,
+       COUNT(*) FILTER (WHERE p.probada)       AS probadas
 FROM sol s
 LEFT JOIN $TABLA a ON a.ts = s.min AND a.interval='1min' AND a.exchange<>'combined'
+-- CAP-4 · EL MINUTO REHECHO. El colector no lo oyo entero, pero otro proceso si, y la fila lleva su total: dice 60 y es
+-- verdad. No se le cree por decirlo: orderflow tiene que cubrir los 60 s y sumar, lado a lado, lo mismo que la fila. A un 60
+-- de una fila corta le falta el volumen de la parada, y ahi no cuadra.
+LEFT JOIN LATERAL (
+  SELECT s.caido > 0 AND a.covered_seconds = 60 AND EXISTS (
+    SELECT 1 FROM orderflow_cobertura c JOIN orderflow_celda x ON x.symbol=c.symbol AND x.ts=c.ts AND x.venue=c.venue
+     WHERE c.symbol = left(a.symbol, 3) AND c.ts = a.ts AND c.segundos = 60 AND c.definitivo
+       AND c.venue = a.exchange || CASE WHEN '$TABLA' = 'spot_trades_agg' THEN '_spot' WHEN a.exchange = 'binance' THEN '_usdm' ELSE '_linear' END
+    HAVING abs(sum(x.compra_usd)::float8 - a.buy_vol_usd) <= 1e-9 * greatest(a.buy_vol_usd, 1)
+       AND abs(sum(x.venta_usd)::float8 - a.sell_vol_usd) <= 1e-9 * greatest(a.sell_vol_usd, 1)) AS probada) p ON true
 GROUP BY 1,2 ORDER BY 1;
 "
 salida=$(TODO=1 "$PRODSQL" "$SQL" 2>&1); rc=$?
@@ -306,11 +317,15 @@ if [ "$filas" -eq 0 ]; then
 fi
 
 # --- 3 · EL VEREDICTO, Y SU CONTROL ----------------------------------------------------
-mentirosos=''; sujetos=0; sanos=0; control_60=0; control_n=0; detalle=''; ocasiones=0
-while IFS='|' read -r min caido nf cov; do
+mentirosos=''; rehechos=0; sujetos=0; sanos=0; control_60=0; control_n=0; detalle=''; ocasiones=0
+while IFS='|' read -r min caido nf cov prob; do
   min=$(printf '%s' "$min" | tr -d ' ');   caido=$(printf '%s' "$caido" | tr -d ' ')
   nf=$(printf '%s' "$nf" | tr -d ' ');     cov=$(printf '%s' "$cov" | tr -d ' ')
   [ -n "$min" ] || continue
+  # Si todas sus filas estan probadas (CAP-4) el minuto pudo mentir y no miente: cuenta como sano, y como ocasion si cruza.
+  prob=$(printf '%s' "${prob:-0}" | tr -d ' ')
+  rehechos=$((rehechos+prob))
+  [ "${prob:-0}" -gt 0 ] && [ "$cov" = "-1" ] && cov=0
   # Sin fila no hay nada que juzgar: ese es el caso AUSENTE, que ya se arreglo, y aqui no
   # es el sujeto. Vale igual para el control.
   [ "${nf:-0}" -gt 0 ] && [ "${cov:--1}" -ge 0 ] || continue
@@ -375,6 +390,7 @@ if [ -n "$mentirosos" ]; then
 fi
 
 echo "  control: $control_60 de $control_n minutos intactos declaran 60"
+[ "$rehechos" -eq 0 ] || echo "  $rehechos fila(s) de esos minutos dicen 60 y orderflow, que los oyo enteros, suma lo mismo: rehechas (CAP-4), cov=0 en el detalle"
 echo " $detalle"
 if [ "$ocasiones" -ge "$SUELO" ]; then
   echo "VERDE (REMITIDO Y PROBADO): ningun minuto miente, y hubo $ocasiones ocasion(es) que PODIAN exhibirlo (>= $SUELO)."

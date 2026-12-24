@@ -100,4 +100,4 @@ def test_scalp_context_uses_first_chronological_price() -> None:
     from pathlib import Path
 
     source = (Path(__file__).resolve().parents[1] / "app" / "scalp_logic.py").read_text()
-    assert "array_agg(last_px ORDER BY ts ASC))[1] AS first_px" in source
+    assert "array_agg(last_px ORDER BY ts ASC) FILTER (WHERE dentro))[1] AS first_px" in source  # CAP3: solo las filas de la ventana

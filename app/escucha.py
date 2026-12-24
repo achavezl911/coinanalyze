@@ -15,7 +15,7 @@ Lo que va detras de lo ultimo oido aun no se ha oido, este la conexion abierta o
 si para entonces no ha llegado nada posterior a el, es que se lee con retraso o que el canal calla, y se escribe lo oido.
 
 `sondea` (L73-R) dice si una conexion callada sigue viva, y `Cola` (L73-S-R) lee de ella con un plazo. Las usan app/orderflow.py,
-app/libro.py y, con `mensajes`, app/scalp_collector.py: una sola de cada para todos.
+app/libro.py y, con `mensajes`, app/scalp_collector.py y app/ws_collector.py (CAP-4): una sola de cada para todos.
 
 EL TOTAL DE LOS DOS MERCADOS (COMB1). La fila «combined» exige que cada mercado tenga operaciones en la ventana o que se le oyera
 durante toda ella: el callado cuenta como cero, y no tiene fila. Un corte, una duda o una conexion que no ha vuelto a hablar no son
@@ -69,6 +69,7 @@ AVISO_CADA_S = 60.0
 # L73-R · callada 5 s (el plazo de recv en escucha) se le pregunta, y si en esto no contesta esta muerta: 20 s desde lo ultimo que
 # llego. Con el ping_timeout=20 de antes, entre 20 y 40.
 MUERTA_S = 14.5
+PLAZO_S = 5.0
 PARON_S = 10.0  # L73-S: dos miradas de sondea
 # CIN-2 · un salto en los numeros solo prueba una perdida si la bolsa los da de uno en uno. No se da por sabido: hasta que una racha
 # de estos haya llegado sin faltar uno, los saltos se guardan y no se declara nada.
@@ -355,6 +356,14 @@ class Escucha:
                 self.tiradas["saltada"] += faltan
                 for minuto in range(int(max(desde, hasta - PODA_SEGUNDOS)) // 60 * 60, int(hasta) + 1, 60):
                     self._por_decir[f"{moneda} {datetime.fromtimestamp(minuto, UTC):%H:%M} saltada"] += faltan
+
+    def faltaron(self, moneda: str, minuto: int) -> int:
+        """CAP-4 · cuantos numeros de esa moneda no han llegado y caen enteros en el minuto que empieza en `minuto`. Los de un corte no
+        estan (la primera de una conexion empieza otra cuenta), ni los de antes de arrancar: es lo que se sabe, y puede ser menos."""
+        if (cuenta := self._numeros.get(moneda)) is None:
+            return 0
+        tramos = [x[2:] for x in cuenta.faltan] + list(cuenta.perdidas)
+        return sum(n for desde, hasta, n in tramos if minuto <= desde and hasta < minuto + 60)
 
     def tira(self, moneda: str | None, precio: object, cantidad: object, ts_ms: object) -> None:
         """Una operacion que no se guarda: se cuenta, se dice y su minuto deja de estar entero. `moneda` None: de cual era no se
@@ -654,15 +663,20 @@ class Cola:
             return await _sigue(lee, espera)
 
 
-async def mensajes(ws: Any) -> AsyncIterator[str | bytes]:
+async def mensajes(ws: Any, callada: float | None = None) -> AsyncIterator[str | bytes]:
     """L73-S · `async for raw in ws` con la conexion vigilada por `sondea` en vez de por el plazo del pong. Acaba o lanza lo mismo:
-    si la bolsa cierra bien se acaba; si no, sale su ConnectionClosedError."""
-    sonda, cola = None, Cola(ws)
+    si la bolsa cierra bien se acaba; si no, sale su ConnectionClosedError.
+    `callada` (CAP-4): los segundos sin un solo mensaje tras los que se da por mudo el canal, conteste o no la conexion: TimeoutError, que
+    los bucles ya tratan como un corte. Se cuentan esperas acabadas y no reloj: un paron de este proceso no es silencio de la bolsa."""
+    sonda, cola, esperas = None, Cola(ws), 0
     while True:
         try:
             try:
-                raw, sonda = await cola.recibe(5), None
+                raw, sonda, esperas = await cola.recibe(PLAZO_S), None, 0
             except TimeoutError:
+                esperas += 1
+                if callada is not None and esperas * PLAZO_S >= callada:
+                    raise
                 sonda = await sondea(ws, sonda)
                 continue
         except ConnectionClosedOK:

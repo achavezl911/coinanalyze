@@ -13,7 +13,7 @@ import asyncpg
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
-from app import conexiones, relevo
+from app import conexiones, minuto_entero, relevo
 from app import escucha as oido
 from app.config import SPOT_PAIR_MAP, WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import spot_trades_agg
@@ -29,7 +29,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
-from app.escucha import Callados, Escucha, Totales
+from app.escucha import Callados, Escucha, Totales, mensajes
 from app.guardian import Guardian
 from app.logging_setup import configure_logging
 from app.sharding import assigned_symbols
@@ -40,6 +40,10 @@ BYBIT_URL = "wss://stream.bybit.com/v5/public/spot"
 MAX_NOTIONAL_USD = 1_000_000_000_000.0
 WHALE_TRADE_THRESHOLD = WHALE_THRESHOLD_MAP
 LATE_TRADE_GRACE_SECONDS = 125.0
+# CAP-4. Se lee como los demas colectores (escucha.mensajes): un pong que espera en el socket detras de lo que aun no se ha leido ya no
+# cuelga la conexion, y la cola, la de app/orderflow.py, le da a una rafaga donde esperar antes de que la bolsa vea parado a su lector.
+COLA = 1024
+CANAL_MUDO_S = 60.0  # sin un mensaje en esto se corta y se vuelve a abrir, conteste o no la conexion: lo de siempre
 # K52 · el minuto que contiene el arranque se escribe CORTO y hoy pasa por completo.
 # No es una perdida nueva -medida el 2026-08-26 en 0.221 del trade_count de los vecinos,
 # con la linea base del dia en 0.923- pero es peor que una ausencia porque no se ve.
@@ -361,6 +365,26 @@ async def _write_minute(
             return False
 
 
+async def _minutos_sin_escribir() -> set[tuple[str, int]]:
+    async with STORE.lock:
+        return {(symbol, ts) for symbol, _, ts in STORE.minute}
+
+
+async def _pone_enteros(conn: asyncpg.Connection, filas: list[tuple[object, ...]]) -> None:
+    await spot_trades_agg.repone(conn, filas, [])
+
+
+async def _combina_enteros(conn: asyncpg.Connection, callados: spot_trades_agg.Callados) -> None:
+    await spot_trades_agg.repone(conn, [], list(callados), callados)
+
+
+def minutos_enteros(symbols: tuple[str, ...]) -> minuto_entero.Rehace:
+    """CAP-4 · los minutos de spot_trades_agg que se dejaron cortos y orderflow oyo enteros (app/minuto_entero.py)."""
+    activos = [WS_SYMBOL_MAP[symbol] for symbol in symbols]
+    return minuto_entero.Rehace(minuto_entero.CONTADO, dict(zip(activos, activos, strict=True)), WHALE_TRADE_THRESHOLD.__getitem__,
+                                _minutos_sin_escribir, _pone_enteros, _combina_enteros)
+
+
 async def _base_contesta(pool: asyncpg.Pool) -> bool:
     try:
         async with pool.acquire() as conn:
@@ -520,12 +544,11 @@ async def binance_consumer(symbols: tuple[str, ...]) -> None:
         try:
             async with connect(
                 url, open_timeout=10, close_timeout=5, ping_interval=20,
-                ping_timeout=20, max_size=1_048_576, max_queue=64,
+                ping_timeout=None, max_size=1_048_576, max_queue=COLA,
             ) as websocket:
                 LOGGER.info("binance_socket_abierto")
                 backoff = 1.0
-                while True:
-                    raw = await asyncio.wait_for(websocket.recv(), timeout=60)
+                async for raw in mensajes(websocket, CANAL_MUDO_S):
                     escucha.mensaje()
                     message = json.loads(raw)
                     if not isinstance(message, dict):
@@ -553,6 +576,7 @@ async def binance_consumer(symbols: tuple[str, ...]) -> None:
                     if escucha.oye(symbol, ts_ms, data.get("a", "")):
                         LOGGER.info("binance_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
                     LAST_EVENT_MONOTONIC["binance"] = oido.reloj_de(ts_ms, LAST_EVENT_MONOTONIC["binance"])
+                LOGGER.warning("binance_disconnected error=- code=%s retry=%.1fs", escucha.cierre(ws=websocket), backoff)
         except asyncio.CancelledError:
             escucha.corte()
             raise
@@ -577,13 +601,12 @@ async def bybit_consumer(symbols: tuple[str, ...]) -> None:
         try:
             async with connect(
                 BYBIT_URL, open_timeout=10, close_timeout=5, ping_interval=20,
-                ping_timeout=20, max_size=1_048_576, max_queue=64,
+                ping_timeout=None, max_size=1_048_576, max_queue=COLA,
             ) as websocket:
                 await websocket.send(json.dumps({"op": "subscribe", "args": args}))
                 LOGGER.info("bybit_socket_abierto")
                 backoff = 1.0
-                while True:
-                    raw = await asyncio.wait_for(websocket.recv(), timeout=60)
+                async for raw in mensajes(websocket, CANAL_MUDO_S):
                     escucha.mensaje()
                     message = json.loads(raw)
                     if not isinstance(message, dict):
@@ -626,6 +649,7 @@ async def bybit_consumer(symbols: tuple[str, ...]) -> None:
                         if escucha.oye(symbol, ts_ms, numero):
                             LOGGER.info("bybit_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
                         LAST_EVENT_MONOTONIC["bybit"] = oido.reloj_de(ts_ms, LAST_EVENT_MONOTONIC["bybit"])
+                LOGGER.warning("bybit_disconnected error=- code=%s retry=%.1fs", escucha.cierre(ws=websocket), backoff)
         except asyncio.CancelledError:
             escucha.corte()
             raise
@@ -773,6 +797,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
             (
                 asyncio.create_task(binance_consumer(symbols), name="binance"),
                 asyncio.create_task(bybit_consumer(symbols), name="bybit"),
+                asyncio.create_task(minutos_enteros(symbols).siempre(pool, service_lock), name="minutos-enteros"),
             )
         )
     # Aparte de las criticas: termina sola en cuanto los dos venues se oyen, y sin relevo ni se crea.

@@ -428,6 +428,17 @@ async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado
     raise ValueError(f"declara_hueco solo es de libro y orderflow, no de {feed!r}")
 
 
+async def recorta_hueco(conn: asyncpg.Connection, gap_id: int, hasta: datetime, motivo: str | None) -> bool:
+    """CIN2-N10: la fila acaba en `hasta` y, con `motivo`, lo dice. False, sin tocarla, si otra ya dice esos mismos minutos (la clave
+    unica): con ella caeria el volcado."""
+    return bool(await conn.fetchval("""
+        UPDATE data_gap g SET end_ts=$2, detection_reason=coalesce($3, detection_reason)
+         WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM data_gap o WHERE o.id<>g.id AND o.feed=g.feed AND o.exchange=g.exchange
+                     AND o.market=g.market AND o.symbol=g.symbol AND o.granularity=g.granularity AND o.start_ts=g.start_ts
+                     AND o.end_ts=$2 AND o.evidence_type=g.evidence_type AND o.detection_source=g.detection_source)
+        RETURNING true""", gap_id, hasta, motivo))
+
+
 async def tope_a_cobertura(conn: asyncpg.Connection, venue: str, activo: str, minuto: datetime) -> None:
     """LR6-N3: `minuto` perdio cinta y se cerro con 60 s que despues bajaron (app.orderflow.rebaja_minuto). Su hueco deja de decir
     orderflow_tope, que afirma los 60 s, y dice lo que habria dicho de saberse al cerrar. La fila entera: si junta minutos con sus

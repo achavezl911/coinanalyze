@@ -127,6 +127,9 @@ async def test_scalp_context_excludes_every_row_after_as_of_and_future_book() ->
     try:
         cutoff = await conn.fetchval("SELECT clock_timestamp()")
         cutoff_ms = int(cutoff.timestamp() * 1000)
+        # CAP3: con una fila suelta la ventana ya no esta entera; van cinco minutos de filas de 5 s y el volumen en la ultima
+        ultima = datetime.fromtimestamp(cutoff_ms // 5_000 * 5 - 5, UTC)
+        enteras = [ultima - timedelta(seconds=5 * k) for k in range(60)]
         await conn.executemany(
             """
             INSERT INTO futures_trades_realtime(
@@ -135,7 +138,8 @@ async def test_scalp_context_excludes_every_row_after_as_of_and_future_book() ->
             ) VALUES($1,$2,'combined',2,$3,$4,0,0,1,$5,$6)
             """,
             [
-                (cutoff - timedelta(seconds=10), SYMBOL, 70.0, 30.0, 100.0, cutoff_ms - 10_000),
+                *((ts, SYMBOL, 0.0, 0.0, 100.0, int(ts.timestamp() * 1000)) for ts in enteras[1:]),
+                (enteras[0], SYMBOL, 70.0, 30.0, 100.0, int(enteras[0].timestamp() * 1000)),
                 (cutoff + timedelta(seconds=1), SYMBOL, 1_000.0, 0.0, 999.0, cutoff_ms + 1_000),
             ],
         )
@@ -147,7 +151,8 @@ async def test_scalp_context_excludes_every_row_after_as_of_and_future_book() ->
             ) VALUES($1,'BTC','combined',2,$2,$3,0,0,1,$4,$5)
             """,
             [
-                (cutoff - timedelta(seconds=10), 60.0, 40.0, 100.0, cutoff_ms - 10_000),
+                *((ts, 0.0, 0.0, 100.0, int(ts.timestamp() * 1000)) for ts in enteras[1:]),
+                (enteras[0], 60.0, 40.0, 100.0, int(enteras[0].timestamp() * 1000)),
                 (cutoff + timedelta(seconds=1), 2_000.0, 0.0, 999.0, cutoff_ms + 1_000),
             ],
         )

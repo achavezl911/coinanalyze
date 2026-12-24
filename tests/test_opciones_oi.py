@@ -235,7 +235,7 @@ async def test_el_ciclo_de_metricas_sigue_con_la_fuente_de_opciones_colgada(monk
     import inspect
     assert "opciones" not in inspect.getsource(ingest.ingest_metrics_cycle)
     corre = inspect.getsource(ingest._corre)
-    assert "extras += (" in corre and corre.index("opciones_oi.vuelta") > corre.index("extras += (")
+    assert "extras += (" in corre and corre.index("opciones_por_hora(") > corre.index("extras += (")
 
 
 # --------------------------------------------------------------------------------------------- (e) poda

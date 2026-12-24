@@ -54,7 +54,7 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
-- `app.scalp_logic.range_validate` — `app/scalp_logic.py:1605`
+- `app.scalp_logic.range_validate` — `app/scalp_logic.py:1629`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
@@ -101,7 +101,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:457`, `harness/checks/K76-la-ventana-que-pides.sh:95` | `harness/checks/K43-foto-unica.sh:106` |
 | **panel** | `static/js/11-rango-wyckoff-y-sesion.js:125` | — |
-| **tests** | — | `tests/test_familia_demanda.py:168`, `tests/test_p0_data_integrity.py:130` |
+| **tests** | — | `tests/test_familia_demanda.py:168`, `tests/test_p0_data_integrity.py:118` |
 
 **La llama el panel: es superficie de producto.**
 

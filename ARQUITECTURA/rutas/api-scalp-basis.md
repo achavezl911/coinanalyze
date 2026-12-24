@@ -19,7 +19,7 @@ Handler `scalp_basis` · `app/rutas/scalp.py:404` (cuerpo hasta la 407) · decor
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/scalp_logic.py:5886 |
+| `symbol` | literal en app/scalp_logic.py:5725 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -35,10 +35,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:792`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:459`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:479`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:483`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:503`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -53,12 +53,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5854`
+- `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5693`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:232`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:235`
 
 </details>
 

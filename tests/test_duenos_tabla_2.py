@@ -240,15 +240,16 @@ def test_d_cierre_de_imports(tmp_path):
     for modulo in ("app.daily_agg", "app.ingest", "app.ws_collector", "app.metrics"):
         base, rama, main = _cierre(base_arbol, modulo), _cierre(RAIZ, modulo), _cierre(main_arbol, modulo)
         assert f"{modulo.replace('.', '/')}.py" in base and not (base | main) & nuevos, modulo
-        ganados = rama - base - main
+        ganados = rama - base - main - {"app/flujo_ventana.py"}  # CAP-3: que ventana se puede sumar; solo lee
         if modulo == "app.ws_collector":  # L61 (Z2-11): declara el relevo entre repartos, o sea que escribe en data_gap
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
+            l61 |= {"app/minuto_entero.py"}  # CAP-4: rehace el minuto corto; lo escribe app/datos/spot_trades_agg.py
             assert l61 <= ganados
             ganados -= l61
         assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | {"app/flujo_ventana.py"}  # CAP-3: solo lee
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

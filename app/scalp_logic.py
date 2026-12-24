@@ -27,6 +27,9 @@ from app.data_gaps import (
     expected_buckets,
 )
 from app.datos.ohlcv import finales, tabla_finales
+from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
+from app.flujo_ventana import evento_hasta as _evento_hasta
+from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
 from app.interpretation import (
     BARRIER_INTRADAY_TARGET_BARS,
     MARKET_MEMORY_DAYS,
@@ -334,7 +337,7 @@ async def scalp_context(
     liquidation_window_start = cutoff - timedelta(minutes=5)
 
     row = await conn.fetchrow(
-        """
+        f"""
         WITH price AS (
           SELECT close AS price,ts + interval '1 minute' AS ohlcv_price_at FROM ohlcv
           WHERE symbol=$1 AND interval='1min'
@@ -344,13 +347,13 @@ async def scalp_context(
           SELECT last_px AS fut_px,last_event_ms AS fut_event_ms FROM futures_trades_realtime
           WHERE symbol=$1 AND exchange='combined' AND venue_count=2
             AND ts <= $8
-            AND last_event_ms <= (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint
+            AND last_event_ms <= (SELECT (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint)
           ORDER BY ts DESC LIMIT 1
         ), spot_px AS (
           SELECT last_px AS spot_px,last_event_ms AS spot_event_ms FROM spot_trades_realtime
           WHERE symbol=$2 AND exchange='combined' AND venue_count=2
             AND ts <= $8
-            AND last_event_ms <= (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint
+            AND last_event_ms <= (SELECT (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint)
           ORDER BY ts DESC LIMIT 1
         ), fut_1m AS (
           SELECT SUM(buy_vol_usd-sell_vol_usd) AS delta,SUM(buy_vol_usd+sell_vol_usd) AS volume,
@@ -358,20 +361,30 @@ async def scalp_context(
           FROM futures_trades_realtime
           WHERE symbol=$1 AND exchange='combined' AND venue_count=2
             AND ts >= $8::timestamptz-interval '1 minute' AND ts <= $8
-            AND last_event_ms <= (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint
+            AND last_event_ms <= (SELECT (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint)
         ), fut_3m AS (
-          SELECT SUM(buy_vol_usd-sell_vol_usd) AS delta,SUM(buy_vol_usd+sell_vol_usd) AS volume,COUNT(DISTINCT ts)::int AS buckets,
-                 (array_agg(last_px ORDER BY ts ASC))[1] AS first_px,(array_agg(last_px ORDER BY ts DESC))[1] AS last_px
-          FROM futures_trades_realtime
+          SELECT SUM(buy_vol_usd-sell_vol_usd) FILTER (WHERE dentro) AS delta,SUM(buy_vol_usd+sell_vol_usd) FILTER (WHERE dentro) AS volume,
+                 (COUNT(DISTINCT ts) FILTER (WHERE dentro))::int AS buckets,array_agg(ts) AS filas,array_agg(trade_count) AS ops,
+                 (array_agg(last_px ORDER BY ts ASC) FILTER (WHERE dentro))[1] AS first_px,(array_agg(last_px ORDER BY ts DESC) FILTER (WHERE dentro))[1] AS last_px
+          FROM (SELECT *,ts >= $8::timestamptz-interval '3 minutes' AS dentro FROM futures_trades_realtime
           WHERE symbol=$1 AND exchange='combined' AND venue_count=2
-            AND ts >= $8::timestamptz-interval '3 minutes' AND ts <= $8
-            AND last_event_ms <= (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint
+            AND ts >= $9 AND ts <= $8
+            AND last_event_ms <= (SELECT (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint)) q
+        ), fut_1min AS (  -- los totales de 1 min de esos minutos, para juzgarlos (app/flujo_ventana.py)
+          SELECT array_agg(ts) AS fut_min,array_agg(trade_count) AS fut_min_ops,array_agg(covered_seconds) AS fut_min_oidos
+          FROM {MINUTO_DE["futures_trades_realtime"]} WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
+            AND ts >= $9 AND ts <= $8::timestamptz-interval '1 minute'
         ), spot_3m AS (
-          SELECT SUM(buy_vol_usd-sell_vol_usd) AS delta,SUM(buy_vol_usd+sell_vol_usd) AS volume
-          FROM spot_trades_realtime
+          SELECT SUM(buy_vol_usd-sell_vol_usd) FILTER (WHERE dentro) AS delta,SUM(buy_vol_usd+sell_vol_usd) FILTER (WHERE dentro) AS volume,
+                 array_agg(ts) AS filas,array_agg(trade_count) AS ops
+          FROM (SELECT *,ts >= $8::timestamptz-interval '3 minutes' AS dentro FROM spot_trades_realtime
           WHERE symbol=$2 AND exchange='combined' AND venue_count=2
-            AND ts >= $8::timestamptz-interval '3 minutes' AND ts <= $8
-            AND last_event_ms <= (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint
+            AND ts >= $9 AND ts <= $8
+            AND last_event_ms <= (SELECT (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint)) q
+        ), spot_1min AS (  -- los totales de 1 min de esos minutos, para juzgarlos (app/flujo_ventana.py)
+          SELECT array_agg(ts) AS spot_min,array_agg(trade_count) AS spot_min_ops,array_agg(covered_seconds) AS spot_min_oidos
+          FROM {MINUTO_DE["spot_trades_realtime"]} WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min'
+            AND ts >= $9 AND ts <= $8::timestamptz-interval '1 minute'
         ), book AS (
           SELECT * FROM orderbook_snapshot
           WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND ts <= $8
@@ -445,6 +458,8 @@ async def scalp_context(
                fut_1m.delta AS fut_delta_1m,fut_1m.volume AS fut_volume_1m,fut_1m.trades AS fut_trades_1m,
                fut_3m.delta AS fut_delta_3m,fut_3m.volume AS fut_volume_3m,fut_3m.first_px AS first_px_3m,fut_3m.last_px AS last_px_3m,fut_3m.buckets AS fut_buckets_3m,
                spot_3m.delta AS spot_delta_3m,spot_3m.volume AS spot_volume_3m,
+               clock_timestamp() AS reloj,fut_3m.filas AS fut_filas,fut_3m.ops AS fut_ops,spot_3m.filas AS spot_filas,spot_3m.ops AS spot_ops,
+               fut_1min.*,spot_1min.*,
                book.spread_bps,book.imbalance_l1,book.imbalance_l5,book.imbalance_l10,book.wall_up_pct,book.wall_down_pct,
                CASE
                  WHEN book.ts IS NULL THEN 'missing'
@@ -470,6 +485,8 @@ async def scalp_context(
                liq_feed.*
         FROM base
         LEFT JOIN price ON true
+        LEFT JOIN fut_1min ON true
+        LEFT JOIN spot_1min ON true
         LEFT JOIN fut_px ON true
         LEFT JOIN spot_px ON true
         LEFT JOIN fut_1m ON true
@@ -490,8 +507,20 @@ async def scalp_context(
         oi_window_end,
         liquidation_window_start,
         cutoff,
+        desde_minuto(cutoff, 180),
     )
     ctx = dict(row) if row else {}
+    reloj = ctx.pop("reloj", None)
+    # CAP-3: una pata a la que le falta un minuto no entra: va sin dato, y no con la suma de lo que hay.
+    for tabla, moneda, pata, etiquetas in (("futures_trades_realtime", symbol, "fut", {"1m": 60, "3m": 180}),
+                                           ("spot_trades_realtime", WS_SYMBOL_MAP[symbol], "spot", {"3m": 180})):
+        filas = [ctx.pop(f"{pata}_{k}", None) or () for k in ("filas", "ops", "min", "min_ops", "min_oidos")]
+        leido_ya = Leido(reloj, list(zip(*filas[:2], strict=True)), list(zip(*filas[2:], strict=True))) if reloj else None
+        juicio = await juzga(conn, tabla, moneda, list(etiquetas.values()), cutoff, leido=leido_ya)
+        for lab, sec in etiquetas.items():
+            leido = {k: ctx[f"{pata}_{k}_{lab}"] for k in ("delta", "volume", "trades") if f"{pata}_{k}_{lab}" in ctx}
+            vale = await flujo(conn, juicio, sec, leido)
+            ctx.update({f"{pata}_{k}_{lab}": vale[k] for k in leido})
     fresca = realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), as_float(ctx.get("now_ms")))
     ctx["price"] = ctx.get("fut_price") if fresca else ctx.get("ohlcv_price")  # Z3-06
     # La puerta de absorcion del resumen mira la ventana de 3 m: su umbral sale de la
@@ -647,10 +676,10 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     last_px_15m = as_float(ctx.get("last_px_15m"))
     bars_15m = ctx.get("bars_15m")
     vwap = as_float(ctx.get("session_vwap"))
-    now_ms = as_float(ctx.get("now_ms"))  # pata de futuros caida: sin volumen 3 min o vieja
-    fut_leg_down = not fut_volume_3m or (
-        now_ms is not None and not realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms))
+    now_ms = as_float(ctx.get("now_ms"))  # caida: sin volumen 3 min o vieja; con filas y sin suma no, le falta un minuto (CAP-3)
     fut_buckets_3m = ctx.get("fut_buckets_3m") if isinstance(ctx.get("fut_buckets_3m"), int) else None
+    fut_leg_down = not (fut_volume_3m or (fut_volume_3m is None and fut_buckets_3m)) or (
+        now_ms is not None and not realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms))
     price = _first_present(as_float(ctx.get("price")), None if fut_leg_down else last_px)
 
     # Liquidaciones: la SUMA es NULL tanto si no hubo eventos como si nadie estaba
@@ -708,8 +737,8 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     else:
         liq_norm = (short_liq - long_liq) / liq_total
     baseline_3m = ctx.get("baseline_3m")
-    if price_move_3m is None:
-        # Sin movimiento medido no se puede afirmar absorcion ni descartarla.
+    if price_move_3m is None or fut_delta_3m is None:
+        # Sin movimiento o sin flujo medido (CAP-3: a la ventana le falta un minuto) no se puede afirmar absorcion ni descartarla.
         absorption, absorption_label = None, "No evaluable"
     else:
         absorption, absorption_label = classify_absorption(
@@ -1044,19 +1073,12 @@ async def _cvd_fut_window(
     symbol: str,
     seconds: int,
     as_of: datetime | None = None,
+    juicio: Juicio | None = None,
 ) -> float | None:
+    """None tambien si a la ventana le falta un minuto: entonces no vota, como sin dato (CAP-3)."""
     cutoff = await resolve_matrix_as_of(conn, as_of)
-    return as_float(
-        await conn.fetchval(
-            "SELECT SUM(buy_vol_usd-sell_vol_usd) FROM futures_trades_realtime "
-            "WHERE symbol=$1 AND exchange='combined' AND venue_count=2 "
-            "AND ts >= $3::timestamptz-($2::int * interval '1 second') "
-            f"AND ts <= $3 AND {_evento_hasta('$3')}",
-            symbol,
-            seconds,
-            cutoff,
-        )
-    )
+    juicio = juicio or await juzga(conn, "futures_trades_realtime", symbol, [seconds], cutoff, sumar=True)
+    return as_float((await flujo(conn, juicio, seconds, juicio.sumas.get(seconds, {"delta": None})))["delta"])
 
 
 async def market_structure(
@@ -1127,7 +1149,8 @@ async def market_structure(
     micro_ps = (
         _pivot_structure([r["high"] for r in m1], [r["low"] for r in m1]) if len(m1) > 10 else None
     )
-    cvd15m, px15m = await _cvd_fut_window(conn, symbol, 900, cutoff), px_change(m1, 15)
+    juicio = await juzga(conn, "futures_trades_realtime", symbol, (900, 3600, 14400), cutoff, sumar=True)  # las tres de una lectura
+    cvd15m, px15m = await _cvd_fut_window(conn, symbol, 900, cutoff, juicio), px_change(m1, 15)
     micro = _structure_layer(
         "micro",
         _MS_LAYER_HORIZONS["micro"],
@@ -1171,7 +1194,8 @@ async def market_structure(
         if len(m15) > 10
         else None
     )
-    cvd1h, cvd4h = await _cvd_fut_window(conn, symbol, 3600, cutoff), await _cvd_fut_window(conn, symbol, 14400, cutoff)
+    cvd1h = await _cvd_fut_window(conn, symbol, 3600, cutoff, juicio)
+    cvd4h = await _cvd_fut_window(conn, symbol, 14400, cutoff, juicio)
     mid = _structure_layer(
         "mid",
         _MS_LAYER_HORIZONS["mid"],
@@ -2651,11 +2675,7 @@ def _flow_coverage_reason(item: dict[str, Any]) -> str:
 _AGG_CUBIERTOS = segundos_cubiertos_sql("t.covered_seconds")
 
 
-def _ultimo_cubo(tabla: str, corte: str) -> str:
-    """SLA-N7: el inicio del ultimo cubo de 5 s que cuenta en `corte`, UNO para las tres series. El que contiene el corte solo
-    entra si entra su fila combinada; juzgado venue a venue, el que ya no opero despues lo contaba y la combinada no."""
-    return (f"SELECT COALESCE(MAX(ts),{corte}::timestamptz-interval '5 seconds') AS ts FROM {tabla}"
-            f" WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND ts > {corte}::timestamptz-interval '5 seconds' AND ts <= {corte}::timestamptz AND {_evento_hasta(corte)}")
+EXCHANGES_DE_FLUJO = ("combined", "binance", "bybit")
 
 
 async def _flow_windows(
@@ -2681,6 +2701,8 @@ async def _flow_windows(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     labels = [label for label, _ in windows]
     seconds = [value for _, value in windows]
+    juicio = await juzga(conn, realtime_table, symbol, seconds, cutoff, EXCHANGES_DE_FLUJO, sumar=True)
+    juzgadas = {(lab, ex): juicio.ventana(sec, ex) for lab, sec in windows for ex in EXCHANGES_DE_FLUJO}
     rows = await conn.fetch(
         f"""
         WITH requested AS (
@@ -2742,15 +2764,9 @@ async def _flow_windows(
           ) x
           WHERE x.n > 0
         ), choice AS (
-          -- M-02: MIN/MAX del realtime tocan los dos extremos aunque falten horas en medio.
-          -- El realtime no certifica segundos (un segundo sin operaciones no tiene fila);
-          -- sirve la ventana solo si lo de DENTRO, contado en el agg, llega a la cobertura.
+          -- M-02, CAP-3: ni los extremos ni una parte de los segundos: solo las que app/flujo_ventana.py da por enteras
           SELECT c1.*,COALESCE(ac.agg_covered_seconds,0)::float8 AS agg_covered_seconds,
-                 COALESCE(
-                   c1.rt_lo <= c1.window_start
-                   AND c1.rt_hi >= $4-interval '30 seconds'
-                   AND COALESCE(ac.agg_covered_seconds,0) >= $5::float8*c1.agg_expected*60,false
-                 ) AS realtime_complete
+                 (c1.horizon||':'||c1.exchange) = ANY($6::text[]) AS realtime_complete
           FROM choice1 c1
           LEFT JOIN agg_cov ac USING(horizon,exchange)
         ), parts AS (
@@ -2762,10 +2778,9 @@ async def _flow_windows(
                    0::bigint AS agg_minutes,0::bigint AS agg_full,0::bigint AS agg_unknown
             FROM {realtime_table} t
             WHERE t.symbol=$1 AND t.exchange=c.exchange
-              AND (c.exchange <> 'combined' OR t.venue_count=2)
               AND t.ts >= c.window_start AND t.ts <= (SELECT ts FROM cerrado)
           ) x
-          WHERE c.realtime_complete AND x.rows > 0
+          WHERE c.realtime_complete AND c.exchange <> 'combined' AND x.rows > 0  -- la del total ya la sumo juzga()
           UNION ALL
           SELECT c.horizon,c.exchange,x.*
           FROM choice c CROSS JOIN LATERAL (
@@ -2839,19 +2854,29 @@ async def _flow_windows(
         seconds,
         cutoff,
         COBERTURA_MINIMA,
+        [f"{lab}:{ex}" for (lab, ex), v in juzgadas.items() if v.alcanza and v.entera and not v.del_total],
     )
     result: dict[str, dict[str, dict[str, Any]]] = {label: {} for label in labels}
     for row in rows:
         item = dict(row)
         item["as_of"] = cutoff.isoformat()
-        complete = bool(item.get("complete"))
+        juzgada = juzgadas[item["horizon"], item["exchange"]]
+        con_totales = bool(item.get("complete"))  # a 0,98 (V-12): solo vale donde las filas de 5 s no alcanzan, y con su cola entera
+        if juzgada.alcanza and juzgada.del_total:
+            item.update(await suma(conn, juicio, item["seconds"], juzgada.del_total, item["exchange"]), precision_seconds=60)
+        elif juzgada.alcanza and juzgada.entera and item["exchange"] == "combined":
+            item.update(juicio.sumas.get(item["seconds"], {}))
+        complete = juzgada.entera and (juzgada.alcanza or con_totales)
         item["complete"] = complete
+        if complete and not item.get("source_rows"):  # callo la ventana entera: es un cero, y medido
+            item.update(delta=0.0, volume=0.0, trades=0)
         item["coverage_status"] = (
             "complete"
             if complete
             else ("partial" if int(item.get("source_rows") or 0) else "unavailable")
         )
-        item["coverage_reason"] = None if complete else _flow_coverage_reason(item)
+        propia = juzgada.razon if item.get("source_rows") and (juzgada.alcanza or con_totales) else None
+        item["coverage_reason"] = juzgada.razon if complete else propia or _flow_coverage_reason(item)  # entera y con razon: segundos perdonados
         item["delta"] = as_float(item.get("delta"))
         item["volume"] = as_float(item.get("volume"))
         item["trades"] = int(item["trades"]) if item.get("trades") is not None else None
@@ -2888,57 +2913,23 @@ async def spot_con_guarda(
     conn: asyncpg.Connection, symbol: str,
     windows: tuple[tuple[str, int], ...] | list[tuple[str, int]], as_of: datetime | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """LA PATA SPOT DE LAS DOS MATRICES, CON SU GUARDA, EN UN SOLO SITIO.
+    """La pata spot de las dos matrices, con su mayor hueco entre filas, en un solo sitio.
 
-    delta_matrix aplicaba al spot la guarda de hueco interno y cvd_matrix no, asi que con las
-    MISMAS filas delante publicaban cosas distintas para la misma cantidad: medido por el
-    operador el 2026-09-28 con 90 s de spot de ETH ausentes, delta_matrix daba null (partial)
-    en 30m y 1h y cvd_matrix 539 785.52 y 3 048 026.41, contra 499 968.19 y 3 008 209.08 sin
-    el plantado. O sea que la cifra que cvd_matrix publicaba como completa estaba a 39 817.33
-    USD de la verdadera y no lo decia.
-
-    HACIA DONDE SE ARREGLA, DECIDIDO MIDIENDO QUE ES UN HUECO INTERNO DEL SPOT EN LOS DATOS
-    REALES. En 140 el 2026-09-28 17:40Z, sobre TODO lo que retiene spot_trades_realtime
-    (2.65 h, combined con venue_count=2): 1889/1877/1834 huecos en BTC/ETH/SOL, p50 5.0 s,
-    p99 5.0-10.0 s, el PEOR 10.0-15.0 s, y CERO por encima de 30 s. El umbral que deriva
-    _gap_threshold_seconds -max(30, 3xp99)- cae en 30-45 s, o sea POR ENCIMA del peor hueco
-    natural: propagar la guarda no blanquea ni una cifra buena de las 5600 medidas. Y los
-    90 s del plantado son 6 veces el peor hueco real, no la cola de la cadencia.
-    La alternativa -quitarle la guarda a delta_matrix para que las dos publiquen- se
-    DESCARTA por esa misma medida: con 90 s ausentes la suma de la ventana no es la suma de
-    la ventana, y publicarla como completa es falso por 39 817.33 USD.
-
-    La guarda solo se evalua cuando el spot lo sirve el REALTIME. Cuando viene del empalme
-    con el agg de 1 min la cadencia es otra y el umbral de segundos no significa nada; es la
-    misma condicion que delta_matrix ya usaba, y por eso ninguna de sus cifras se mueve.
-    Eso es tambien lo que acota el coste de darsela a cvd_matrix: en 140 el realtime del spot
-    retiene 2.65 h, asi que las ventanas que pasan por aqui son las de 1m a 1h y no las diez.
-    """
+    delta_matrix le aplicaba al spot una guarda de hueco y cvd_matrix no: con 90 s de spot de ETH ausentes, una decia null y la otra
+    539 785.52, a 39 817.33 USD de la verdad (2026-09-28). Desde CAP-3 lo que falta lo juzga app/flujo_ventana.py en _flow_windows, para
+    todos; el hueco va como un hecho, sin umbral, y solo cuando sirven las filas de 5 s: con los totales de 1 min la cadencia es otra."""
     flows = await spot_flow_windows(conn, symbol, windows, as_of)
     cutoff = await resolve_matrix_as_of(conn, as_of)
-    medidos: dict[str, tuple[float | None, float | None, int]] = {}
-    for label, seconds in windows:
-        if ((flows.get(label) or {}).get("combined") or {}).get("source") == "realtime":
-            medidos[label] = await _gap_and_baseline(
-                conn, "spot_trades_realtime", symbol, "combined", seconds, cutoff
-            )
     out: dict[str, dict[str, Any]] = {}
-    for label, _seconds in windows:
+    for label, seconds in windows:
         venues = flows.get(label) or {}
         combined = venues.get("combined") or {}
-        peor, base, muestras = medidos.get(label, (None, None, 0))
-        umbral, origen = _gap_threshold_seconds(base, muestras)
-        demasiado = _gap_too_large(peor, base, muestras)
+        de_cubos = combined.get("source") == "realtime"
         out[label] = {
             "venues": venues,
             "combined": combined,
-            "max_gap_seconds": peor,
-            "gap_baseline_seconds": base,
-            "gap_samples": muestras,
-            "gap_too_large": demasiado,
-            "gap_threshold_seconds": umbral,
-            "gap_threshold_source": origen,
-            "complete": bool(combined.get("complete")) and not demasiado,
+            "max_gap_seconds": await max_internal_gap(conn, "spot_trades_realtime", symbol, "combined", seconds, cutoff) if de_cubos else None,
+            "complete": bool(combined.get("complete")),
         }
     return out
 
@@ -3015,11 +3006,6 @@ async def cvd_matrix(
     rt_fut, rtf_lo, rtf_hi = await _cvd_src(
         conn, "futures_trades_realtime", symbol, False, cutoff
     )
-    # LA GUARDA DE HUECO INTERNO TAMBIEN EN EL SPOT, Y DESDE EL MISMO SITIO QUE delta_matrix.
-    # Hasta el 2026-09-28 esta ruta se la aplicaba solo a los futuros: con 90 s de spot de ETH
-    # ausentes, delta_matrix decia null y esta publicaba 539 785.52 para la misma cantidad y
-    # el mismo as_of. El por que se arregla HACIA AQUI -y no quitandosela a la otra- esta
-    # medido en el docstring de spot_con_guarda.
     spot_flows = await spot_con_guarda(conn, ws, _CVD_WINDOWS, cutoff)
     futures_requirements: list[GapRequirement] = []
     for label, seconds in _CVD_WINDOWS:
@@ -3060,31 +3046,19 @@ async def cvd_matrix(
     # MISMO empalme que usa el spot. Lo que el realtime SI cubre no cambia de fuente ni de
     # cifra: solo se rellena lo que hoy es null.
     fut_flows = await futures_flow_windows(conn, symbol, _CVD_WINDOWS, cutoff)
-    # LA GUARDA DE HUECO INTERNO, QUE ESTA RUTA NO APLICABA A LA PATA DE FUTUROS. Mientras
-    # delta_matrix marcaba la ventana incompleta por un hueco entre buckets, cvd_matrix
-    # publicaba su cifra, y LAS DOS VIAJAN EN EL MISMO /api/ai/context: la IA recibia un
-    # numero y un nulo para la misma cifra en el mismo instante. Medido en 140 el 2026-09-01:
-    # SOL 8h daba -47 951 783 aqui y null alli, tres rondas seguidas. Ahora las dos deciden
-    # con el MISMO baremo, que ademas ya no es una constante.
-    fut_huecos: dict[str, tuple[float | None, float | None, int]] = {}
-    for _lab, _sec in _CVD_WINDOWS:
-        if rtf_obs >= _sec:
-            fut_huecos[_lab] = await _gap_and_baseline(
-                conn, "futures_trades_realtime", symbol, "combined", _sec, cutoff
-            )
+    # Las dos matrices viajan en el mismo /api/ai/context y deciden con la misma regla (app/flujo_ventana.py): medido en 140 el
+    # 2026-09-01, SOL 8h daba -47 951 783 aqui y null alli. El hueco se publica como un hecho; ya no decide nada.
+    fut_huecos = {lab: await max_internal_gap(conn, "futures_trades_realtime", symbol, "combined", sec, cutoff)
+                  for lab, sec in _CVD_WINDOWS if rtf_obs >= sec}
 
     def pick_fut(sec, lab):
-        if rtf_obs >= sec:
-            peor, base, muestras = fut_huecos.get(lab, (None, None, 0))
-            if _gap_too_large(peor, base, muestras):
-                return None, None, "internal_gap"
-            # SLA-N6: y la cola con la regla de delta_matrix y del spot (_realtime_flow, _flow_windows): sin un cubo en los
-            # ultimos 30 s la ventana no llega al corte. Hasta aqui publicaba la suma sin su final y la otra matriz, null.
-            if (cutoff - rtf_hi).total_seconds() > REALTIME_STALE_SECONDS:
-                return None, None, "data_gap" if f"{lab}:combined" in blocked_futures else "missing_recent_bucket"
-            return gap(rtf_hi), "realtime", None
         spliced = (fut_flows.get(lab) or {}).get("combined") or {}
+        # SLA-N6: la cola con la regla de delta_matrix y del spot: sin un cubo en los ultimos 30 s la ventana no llega al corte.
+        if rtf_obs >= sec and (cutoff - rtf_hi).total_seconds() > REALTIME_STALE_SECONDS:
+            return None, None, "data_gap" if f"{lab}:combined" in blocked_futures else "missing_recent_bucket"
         if spliced.get("complete"):
+            if spliced.get("source") == "realtime":
+                return gap(rtf_hi), "realtime", None
             return spliced.get("end_gap_seconds"), spliced.get("source"), None
         # L76-A (MED-6): la razon es la que midio _flow_coverage_reason, no una fija. Con la
         # retencion de sobra y 96,67 % de los segundos cubiertos, esta ruta decia
@@ -3093,12 +3067,11 @@ async def cvd_matrix(
         return None, None, spliced.get("coverage_reason") or "insufficient_retention"
 
     def get(ex, lab, spliced):
-        if spliced:
-            c = (fut_flows.get(lab) or {}).get(ex) or {}
-            n = c.get("source_rows") or 0 if c.get("complete") else 0
-            return c.get("delta"), c.get("volume"), int(n)
-        c = (rt_fut.get(ex) or {}).get(lab) or {}
-        return c.get("delta"), c.get("volume"), c.get("n") or 0
+        """Delta, volumen y si se midio. Una bolsa que callo la ventana entera no tiene filas y si medida: cero."""
+        c = (fut_flows.get(lab) or {}).get(ex) or {}
+        if c.get("complete") and not spliced and c.get("source_rows"):
+            c = {**c, **((rt_fut.get(ex) or {}).get(lab) or {})}
+        return c.get("delta"), c.get("volume"), bool(c.get("complete")) and c.get("delta") is not None
 
     windows = {}
     for lab, sec in _CVD_WINDOWS:
@@ -3108,19 +3081,15 @@ async def cvd_matrix(
         spot_leg = spot_flows.get(lab) or {}
         spot_window = spot_leg.get("venues") or {}
         spot_combined = spot_leg.get("combined") or {}
-        spot_hueco_grande = bool(spot_leg.get("gap_too_large"))
         spot_complete = bool(spot_leg.get("complete"))
         sgap = spot_combined.get("end_gap_seconds")
         ssource = spot_combined.get("source")
         sreason = (
             "data_gap"
             if spot_combined.get("gap_reason") == "data_gap"
-            # 'internal_gap' es el MISMO nombre que ya usa la pata de futuros de esta ruta
-            # para este mismo fenomeno; delta_matrix lo dice como spot_coverage_status
-            # 'partial' con su spot_max_gap_seconds al lado.
             else "internal_gap"
-            if spot_hueco_grande
-            else None
+            if spot_combined.get("coverage_reason") == "internal_gap"
+            else spot_combined.get("coverage_reason")  # con cifra: None, o agg_minutes_short si se le perdonan segundos
             if spot_complete
             else (
                 "missing_recent_bucket"
@@ -3131,23 +3100,21 @@ async def cvd_matrix(
         f = s = None
         futures_gross = spot_gross = None
         if fsource is not None:
-            fd, futures_gross, fn = get("combined", lab, from_agg)
-            f = fd if fn > 0 and f"{lab}:combined" not in blocked_futures else None
-            freason = "data_gap" if f"{lab}:combined" in blocked_futures else ("missing_recent_bucket" if fn == 0 else None)
-        if spot_complete and spot_combined.get("source_rows"):
+            fd, futures_gross, medida = get("combined", lab, from_agg)
+            f = fd if medida and f"{lab}:combined" not in blocked_futures else None
+            freason = "data_gap" if f"{lab}:combined" in blocked_futures else (fut_flows[lab]["combined"].get("coverage_reason") if medida else "missing_recent_bucket")
+        if spot_complete:
             s = as_float(spot_combined.get("delta"))
             spot_gross = as_float(spot_combined.get("volume"))
         if f is None:
             futures_gross = None
         by_venue = {}
         for v in ("binance", "bybit"):
-            fv, fvg, fvn = (
-                get(v, lab, from_agg) if fsource is not None else (None, None, 0)
-            )
+            fv, fvg, medida = get(v, lab, from_agg) if fsource is not None else (None, None, False)
             spot_venue = spot_window.get(v) or {}
             sv = as_float(spot_venue.get("delta")) if spot_venue.get("complete") else None
             svg = as_float(spot_venue.get("volume")) if spot_venue.get("complete") else None
-            measured_fv = fv if fvn > 0 and f"{lab}:{v}" not in blocked_futures else None
+            measured_fv = fv if medida and f"{lab}:{v}" not in blocked_futures else None
             by_venue[v] = {
                 "spot": sv,
                 "futures": measured_fv,
@@ -3181,13 +3148,8 @@ async def cvd_matrix(
                 "end_gap_seconds": sgap if s is not None else None,
                 "freshness": fresh(sgap) if s is not None else "unavailable",
                 "precision_seconds": spot_combined.get("precision_seconds"),
-                # El hueco interno del spot Y SU VARA, igual que ya los trae la pata de
-                # futuros: sin la vara, "max_gap=90" no dice si eso es mucho o poco. Son los
-                # MISMOS tres numeros que delta_matrix publica como spot_max_gap_seconds y
-                # spot_gap_threshold_*.
+                # el mayor hueco entre filas de 5 s, como un hecho: el mismo que delta_matrix publica en spot_max_gap_seconds
                 "max_gap_seconds": spot_leg.get("max_gap_seconds"),
-                "gap_threshold_seconds": spot_leg.get("gap_threshold_seconds"),
-                "gap_threshold_source": spot_leg.get("gap_threshold_source"),
             },
             "futures_status": {
                 "available": f is not None,
@@ -3195,15 +3157,7 @@ async def cvd_matrix(
                 "reason": freason,
                 "end_gap_seconds": fgap if f is not None else None,
                 "freshness": fresh(fgap) if f is not None else "unavailable",
-                # El hueco interno y SU VARA DE MEDIR, que es lo que permite leer por que
-                # esta ventana esta -o no esta- y compararla con la otra ruta.
-                "max_gap_seconds": fut_huecos.get(lab, (None, None, 0))[0],
-                "gap_threshold_seconds": _gap_threshold_seconds(
-                    *fut_huecos.get(lab, (None, None, 0))[1:]
-                )[0],
-                "gap_threshold_source": _gap_threshold_seconds(
-                    *fut_huecos.get(lab, (None, None, 0))[1:]
-                )[1],
+                "max_gap_seconds": fut_huecos.get(lab),
             },
         }
     return {
@@ -3219,11 +3173,11 @@ async def cvd_matrix(
             "reset_timezone": "UTC",
             "venues": ["binance", "bybit"],
             "definition": "raw net = SUM(buy_vol_usd - sell_vol_usd), imbalance = net/gross, rate = net USD/min",
-            "sources": "spot y futures usan realtime cuando cubre la ventana; si no, agg 1min historico + cola realtime sin solapamiento. El campo source de cada pata dice cual de los dos sirvio esa ventana",
+            "sources": "spot y futures usan realtime cuando esta entero; si no, agg 1min historico + cola realtime sin solapamiento. El campo source de cada pata dice cual de los dos sirvio esa ventana",
             "futures_realtime_retention_hours": get_settings().SCALP_TRADE_RETENTION_HOURS,
             "futures_agg_retention_hours": get_settings().SCALP_MINUTE_RETENTION_HOURS,
             "freshness_rule": "end_gap<=90s fresh, <=180 degraded, >180 stale",
-            "null_reasons": "no_rows, span_incomplete, agg_minutes_missing, agg_minutes_short o agg_coverage_unknown -a la ventana le faltan segundos cubiertos-, partial_coverage, insufficient_retention, missing_recent_bucket, data_gap o internal_gap -hueco entre buckets por encima de gap_threshold_seconds-; null != flujo balanceado",
+            "null_reasons": "no_rows, span_incomplete, agg_minutes_missing, agg_minutes_short o agg_coverage_unknown -a la ventana le faltan segundos cubiertos-, partial_coverage, insufficient_retention, missing_recent_bucket, data_gap o internal_gap -faltan filas de 5 s y nada prueba que callaran-; con cifra y agg_minutes_short le faltan segundos, como mucho el 2 %; null != flujo balanceado",
             "as_of_semantics": "cutoff de tiempo de evento compartido; no implica un snapshot MVCC entre statements",
         },
     }
@@ -4417,109 +4371,6 @@ async def data_quality(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
 _PF_HORIZONS = (("15m", 900), ("1h", 3600), ("4h", 14400), ("8h", 28800))
 
 
-# MUESTRAS MINIMAS PARA CREERLE AL PERCENTIL. En una ventana de 15 s hay tres buckets y su
-# p99 no dice nada; por debajo de esto manda la constante.
-_GAP_BASELINE_MIN_SAMPLES = 30
-# EL FACTOR SALE DE LA MEDIDA, no de un numero redondo. Medido en 140 el 2026-09-01 sobre
-# 8 h, en las SEIS series (spot y futuros por los tres simbolos):
-#     futures  BTC p99 15 s / peor 30.0   ETH p99 15 / peor 30.0   SOL p99 20 / peor 35.0
-#     spot     BTC p99 15 s / peor 35.0   ETH p99 20 / peor 35.0   SOL p99 15 / peor 35.0
-# O sea que el peor hueco NATURAL es ~2.3 veces el p99 de su propia serie, y la constante de
-# 30 s cae DENTRO de esa cola en todas ellas -por eso cual ventana se apagaba era cara o
-# cruz-. Con 3x el p99 el umbral queda en 45-60 s: por encima de todo lo natural observado y
-# muy por debajo de una caida de verdad (la que motivo esta guarda eran 2 h 44).
-_GAP_BASELINE_FACTOR = 3.0
-
-
-def _gap_threshold_seconds(
-    baseline_seconds: float | None, samples: int = 0
-) -> tuple[float, str]:
-    """Cuanto hueco se tolera, y DE DONDE sale ese numero."""
-    if baseline_seconds is None or samples < _GAP_BASELINE_MIN_SAMPLES:
-        return REALTIME_STALE_SECONDS, "constante_stale_30s"
-    escalado = _GAP_BASELINE_FACTOR * baseline_seconds
-    if escalado <= REALTIME_STALE_SECONDS:
-        return REALTIME_STALE_SECONDS, "constante_stale_30s"
-    return escalado, f"p99_medido_x{_GAP_BASELINE_FACTOR:g}"
-
-
-def _gap_too_large(
-    max_gap_seconds: float | None,
-    baseline_seconds: float | None = None,
-    samples: int = 0,
-) -> bool:
-    """Un hueco entre buckets NO es dato perdido mientras quepa en la cadencia de la serie.
-
-    El colector no escribe buckets vacios -medido en 140: 4804 filas de SOL en 8 h, CERO con
-    trade_count=0 y cadencia media 5.99 s-, asi que un hueco significa QUE NO SE OPERO, no
-    que se perdiera nada. Con un umbral fijo de 30 s, plantado en la cola natural de todas
-    las series, cual ventana se apagaba era cara o cruz.
-    """
-    if max_gap_seconds is None:
-        return False
-    umbral, _ = _gap_threshold_seconds(baseline_seconds, samples)
-    return max_gap_seconds > umbral
-
-
-def _evento_hasta(corte: str) -> str:
-    """Z3-27: el cubo de 5 s cuyo ultimo evento pasa del corte queda FUERA, la misma condicion que scalp_context.
-    `ts` es el INICIO del cubo: con ts <= corte, sus operaciones aun pueden ser posteriores al corte."""
-    return f"last_event_ms <= (EXTRACT(EPOCH FROM {corte}::timestamptz)*1000)::bigint"
-
-
-async def _gap_and_baseline(
-    conn: asyncpg.Connection,
-    table: str,
-    symbol: str,
-    exchange: str,
-    seconds: int,
-    as_of: datetime | None = None,
-) -> tuple[float | None, float | None, int]:
-    """El mayor hueco de la ventana Y la cadencia normal de esa misma ventana, de una consulta.
-
-    Va en una sola pasada a proposito: separarlo en dos costaria otra consulta por ventana y
-    por ruta en un camino caliente, y ademas dejaria el hueco y su baremo medidos en
-    instantes distintos, que es justo el error que este arreglo persigue.
-
-    POR VENTANA Y NO POR LOTE, MEDIDO. La version de esta campana preguntaba por todas las
-    ventanas de una vez -un JOIN contra una lista de ventanas y un lag() con PARTITION BY- para
-    ahorrar viajes. Cronometrado sobre un banco de 3 h de buckets de 5 s: las SEIS consultas
-    sueltas tardan 0.0058 s y la unica por lote 0.0117 s, o sea el DOBLE, porque la particion
-    ordena la union de todas las ventanas en vez de recorrer seis rangos. Menos viajes no es
-    menos tiempo, y una sola implementacion es mejor que dos.
-    """
-    if table not in {"spot_trades_realtime", "futures_trades_realtime"}:
-        raise ValueError("unsupported realtime flow table")
-    cutoff = await resolve_matrix_as_of(conn, as_of)
-    row = await conn.fetchrow(
-        f"""
-        WITH edges AS (
-          SELECT ts FROM {table}
-          WHERE symbol=$1 AND exchange=$2
-            AND ($2 <> 'combined' OR venue_count=2)
-            AND ts >= $4::timestamptz-($3::int*interval '1 second')
-            AND ts <= $4 AND {_evento_hasta("$4")}
-          UNION ALL SELECT $4::timestamptz-($3::int*interval '1 second')
-        ), huecos AS (
-          SELECT EXTRACT(EPOCH FROM ts-prev)::float8 AS h
-          FROM (SELECT ts,lag(ts) OVER (ORDER BY ts) AS prev FROM edges) d
-          WHERE prev IS NOT NULL
-        )
-        SELECT MAX(h) AS peor,
-               percentile_cont(0.99) WITHIN GROUP (ORDER BY h) AS p99,
-               COUNT(*)::int AS n
-        FROM huecos
-        """,
-        symbol,
-        exchange,
-        seconds,
-        cutoff,
-    )
-    if row is None:
-        return None, None, 0
-    return as_float(row["peor"]), as_float(row["p99"]), int(row["n"] or 0)
-
-
 async def max_internal_gap(
     conn: asyncpg.Connection,
     table: str,
@@ -4614,18 +4465,17 @@ async def _realtime_flow(
             for exchange in ("binance", "bybit", "combined")
         ],
     )
-    peor, baseline, muestras = await _gap_and_baseline(
-        conn, table, symbol, "combined", seconds, cutoff
-    )
-    item["max_gap_seconds"] = peor
-    umbral, umbral_origen = _gap_threshold_seconds(baseline, muestras)
-    item["gap_baseline_seconds"] = baseline
-    item["gap_threshold_seconds"] = umbral
-    item["gap_threshold_source"] = umbral_origen
+    juicio = await juzga(conn, table, symbol, [seconds], cutoff, hueco=True)
+    juzgada = juicio.ventana(seconds)
+    item["max_gap_seconds"] = juicio.hueco
     item["as_of"] = cutoff.isoformat()
-    item["complete"] = bool(item.get("span_ok")) and not _gap_too_large(
-        item["max_gap_seconds"], baseline, muestras
-    ) and "flow" not in blocked
+    item["complete"] = bool(item.get("span_ok")) and juzgada.alcanza and juzgada.entera and "flow" not in blocked
+    if item["complete"] and juzgada.del_total:  # el hueco se midio en las filas de 5 s, que no son quienes sirven esos minutos
+        item.update(await suma(conn, juicio, seconds, juzgada.del_total), max_gap_seconds=None)
+    elif item["complete"] and not item.get("source_rows"):  # callo la ventana entera: es un cero, y medido
+        item.update(delta=0.0, volume=0.0, trades=0)
+    sin = (juzgada.razon or "span_incomplete") if item.get("source_rows") else "no_rows"
+    item["coverage_reason"] = juzgada.razon if item["complete"] else sin  # entera y con razon: segundos perdonados
     if "flow" in blocked:
         item.update(delta=None, volume=None, trades=None, gap_reason="data_gap")
     item["delta"] = as_float(item.get("delta"))
@@ -4694,10 +4544,7 @@ async def delta_matrix(
         )
         if not futures.get("complete"):
             spliced = (futures_windows.get(label) or {}).get("combined") or {}
-            # SOLO si de verdad viene del agregado. Cuando el empalme resuelve 'realtime'
-            # esta ventana ya la servia el realtime y su null tiene OTRA causa -- el hueco
-            # interno por encima de REALTIME_STALE_SECONDS, que le pasa a SOL en 4h y 8h --,
-            # y taparla aqui seria saltarse esa guarda por la puerta de atras.
+            # SOLO si de verdad viene del agregado: lo que alcanzan las filas de 5 s ya lo ha juzgado _realtime_flow.
             if spliced.get("complete") and spliced.get("source") != "realtime":
                 servido = ("delta", "volume", "trades", "source_rows", "coverage_status", "end_gap_seconds", "source")
                 futures = {
@@ -4706,18 +4553,16 @@ async def delta_matrix(
                     # Se midio sobre el realtime, que no es quien sirve esta ventana.
                     "max_gap_seconds": None,
                     "complete": True,
+                    "coverage_reason": None,
                 }
+            elif spliced.get("coverage_reason"):
+                futures = {**futures, "coverage_reason": spliced["coverage_reason"]}
         # Z3-08: la perdida DECLARADA (data_gap) se mira DESPUES de elegir la fuente, empalme incluido. La cobertura
         # cuenta minutos; esto dice que en la ventana falta flujo: ningun porcentaje devuelve el delta.
         if futures.get("gap_reason") == "data_gap":
             estado = "partial" if futures.get("source_rows") else "unavailable"
             futures = {**futures, "complete": False, "coverage_status": estado, "coverage_reason": "data_gap"}
-        # El chequeo de huecos solo aplica a la pata servida por realtime (buckets de 5 s).
-        # Cuando spot viene del agg de 1 min el umbral de 30 s no significa nada, y la fila
-        # ya lo declara en `spot_source`. Lo decide `spot_con_guarda`, que es el MISMO sitio
-        # desde el que lo decide cvd_matrix: dos copias de este criterio fue justo el defecto.
         spot_gap = spot_leg.get("max_gap_seconds")
-        spot_hueco_grande = bool(spot_leg.get("gap_too_large"))
         spot_complete = bool(spot_leg.get("complete"))
         futures_complete = bool(futures.get("complete"))
         spot_delta = as_float(spot.get("delta")) if spot_complete else None
@@ -4765,11 +4610,7 @@ async def delta_matrix(
                         else "unavailable"
                     )
                 ),
-                "spot_coverage_status": (
-                    "partial"
-                    if spot_hueco_grande
-                    else spot.get("coverage_status", "unavailable")
-                ),
+                "spot_coverage_status": spot.get("coverage_status", "unavailable"),
                 "futures_coverage_status": futures.get("coverage_status", "unavailable"),
                 # por que no es completa: minutos del agg ausentes o cortos DENTRO de la ventana
                 # (A1), hueco declarado, o extremos que no llegan
@@ -4782,12 +4623,6 @@ async def delta_matrix(
                 "spot_end_gap_seconds": spot.get("end_gap_seconds"),
                 "futures_end_gap_seconds": futures.get("end_gap_seconds"),
                 "spot_max_gap_seconds": spot_gap,
-                # El hueco a secas no se puede leer sin su vara de medir, y la vara ya
-                # no es una constante: sale de la cadencia MEDIDA de la propia serie.
-                "spot_gap_threshold_seconds": spot_leg.get("gap_threshold_seconds"),
-                "spot_gap_threshold_source": spot_leg.get("gap_threshold_source"),
-                "futures_gap_threshold_seconds": futures.get("gap_threshold_seconds"),
-                "futures_gap_threshold_source": futures.get("gap_threshold_source"),
                 "futures_max_gap_seconds": futures.get("max_gap_seconds"),
                 # Sin referencia historica, "-45 M USD" no dice si es mucho o poco.
                 "fut_delta_ratio": (
@@ -5711,31 +5546,35 @@ async def scalp_absorption(
     output: list[dict[str, Any]] = []
     as_of = as_of or await resolve_matrix_as_of(conn)
     baselines = await load_baselines(conn, symbol, as_of=as_of)
+    # las cuatro ventanas, de una lectura: sus filas de 5 s y los totales de 1 min que las juzgan
+    largas, principio = max(sec for _, sec in windows), desde_minuto(as_of, max(sec for _, sec in windows))
+    cubos = await conn.fetch(
+        f"""
+        SELECT ts,buy_vol_usd-sell_vol_usd AS delta,buy_vol_usd+sell_vol_usd AS volume,trade_count,last_px,clock_timestamp() AS reloj
+        FROM futures_trades_realtime
+        WHERE symbol=$1 AND exchange='combined' AND venue_count=2
+          AND ts >= $2 AND ts <= $3 AND {_evento_hasta("$3")}
+        ORDER BY ts
+        """,
+        symbol, principio, as_of,
+    )
+    leido = Leido(cubos[0]["reloj"], [(f["ts"], f["trade_count"]) for f in cubos],
+                  await totales(conn, "futures_trades_realtime", symbol, principio, as_of)) if cubos else None
+    juicio = await juzga(conn, "futures_trades_realtime", symbol, [largas], as_of, leido=leido)
     for label, seconds in windows:
-        row = await conn.fetchrow(
-            f"""
-              SELECT SUM(buy_vol_usd-sell_vol_usd) AS delta,
-                     SUM(buy_vol_usd+sell_vol_usd) AS volume,
-                     COUNT(*)::int AS buckets,
-                     -- El mayor hueco entre buckets dice si la ventana se midio entera:
-                     -- contar buckets no basta porque TradeStore solo crea uno cuando
-                     -- llega un trade, asi que su ausencia puede ser mercado quieto.
-                     EXTRACT(EPOCH FROM max(ts)-min(ts))::float8 AS span_seconds,
-                     (array_agg(last_px ORDER BY ts ASC))[1] AS first_px,
-                     (array_agg(last_px ORDER BY ts DESC))[1] AS last_px
-              FROM futures_trades_realtime
-              WHERE symbol=$1 AND exchange='combined' AND venue_count=2
-                AND ts >= $3::timestamptz-($2::int * interval '1 second')
-                AND ts <= $3 AND {_evento_hasta("$3")}
-            """,
-            symbol,
-            seconds,
-            as_of,
-        )
-        item = dict(row) if row else {"delta": None, "first_px": None, "last_px": None}
-        # Sin delta medido no hay lectura; `or 0.0` la fabricaba.
-        delta = as_float(item.get("delta"))
-        volume = as_float(item.get("volume"))
+        suyas = [f for f in cubos if f["ts"] >= as_of - timedelta(seconds=seconds)]
+        item: dict[str, Any] = {"delta": None, "volume": None, "buckets": len(suyas), "span_seconds": None, "first_px": None, "last_px": None}
+        if suyas:
+            item.update(first_px=suyas[0]["last_px"], last_px=suyas[-1]["last_px"], span_seconds=(suyas[-1]["ts"] - suyas[0]["ts"]).total_seconds())
+            item["delta"], item["volume"] = suyas[0]["delta"], suyas[0]["volume"]
+            for f in suyas[1:]:  # uno a uno y en orden, como los suma la base: sum() de python redondea de otra manera
+                item["delta"] += f["delta"]
+                item["volume"] += f["volume"]
+        vale = await flujo(conn, juicio, seconds, item)  # sin delta medido, o con un minuto de menos (CAP-3), no hay lectura
+        if suyas and vale.get("delta") is not None:  # lo que cubren de verdad: sin los segundos que se le perdonan
+            item["span_seconds"] -= juicio.ventana(seconds).faltan_s
+        delta = as_float(vale.get("delta"))
+        volume = as_float(vale.get("volume"))
         first_px = as_float(item.get("first_px"))
         last_px = as_float(item.get("last_px"))
         move = ((last_px - first_px) / first_px * 100) if first_px and last_px else None

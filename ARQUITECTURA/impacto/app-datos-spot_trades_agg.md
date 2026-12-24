@@ -216,7 +216,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.datos.spot_trades_agg.repone`, `app.ws_collector._write_minute`
+- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.datos.spot_trades_agg.repone`, `app.ws_collector._combina_enteros`, `app.ws_collector._pone_enteros`, `app.ws_collector._write_minute`
 
 Y esas tablas las leen:
 
@@ -251,7 +251,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## da_por_enteros
 
@@ -508,7 +508,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.repone`
+- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.repone`, `app.ws_collector._combina_enteros`, `app.ws_collector._pone_enteros`
 
 Y esas tablas las leen:
 
@@ -543,7 +543,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## repone_cortos_de_60
 

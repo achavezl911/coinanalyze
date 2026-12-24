@@ -482,6 +482,13 @@ faltan: `operaciones_tiradas … saltada`. No se apunta en `data_gap` ni lo cuen
 En los futuros de Bybit no se puede ver: cada operación trae un identificador sin orden. Un minuto suyo con 60 segundos dice que la
 conexión no se cortó, no que no falte ninguna. En ETH y SOL del contado de Bybit pasa lo mismo.
 
+### Un corte de `binance_spot` con la máquina saturada (L73S-N1)
+
+Con el procesador saturado y la cinta llena, `binance_spot` puede tardar más de un minuto en contestar y Binance le cuelga
+(la única bolsa que cuelga al minuto sin respuesta): cada espera acaba a los 45 s, pero dos seguidas suman. Se vuelve a conectar sola y
+lo que faltó queda declarado en `data_gap`. En producción, donde el servicio usa cerca del 4 % de un núcleo, no se ha visto. Está abierto:
+las dos curas probadas pierden más cinta que lo que hay, y sus cifras están en `docs/HALLAZGOS.tsv`.
+
 ### Una fecha pasada del calendario que su fuente ya no da (MAC-1)
 
 Cada hora la ingesta lee la página de la Fed, el `.ics` de BLS y sus páginas anuales. Una fecha **ya pasada** de `macro_event`
@@ -781,3 +788,21 @@ medición acumulada, entera.
   reescribir el archivo sin BOM.
 - **El clasificador de auto-mode** bloquea acciones salientes/mutaciones (git push, gh api,
   deploy): ejecútalas tú en `ssh coin-cicd` o añade una regla de permiso.
+
+## El minuto rehecho con lo que oyó orderflow (CAP-4)
+
+Dos procesos oyen las mismas operaciones de Binance y Bybit: el colector de cada tabla (`coinalyze-scalp`, `futures_trades_agg`;
+`coinalyze-ws`, `spot_trades_agg`) y `coinalyze-orderflow`. Un minuto que el colector dejó con menos de 60 s, o sin fila, lo rehace él
+mismo entre 190 y 215 s después de empezar si orderflow lo oyó entero, a él y al minuto siguiente: `app/minuto_entero.py`. La fila pasa a decir 60 y la combinada se
+vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y sigue diciendo que es corta.
+
+- En el journal: `minuto_rehecho tabla=… 48 s, compra y venta …; orderflow, entero, …` por cada fila, y `minuto_sin_rehacer` una vez por la
+  que no se puede (oímos más que orderflow, o en el contado su cinta no trae todas las operaciones).
+- Si orderflow tiene cortado el minuto siguiente no se rehace, y no lo dice: con un corte detrás, su 60 ha sido falso (9 de 17 del
+  2026-12-17 al 21). K92 y K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan con él.
+- Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros aún no tienen verbo (CAP4-N3).
+- En los futuros de Binance, `trade_count` y `large_*` de un minuto rehecho son cotas por abajo: aquí se cuentan operaciones y orderflow las recibe juntas (aggTrade). La cuenta es la de las oídas más las que
+  faltan según la numeración de la bolsa, y al menos una más si falta volumen. Las grandes son las que se oyeron. El volumen es exacto.
+- Una operación junta de Binance a caballo de dos minutos cae entera en uno donde quien las cuenta una a una la parte:
+  el volumen de un minuto suelto puede separarse varios puntos entre las dos capturas sin que falte nada, y lo que sobra en uno es lo que
+  falta en el de al lado. K108 no la cuenta; lo demás, si pasa de 3 minutos en 24 h por mercado y moneda, sale en rojo.

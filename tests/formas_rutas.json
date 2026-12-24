@@ -48,16 +48,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "num"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min,window_seconds": "num",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,gap_threshold_seconds,max_gap_seconds": "num",
-       "freshness,gap_threshold_source,source": "texto",
-       "reason": "null"
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds": "num", "freshness,source": "texto", "reason": "null"},
       "spot_status": {
        "available": "bool",
-       "end_gap_seconds,gap_threshold_seconds,max_gap_seconds,precision_seconds": "num",
-       "freshness,gap_threshold_source,source": "texto",
+       "end_gap_seconds,max_gap_seconds,precision_seconds": "num",
+       "freshness,source": "texto",
        "reason": "null"
       },
       "window": "texto"
@@ -67,16 +62,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "num"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min,window_seconds": "num",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,gap_threshold_seconds": "num",
-       "freshness,gap_threshold_source,source": "texto",
-       "max_gap_seconds,reason": "null"
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds": "num", "freshness,source": "texto", "max_gap_seconds,reason": "null"},
       "spot_status": {
        "available": "bool",
-       "end_gap_seconds,gap_threshold_seconds,precision_seconds": "num",
-       "freshness,gap_threshold_source,source": "texto",
+       "end_gap_seconds,precision_seconds": "num",
+       "freshness,source": "texto",
        "max_gap_seconds,reason": "null"
       },
       "window": "texto"
@@ -86,17 +76,12 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": "num"
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds,precision_seconds": "num"
+       "freshness,reason,source": "texto",
+       "precision_seconds": "num"
       },
       "window": "texto",
       "window_seconds": "num"
@@ -131,8 +116,8 @@
    "delta_matrix": {
     "[]": {
      "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-     "as_of,coverage_status,futures_coverage_status,futures_gap_threshold_source,futures_source,spot_coverage_status,spot_gap_threshold_source,spot_source,window,window_type": "texto",
-     "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null|num",
+     "as_of,coverage_status,futures_coverage_status,futures_source,spot_coverage_status,spot_source,window,window_type": "texto",
+     "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "num",
      "fut_delta_context": {
       "band": "null|texto",
       "reference?": {"p50,p75,p90,p95": "num"},
@@ -141,7 +126,7 @@
       "status": "texto"
      },
      "futures_coverage_reason,spot_coverage_reason": "null",
-     "futures_end_gap_seconds,futures_gap_threshold_seconds,spot_end_gap_seconds,spot_gap_threshold_seconds": "num"
+     "oi_change_pct": "null|num"
     }
    },
    "divergences": {
@@ -287,9 +272,9 @@
    "local_alerts": {
     "[]": {
      "detail": {
-      "(o),flow_8h_futures_source,flow_8h_spot_source,quality_score_basis,status,symbol": "texto",
       "book_venues_live,combined_book_lag_seconds,flow_8h_futures_end_gap_seconds,flow_8h_spot_end_gap_seconds,futures_venues_live,quality_score,snapshot_lag_seconds,spot_venues_live": "num",
-      "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool"
+      "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool",
+      "flow_8h_futures_source,flow_8h_spot_source,quality_score_basis,status,symbol": "texto"
      },
      "message,priority,side": "texto"
     }
@@ -436,14 +421,14 @@
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_quadrant,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"band,status,threshold_source": "texto", "reference": {"p50,p75,p90,p95": "num"}, "robust_z,sample_count": "num"},
-    "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
+    "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,price_move_3m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
     "basis_detail": {
      "basis_bps,fut_age_seconds,fut_price,skew_ms,spot_age_seconds,spot_price,stale_after_seconds": "num",
      "status": "texto"
     },
     "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto"}},
     "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-    "missing_components": {"[]": "texto"}
+    "missing_components": "[]"
    },
    "scalp_liquidations": {
     "matrix": {"[]": {"events,long_liq,short_liq": "num", "venues": {"[]": "texto"}, "window": "texto"}},
@@ -635,17 +620,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -656,17 +635,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -677,17 +650,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -698,17 +665,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -719,17 +680,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -740,17 +695,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -761,17 +710,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -782,17 +725,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -803,17 +740,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -824,17 +755,11 @@
        "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
       },
       "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-      "futures_status": {
-       "available": "bool",
-       "end_gap_seconds,max_gap_seconds,source": "null",
-       "freshness,gap_threshold_source,reason": "texto",
-       "gap_threshold_seconds": 30.0
-      },
+      "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
       "spot_status": {
        "available": "bool",
        "end_gap_seconds,max_gap_seconds": "null",
-       "freshness,gap_threshold_source,reason,source": "texto",
-       "gap_threshold_seconds": 30.0,
+       "freshness,reason,source": "texto",
        "precision_seconds": 60
       },
       "window": "texto",
@@ -863,10 +788,9 @@
    "delta_matrix": {
     "[]": {
      "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-     "as_of,coverage_status,futures_coverage_status,futures_gap_threshold_source,futures_source,spot_coverage_reason,spot_coverage_status,spot_gap_threshold_source,spot_source,window,window_type": "texto",
-     "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_coverage_reason,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
-     "fut_delta_context": {"band,robust_z": "null", "status": "texto"},
-     "futures_gap_threshold_seconds,spot_gap_threshold_seconds": 30.0
+     "as_of,coverage_status,futures_coverage_reason,futures_coverage_status,futures_source,spot_coverage_reason,spot_coverage_status,spot_source,window,window_type": "texto",
+     "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
+     "fut_delta_context": {"band,robust_z": "null", "status": "texto"}
     }
    },
    "divergences": {"available": "bool", "intraday": {"available": "bool", "windows": "{}"}, "sessions": 0, "symbol": "texto"},
@@ -1144,7 +1068,7 @@
      }
     }
    },
-   "rough_token_estimate": 23696,
+   "rough_token_estimate": 23094,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1306,15 +1230,14 @@
         "futures_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null|num",
-         "freshness,gap_threshold_source": "texto",
-         "gap_threshold_seconds": "num",
+         "freshness": "texto",
          "reason,source": "null|texto"
         },
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null|num",
-         "freshness,gap_threshold_source,source": "texto",
-         "gap_threshold_seconds,precision_seconds": "num",
+         "freshness,source": "texto",
+         "precision_seconds": "num",
          "reason": "null|texto"
         },
         "window": "texto",
@@ -1328,17 +1251,16 @@
         "futures_status": {
          "available": "bool",
          "end_gap_seconds": "null|num",
-         "freshness,gap_threshold_source": "texto",
-         "gap_threshold_seconds": "num",
+         "freshness": "texto",
          "max_gap_seconds": "null",
          "reason,source": "null|texto"
         },
         "spot_status": {
          "available": "bool",
          "end_gap_seconds": "null|num",
-         "freshness,gap_threshold_source,source": "texto",
-         "gap_threshold_seconds,precision_seconds": "num",
+         "freshness,source": "texto",
          "max_gap_seconds": "null",
+         "precision_seconds": "num",
          "reason": "null|texto"
         },
         "window": "texto",
@@ -1349,17 +1271,12 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": "num"
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds,precision_seconds": "num"
+         "freshness,reason,source": "texto",
+         "precision_seconds": "num"
         },
         "window": "texto",
         "window_seconds": "num"
@@ -1397,7 +1314,7 @@
      "delta_matrix": {
       "[]": {
        "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-       "as_of,coverage_status,futures_coverage_status,futures_gap_threshold_source,futures_source,spot_coverage_status,spot_gap_threshold_source,spot_source,window,window_type": "texto",
+       "as_of,coverage_status,futures_coverage_status,futures_source,spot_coverage_status,spot_source,window,window_type": "texto",
        "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null|num",
        "fut_delta_context": {
         "band": "null|texto",
@@ -1406,9 +1323,7 @@
         "sample_count?": "num",
         "status": "texto"
        },
-       "futures_coverage_reason": "null",
-       "futures_gap_threshold_seconds,spot_gap_threshold_seconds": "num",
-       "spot_coverage_reason": "null|texto"
+       "futures_coverage_reason,spot_coverage_reason": "null|texto"
       }
      },
      "divergences": {
@@ -1540,7 +1455,7 @@
      "local_alerts": {
       "[]": {
        "detail": {
-        "(o),flow_8h_futures_coverage_reason?,flow_8h_futures_source,flow_8h_spot_coverage_reason?,flow_8h_spot_source,quality_score_basis,status,symbol": "texto",
+        "(o)?,flow_8h_futures_coverage_reason?,flow_8h_futures_source,flow_8h_spot_coverage_reason?,flow_8h_spot_source,quality_score_basis,status,symbol": "texto",
         "book_venues_live,combined_book_lag_seconds?,flow_8h_futures_end_gap_seconds?,flow_8h_spot_end_gap_seconds?,futures_venues_live,quality_score,snapshot_lag_seconds,spot_venues_live": "num",
         "collectors_stale,flow_8h_complete,flow_8h_futures_complete,flow_8h_spot_complete": "bool"
        },
@@ -1702,14 +1617,14 @@
        "reference?": {"p50,p75,p90,p95": "num"},
        "robust_z?,sample_count?": "num"
       },
-      "absorption_delta_ratio?,basis_bps?,book_lag_seconds?,diff_3m?,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m?,fut_delta_3m?,fut_price?,fut_volume_1m?,imbalance_l10?,imbalance_l1?,imbalance_l5?,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct?,oi_directional_support?,oi_now?,oi_start?,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m?,spot_fut_divergence_norm?,spot_price?,spread_bps?,vwap_dist_pct,wall_down_pct?,wall_up_pct?": "num",
+      "absorption_delta_ratio?,basis_bps?,book_lag_seconds?,diff_3m?,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m?,fut_delta_3m?,fut_price?,fut_volume_1m?,imbalance_l10?,imbalance_l1?,imbalance_l5?,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct?,oi_directional_support?,oi_now?,oi_start?,oi_window_samples,price_move_15m_pct,price_move_3m_pct?,session_vwap,short_liq_5m,short_score,spot_delta_3m?,spot_fut_divergence_norm?,spot_price?,spread_bps?,vwap_dist_pct,wall_down_pct?,wall_up_pct?": "num",
       "basis_detail": {
        "basis_bps?,fut_age_seconds?,fut_price?,skew_ms?,spot_age_seconds?,spot_price?,stale_after_seconds": "num",
        "reason?,status": "texto"
       },
       "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto"}},
       "liquidations_measured,oi_contributes_direction,oi_new_positioning?": "bool",
-      "missing_components": {"[]": "texto"}
+      "missing_components": {"(o)": "[]", "[]": "texto"}
      },
      "scalp_liquidations": {
       "matrix": {"[]": {"events,long_liq?,short_liq?": "num", "venues": {"[]": "texto"}, "window": "texto"}},
@@ -1904,7 +1819,7 @@
      }
     }
    },
-   "rough_token_estimate": 41020,
+   "rough_token_estimate": 39816,
    "symbols": {
     "[]": {
      "absorption": {
@@ -1939,17 +1854,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -1960,17 +1869,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -1981,17 +1884,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -2002,17 +1899,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -2023,17 +1914,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -2044,17 +1929,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -2065,17 +1944,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -2086,17 +1959,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -2107,17 +1974,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -2128,17 +1989,11 @@
          "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
         },
         "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-        "futures_status": {
-         "available": "bool",
-         "end_gap_seconds,max_gap_seconds,source": "null",
-         "freshness,gap_threshold_source,reason": "texto",
-         "gap_threshold_seconds": 30.0
-        },
+        "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
         "spot_status": {
          "available": "bool",
          "end_gap_seconds,max_gap_seconds": "null",
-         "freshness,gap_threshold_source,reason,source": "texto",
-         "gap_threshold_seconds": 30.0,
+         "freshness,reason,source": "texto",
          "precision_seconds": 60
         },
         "window": "texto",
@@ -2167,10 +2022,9 @@
      "delta_matrix": {
       "[]": {
        "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-       "as_of,coverage_status,futures_coverage_status,futures_gap_threshold_source,futures_source,spot_coverage_reason,spot_coverage_status,spot_gap_threshold_source,spot_source,window,window_type": "texto",
-       "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_coverage_reason,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
-       "fut_delta_context": {"band,robust_z": "null", "status": "texto"},
-       "futures_gap_threshold_seconds,spot_gap_threshold_seconds": 30.0
+       "as_of,coverage_status,futures_coverage_reason,futures_coverage_status,futures_source,spot_coverage_reason,spot_coverage_status,spot_source,window,window_type": "texto",
+       "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
+       "fut_delta_context": {"band,robust_z": "null", "status": "texto"}
       }
      },
      "divergences": {"available": "bool", "intraday": {"available": "bool", "windows": "{}"}, "sessions": 0, "symbol": "texto"},
@@ -2433,7 +2287,7 @@
        }
       }
      },
-     "rough_token_estimate": 23696,
+     "rough_token_estimate": 23094,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -2683,16 +2537,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "num"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min,window_seconds": "num",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,gap_threshold_seconds,max_gap_seconds": "num",
-      "freshness,gap_threshold_source,source": "texto",
-      "reason": "null"
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds": "num", "freshness,source": "texto", "reason": "null"},
      "spot_status": {
       "available": "bool",
-      "end_gap_seconds,gap_threshold_seconds,max_gap_seconds,precision_seconds": "num",
-      "freshness,gap_threshold_source,source": "texto",
+      "end_gap_seconds,max_gap_seconds,precision_seconds": "num",
+      "freshness,source": "texto",
       "reason": "null"
      },
      "window": "texto"
@@ -2702,16 +2551,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "num"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min,window_seconds": "num",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,gap_threshold_seconds": "num",
-      "freshness,gap_threshold_source,source": "texto",
-      "max_gap_seconds,reason": "null"
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds": "num", "freshness,source": "texto", "max_gap_seconds,reason": "null"},
      "spot_status": {
       "available": "bool",
-      "end_gap_seconds,gap_threshold_seconds,precision_seconds": "num",
-      "freshness,gap_threshold_source,source": "texto",
+      "end_gap_seconds,precision_seconds": "num",
+      "freshness,source": "texto",
       "max_gap_seconds,reason": "null"
      },
      "window": "texto"
@@ -2721,17 +2565,12 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": "num"
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds,precision_seconds": "num"
+      "freshness,reason,source": "texto",
+      "precision_seconds": "num"
      },
      "window": "texto",
      "window_seconds": "num"
@@ -2753,17 +2592,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2774,17 +2607,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2795,17 +2622,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2816,17 +2637,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2837,17 +2652,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2858,17 +2667,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2879,17 +2682,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2900,17 +2697,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2921,17 +2712,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -2942,17 +2727,11 @@
       "binance,bybit": {"fut_imbalance,fut_net_rate_usd_per_min,futures,spot,spot_imbalance,spot_net_rate_usd_per_min": "null"}
      },
      "diff_spot_futures,fut_imbalance,fut_net_rate_usd_per_min,futures,imbalance_diff,spot,spot_imbalance,spot_net_rate_usd_per_min": "null",
-     "futures_status": {
-      "available": "bool",
-      "end_gap_seconds,max_gap_seconds,source": "null",
-      "freshness,gap_threshold_source,reason": "texto",
-      "gap_threshold_seconds": 30.0
-     },
+     "futures_status": {"available": "bool", "end_gap_seconds,max_gap_seconds,source": "null", "freshness,reason": "texto"},
      "spot_status": {
       "available": "bool",
       "end_gap_seconds,max_gap_seconds": "null",
-      "freshness,gap_threshold_source,reason,source": "texto",
-      "gap_threshold_seconds": 30.0,
+      "freshness,reason,source": "texto",
       "precision_seconds": 60
      },
      "window": "texto",
@@ -3061,15 +2840,14 @@
     "undeclared_buckets,window_end,window_start": "null"
    },
    "knowledge_time_replay": "bool",
-   "projection_latest_session_date,through_session_date": "null",
+   "projection_latest_session_date,streak,through_session_date": "null",
    "quick_read": {"available": "bool", "reason": "texto"},
    "rows": "[]",
    "sources": {
     "cvd_diff_2v_usd": {"note,venues": "texto"},
     "cvd_diff_usd": {"venues,warning": "texto"},
     "cvd_fut_usd,cvd_spot_usd": {"table,venues": "texto"}
-   },
-   "streak": "null"
+   }
   }
  },
  "dashboard/state": {
@@ -3120,15 +2898,14 @@
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_quadrant,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"band,status,threshold_source": "texto", "reference": {"p50,p75,p90,p95": "num"}, "robust_z,sample_count": "num"},
-    "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
+    "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,price_move_3m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
     "basis_detail": {
      "basis_bps,fut_age_seconds,fut_price,skew_ms,spot_age_seconds,spot_price,stale_after_seconds": "num",
      "status": "texto"
     },
     "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
     "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-    "missing_components": {"[]": "texto"},
-    "price_move_3m_pct": "null"
+    "missing_components": "[]"
    },
    "scalp_persistence": {
     "as_of,etiqueta": "texto",
@@ -3278,8 +3055,8 @@
     "delta_matrix": {
      "[]": {
       "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-      "as_of,coverage_status,futures_coverage_status,futures_gap_threshold_source,futures_source,spot_coverage_status,spot_gap_threshold_source,spot_source,window,window_type": "texto",
-      "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_gap_threshold_seconds,futures_max_gap_seconds,imbalance_diff,spot_delta,spot_end_gap_seconds,spot_gap_threshold_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "num",
+      "as_of,coverage_status,futures_coverage_status,futures_source,spot_coverage_status,spot_source,window,window_type": "texto",
+      "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "num",
       "fut_delta_context": {
        "band": "null|texto",
        "reference?": {"p50,p75,p90,p95": "num"},
@@ -3295,7 +3072,7 @@
      "computed_at,context,direction,direction_label,label,note,profile,setup,setup_label,setup_state,timing": "texto",
      "counts": {"a_favor,en_contra,neutral,no_evaluable,pendiente": "num"},
      "data_coverage_pct,profile_coverage_pct,spread_bps": "num",
-     "evidence": {"a_favor,neutral,pendiente": "[]", "en_contra,no_evaluable": {"[]": {"detail,signal,source": "texto"}}},
+     "evidence": {"a_favor,no_evaluable,pendiente": "[]", "en_contra,neutral": {"[]": {"detail,signal,source": "texto"}}},
      "execution": {
       "bands_note,horizon,note,plan_coherence,profile,profile_label,status,verdict": "texto",
       "cost_components_bps": {"fees_bps,funding_bps,slippage_bps": "null", "spread_bps": "num"},
@@ -3332,7 +3109,7 @@
     },
     "profile": {
      "bias,computed_at,confidence,invalidation,profile,profile_label,weights_note": "texto",
-     "contradictions": "[]",
+     "contradictions,missing_data": "[]",
      "coverage_pct,net_score": "num",
      "layers": {
       "confirmacion,contexto,gatillo": {
@@ -3341,7 +3118,7 @@
        "timeframes": {"[]": {"bias,detail,source,timeframe": "texto"}}
       }
      },
-     "missing_data,reference_only": {"[]": "texto"}
+     "reference_only": {"[]": "texto"}
     },
     "reference_levels": {
      "computed_at,note,symbol": "texto",
@@ -3359,15 +3136,14 @@
       "reference": {"p50,p75,p90,p95": "num"},
       "robust_z,sample_count": "num"
      },
-     "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
+     "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,price_move_3m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
      "basis_detail": {
       "basis_bps,fut_age_seconds,fut_price,skew_ms,spot_age_seconds,spot_price,stale_after_seconds": "num",
       "status": "texto"
      },
      "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
      "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-     "missing_components": {"[]": "texto"},
-     "price_move_3m_pct": "null"
+     "missing_components": "[]"
     },
     "trend_matrix": {
      "as_of,bias_method,computed_at,distinct_from,medium_term_alignment,note,structure_method,symbol": "texto",
@@ -3392,10 +3168,7 @@
      }
     }
    },
-   "partial": {
-    "profile_coverage_pct,scalp_coverage_pct": "num",
-    "profile_missing_data,scalp_missing_components": {"[]": "texto"}
-   },
+   "partial": {"profile_coverage_pct,scalp_coverage_pct": "num", "profile_missing_data,scalp_missing_components": "[]"},
    "source_timestamps": {
     "basis_status,book_status": "texto",
     "book_lag_seconds,liquidations_last_event_age_s": "num",
@@ -3424,10 +3197,9 @@
     "delta_matrix": {
      "[]": {
       "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-      "as_of,coverage_status,futures_coverage_status,futures_gap_threshold_source,futures_source,spot_coverage_reason,spot_coverage_status,spot_gap_threshold_source,spot_source,window,window_type": "texto",
-      "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_coverage_reason,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
-      "fut_delta_context": {"band,robust_z": "null", "status": "texto"},
-      "futures_gap_threshold_seconds,spot_gap_threshold_seconds": 30.0
+      "as_of,coverage_status,futures_coverage_reason,futures_coverage_status,futures_source,spot_coverage_reason,spot_coverage_status,spot_source,window,window_type": "texto",
+      "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
+      "fut_delta_context": {"band,robust_z": "null", "status": "texto"}
      }
     },
     "hypothesis": {
@@ -4157,7 +3929,7 @@
    "informative_services": {"[]": {"failing": "bool", "lag_seconds": "null", "max_age_seconds": "num", "service,status": "texto"}},
    "missing_symbols": "[]",
    "releases": {"desconocido,sin_release": {"[]": "texto"}},
-   "services": {"[]": {"detail": "null|texto", "lag_seconds": "num", "service,status,updated_at": "texto"}},
+   "services": {"[]": {"detail,service,status,updated_at": "texto", "lag_seconds": "num"}},
    "status": "texto",
    "symbols": {"[]": {"lag_seconds": "num", "latest_snapshot,symbol": "texto"}}
   },
@@ -4166,7 +3938,7 @@
    "governed_services,missing_services,missing_symbols": {"[]": "texto"},
    "informative_services": {"[]": {"failing": "bool", "lag_seconds": "null", "max_age_seconds": 900.0, "service,status": "texto"}},
    "releases": {"desconocido": {"[]": "texto"}},
-   "services": {"[]": {"detail": "texto", "lag_seconds": 0.0, "service,status,updated_at": "texto"}},
+   "services": {"[]": {"detail,service,status,updated_at": "texto", "lag_seconds": 0.0}},
    "status": "texto",
    "symbols": "[]"
   }
@@ -4176,7 +3948,7 @@
    "as_of,context,direction,direction_label,label,note,profile,setup,setup_label,setup_state,symbol,timing": "texto",
    "counts": {"a_favor,en_contra,neutral,no_evaluable,pendiente": "num"},
    "data_coverage_pct,profile_coverage_pct,spread_bps": "num",
-   "evidence": {"a_favor,neutral,pendiente": "[]", "en_contra,no_evaluable": {"[]": {"detail,signal,source": "texto"}}},
+   "evidence": {"a_favor,no_evaluable,pendiente": "[]", "en_contra,neutral": {"[]": {"detail,signal,source": "texto"}}},
    "execution": {
     "bands_note,cost_to_risk_band,cost_to_target_band,horizon,note,plan_coherence,profile,profile_label,status,verdict": "texto",
     "cost_components_bps": {"fees_bps,slippage_bps,spread_bps": "num", "funding_bps": "null"},
@@ -5632,7 +5404,7 @@
  "profile": {
   "con_dato": {
    "as_of,bias,confidence,invalidation,profile,profile_label,symbol,weights_note": "texto",
-   "contradictions": "[]",
+   "contradictions,missing_data": "[]",
    "coverage_pct,net_score": "num",
    "layers": {
     "confirmacion,contexto,gatillo": {
@@ -5641,7 +5413,7 @@
      "timeframes": {"[]": {"bias,detail,source,timeframe": "texto"}}
     }
    },
-   "missing_data,reference_only": {"[]": "texto"}
+   "reference_only": {"[]": "texto"}
   },
   "vacia": {
    "as_of,bias,confidence,invalidation,profile,profile_label,symbol,weights_note": "texto",
@@ -5855,7 +5627,7 @@
   }
  },
  "scalp/alerts": {
-  "con_dato": {"alerts": {"[]": {"detail,message,priority,side": "texto"}}, "symbol": "texto"},
+  "con_dato": {"alerts": "[]", "symbol": "texto"},
   "vacia": {"alerts": {"[]": {"detail,message,priority": "texto", "side": "null|texto"}}, "symbol": "texto"}
  },
  "scalp/basis": {
@@ -5873,8 +5645,8 @@
   "con_dato": {
    "[]": {
     "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-    "as_of,coverage_status,futures_coverage_status,futures_gap_threshold_source,futures_source,spot_coverage_status,spot_gap_threshold_source,spot_source,window,window_type": "texto",
-    "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null|num",
+    "as_of,coverage_status,futures_coverage_status,futures_source,spot_coverage_status,spot_source,window,window_type": "texto",
+    "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,imbalance_diff,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_net_rate_usd_per_min,spot_trades,spot_volume": "num",
     "fut_delta_context": {
      "band": "null|texto",
      "reference?": {"p50,p75,p90,p95": "num"},
@@ -5883,16 +5655,15 @@
      "status": "texto"
     },
     "futures_coverage_reason,spot_coverage_reason": "null",
-    "futures_end_gap_seconds,futures_gap_threshold_seconds,spot_end_gap_seconds,spot_gap_threshold_seconds": "num"
+    "futures_max_gap_seconds,oi_change_pct,spot_max_gap_seconds": "null|num"
    }
   },
   "vacia": {
    "[]": {
     "acceleration_measured,independent_confirmations,windows_are_nested": "bool",
-    "as_of,coverage_status,futures_coverage_status,futures_gap_threshold_source,futures_source,spot_coverage_reason,spot_coverage_status,spot_gap_threshold_source,spot_source,window,window_type": "texto",
-    "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_coverage_reason,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
-    "fut_delta_context": {"band,robust_z": "null", "status": "texto"},
-    "futures_gap_threshold_seconds,spot_gap_threshold_seconds": 30.0
+    "as_of,coverage_status,futures_coverage_reason,futures_coverage_status,futures_source,spot_coverage_reason,spot_coverage_status,spot_source,window,window_type": "texto",
+    "diff,fut_delta,fut_delta_ratio,fut_imbalance,fut_net_rate_usd_per_min,fut_trades,fut_volume,futures_end_gap_seconds,futures_max_gap_seconds,imbalance_diff,oi_change_pct,spot_delta,spot_end_gap_seconds,spot_imbalance,spot_max_gap_seconds,spot_net_rate_usd_per_min,spot_trades,spot_volume": "null",
+    "fut_delta_context": {"band,robust_z": "null", "status": "texto"}
    }
   }
  },
@@ -6025,15 +5796,14 @@
   "con_dato": {
    "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_quadrant,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state,symbol": "texto",
    "absorption_context": {"band,status,threshold_source": "texto", "reference": {"p50,p75,p90,p95": "num"}, "robust_z,sample_count": "num"},
-   "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
+   "absorption_delta_ratio,basis_bps,book_lag_seconds,diff_3m,evidence_coverage_pct,expected_weight,fut_buckets_3m,fut_delta_1m,fut_delta_3m,fut_price,fut_volume_1m,imbalance_l1,imbalance_l10,imbalance_l5,long_liq_5m,long_score,measured_weight,oi_chg_15m_pct,oi_directional_support,oi_now,oi_start,oi_window_samples,price_move_15m_pct,price_move_3m_pct,session_vwap,short_liq_5m,short_score,spot_delta_3m,spot_fut_divergence_norm,spot_price,spread_bps,vwap_dist_pct,wall_down_pct,wall_up_pct": "num",
    "basis_detail": {
     "basis_bps,fut_age_seconds,fut_price,skew_ms,spot_age_seconds,spot_price,stale_after_seconds": "num",
     "status": "texto"
    },
    "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
    "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-   "missing_components": {"[]": "texto"},
-   "price_move_3m_pct": "null"
+   "missing_components": "[]"
   },
   "vacia": {
    "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state,symbol": "texto",
