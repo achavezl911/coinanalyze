@@ -64872,7 +64872,7 @@
             "tests/test_guardian.py:412",
             "tests/test_ingest_health.py:238",
             "tests/test_k20_verdad.py:94",
-            "tests/test_l5b_latido_parcial.py:497",
+            "tests/test_l5b_latido_parcial.py:498",
             "tests/test_rutas_marcadas.py:44",
             "tests/test_rutas_operacion.py:3",
             "tests/test_smoke_arranque.py:1"
