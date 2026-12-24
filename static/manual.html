@@ -69,7 +69,8 @@ h2{scroll-margin-top:70px;} h3{scroll-margin-top:70px;}
 </ul>
 <p><strong>Divergencia PFR-FR</strong> (<code>funding_predicho − funding_vigente</code>): si el predicho se opone al vigente, anticipa un cambio de presión de posiciones. Señal de adelanto.</p>
 <h3 id="6-open-interest">6. Open Interest</h3>
-<p><strong>Qué mide:</strong> el valor en USD de los contratos abiertos. Al ir en USD también se mueve con el precio: puede subir sin que se abra un solo contrato. Cada contrato tiene un largo y un corto, así que el OI solo no dice de qué lado entra el dinero.</p>
+<p><strong>Qué mide:</strong> el valor en USD de los contratos abiertos. Al ir en USD también se mueve con el precio: puede subir sin que se abra un solo contrato. Cada contrato tiene un largo y un corto, así que el OI solo no dice de qué lado entra el dinero. La cabecera es solo de Binance.</p>
+<p><strong>El cambio va en monedas:</strong> el nivel en USD sube y baja con el precio aunque nadie abra ni cierre nada. Todo cambio de OI (24 h, 15 min, matrices, cuadrante, tabla diaria, zonas) se mide en monedas: solo cuenta posiciones. Si falta el precio de una barra, dice «sin dato» o «N/D». Excepción: el régimen de mercado todavía usa el cambio en USD.</p>
 <p><strong>Cómo leerlo — SIEMPRE cruzado con precio:</strong></p>
 <ul>
 <li><strong>OI ↑ + precio ↑:</strong> se abren posiciones mientras el precio sube; empujan los compradores (cuidado si el funding se dispara → sobrecalentamiento).</li>
@@ -99,7 +100,7 @@ h2{scroll-margin-top:70px;} h3{scroll-margin-top:70px;}
 <li><strong>La pendiente del CVD spot acumulado</strong> muestra compra o venta spot sostenida. Una sesión sin CVD spot corta la suma, y la siguiente vuelve a empezar desde cero: la tabla lo marca con «suma nueva» y la fecha. Hacia abajo varias semanas = oferta spot persistente aunque el precio aguante.</li>
 <li><strong>La racha</strong> (sesiones consecutivas del mismo signo de CVD spot, no de Diff): una racha de −5/−7/−10 días es convicción que un día aislado no da.</li>
 <li><strong>Precio % cruzado con CVD spot:</strong> varios días de precio subiendo con spot vendedor = falta de confirmación de demanda. El panel CVD 90 sesiones lo expresa en percentiles comparables.</li>
-<li><strong>ΔOI por sesión:</strong> distingue distribución con OI subiendo (shorts abriendo, bajista activo) de distribución con OI bajando (longs cerrando, desapalancamiento).</li>
+<li><strong>ΔOI por sesión (en monedas, del cierre de la sesión anterior al de esta):</strong> distingue distribución con OI subiendo (shorts abriendo, bajista activo) de distribución con OI bajando (longs cerrando, desapalancamiento).</li>
 </ul>
 <hr>
 <h2 id="parte-iii-paneles-de-estructura-y-contexto">Parte III — Paneles de estructura y contexto</h2>
