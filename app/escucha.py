@@ -16,6 +16,10 @@ si para entonces no ha llegado nada posterior a el, es que se lee con retraso o 
 
 `sondea` (L73-R) dice si una conexion callada sigue viva, y `Cola` (L73-S-R) lee de ella con un plazo. Las usan app/orderflow.py,
 app/libro.py y, con `mensajes`, app/scalp_collector.py: una sola de cada para todos.
+
+EL TOTAL DE LOS DOS MERCADOS (COMB1). La fila «combined» exige que cada mercado tenga operaciones en la ventana o que se le oyera
+durante toda ella: el callado cuenta como cero, y no tiene fila. Un corte, una duda o una conexion que no ha vuelto a hablar no son
+silencio: sin prueba no hay total. Lo lleva `Totales`, uno por tabla en los dos colectores.
 """
 
 from __future__ import annotations
@@ -45,6 +49,12 @@ ATRASO_MAX_MS = 120_000
 # otros tres; medido el 2026-12-22, LR6). Haber leido una de BTC en el :00,1 no prueba que no quedara una de ETH del :59,9: a menos
 # de esto del borde, el minuto de esa moneda no dice 60 salvo que lo pruebe una operacion suya.
 CRUCE_S = 1.0
+# COMB1. Una conexion que no dice nada de NINGUNA de sus monedas durante mas de esto no prueba que estuvieran calladas: puede ser un
+# canal mudo que vuelve solo, sin que se caiga el socket. Es una duda y no un corte: no quita segundos a nadie, solo niega el cero.
+# Medido en la muestra del 2026-12-14: el mayor silencio de una conexion entera en 60 min de cinta es de 6 s (contado de Bybit), y
+# en 7 dias no hay un minuto en que una conexion viva no dijera nada.
+CALLADA_S = 60.0
+MERCADOS = ("binance", "bybit")
 # Las tiradas se cuentan todas y se dicen juntas, como mucho una linea en este rato.
 AVISO_CADA_S = 60.0
 # L73-R · callada 5 s (el plazo de recv en escucha) se le pregunta, y si en esto no contesta esta muerta: 20 s desde lo ultimo que
@@ -52,6 +62,9 @@ AVISO_CADA_S = 60.0
 MUERTA_S = 14.5
 PARON_S = 10.0  # L73-S: dos miradas de sondea
 SEGUIDOS = 128  # L73 y L73-S-R: los mensajes que ya esperaban en la cola que una conexion lee seguidos sin soltar el bucle
+# Pasado esto desde el final de la ventana ya no puede llegar una prueba que valga: la operacion que la da es, como mucho, de
+# CALLADA_S + CRUCE_S despues, y con mas de ATRASO_MAX_MS de retraso no se guarda. Los 10 s son del volcado.
+ESPERA_PRUEBA_S = CALLADA_S + CRUCE_S + ATRASO_MAX_MS / 1000 + 10.0
 
 
 def a_tiempo(ts_ms: int, ahora_ms: int) -> bool:
@@ -79,6 +92,7 @@ class Escucha:
         self._hasta = -math.inf  # hora de la bolsa de lo ultimo que se oyo
         self._suyas: dict[str, float] = {}  # moneda -> su ultima operacion en esta conexion
         self._cortes: list[Corte] = []
+        self._mudas: list[tuple[float, float]] = []  # ratos de mas de CALLADA_S sin una operacion de nadie, sin corte
         self._tirados: dict[str | None, deque[list[float]]] = {}  # moneda -> [primera, ultima] tiradas sin nada bueno en medio
         self._seguidas: set[str] = set()  # monedas cuya ultima operacion se tiro
         self._mensaje: float | None = None  # reloj monotonico del ultimo mensaje, sea el que sea
@@ -105,6 +119,9 @@ class Escucha:
             self._cortes = [c for c in self._cortes if c.hasta > hora - PODA_SEGUNDOS]
             self._cortes.append(Corte(self._hasta, max(self._hasta, hora), self._suyas))
             self._suyas, self._rota = {}, False
+        elif hora - self._hasta > CALLADA_S:
+            self._mudas = [m for m in self._mudas if m[1] > hora - PODA_SEGUNDOS]
+            self._mudas.append((self._hasta, hora))
         suya = self._suyas.get(moneda)
         if suya is None:
             self._cortes[-1].despues[moneda] = hora
@@ -189,6 +206,11 @@ class Escucha:
                 tramos += [(a, b) for a, b in tirados]
         return tuple(tramos)
 
+    def dudas(self, moneda: str) -> tuple[tuple[float, float | None], ...]:
+        """Lo que impide decir que esa moneda estaba callada: sus cortes, lo que va detras de lo ultimo oido y los ratos en que no
+        hablo nadie. Vacio solo si no hay Escucha en marcha, y entonces tampoco hay prueba (`se_oyo_entero`)."""
+        return (*self.cortes(moneda), *self._mudas) if self._viva else ()
+
     @staticmethod
     def _borde(moneda: str, hasta: float, suyas: dict[str, float]) -> list[tuple[float, float | None]]:
         suya = max(suyas.get(moneda, -math.inf), hasta - CRUCE_S)
@@ -211,6 +233,64 @@ class Escucha:
             quien, codigo = "red", error.errno if error.errno is not None else "-"
         callado = "nunca" if self._mensaje is None else f"{time.monotonic() - self._mensaje:.1f}s"
         return f"{codigo} cerro={quien} motivo={motivo[:160]!r} sin_mensajes={callado}"
+
+
+def se_oyo_entero(desde: float, hasta: float, dudas) -> bool:
+    """¿Se oyo todo [desde, hasta)? Con los `dudas` de una Escucha: sin ellas no se sabe nada, y es que no. Los dos bordes, como en
+    `segundos_cubiertos`: un corte que acaba justo donde empieza la ventana la toca; lo ultimo oido justo donde acaba, no."""
+    return bool(dudas) and not any(a < hasta and (b is None or b >= desde) for a, b in dudas)
+
+
+Callados = dict[tuple[str, int], list[str]]  # (symbol, ts) -> los mercados que en esa ventana cuentan como cero
+
+
+class Totales:
+    """Que mercado cuenta como cero en el total de cada ventana de una tabla, de 5 s o de 1 min (COMB1).
+
+    El callado no tiene fila ni sitio en la memoria del colector. Su prueba llega con la siguiente operacion de su conexion, que puede
+    ser despues del volcado: la ventana espera aqui (`_esperan`) y su total se escribe entonces, igual que si hubiera llegado a tiempo.
+    `fuera`: una operacion que SI se leyo y no esta en la memoria (tarde para el tiempo real, o soltada por el tope). Ese mercado no
+    estaba callado: su ventana no tiene total mientras no tenga fila."""
+
+    def __init__(self, paso: int) -> None:
+        self.paso = paso
+        self._esperan: Callados = {}  # los mercados sin operaciones y todavia sin prueba
+        self._fuera: set[tuple[str, str, int]] = set()
+
+    def fuera(self, clave: tuple[str, str, int]) -> None:
+        self._fuera.add(clave)
+
+    @property
+    def espera(self) -> bool:
+        return bool(self._esperan)
+
+    def callados(self, fotos, memoria, escuchas: dict[str, Escucha]) -> Callados:
+        """De lo que se vuelca ahora (`fotos`) y de lo que esperaba, las ventanas que ya tienen su prueba. `memoria` son las claves
+        (symbol, mercado, ts) con operaciones en este instante. De una ventana sin prueba no se dice nada: si la base tiene las dos
+        filas se suma, como siempre, y si no, no."""
+        ahora = time.time()
+        self._fuera = {k for k in self._fuera if k[2] > ahora - PODA_SEGUNDOS}
+        dudas: dict[tuple[str, str], tuple] = {}
+        salen: Callados = {}
+        for clave in {(symbol, ts) for (symbol, _, ts), _ in fotos} | self._esperan.keys():
+            symbol, ts = clave
+            # el que faltaba y acaba de operar deja de faltar: su ventana la suma su propio volcado
+            faltan = [m for m in self._esperan.get(clave, MERCADOS) if (symbol, m, ts) not in memoria]
+            for mercado in faltan:
+                if (mercado, symbol) not in dudas:
+                    dudas[mercado, symbol] = escuchas[mercado].dudas(symbol) if mercado in escuchas else ()
+                if (symbol, mercado, ts) not in self._fuera and se_oyo_entero(ts, ts + self.paso, dudas[mercado, symbol]):
+                    salen.setdefault(clave, []).append(mercado)
+            if faltan and ts + self.paso > ahora - ESPERA_PRUEBA_S:
+                self._esperan[clave] = faltan
+            else:
+                self._esperan.pop(clave, None)
+        return salen
+
+    def sumadas(self, callados: Callados) -> None:
+        """La base confirmo esos totales: dejan de esperar."""
+        for clave in callados:
+            self._esperan.pop(clave, None)
 
 
 def segundos_sin_oir(desde: float, hasta: float, cortes) -> float:

@@ -35,7 +35,7 @@ from app.db import (
     mark_feed_shard_error,
     monitor_service_lock,
 )
-from app.escucha import Escucha, mensajes
+from app.escucha import Callados, Escucha, Totales, mensajes
 from app.guardian import Guardian, base_contesta
 from app.libro_local import BookStats, BookStore, now_ms
 from app.logging_setup import configure_logging
@@ -156,6 +156,7 @@ class TradeStore:
         self.realtime: dict[tuple[str, str, int], TradeBucket] = {}
         self.minute: dict[tuple[str, str, int], TradeBucket] = {}
         self._mas_vieja = math.inf  # el inicio mas antiguo de las dos memorias en la ultima `_prune_locked`
+        self.totales = {"realtime": Totales(5), "minute": Totales(60)}  # que ventanas entran en el total de los dos (COMB1)
         self.lock = asyncio.Lock()
 
     async def add(self, symbol: str, exchange: str, event_ms: int, price: float, qty: float, is_buy: bool) -> None:
@@ -176,6 +177,8 @@ class TradeStore:
                     self._retira_cerradas_locked()
                     ventana = self.realtime[(symbol, exchange, rt_ts)] = TradeBucket()
                 ventana.add(usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol])
+            else:
+                self.totales["realtime"].fuera((symbol, exchange, rt_ts))
             if abre or self._mas_vieja < int(time.time()) - SETTINGS.TRADESTORE_MAX_BUCKET_MINUTES * 60:
                 self._prune_locked()
 
@@ -209,6 +212,7 @@ class TradeStore:
             stale_keys = [key for key in store if key[2] < ttl_cutoff]
             for key in stale_keys:
                 bucket = store.pop(key)
+                self.totales[store_name].fuera(key)
                 TRADESTORE_DROPPED_BUCKETS += 1
                 TRADESTORE_DROPPED_TRADES += bucket.trade_count
             grouped: dict[tuple[str, str], list[tuple[int, tuple[str, str, int]]]] = {}
@@ -220,6 +224,7 @@ class TradeStore:
                 overflow = sorted(entries)[: len(entries) - SETTINGS.TRADESTORE_MAX_BUCKETS_PER_KEY]
                 for _, key in overflow:
                     bucket = store.pop(key)
+                    self.totales[store_name].fuera(key)
                     TRADESTORE_DROPPED_BUCKETS += 1
                     TRADESTORE_DROPPED_TRADES += bucket.trade_count
             if stale_keys:
@@ -261,6 +266,12 @@ class TradeStore:
         async with self.lock:
             self._prune_locked()
             return [(k, replace(v)) for k, v in self.minute.items() if k[2] + 60 <= cutoff]
+
+    async def callados(self, tabla: str, snapshots) -> Callados:
+        """Que mercados cuentan como cero en los totales de este volcado (escucha.Totales). Con el cerrojo: lo que dice la Escucha ya
+        esta en la memoria, porque `oye` va detras de `add`."""
+        async with self.lock:
+            return self.totales[tabla].callados(snapshots, self.realtime if tabla == "realtime" else self.minute, ESCUCHA)
 
     async def ack_realtime(self, snapshots: list[tuple[tuple[str, str, int], TradeBucket]]) -> None:
         """Confirma la revision ENVIADA, no la que haya en memoria al volver: lo que entro mientras la base escribia
@@ -589,12 +600,18 @@ async def flush_trades(
                 async with fenced_transaction(conn, ownership):
                     if snapshots:
                         await _write_trade_rows(conn, "futures_trades_realtime", snapshots, realtime=True)
-                        await _write_combined_realtime(conn, snapshots)
+                    callados = await TRADE_STORE.callados("realtime", snapshots)
+                    if snapshots or callados:
+                        await _write_combined_realtime(conn, snapshots, callados)
                     if minute_snapshots:
                         await _write_trade_rows(conn, "futures_trades_agg", minute_snapshots, realtime=False)
-                        await _write_combined_minute(conn, minute_snapshots)
+                    callados_minuto = await TRADE_STORE.callados("minute", minute_snapshots)
+                    if minute_snapshots or callados_minuto:
+                        await _write_combined_minute(conn, minute_snapshots, callados_minuto)
                     if snapshots or minute_snapshots:
                         LAST_FLUSH["trades"] = time.monotonic()
+            TRADE_STORE.totales["realtime"].sumadas(callados)
+            TRADE_STORE.totales["minute"].sumadas(callados_minuto)
             if snapshots:
                 await TRADE_STORE.ack_realtime(snapshots)
             if minute_snapshots:
@@ -661,12 +678,13 @@ async def drenar_minutos(
     ve y se puede declarar- a cifra silenciosamente incompleta.
     """
     pendientes = await TRADE_STORE.minute_snapshot(grace=0.0)
+    callados = await TRADE_STORE.callados("minute", pendientes)
     if not pendientes:
         return 0
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
             await _write_trade_rows(conn, "futures_trades_agg", pendientes, realtime=False, fin=fin)
-            await _write_combined_minute(conn, pendientes)
+            await _write_combined_minute(conn, pendientes, callados)
     await TRADE_STORE.ack_minute(pendientes)
     LOGGER.info("scalp_drain_minutes buckets=%d", len(pendientes))
     return len(pendientes)
@@ -746,8 +764,11 @@ async def _write_trade_rows(
 async def _write_combined_realtime(
     conn: asyncpg.Connection,
     snapshots: list[tuple[tuple[str, str, int], TradeBucket]],
+    callados: Callados | None = None,
 ) -> None:
-    touched = sorted({(symbol, ts) for (symbol, _, ts), _ in snapshots})
+    """La fila combinada exige los dos venues: cada uno, con su fila o entre los callados ($3, escucha.Totales), que cuentan cero."""
+    callados = callados or {}
+    touched = sorted({(symbol, ts) for (symbol, _, ts), _ in snapshots} | callados.keys())
     await conn.executemany(
         """
         INSERT INTO futures_trades_realtime(ts,symbol,exchange,venue_count,buy_vol_usd,sell_vol_usd,large_buy_usd,large_sell_usd,trade_count,last_px,last_event_ms)
@@ -757,7 +778,7 @@ async def _write_combined_realtime(
         FROM futures_trades_realtime
         WHERE symbol=$1 AND ts=$2 AND exchange IN ('binance','bybit')
         GROUP BY ts,symbol
-        HAVING COUNT(DISTINCT exchange)=2
+        HAVING COUNT(DISTINCT exchange)=2 OR array_agg(exchange) || $3::text[] @> ARRAY['binance','bybit']
         ON CONFLICT(symbol,exchange,ts) DO UPDATE SET
           venue_count=EXCLUDED.venue_count,
           buy_vol_usd=EXCLUDED.buy_vol_usd,
@@ -768,16 +789,19 @@ async def _write_combined_realtime(
           last_px=EXCLUDED.last_px,
           last_event_ms=EXCLUDED.last_event_ms
         """,
-        [(symbol, datetime.fromtimestamp(ts, UTC)) for symbol, ts in touched],
+        [(symbol, datetime.fromtimestamp(ts, UTC), callados.get((symbol, ts), [])) for symbol, ts in touched],
     )
 
 
 async def _write_combined_minute(
     conn: asyncpg.Connection,
     snapshots: list[tuple[tuple[str, str, int], TradeBucket]],
+    callados: Callados | None = None,
 ) -> None:
-    """La fila combinada exige los dos venues, y su covered_seconds es NULL si alguno de los dos no lo sabe."""
-    touched = sorted({(symbol, ts) for (symbol, _, ts), _ in snapshots})
+    """La fila combinada exige los dos venues, como la de 5 s, y su covered_seconds es el menor de los dos, NULL si alguno no lo sabe.
+    El callado entra solo si se le oyo el minuto entero, o sea con 60: el menor es el del que opero."""
+    callados = callados or {}
+    touched = sorted({(symbol, ts) for (symbol, _, ts), _ in snapshots} | callados.keys())
     await conn.executemany(
         """
         INSERT INTO futures_trades_agg(ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,large_buy_usd,large_sell_usd,trade_count,covered_seconds)
@@ -786,7 +810,7 @@ async def _write_combined_minute(
         FROM futures_trades_agg
         WHERE symbol=$1 AND ts=$2 AND exchange IN ('binance','bybit')
         GROUP BY ts,symbol
-        HAVING COUNT(DISTINCT exchange)=2
+        HAVING COUNT(DISTINCT exchange)=2 OR array_agg(exchange) || $3::text[] @> ARRAY['binance','bybit']
         ON CONFLICT(symbol,exchange,interval,ts) DO UPDATE SET
           venue_count=EXCLUDED.venue_count,
           buy_vol_usd=EXCLUDED.buy_vol_usd,
@@ -796,7 +820,7 @@ async def _write_combined_minute(
           trade_count=EXCLUDED.trade_count,
           covered_seconds=EXCLUDED.covered_seconds
         """,
-        [(symbol, datetime.fromtimestamp(ts, UTC)) for symbol, ts in touched],
+        [(symbol, datetime.fromtimestamp(ts, UTC), callados.get((symbol, ts), [])) for symbol, ts in touched],
     )
 
 
