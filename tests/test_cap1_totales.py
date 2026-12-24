@@ -9,7 +9,9 @@ de futuros de Binance, `a` en su aggTrade, `i` seguido solo en BTC del contado d
 
 from __future__ import annotations
 
+import gzip
 import json
+import logging
 import uuid
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,6 +25,7 @@ from test_comb1_total import QUE, M, _latido, _por, base, conn  # noqa: F401 -- 
 from test_l30_ventana_tardia import Banco, _w0, banco, colector  # noqa: F401 -- banco y colector son fixtures
 
 import app.escucha as oido
+import app.scalp_collector as sc
 
 ORIGINAL = comb1_bolsas.mensaje
 OTRA = {"binance": "bybit", "bybit": "binance"}
@@ -97,6 +100,94 @@ def escena_n6(monkeypatch, cada: float = 20.0) -> dict[str, Mercado]:
     ops = {m: _latido("BTC", -110, 800, 0.4) for m in MERCADOS}
     numera(monkeypatch, ops)
     return {"binance": Mercado(ops["binance"], [Conexion(M - 111)], va_y_viene), "bybit": Mercado(ops["bybit"], [Conexion(M - 111)])}
+
+
+# ------------------------------------------------------------------------------------------- CIN2-N4 · los futuros miran los numeros
+def _real() -> tuple[int, int, list[dict]]:
+    """El fichero publico de Binance deshecho en sus operaciones, cada una con su numero; la que no tiene fila es la de X=NA."""
+    d = json.loads(gzip.decompress(FIXTURE.read_bytes()))
+    m, ops = d["minuto_ms"], []
+    for de, a, precio, cantidad, ms, vende in d["filas"]:
+        if ops and de > ops[-1]["t"] + 1:
+            ops.append({"t": d["sin_fila"], "p": "0", "q": "0", "X": "NA", "T": ms + m, "m": True})
+        ops += [{"t": n, "p": precio, "q": cantidad, "X": "MARKET", "T": ms + m, "m": vende} for n in range(de, a + 1)]
+    return m // 1000, d["sin_fila"], ops
+
+
+@pytest.mark.parametrize(("quita", "entero"), [
+    ("nada", True), ("una", False), ("la NA", False), ("una y vuelve", True), ("la NA y vuelve", True), ("una y vuelve sin precio", False)])
+async def test_n4_la_cinta_real_de_binance_con_una_operacion_menos(quita, entero, monkeypatch, caplog):
+    m, sin_fila, ops = _real()
+    assert [o["t"] for o in ops] == list(range(ops[0]["t"], ops[-1]["t"] + 1)) and sum(o["X"] == "NA" for o in ops) == 1
+    quien = sin_fila if "NA" in quita else next(o["t"] for o in ops if o["T"] >= (m + 40) * 1000)
+    if quita != "nada":
+        i = next(i for i, o in enumerate(ops) if o["t"] == quien)
+        suya = ops.pop(i)
+        if "vuelve" in quita:  # llega treinta detras
+            ops.insert(i + 30, suya | ({"T": None} if "sin precio" in quita else {}))
+    reloj = [0.0]
+    monkeypatch.setattr(oido, "time", SimpleNamespace(time=lambda: reloj[0], monotonic=lambda: reloj[0]))
+    monkeypatch.setattr(sc, "now_ms", lambda: int(reloj[0] * 1000))
+    monkeypatch.setattr(sc, "time", SimpleNamespace(time=lambda: reloj[0], monotonic=lambda: reloj[0]))
+    monkeypatch.setattr(sc, "TRADE_STORE", sc.TradeStore())
+    escucha = oido.Escucha("binance")
+    escucha.corte()
+    monkeypatch.setitem(sc.ESCUCHA, "binance", escucha)
+    with caplog.at_level(logging.WARNING):
+        for o in ops:
+            reloj[0] = (o["T"] or reloj[0] * 1000) / 1000 + 0.05
+            await sc.handle_binance({"stream": "btcusdt@trade", "data": {"e": "trade", "E": o["T"], "s": "BTCUSDT", **o}})
+        segundos = [oido.segundos_cubiertos(m, 0, cortes=escucha.cortes(x)) for x in (BTC, "ETHUSDT_PERP.A")]
+        reloj[0] += 121
+        for i in (1, 2, 70):
+            await sc.handle_binance({"stream": "btcusdt@trade", "data": {
+                "e": "trade", "s": "BTCUSDT", "t": ops[-1]["t"] + i, "p": "1", "q": "1", "T": int((reloj[0] + i) * 1000 - 100), "m": True}})
+            reloj[0] += i
+    if quita != "una y vuelve sin precio":  # esa, ilegible, marca su minuto por si misma
+        assert segundos == [60 if entero else 59, 60]
+    else:
+        assert segundos[0] < 60
+    dichas = [x.split("minutos=")[1].split(" desde_el")[0] for x in caplog.messages if "saltada" in x]
+    assert len(dichas) == (0 if entero else 1) and (entero or f"{BTC} " in dichas[0] and dichas[0].count("saltada x1") == 1)
+    assert escucha.tiradas["saltada"] == (0 if entero else 1)
+
+
+@pytest.mark.parametrize("cuantas", [1, 5])
+async def test_n4_por_el_bucle_de_verdad_una_o_varias(cuantas, conn, monkeypatch, caplog):  # noqa: F811
+    """A Binance le faltan `cuantas` de ETH con la conexion abierta, y otras tantas del borde del minuto siguiente: cada minuto dice menos de
+    60 y el total de los dos, igual; BTC no se entera. A Bybit lineal le faltan las mismas y nadie puede saberlo: no las numera."""
+    ops = {m: _latido("BTC", -110, 200, 0.5) + _latido("ETH", -110, 200, 0.5) for m in MERCADOS}
+    numera(monkeypatch, ops)
+    faltan = {round((M + s + i * 0.5) * 1000) for s in (30, 60) for i in range(cuantas)}
+    sirve = {m: [o for o in x if o.moneda != "ETH" or o.ms not in faltan] for m, x in ops.items()}
+    with caplog.at_level(logging.WARNING):
+        _, hay = await corre(monkeypatch, conn, "futuros", {m: Mercado(x, [Conexion(M - 111)]) for m, x in sirve.items()}, M + 330)
+    # de la de antes a la de despues, y el milisegundo de esta; de las del borde, medio segundo cae en el minuto de antes
+    assert hay[60, "ETH", M]["binance"][3] == hay[60, "ETH", M]["combined"][3] == int(60 - (cuantas + 1) * 0.5 - 0.001 - 0.5)
+    assert hay[60, "ETH", M + 60]["binance"][3] == hay[60, "ETH", M + 60]["combined"][3] == int(60 - cuantas * 0.5 - 0.001)
+    assert {hay[60, "BTC", t][m][3] for t in (M, M + 60) for m in (*MERCADOS, "combined")} == {60} == {hay[60, "ETH", M]["bybit"][3]}
+    texto = " ".join(x for x in caplog.messages if "saltada" in x)
+    assert texto.count("ETHUSDT_PERP.A") == texto.count("saltada x") > 0 and "BTCUSDT_PERP.A" not in texto
+
+
+async def test_n4_una_conexion_nueva_que_empieza_por_otro_numero_no_es_un_salto(conn, monkeypatch, caplog):  # noqa: F811
+    """El corte de 30 a 33 s quita sus segundos y ninguno mas, aunque la cuenta vuelva 5.000 numeros mas alla."""
+    ops = {m: _latido("BTC", -110, 200, 0.25) for m in MERCADOS}
+    numera(monkeypatch, ops)
+    con_numero = comb1_bolsas.mensaje
+
+    def lejos(mercado, o):
+        m = json.loads(con_numero(mercado, o))
+        if mercado == "binance" and o.ms > (M + 31) * 1000:
+            m["data"]["t"] += 5_000
+        return json.dumps(m)
+
+    monkeypatch.setattr(comb1_bolsas, "mensaje", lejos)
+    con = {"binance": [Conexion(M - 111, M + 30), Conexion(M + 33)], "bybit": [Conexion(M - 111)]}
+    with caplog.at_level(logging.WARNING):
+        c, hay = await corre(monkeypatch, conn, "futuros", {m: Mercado(ops[m], con[m]) for m in MERCADOS}, M + 330)
+    assert hay[60, "BTC", M]["binance"][3] == 56 and hay[60, "BTC", M + 60]["binance"][3] == 60
+    assert not [x for x in caplog.messages if "saltada" in x] and not c.modulo.ESCUCHA["binance"]._numeros[BTC].faltan
 
 
 # ------------------------------------------------------------------------------------------- CIN2-N7 · varias en un mensaje, revueltas

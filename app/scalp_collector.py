@@ -1074,14 +1074,15 @@ async def handle_binance(message: dict[str, Any]) -> None:
     if event_type in {"aggTrade", "trade"}:
         BINANCE_OIDO[(symbol, "operaciones")] = time.monotonic()
         parsed = valid_trade(data.get("p"), data.get("q"), data.get("T") or data.get("E"))
-        if parsed is None:
+        if parsed is None:  # tambien las que no son de mercado gastan su numero, y de esas no falta nada (CIN2-N4)
+            ESCUCHA["binance"].numera(symbol, data.get("t"), data.get("T") or data.get("E"), oido.sin_volumen(data.get("p"), data.get("q")))
             ESCUCHA["binance"].tira(symbol, data.get("p"), data.get("q"), data.get("T") or data.get("E"))
             return
         price, qty, event_ms = parsed
         # Binance m=True means buyer is maker, so taker aggressor is sell.
         is_buy = not bool(data.get("m"))
         await TRADE_STORE.add(symbol, "binance", event_ms, price, qty, is_buy)
-        ESCUCHA["binance"].oye(symbol, event_ms)
+        ESCUCHA["binance"].oye(symbol, event_ms, data.get("t", ""))
         LAST_TRADE_EVENT[(symbol, "binance")] = time.monotonic()
     elif "depth" in stream:
         global BINANCE_BOOK_STALE_TOTAL
@@ -1311,6 +1312,8 @@ async def handle_bybit(message: dict[str, Any]) -> None:
             is_buy = str(trade.get("S", "")).lower() == "buy"
             await TRADE_STORE.add(symbol, "bybit", event_ms, price, qty, is_buy)
             ESCUCHA["bybit"].oye(symbol, event_ms)
+            # Sin numero: `i` es un uuid (282.825 mensajes de 2026-12-22 y 184.311 de la cinta) y `seq` no cuenta operaciones: aqui no se
+            # ve si falta una (CIN2-N4).
             LAST_TRADE_EVENT[(symbol, "bybit")] = time.monotonic()
     elif topic.startswith("orderbook"):
         if not isinstance(data, dict):
