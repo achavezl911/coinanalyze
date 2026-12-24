@@ -131,7 +131,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1116`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1136`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:274`
@@ -171,7 +171,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K72-campos.js:64` | `harness/checks/K43-control.bash:246`, `harness/checks/K43-foto-unica.sh:45`, `harness/checks/K43-foto-unica.sh:128` |
 | **panel** | `static/js/07-decision-y-ciclos.js:418`, `static/js/07-decision-y-ciclos.js:477`, `static/js/09-ejecucion-y-calidad.js:119`, `static/js/09-ejecucion-y-calidad.js:120` | `static/js/07-decision-y-ciclos.js:486`, `static/js/09-ejecucion-y-calidad.js:104` |
-| **panel-html** | — | `static/index.html:491` |
+| **panel-html** | — | `static/index.html:492` |
 | **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:573`, `tests/test_l34c_series.py:267` |
 
 **La llama el panel: es superficie de producto.**

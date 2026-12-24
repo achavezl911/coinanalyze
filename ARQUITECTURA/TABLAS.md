@@ -30,7 +30,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 3 | 7 | 0 |
-| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
+| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 18 | 0 |
 | [`liquidations`](#liquidations) | 2 | 8 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 3 | 3 | 0 |
@@ -53,7 +53,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_outcome_final_visibility`](#signal-outcome-final-visibility) | 1 | 1 | 0 |
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 9 | 13 | 0 |
-| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 13 | 0 |
+| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 14 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -491,7 +491,7 @@ La escriben:
 
 - `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:798`
 
-**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
+**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 18 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -504,6 +504,7 @@ La escriben:
 - [`/api/scalp/absorption`](rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
@@ -997,7 +998,7 @@ La escriben:
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:483`
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:503`
 
-**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
+**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 14 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -1009,6 +1010,7 @@ La escriben:
 - [`/api/quality/feeds`](rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
 - [`/api/stream`](rutas/api-stream.md)

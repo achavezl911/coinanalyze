@@ -242,10 +242,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:205`
-- `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:193`
-- `app.rutas.scalp.orden_con_sentido` — `app/rutas/scalp.py:156`
-- `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:171`
+- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:213`
+- `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:201`
+- `app.rutas.scalp.orden_con_sentido` — `app/rutas/scalp.py:164`
+- `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:179`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:630`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4675`
 - `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5574`
@@ -273,7 +273,7 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.metrics.optional_finite` — `app/metrics.py:101`
-- `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:184`
+- `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:192`
 - `app.scalp_logic._acuerdo` — `app/scalp_logic.py:998`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:545`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3254`
@@ -364,10 +364,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/estructura.py:142` | el propio handler |
 | 422 | — | `app/rutas/estructura.py:146` | el propio handler |
 | 422 | — | `app/rutas/estructura.py:150` | el propio handler |
-| 422 | — | `app/rutas/scalp.py:162` | una funcion de su cierre |
-| 422 | — | `app/rutas/scalp.py:165` | una funcion de su cierre |
-| 422 | — | `app/rutas/scalp.py:168` | una funcion de su cierre |
-| 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:178` | una funcion de su cierre |
+| 422 | — | `app/rutas/scalp.py:170` | una funcion de su cierre |
+| 422 | — | `app/rutas/scalp.py:173` | una funcion de su cierre |
+| 422 | — | `app/rutas/scalp.py:176` | una funcion de su cierre |
+| 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:186` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -378,7 +378,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:72`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:98`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:102`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:103` _(+8)_ | `harness/checks/K31-cubos.py:65`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:2` |
-| **tests** | `tests/test_l33n_coste_no_finito.py:128`, `tests/test_l33r_hipotesis_coste.py:295`, `tests/test_l33r_hipotesis_coste.py:309`, `tests/test_v150_desk_snapshot.py:140` | `tests/test_l33n_coste_no_finito.py:3`, `tests/test_l33r_hipotesis_coste.py:1`, `tests/test_pr22_cvd_semantics.py:746` |
+| **tests** | `tests/test_l33n_coste_no_finito.py:128`, `tests/test_l33r_hipotesis_coste.py:295`, `tests/test_l33r_hipotesis_coste.py:309`, `tests/test_v150_desk_snapshot.py:140` | `tests/test_l33n_coste_no_finito.py:3`, `tests/test_l33r_hipotesis_coste.py:1`, `tests/test_pr22_cvd_semantics.py:749` |
 
 **No la llama el panel**, pero si 16 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

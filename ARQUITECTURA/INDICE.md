@@ -80,7 +80,7 @@
 | `/api/scalp/absorption` | GET | **0 · PENDIENTE** | 2 | 9 | [ficha](rutas/api-scalp-absorption.md) |
 | `/api/scalp/alerts` | GET | 2 | 8 | 27 | [ficha](rutas/api-scalp-alerts.md) |
 | `/api/scalp/basis` | GET | 1 | 2 | 4 | [ficha](rutas/api-scalp-basis.md) |
-| `/api/scalp/delta-matrix` | GET | **0 · PENDIENTE** | 3 | 24 | [ficha](rutas/api-scalp-delta-matrix.md) |
+| `/api/scalp/delta-matrix` | GET | **0 · PENDIENTE** | 5 | 26 | [ficha](rutas/api-scalp-delta-matrix.md) |
 | `/api/scalp/execution-cost` | GET | 10 | 9 | 36 | [ficha](rutas/api-scalp-execution-cost.md) |
 | `/api/scalp/liquidation-levels` | GET | 7 | 3 | 2 | [ficha](rutas/api-scalp-liquidation-levels.md) |
 | `/api/scalp/liquidations` | GET | 3 | 1 | 2 | [ficha](rutas/api-scalp-liquidations.md) |
@@ -119,7 +119,7 @@
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
-- `/api/scalp/delta-matrix` — lista vacia en el literal: no se puede derivar el elemento
+- `/api/scalp/delta-matrix` — devuelve la variable 'filas', cuyo contenido no se resuelve estaticamente
 - `/api/stream` — la respuesta pasa por StreamingResponse(), que no se puede seguir
 - `/espacio` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/flujo` — la respuesta pasa por FileResponse(), que no se puede seguir
@@ -145,7 +145,7 @@
 | `external_macro_observation` | 3 | 0 |
 | `funding_rate` | 7 | 0 |
 | `futures_trades_agg` | 7 | 0 |
-| `futures_trades_realtime` | 17 | 0 |
+| `futures_trades_realtime` | 18 | 0 |
 | `liquidations` | 8 | 0 |
 | `liquidations_realtime` | 16 | 0 |
 | `long_short_ratio` | 3 | 0 |
@@ -168,4 +168,4 @@
 | `signal_outcome_final_visibility` | 1 | 0 |
 | `signal_replay_frame` | 1 | 0 |
 | `spot_trades_agg` | 13 | 0 |
-| `spot_trades_realtime` | 13 | 0 |
+| `spot_trades_realtime` | 14 | 0 |

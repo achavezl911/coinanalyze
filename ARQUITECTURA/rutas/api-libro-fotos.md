@@ -46,7 +46,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:84`
+- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:85`
 - `app.rutas.comun._orderflow` — `app/rutas/comun.py:168`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
 - `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:185`
@@ -54,7 +54,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.libro_lectura.venues_de` — `app/libro_lectura.py:72`
+- `app.libro_lectura.venues_de` — `app/libro_lectura.py:73`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
 
 </details>

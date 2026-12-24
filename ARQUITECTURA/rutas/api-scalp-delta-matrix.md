@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_delta_matrix` · `app/rutas/scalp.py:58` (cuerpo hasta la 83) · decorador en la linea 57.
+Handler `scalp_delta_matrix` · `app/rutas/scalp.py:59` (cuerpo hasta la 91) · decorador en la linea 58.
 
 ## Parametros de entrada
 
@@ -19,9 +19,7 @@ Handler `scalp_delta_matrix` · `app/rutas/scalp.py:58` (cuerpo hasta la 83) · 
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
-- lista vacia en el literal: no se puede derivar el elemento
-
-Forma de la respuesta segun el AST: lista.
+- devuelve la variable 'filas', cuyo contenido no se resuelve estaticamente
 
 Tipo declarado en la firma: `list[dict[str, Any]]`.
 
@@ -67,6 +65,8 @@ LEE:
   - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:596`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
+- `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1285`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
@@ -74,6 +74,9 @@ LEE:
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
   - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
+- `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:483`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:503`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -95,7 +98,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-24 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+26 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -103,6 +106,8 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4675`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.ventana_corta.a_la_lectura` — `app/ventana_corta.py:49`
+- `app.ventana_corta.fin_servido` — `app/ventana_corta.py:36`
 
 <details><summary>Alcanzables de forma indirecta (21)</summary>
 
@@ -130,10 +135,11 @@ Llamadas directas del handler:
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (2)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
+- `dict`
 - `request.app.state.pool.acquire`
 
 </details>
@@ -154,7 +160,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:154`, `harness/checks/K43-foto-unica.sh:214`, `harness/checks/K44-control.bash:113`, `harness/checks/K44-control.bash:279` _(+15)_ | `harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:79`, `harness/checks/K84-dos-matrices-una-cifra.sh:13` |
 | **panel** | `static/js/07-decision-y-ciclos.js:425` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:124` | — |
+| **tests** | `tests/js/mesa_f12a.test.js:124` | `tests/test_pan3_ventana_corta.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -213,6 +219,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.spot_con_guarda` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.delta_matrix` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.scalp.scalp_delta_matrix` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
+| _… y 2 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

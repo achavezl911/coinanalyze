@@ -826,7 +826,7 @@
         "/api/rango/estructura",
         "/api/whale/delta"
       ],
-      "por_tabla_k2_cota": 20,
+      "por_tabla_k2_cota": 21,
       "pregunta": "a que rutas llega lo que _write_minute escribe ella misma (o con su conn en app/datos/)",
       "rutas_que_leen_spot_trades_agg": [
         "/api/ai/context",
@@ -1883,38 +1883,38 @@
     },
     "app.libro_lectura._escalera": {
       "fichero": "app/libro_lectura.py",
-      "linea": 541,
-      "sitio": "`app/libro_lectura.py:541`"
+      "linea": 567,
+      "sitio": "`app/libro_lectura.py:567`"
     },
     "app.libro_lectura.mensaje": {
       "fichero": "app/libro_lectura.py",
-      "linea": 558,
-      "sitio": "`app/libro_lectura.py:558`"
+      "linea": 584,
+      "sitio": "`app/libro_lectura.py:584`"
     },
     "app.libro_lectura.parametros": {
       "fichero": "app/libro_lectura.py",
-      "linea": 569,
-      "sitio": "`app/libro_lectura.py:569`"
+      "linea": 595,
+      "sitio": "`app/libro_lectura.py:595`"
     },
     "app.libro_lectura.paso_de": {
       "fichero": "app/libro_lectura.py",
-      "linea": 82,
-      "sitio": "`app/libro_lectura.py:82`"
+      "linea": 83,
+      "sitio": "`app/libro_lectura.py:83`"
     },
     "app.libro_lectura.reagrega": {
       "fichero": "app/libro_lectura.py",
-      "linea": 94,
-      "sitio": "`app/libro_lectura.py:94`"
+      "linea": 95,
+      "sitio": "`app/libro_lectura.py:95`"
     },
     "app.libro_lectura.ultimo": {
       "fichero": "app/libro_lectura.py",
-      "linea": 706,
-      "sitio": "`app/libro_lectura.py:706`"
+      "linea": 732,
+      "sitio": "`app/libro_lectura.py:732`"
     },
     "app.libro_lectura.venues_de": {
       "fichero": "app/libro_lectura.py",
-      "linea": 72,
-      "sitio": "`app/libro_lectura.py:72`"
+      "linea": 73,
+      "sitio": "`app/libro_lectura.py:73`"
     },
     "app.liq_escucha._lectura": {
       "fichero": "app/liq_escucha.py",
@@ -2033,23 +2033,23 @@
     },
     "app.orderflow_lectura._barrido_liquidaciones": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 1116,
-      "sitio": "`app/orderflow_lectura.py:1116`"
+      "linea": 1136,
+      "sitio": "`app/orderflow_lectura.py:1136`"
     },
     "app.orderflow_lectura.activo_de": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 84,
-      "sitio": "`app/orderflow_lectura.py:84`"
+      "linea": 85,
+      "sitio": "`app/orderflow_lectura.py:85`"
     },
     "app.orderflow_lectura.pasos": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 109,
-      "sitio": "`app/orderflow_lectura.py:109`"
+      "linea": 110,
+      "sitio": "`app/orderflow_lectura.py:110`"
     },
     "app.orderflow_lectura.texto": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 62,
-      "sitio": "`app/orderflow_lectura.py:62`"
+      "linea": 63,
+      "sitio": "`app/orderflow_lectura.py:63`"
     },
     "app.posicion._fecha": {
       "fichero": "app/posicion.py",
@@ -2653,83 +2653,83 @@
     },
     "app.rutas.scalp._foto_de": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 184,
-      "sitio": "`app/rutas/scalp.py:184`"
+      "linea": 192,
+      "sitio": "`app/rutas/scalp.py:192`"
     },
     "app.rutas.scalp._slippage_para": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 205,
-      "sitio": "`app/rutas/scalp.py:205`"
+      "linea": 213,
+      "sitio": "`app/rutas/scalp.py:213`"
     },
     "app.rutas.scalp._spread_para": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 193,
-      "sitio": "`app/rutas/scalp.py:193`"
+      "linea": 201,
+      "sitio": "`app/rutas/scalp.py:201`"
     },
     "app.rutas.scalp.liquidation_levels": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 411,
-      "sitio": "`app/rutas/scalp.py:411`"
+      "linea": 419,
+      "sitio": "`app/rutas/scalp.py:419`"
     },
     "app.rutas.scalp.orden_con_sentido": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 156,
-      "sitio": "`app/rutas/scalp.py:156`"
+      "linea": 164,
+      "sitio": "`app/rutas/scalp.py:164`"
     },
     "app.rutas.scalp.scalp_absorption": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 237,
-      "sitio": "`app/rutas/scalp.py:237`"
+      "linea": 245,
+      "sitio": "`app/rutas/scalp.py:245`"
     },
     "app.rutas.scalp.scalp_alerts": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 253,
-      "sitio": "`app/rutas/scalp.py:253`"
+      "linea": 261,
+      "sitio": "`app/rutas/scalp.py:261`"
     },
     "app.rutas.scalp.scalp_basis": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 404,
-      "sitio": "`app/rutas/scalp.py:404`"
+      "linea": 412,
+      "sitio": "`app/rutas/scalp.py:412`"
     },
     "app.rutas.scalp.scalp_delta_matrix": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 58,
-      "sitio": "`app/rutas/scalp.py:58`"
+      "linea": 59,
+      "sitio": "`app/rutas/scalp.py:59`"
     },
     "app.rutas.scalp.scalp_execution_cost": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 87,
-      "sitio": "`app/rutas/scalp.py:87`"
+      "linea": 95,
+      "sitio": "`app/rutas/scalp.py:95`"
     },
     "app.rutas.scalp.scalp_liquidations": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 246,
-      "sitio": "`app/rutas/scalp.py:246`"
+      "linea": 254,
+      "sitio": "`app/rutas/scalp.py:254`"
     },
     "app.rutas.scalp.scalp_orderbook": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 221,
-      "sitio": "`app/rutas/scalp.py:221`"
+      "linea": 229,
+      "sitio": "`app/rutas/scalp.py:229`"
     },
     "app.rutas.scalp.scalp_signals": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 361,
-      "sitio": "`app/rutas/scalp.py:361`"
+      "linea": 369,
+      "sitio": "`app/rutas/scalp.py:369`"
     },
     "app.rutas.scalp.scalp_summary": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 50,
-      "sitio": "`app/rutas/scalp.py:50`"
+      "linea": 51,
+      "sitio": "`app/rutas/scalp.py:51`"
     },
     "app.rutas.scalp.statistical_alerts": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 319,
-      "sitio": "`app/rutas/scalp.py:319`"
+      "linea": 327,
+      "sitio": "`app/rutas/scalp.py:327`"
     },
     "app.rutas.scalp.tamano_pedido": {
       "fichero": "app/rutas/scalp.py",
-      "linea": 171,
-      "sitio": "`app/rutas/scalp.py:171`"
+      "linea": 179,
+      "sitio": "`app/rutas/scalp.py:179`"
     },
     "app.rutas.senales.signals_execution": {
       "fichero": "app/rutas/senales.py",
@@ -3595,6 +3595,16 @@
       "fichero": "app/signal_outcomes.py",
       "linea": 89,
       "sitio": "`app/signal_outcomes.py:89`"
+    },
+    "app.ventana_corta.a_la_lectura": {
+      "fichero": "app/ventana_corta.py",
+      "linea": 49,
+      "sitio": "`app/ventana_corta.py:49`"
+    },
+    "app.ventana_corta.fin_servido": {
+      "fichero": "app/ventana_corta.py",
+      "linea": 36,
+      "sitio": "`app/ventana_corta.py:36`"
     },
     "app.wyckoff._atr_abs": {
       "fichero": "app/wyckoff.py",
@@ -25411,6 +25421,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -25459,6 +25470,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -25494,7 +25506,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 29,
+        "total": 30,
         "total_exacto": 14
       },
       "app.db.mark_feed_connected": {
@@ -31431,6 +31443,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -31457,6 +31470,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -31485,7 +31499,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.escucha.reloj_de": {
@@ -31512,6 +31526,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -31529,6 +31544,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -31542,7 +31558,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.escucha.segundos_cubiertos": {
@@ -40819,7 +40835,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:541",
+        "sitio": "app/libro_lectura.py:567",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40839,7 +40855,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:558",
+        "sitio": "app/libro_lectura.py:584",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40859,7 +40875,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:569",
+        "sitio": "app/libro_lectura.py:595",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40880,7 +40896,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:82",
+        "sitio": "app/libro_lectura.py:83",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40890,9 +40906,9 @@
       "app.libro_lectura.reagrega": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.libro_lectura._acumula",
           "app.libro_lectura._escalera",
           "app.libro_lectura._escalones",
-          "app.libro_lectura._niveles_mapa",
           "app.libro_lectura.fotos",
           "app.libro_lectura.mensaje"
         ],
@@ -40901,7 +40917,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:94",
+        "sitio": "app/libro_lectura.py:95",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40918,7 +40934,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:706",
+        "sitio": "app/libro_lectura.py:732",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40944,7 +40960,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:72",
+        "sitio": "app/libro_lectura.py:73",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -43665,7 +43681,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:1116",
+        "sitio": "app/orderflow_lectura.py:1136",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -43707,7 +43723,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:84",
+        "sitio": "app/orderflow_lectura.py:85",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -43737,7 +43753,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:109",
+        "sitio": "app/orderflow_lectura.py:110",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -43797,7 +43813,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:62",
+        "sitio": "app/orderflow_lectura.py:63",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44597,6 +44613,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -44623,6 +44640,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -44651,7 +44669,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.relevo.cierra": {
@@ -44677,6 +44695,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -44703,6 +44722,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -44731,7 +44751,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.relevo.declara": {
@@ -44757,6 +44777,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -44783,6 +44804,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -44811,7 +44833,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.relevo.relevados": {
@@ -44836,6 +44858,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -44862,6 +44885,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -44890,7 +44914,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.rutas.comun._orderflow": {
@@ -47034,7 +47058,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:184",
+        "sitio": "app/rutas/scalp.py:192",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47053,7 +47077,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:205",
+        "sitio": "app/rutas/scalp.py:213",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47072,7 +47096,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:193",
+        "sitio": "app/rutas/scalp.py:201",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47087,7 +47111,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:411",
+        "sitio": "app/rutas/scalp.py:419",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47106,7 +47130,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:156",
+        "sitio": "app/rutas/scalp.py:164",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47121,7 +47145,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:237",
+        "sitio": "app/rutas/scalp.py:245",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47136,7 +47160,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:253",
+        "sitio": "app/rutas/scalp.py:261",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47151,7 +47175,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:404",
+        "sitio": "app/rutas/scalp.py:412",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47166,7 +47190,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:58",
+        "sitio": "app/rutas/scalp.py:59",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47181,7 +47205,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:87",
+        "sitio": "app/rutas/scalp.py:95",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47196,7 +47220,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:246",
+        "sitio": "app/rutas/scalp.py:254",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47211,7 +47235,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:221",
+        "sitio": "app/rutas/scalp.py:229",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47226,7 +47250,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:361",
+        "sitio": "app/rutas/scalp.py:369",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47241,7 +47265,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:50",
+        "sitio": "app/rutas/scalp.py:51",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47258,7 +47282,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:319",
+        "sitio": "app/rutas/scalp.py:327",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -47277,7 +47301,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/scalp.py:171",
+        "sitio": "app/rutas/scalp.py:179",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -48459,6 +48483,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -48494,6 +48519,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -48527,7 +48553,7 @@
         "tablas_k0": [
           "futures_trades_agg"
         ],
-        "total": 23,
+        "total": 24,
         "total_exacto": 7
       },
       "app.scalp_collector._write_combined_realtime": {
@@ -48552,6 +48578,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -48574,6 +48601,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/summary",
@@ -48597,6 +48625,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -48630,8 +48659,8 @@
         "tablas_k0": [
           "futures_trades_realtime"
         ],
-        "total": 23,
-        "total_exacto": 17
+        "total": 24,
+        "total_exacto": 18
       },
       "app.scalp_collector._write_enteros": {
         "cota_mas_ancha_que_k0": false,
@@ -48860,6 +48889,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -48887,6 +48917,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -48918,7 +48949,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 23,
+        "total": 24,
         "total_exacto": 0
       },
       "app.scalp_collector.all_expected_fresh": {
@@ -49997,6 +50028,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -50024,6 +50056,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -50055,7 +50088,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 23,
+        "total": 24,
         "total_exacto": 0
       },
       "app.scalp_collector.handle_binance": {
@@ -51041,6 +51074,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/summary",
@@ -51063,6 +51097,7 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/summary",
@@ -51079,7 +51114,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 18,
+        "total": 19,
         "total_exacto": 0
       },
       "app.scalp_collector.vigila_canal_mudo": {
@@ -55886,6 +55921,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -55903,6 +55939,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -55916,7 +55953,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.sharding.symbol_shard": {
@@ -58089,6 +58126,40 @@
         "total": 26,
         "total_exacto": 0
       },
+      "app.ventana_corta.a_la_lectura": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.scalp.scalp_delta_matrix"
+        ],
+        "por_llamada": [
+          "/api/scalp/delta-matrix"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/ventana_corta.py:49",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.ventana_corta.fin_servido": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.scalp.scalp_delta_matrix"
+        ],
+        "por_llamada": [
+          "/api/scalp/delta-matrix"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/ventana_corta.py:36",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.ws_collector._base_contesta": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -58113,6 +58184,7 @@
           "/api/rango/estructura",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58137,6 +58209,7 @@
           "/api/rango/estructura",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58154,7 +58227,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.ws_collector._combina_enteros": {
@@ -58236,6 +58309,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58253,6 +58327,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58266,7 +58341,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector._cortes": {
@@ -58406,6 +58481,7 @@
           "/api/rango/estructura",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58444,6 +58520,7 @@
           "/api/rango/estructura",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58464,7 +58541,7 @@
         "tablas_k0": [
           "spot_trades_agg"
         ],
-        "total": 20,
+        "total": 21,
         "total_exacto": 13
       },
       "app.ws_collector.binance_consumer": {
@@ -58485,6 +58562,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58502,6 +58580,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58515,7 +58594,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.binance_url": {
@@ -58536,6 +58615,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58553,6 +58633,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58566,7 +58647,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.bybit_consumer": {
@@ -58587,6 +58668,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58604,6 +58686,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58617,7 +58700,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.drain_closed_minutes": {
@@ -58644,6 +58727,7 @@
           "/api/rango/estructura",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58668,6 +58752,7 @@
           "/api/rango/estructura",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58685,7 +58770,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.ws_collector.flush_minute": {
@@ -58712,6 +58797,7 @@
           "/api/rango/estructura",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58736,6 +58822,7 @@
           "/api/rango/estructura",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58753,7 +58840,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.ws_collector.flush_realtime": {
@@ -58774,6 +58861,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58789,6 +58877,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58805,6 +58894,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58820,8 +58910,8 @@
         "tablas_k0": [
           "spot_trades_realtime"
         ],
-        "total": 13,
-        "total_exacto": 13
+        "total": 14,
+        "total_exacto": 14
       },
       "app.ws_collector.heartbeat_loop": {
         "cota_mas_ancha_que_k0": true,
@@ -58847,6 +58937,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58872,6 +58963,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream",
@@ -58891,7 +58983,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 21,
+        "total": 22,
         "total_exacto": 0
       },
       "app.ws_collector.minutos_enteros": {
@@ -58912,6 +59004,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58929,6 +59022,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -58942,7 +59036,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.segundos_cubiertos": {
@@ -59015,6 +59109,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -59032,6 +59127,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -59045,7 +59141,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.valid_trade": {
@@ -59067,6 +59163,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -59084,6 +59181,7 @@
           "/api/quality/feeds",
           "/api/scalp/alerts",
           "/api/scalp/basis",
+          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
           "/api/stream"
@@ -59097,7 +59195,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.wyckoff._atr_abs": {
@@ -59652,7 +59750,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 577,
+    "funciones_alcanzables": 579,
     "rutas": 105,
     "rutas_con_campos": 95,
     "rutas_sin_campos": 10,
@@ -60360,7 +60458,7 @@
             "tests/test_metrics_endpoint.py:227",
             "tests/test_orderbook_frescura.py:118",
             "tests/test_p0_data_integrity.py:115",
-            "tests/test_pr22_cvd_semantics.py:1212",
+            "tests/test_pr22_cvd_semantics.py:1215",
             "tests/test_rutas_operacion.py:3"
           ]
         }
@@ -64107,8 +64205,8 @@
             "tests/test_l33r_hipotesis_coste.py:187",
             "tests/test_l33r_hipotesis_coste.py:281",
             "tests/test_pr22_cvd_semantics.py:180",
-            "tests/test_pr22_cvd_semantics.py:744",
-            "tests/test_pr22_cvd_semantics.py:773",
+            "tests/test_pr22_cvd_semantics.py:747",
+            "tests/test_pr22_cvd_semantics.py:776",
             "tests/test_v150_desk_snapshot.py:22"
           ]
         }
@@ -66106,25 +66204,25 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/scalp.py:162",
+          "donde": "app/rutas/scalp.py:170",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/scalp.py:165",
+          "donde": "app/rutas/scalp.py:173",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/scalp.py:168",
+          "donde": "app/rutas/scalp.py:176",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000",
-          "donde": "app/rutas/scalp.py:178",
+          "donde": "app/rutas/scalp.py:186",
           "propio": false
         }
       ],
@@ -66159,7 +66257,7 @@
           "menciones": [
             "tests/test_l33n_coste_no_finito.py:3",
             "tests/test_l33r_hipotesis_coste.py:1",
-            "tests/test_pr22_cvd_semantics.py:746"
+            "tests/test_pr22_cvd_semantics.py:749"
           ]
         }
       },
@@ -69120,7 +69218,7 @@
         "panel-html": {
           "llamadas": [],
           "menciones": [
-            "static/index.html:491"
+            "static/index.html:492"
           ]
         },
         "tests": {
@@ -72353,7 +72451,7 @@
             "tests/test_v150_desk_snapshot.py:140"
           ],
           "menciones": [
-            "tests/test_pr22_cvd_semantics.py:746"
+            "tests/test_pr22_cvd_semantics.py:749"
           ]
         }
       },
@@ -73356,19 +73454,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 236,
+      "decorador_linea": 244,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 242,
+      "fin": 250,
       "forma": [
         "lista"
       ],
       "handler": "app.rutas.scalp.scalp_absorption",
       "impacto_del_handler": 1,
-      "linea": 237,
+      "linea": 245,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.scalp_absorption"
@@ -73408,8 +73506,8 @@
     {
       "camino": "/api/scalp/alerts",
       "campos": {
-        "alerts": "literal en app/rutas/scalp.py:316",
-        "symbol": "literal en app/rutas/scalp.py:316"
+        "alerts": "literal en app/rutas/scalp.py:324",
+        "symbol": "literal en app/rutas/scalp.py:324"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -73501,19 +73599,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 252,
+      "decorador_linea": 260,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 316,
+      "fin": 324,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.scalp.scalp_alerts",
       "impacto_del_handler": 1,
-      "linea": 253,
+      "linea": 261,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.rutas.scalp.statistical_alerts",
@@ -73636,19 +73734,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 403,
+      "decorador_linea": 411,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 407,
+      "fin": 415,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.scalp.scalp_basis",
       "impacto_del_handler": 1,
-      "linea": 404,
+      "linea": 412,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.scalp_basis"
@@ -73689,7 +73787,7 @@
       "camino": "/api/scalp/delta-matrix",
       "campos": {},
       "campos_pendientes": [
-        "lista vacia en el literal: no se puede derivar el elemento"
+        "devuelve la variable 'filas', cuyo contenido no se resuelve estaticamente"
       ],
       "cierre": [
         "app.data_gaps.blocking_requirement_keys",
@@ -73715,7 +73813,9 @@
         "app.scalp_logic.load_baselines",
         "app.scalp_logic.resolve_matrix_as_of",
         "app.scalp_logic.spot_con_guarda",
-        "app.scalp_logic.spot_flow_windows"
+        "app.scalp_logic.spot_flow_windows",
+        "app.ventana_corta.a_la_lectura",
+        "app.ventana_corta.fin_servido"
       ],
       "cierre_indirecto": [
         "app.data_gaps.blocking_requirement_keys",
@@ -73787,13 +73887,15 @@
           "llamadas": [
             "tests/js/mesa_f12a.test.js:124"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_pan3_ventana_corta.py:1"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 21,
-        "n_menciones": 2,
+        "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -73809,25 +73911,26 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 57,
+      "decorador_linea": 58,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 83,
-      "forma": [
-        "lista"
-      ],
+      "fin": 91,
+      "forma": [],
       "handler": "app.rutas.scalp.scalp_delta_matrix",
       "impacto_del_handler": 1,
-      "linea": 58,
+      "linea": 59,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.delta_matrix",
-        "app.scalp_logic.resolve_matrix_as_of"
+        "app.scalp_logic.resolve_matrix_as_of",
+        "app.ventana_corta.a_la_lectura",
+        "app.ventana_corta.fin_servido"
       ],
       "llama_fuera": [
+        "dict",
         "request.app.state.pool.acquire"
       ],
       "metodos": [
@@ -73868,8 +73971,10 @@
       "tablas_escribe": [],
       "tablas_lee": [
         "data_gap",
+        "futures_trades_realtime",
         "metric_baseline",
-        "open_interest"
+        "open_interest",
+        "spot_trades_realtime"
       ],
       "tipo_retorno": "list[dict[str, Any]]"
     },
@@ -73877,9 +73982,9 @@
       "camino": "/api/scalp/execution-cost",
       "campos": {
         "as_of": "literal en app/scalp_logic.py:5628",
-        "assessment": "asignado en app/rutas/scalp.py:139",
+        "assessment": "asignado en app/rutas/scalp.py:147",
         "note": "literal en app/scalp_logic.py:5630",
-        "profiles": "asignado en app/rutas/scalp.py:152",
+        "profiles": "asignado en app/rutas/scalp.py:160",
         "sizes_usd": "literal en app/scalp_logic.py:5627",
         "stale_after_seconds": "literal en app/scalp_logic.py:5629",
         "status": "literal en app/scalp_logic.py:5632",
@@ -73968,49 +74073,49 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/scalp.py:117",
+          "donde": "app/rutas/scalp.py:125",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/scalp.py:120",
-          "propio": true
-        },
-        {
-          "codigo": 422,
-          "detalle": "sizes debe ser una lista de numeros",
-          "donde": "app/rutas/scalp.py:126",
-          "propio": true
-        },
-        {
-          "codigo": 422,
-          "detalle": "hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD",
           "donde": "app/rutas/scalp.py:128",
           "propio": true
         },
         {
           "codigo": 422,
+          "detalle": "sizes debe ser una lista de numeros",
+          "donde": "app/rutas/scalp.py:134",
+          "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": "hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD",
+          "donde": "app/rutas/scalp.py:136",
+          "propio": true
+        },
+        {
+          "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/scalp.py:162",
+          "donde": "app/rutas/scalp.py:170",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/scalp.py:165",
+          "donde": "app/rutas/scalp.py:173",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/scalp.py:168",
+          "donde": "app/rutas/scalp.py:176",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000",
-          "donde": "app/rutas/scalp.py:178",
+          "donde": "app/rutas/scalp.py:186",
           "propio": false
         }
       ],
@@ -74061,19 +74166,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 86,
+      "decorador_linea": 94,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['entry', 'exchange', 'fee_bps_per_side', 'funding_bps', 'order_type', 'profile', 'size_usd', 'sizes', 'stop', 'symbol', 'target']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 153,
+      "fin": 161,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.scalp.scalp_execution_cost",
       "impacto_del_handler": 1,
-      "linea": 87,
+      "linea": 95,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.rutas.scalp._slippage_para",
@@ -74206,13 +74311,13 @@
     {
       "camino": "/api/scalp/liquidation-levels",
       "campos": {
-        "as_of": "literal en app/rutas/scalp.py:464",
-        "bucket_bps": "literal en app/rutas/scalp.py:463",
-        "minutes": "literal en app/rutas/scalp.py:462",
-        "rows": "literal en app/rutas/scalp.py:467",
-        "symbol": "literal en app/rutas/scalp.py:461",
-        "window_end": "literal en app/rutas/scalp.py:466",
-        "window_start": "literal en app/rutas/scalp.py:465"
+        "as_of": "literal en app/rutas/scalp.py:472",
+        "bucket_bps": "literal en app/rutas/scalp.py:471",
+        "minutes": "literal en app/rutas/scalp.py:470",
+        "rows": "literal en app/rutas/scalp.py:475",
+        "symbol": "literal en app/rutas/scalp.py:469",
+        "window_end": "literal en app/rutas/scalp.py:474",
+        "window_start": "literal en app/rutas/scalp.py:473"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -74281,19 +74386,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 410,
+      "decorador_linea": 418,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 468,
+      "fin": 476,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.scalp.liquidation_levels",
       "impacto_del_handler": 1,
-      "linea": 411,
+      "linea": 419,
       "llama_directo": [
         "app.rutas.comun.records",
         "app.rutas.comun.validate_symbol"
@@ -74423,19 +74528,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 245,
+      "decorador_linea": 253,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 249,
+      "fin": 257,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.scalp.scalp_liquidations",
       "impacto_del_handler": 1,
-      "linea": 246,
+      "linea": 254,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.scalp_liquidations"
@@ -74472,13 +74577,13 @@
     {
       "camino": "/api/scalp/orderbook",
       "campos": {
-        "freshness": "literal en app/rutas/scalp.py:232",
+        "freshness": "literal en app/rutas/scalp.py:240",
         "freshness.age_seconds": "literal en app/ai_context.py:736",
         "freshness.as_of": "literal en app/ai_context.py:735",
         "freshness.max_age_seconds": "literal en app/ai_context.py:737",
         "freshness.status": "literal en app/ai_context.py:734",
-        "rows": "literal en app/rutas/scalp.py:231",
-        "symbol": "literal en app/rutas/scalp.py:230"
+        "rows": "literal en app/rutas/scalp.py:239",
+        "symbol": "literal en app/rutas/scalp.py:238"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -74553,19 +74658,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 220,
+      "decorador_linea": 228,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 233,
+      "fin": 241,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.scalp.scalp_orderbook",
       "impacto_del_handler": 1,
-      "linea": 221,
+      "linea": 229,
       "llama_directo": [
         "app.ai_context.orderbook_freshness",
         "app.rutas.comun.records",
@@ -74606,15 +74711,15 @@
     {
       "camino": "/api/scalp/signals",
       "campos": {
-        "as_of": "literal en app/rutas/scalp.py:398",
-        "count": "literal en app/rutas/scalp.py:393",
-        "limit": "literal en app/rutas/scalp.py:392",
-        "rows": "literal en app/rutas/scalp.py:399",
-        "servida_desde": "literal en app/rutas/scalp.py:395",
-        "servida_hasta": "literal en app/rutas/scalp.py:396",
-        "symbol": "literal en app/rutas/scalp.py:391",
-        "truncated": "literal en app/rutas/scalp.py:394",
-        "ventana_maxima_h": "literal en app/rutas/scalp.py:397"
+        "as_of": "literal en app/rutas/scalp.py:406",
+        "count": "literal en app/rutas/scalp.py:401",
+        "limit": "literal en app/rutas/scalp.py:400",
+        "rows": "literal en app/rutas/scalp.py:407",
+        "servida_desde": "literal en app/rutas/scalp.py:403",
+        "servida_hasta": "literal en app/rutas/scalp.py:404",
+        "symbol": "literal en app/rutas/scalp.py:399",
+        "truncated": "literal en app/rutas/scalp.py:402",
+        "ventana_maxima_h": "literal en app/rutas/scalp.py:405"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -74689,19 +74794,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 360,
+      "decorador_linea": 368,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 400,
+      "fin": 408,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.scalp.scalp_signals",
       "impacto_del_handler": 1,
-      "linea": 361,
+      "linea": 369,
       "llama_directo": [
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.records",
@@ -74815,7 +74920,7 @@
         "spot_price": "literal en app/scalp_logic.py:873",
         "spread_bps": "literal en app/scalp_logic.py:881",
         "state": "literal en app/scalp_logic.py:853",
-        "symbol": "literal en app/rutas/scalp.py:54",
+        "symbol": "literal en app/rutas/scalp.py:55",
         "vwap_dist_pct": "literal en app/scalp_logic.py:922",
         "wall_down_pct": "literal en app/scalp_logic.py:886",
         "wall_up_pct": "literal en app/scalp_logic.py:885"
@@ -74918,19 +75023,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 49,
+      "decorador_linea": 50,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/scalp.py",
-      "fin": 54,
+      "fin": 55,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.scalp.scalp_summary",
       "impacto_del_handler": 1,
-      "linea": 50,
+      "linea": 51,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.compute_scalp_summary",
@@ -78573,6 +78678,7 @@
             "tests/test_hal3_k44_pantallas.py:85",
             "tests/test_hal3_k44_pantallas.py:120",
             "tests/test_hal3_k44_pantallas.py:163",
+            "tests/test_pan3_sesiones.py:1",
             "tests/test_rutas_operacion.py:5"
           ]
         }
@@ -78580,7 +78686,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 78,
-        "n_menciones": 47,
+        "n_menciones": 48,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -79930,7 +80036,7 @@
         {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:356"
+          "sitio": "app/libro_lectura.py:382"
         },
         {
           "funcion": "app.liq_canal_mudo.cubos_mudos",
@@ -79970,12 +80076,12 @@
         {
           "funcion": "app.orderflow_lectura.indicadores",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:1201"
+          "sitio": "app/orderflow_lectura.py:1221"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:595"
+          "sitio": "app/orderflow_lectura.py:596"
         }
       ],
       "leida_por": [
@@ -80427,7 +80533,7 @@
         {
           "funcion": "app.rutas.scalp.liquidation_levels",
           "origen": "literal",
-          "sitio": "app/rutas/scalp.py:422"
+          "sitio": "app/rutas/scalp.py:430"
         },
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
@@ -80463,6 +80569,11 @@
           "funcion": "app.scalp_logic.scalp_basis",
           "origen": "literal",
           "sitio": "app/scalp_logic.py:5858"
+        },
+        {
+          "funcion": "app.ventana_corta.fin_servido",
+          "origen": "constante SERVIDOS_SQL",
+          "sitio": "app/ventana_corta.py:23"
         }
       ],
       "leida_por": [
@@ -80477,6 +80588,7 @@
         "/api/scalp/absorption",
         "/api/scalp/alerts",
         "/api/scalp/basis",
+        "/api/scalp/delta-matrix",
         "/api/scalp/execution-cost",
         "/api/scalp/liquidation-levels",
         "/api/scalp/summary",
@@ -80614,7 +80726,7 @@
         {
           "funcion": "app.orderflow_lectura.indicadores",
           "origen": "constante SUELTAS_SQL",
-          "sitio": "app/orderflow_lectura.py:1070"
+          "sitio": "app/orderflow_lectura.py:1090"
         },
         {
           "funcion": "app.rutas.operacion.ai_context_liq_burst",
@@ -80629,7 +80741,7 @@
         {
           "funcion": "app.rutas.scalp.liquidation_levels",
           "origen": "literal",
-          "sitio": "app/rutas/scalp.py:422"
+          "sitio": "app/rutas/scalp.py:430"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -81214,7 +81326,7 @@
         {
           "funcion": "app.rutas.scalp.liquidation_levels",
           "origen": "literal",
-          "sitio": "app/rutas/scalp.py:422"
+          "sitio": "app/rutas/scalp.py:430"
         },
         {
           "funcion": "app.rutas.series.cvd_divergence",
@@ -81787,7 +81899,7 @@
         {
           "funcion": "app.orderflow_lectura.pasos",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:111"
+          "sitio": "app/orderflow_lectura.py:112"
         }
       ],
       "leida_por": [
@@ -81862,7 +81974,7 @@
         {
           "funcion": "app.orderflow_lectura._barrido_liquidaciones",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:1119"
+          "sitio": "app/orderflow_lectura.py:1139"
         },
         {
           "funcion": "app.relevo.relevados",
@@ -81975,7 +82087,7 @@
         {
           "funcion": "app.rutas.scalp.scalp_signals",
           "origen": "literal",
-          "sitio": "app/rutas/scalp.py:370"
+          "sitio": "app/rutas/scalp.py:378"
         }
       ],
       "leida_por": [
@@ -82817,6 +82929,11 @@
           "sitio": "app/scalp_logic.py:5858"
         },
         {
+          "funcion": "app.ventana_corta.fin_servido",
+          "origen": "constante SERVIDOS_SQL",
+          "sitio": "app/ventana_corta.py:23"
+        },
+        {
           "funcion": "app.ws_collector.flush_realtime",
           "origen": "literal",
           "sitio": "app/ws_collector.py:503"
@@ -82833,6 +82950,7 @@
         "/api/quality/feeds",
         "/api/scalp/alerts",
         "/api/scalp/basis",
+        "/api/scalp/delta-matrix",
         "/api/scalp/execution-cost",
         "/api/scalp/summary",
         "/api/stream"
@@ -83241,7 +83359,7 @@
         {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:348"
+          "sitio": "app/libro_lectura.py:374"
         }
       ]
     },
@@ -83258,17 +83376,17 @@
         {
           "funcion": "app.libro_lectura.fotos",
           "origen": "constante FOTOS_SQL",
-          "sitio": "app/libro_lectura.py:114"
+          "sitio": "app/libro_lectura.py:115"
         },
         {
           "funcion": "app.libro_lectura.mapa",
           "origen": "constante MAPA_SQL",
-          "sitio": "app/libro_lectura.py:164"
+          "sitio": "app/libro_lectura.py:165"
         },
         {
           "funcion": "app.libro_lectura.mapa",
           "origen": "constante MAPA_ULTIMO_SQL",
-          "sitio": "app/libro_lectura.py:178"
+          "sitio": "app/libro_lectura.py:179"
         },
         {
           "funcion": "app.libro_minuto.Copiador.vuelta",
@@ -83295,12 +83413,12 @@
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_ULTIMA_SQL",
-          "sitio": "app/libro_lectura.py:372"
+          "sitio": "app/libro_lectura.py:398"
         },
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_RANGO_SQL",
-          "sitio": "app/libro_lectura.py:375"
+          "sitio": "app/libro_lectura.py:401"
         }
       ]
     },
@@ -83733,17 +83851,17 @@
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:581"
+          "sitio": "app/orderflow_lectura.py:582"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/orderflow_lectura.py:590"
+          "sitio": "app/orderflow_lectura.py:591"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:590"
+          "sitio": "app/orderflow_lectura.py:591"
         }
       ]
     },
@@ -83814,7 +83932,7 @@
         {
           "funcion": "app.orderflow_lectura.grandes",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:560"
+          "sitio": "app/orderflow_lectura.py:561"
         }
       ]
     },
@@ -83859,7 +83977,7 @@
         {
           "funcion": "app.orderflow_lectura._paso_resuelto",
           "origen": "constante HECHAS_SQL",
-          "sitio": "app/orderflow_lectura.py:203"
+          "sitio": "app/orderflow_lectura.py:204"
         },
         {
           "funcion": "app.orderflow.deshace_rebaja",
@@ -84040,7 +84158,7 @@
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante SPOT_SQL",
-          "sitio": "app/orderflow_lectura.py:1374"
+          "sitio": "app/orderflow_lectura.py:1394"
         }
       ]
     },
@@ -84068,32 +84186,32 @@
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1382"
+          "sitio": "app/orderflow_lectura.py:1402"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1382"
+          "sitio": "app/orderflow_lectura.py:1402"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante HORAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1389"
+          "sitio": "app/orderflow_lectura.py:1409"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante HORAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1389"
+          "sitio": "app/orderflow_lectura.py:1409"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante DIAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1395"
+          "sitio": "app/orderflow_lectura.py:1415"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
           "origen": "constante MARCAS_CAPA_SQL",
-          "sitio": "app/orderflow_lectura.py:1645"
+          "sitio": "app/orderflow_lectura.py:1665"
         }
       ]
     },
@@ -84126,7 +84244,7 @@
         {
           "funcion": "app.orderflow_lectura.tamanos",
           "origen": "constante TAMANOS_SQL",
-          "sitio": "app/orderflow_lectura.py:1400"
+          "sitio": "app/orderflow_lectura.py:1420"
         }
       ]
     },
@@ -84164,7 +84282,7 @@
         {
           "funcion": "app.orderflow_lectura.tamanos",
           "origen": "constante DIAS_TAMANO_SQL",
-          "sitio": "app/orderflow_lectura.py:1405"
+          "sitio": "app/orderflow_lectura.py:1425"
         }
       ]
     },
@@ -84207,32 +84325,32 @@
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante UMBRALES_RANGO_SQL",
-          "sitio": "app/orderflow_lectura.py:1319"
+          "sitio": "app/orderflow_lectura.py:1339"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante UMBRALES_RANGO_SQL",
-          "sitio": "app/orderflow_lectura.py:1319"
+          "sitio": "app/orderflow_lectura.py:1339"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1382"
+          "sitio": "app/orderflow_lectura.py:1402"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1382"
+          "sitio": "app/orderflow_lectura.py:1402"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_ahora",
           "origen": "constante UMBRALES_CAPA_SQL",
-          "sitio": "app/orderflow_lectura.py:1654"
+          "sitio": "app/orderflow_lectura.py:1674"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
           "origen": "constante UMBRALES_CAPA_SQL",
-          "sitio": "app/orderflow_lectura.py:1654"
+          "sitio": "app/orderflow_lectura.py:1674"
         }
       ]
     },
