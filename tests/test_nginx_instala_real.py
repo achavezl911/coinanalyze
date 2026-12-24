@@ -1,7 +1,8 @@
 """NGX · `coin-op nginx-instala` contra un nginx de verdad: las pruebas de tests/nginx_casos.py y las que solo el puede decidir.
 
 Pide NGINX_PRUEBAS, la ruta de un nginx cualquiera: basta con desempaquetar el paquete, sin instalarlo. Corre sin
-privilegios, con su prefijo y sus puertos en la carpeta de la prueba; el del sistema no se toca. La CI no lo trae.
+privilegios, con su prefijo y sus puertos en la carpeta de la prueba; el del sistema no se toca. La CI pone el de su maquina,
+/opt/nginx-pruebas/nginx (ci.yml): si la variable esta y el fichero no, es un fallo que lo nombra, nunca un salto.
 """
 
 import base64
@@ -44,6 +45,7 @@ pytestmark = pytest.mark.skipif(not NGINX, reason="sin NGINX_PRUEBAS (la ruta de
 
 @pytest.fixture
 def motor():
+    assert os.path.isfile(NGINX) and os.access(NGINX, os.X_OK), f"falta el nginx de NGINX_PRUEBAS: {NGINX} no es un ejecutable"
     return NGINX
 
 

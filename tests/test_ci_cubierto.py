@@ -17,7 +17,10 @@ en local algo que ya no representa a CI, y eso da una confianza que no correspon
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
+
+import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
 CI = RAIZ / ".github" / "workflows" / "ci.yml"
@@ -43,7 +46,10 @@ PASOS_CONOCIDOS = {
         "git fetch --no-tags origin main (SIN --depth: en un clon completo lo deja superficial); "
         "sin origin/main, tests/test_entradas_reglamento.py se salta fuera de CI y falla dentro"
     ),
-    "Pytest": ".venv/bin/pytest -q -n 4 (o -q a secas, en serie: las mismas pruebas)",
+    "Pytest": (
+        "NGINX_PRUEBAS=/opt/nginx-pruebas/nginx .venv/bin/pytest -q -n 4 (o -q a secas, en serie: las mismas pruebas; sin la "
+        "variable, tests/test_nginx_instala_real.py se salta)"
+    ),
     "Drop disposable test database": "no aplica en local",
     "JavaScript tests": "node --test tests/js/",
     "Checks del arnes (K15)": "harness/bin/verify",
@@ -101,3 +107,28 @@ def test_los_dos_que_se_saltaron_estan_dentro():
     assert "JavaScript tests" in PASOS_CONOCIDOS
     assert "node --test tests/js/" in PASOS_CONOCIDOS["JavaScript tests"]
     assert "Compile all (syntax check)" in PASOS_CONOCIDOS
+
+
+# ---- NOC-1: las pruebas de nginx corren en la CI con el de su maquina
+def _paso_pytest() -> tuple[str, str]:
+    """(la ruta de NGINX_PRUEBAS, el `run:` del paso Pytest sin su sangria)."""
+    paso = CI.read_text(encoding="utf-8").split("      - name: Pytest\n", 1)[1].split("\n\n", 1)[0]
+    orden = paso.split("        run: |\n", 1)[1]
+    return re.search(r"^          NGINX_PRUEBAS: (\S+)$", paso, re.M)[1], re.sub(r"^ {10}", "", orden, flags=re.M)
+
+
+@pytest.mark.parametrize(("hay", "rc"), [("ejecutable", 0), ("sin permiso", 1), ("nada", 1)])
+def test_sin_el_nginx_de_la_maquina_el_paso_falla_antes_de_empezar_y_dice_que_falta(tmp_path, hay, rc):
+    ruta, orden = _paso_pytest()
+    assert ruta == "/opt/nginx-pruebas/nginx"
+    (tmp_path / ".venv/bin").mkdir(parents=True)
+    (tmp_path / ".venv/bin/activate").write_text(f"PATH={tmp_path}:$PATH\n")
+    for nombre in ("pytest", *(["nginx"] if hay != "nada" else [])):
+        (tmp_path / nombre).write_text("#!/bin/sh\necho corre $NGINX_PRUEBAS\n")
+        (tmp_path / nombre).chmod(0o644 if (nombre, hay) == ("nginx", "sin permiso") else 0o755)
+    r = subprocess.run(["bash", "-e", "-c", orden], cwd=tmp_path, capture_output=True, text=True, check=False,
+                       env={"PATH": "/usr/bin:/bin", "NGINX_PRUEBAS": f"{tmp_path}/nginx"})
+    assert r.returncode == rc and (f"corre {tmp_path}" in r.stdout) == (rc == 0)
+    assert (f"::error::falta {tmp_path}/nginx" in r.stdout) == (rc == 1)
+    lista = (RAIZ / "tests/saltadas-permitidas.tsv").read_text(encoding="utf-8")
+    assert "nginx" not in lista

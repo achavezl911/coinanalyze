@@ -187,11 +187,16 @@ jobs:
       # proceso se quedo 25 min con la cola mientras los otros tres estaban parados.
       # -rs Y NINGUNA SALTADA EN SILENCIO (L18): con GITHUB_ACTIONS=true, tests/saltadas.py hace fallar la corrida si
       # una prueba se salta sin estar en tests/saltadas-permitidas.tsv, y si una linea de la lista caduco o ya sobra.
+      # NGINX_PRUEBAS (NOC-1): el nginx de verdad contra el que corre tests/test_nginx_instala_real.py. Es un fichero de root
+      # en la maquina de este runner, no un paquete: sin el, 164 pruebas se saltaban. Si falta, el paso falla ANTES de empezar
+      # y dice que falta; saltarlas otra vez no es una opcion, porque ya no estan en la lista.
       - name: Pytest
         if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
         env:
           TEST_DATABASE_URL: "postgresql:///${{ steps.testdb.outputs.db }}?host=/var/run/postgresql"
+          NGINX_PRUEBAS: /opt/nginx-pruebas/nginx
         run: |
+          [ -x "$NGINX_PRUEBAS" ] || { echo "::error::falta $NGINX_PRUEBAS en esta maquina (un nginx 1.26 ejecutable, de root, 0755): sin el no corre tests/test_nginx_instala_real.py"; exit 1; }
           . .venv/bin/activate
           pytest -q -rs -n "$(nproc)" --dist worksteal
 
