@@ -155,9 +155,9 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.data_gap.repone`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:437` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.repone_suelto`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:441` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.tope_a_cobertura`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:395` | 0 | **19** | 19 | **19** |
-| [`app.libro.declara_hueco`](impacto/app-libro.md) | `app/libro.py:1221` | 0 | **19** | 19 | **19** |
-| [`app.orderflow.declara_hueco`](impacto/app-orderflow.md) | `app/orderflow.py:770` | 0 | **19** | 19 | **19** |
-| [`app.orderflow.rebaja_minuto`](impacto/app-orderflow.md) | `app/orderflow.py:863` | 0 | **19** | 19 | **19** |
+| [`app.libro.declara_hueco`](impacto/app-libro.md) | `app/libro.py:1229` | 0 | **19** | 19 | **19** |
+| [`app.orderflow.declara_hueco`](impacto/app-orderflow.md) | `app/orderflow.py:721` | 0 | **19** | 19 | **19** |
+| [`app.orderflow.rebaja_minuto`](impacto/app-orderflow.md) | `app/orderflow.py:814` | 0 | **19** | 19 | **19** |
 | [`app.datos.ohlcv.tabla_finales`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:205` | 18 | **0** | 51 ↑ | **18** |
 | [`app.metrics.current_nyse_start`](impacto/app-metrics.md) | `app/metrics.py:63` | 18 | **0** | 15 ↑ | **18** |
 | [`app.data_gaps.blocking_requirement_keys`](impacto/app-data_gaps.md) | `app/data_gaps.py:116` | 17 | **0** | 15 ↑ | **17** |
@@ -922,22 +922,22 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.data_gaps.recover_unresolved_gaps`](impacto/app-data_gaps.md) | `app/data_gaps.py:1334` | 0 | **0** | 19 ↑ | **0** |
 | [`app.data_gaps.rellena_de_captura`](impacto/app-data_gaps.md) | `app/data_gaps.py:1629` | 0 | **0** | 19 ↑ | **0** |
 | [`app.data_gaps.validate_recovery`](impacto/app-data_gaps.md) | `app/data_gaps.py:1197` | 0 | **0** | 19 ↑ | **0** |
-| [`app.libro._evidencia`](impacto/app-libro.md) | `app/libro.py:1229` | 0 | **0** | 19 ↑ | **0** |
+| [`app.libro._evidencia`](impacto/app-libro.md) | `app/libro.py:1237` | 0 | **0** | 19 ↑ | **0** |
 | [`app.libro._hasta`](impacto/app-libro.md) | `app/libro.py:1163` | 0 | **0** | 19 ↑ | **0** |
-| [`app.libro._olvida`](impacto/app-libro.md) | `app/libro.py:1288` | 0 | **0** | 19 ↑ | **0** |
-| [`app.libro._ts`](impacto/app-libro.md) | `app/libro.py:1217` | 0 | **0** | 19 ↑ | **0** |
-| [`app.libro.declara_parada_anterior`](impacto/app-libro.md) | `app/libro.py:1341` | 0 | **0** | 19 ↑ | **0** |
-| [`app.libro.escribe_minuto`](impacto/app-libro.md) | `app/libro.py:1238` | 0 | **0** | 19 ↑ | **0** |
-| [`app.libro.recoge_reposicion`](impacto/app-libro.md) | `app/libro.py:1268` | 0 | **0** | 19 ↑ | **0** |
-| [`app.libro.vuelca`](impacto/app-libro.md) | `app/libro.py:1302` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow._conexion`](impacto/app-orderflow.md) | `app/orderflow.py:909` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow._lotes`](impacto/app-orderflow.md) | `app/orderflow.py:1082` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow._trozos`](impacto/app-orderflow.md) | `app/orderflow.py:904` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow.declara_dudosas`](impacto/app-orderflow.md) | `app/orderflow.py:892` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow.declara_parada_anterior`](impacto/app-orderflow.md) | `app/orderflow.py:1114` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow.declara_sin_fila`](impacto/app-orderflow.md) | `app/orderflow.py:883` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow.escribe_minutos`](impacto/app-orderflow.md) | `app/orderflow.py:778` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow.vuelca`](impacto/app-orderflow.md) | `app/orderflow.py:923` | 0 | **0** | 19 ↑ | **0** |
+| [`app.libro._olvida`](impacto/app-libro.md) | `app/libro.py:1296` | 0 | **0** | 19 ↑ | **0** |
+| [`app.libro._ts`](impacto/app-libro.md) | `app/libro.py:1225` | 0 | **0** | 19 ↑ | **0** |
+| [`app.libro.declara_parada_anterior`](impacto/app-libro.md) | `app/libro.py:1349` | 0 | **0** | 19 ↑ | **0** |
+| [`app.libro.escribe_minuto`](impacto/app-libro.md) | `app/libro.py:1246` | 0 | **0** | 19 ↑ | **0** |
+| [`app.libro.recoge_reposicion`](impacto/app-libro.md) | `app/libro.py:1276` | 0 | **0** | 19 ↑ | **0** |
+| [`app.libro.vuelca`](impacto/app-libro.md) | `app/libro.py:1310` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow._conexion`](impacto/app-orderflow.md) | `app/orderflow.py:860` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow._lotes`](impacto/app-orderflow.md) | `app/orderflow.py:1118` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow._trozos`](impacto/app-orderflow.md) | `app/orderflow.py:855` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.declara_dudosas`](impacto/app-orderflow.md) | `app/orderflow.py:843` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.declara_parada_anterior`](impacto/app-orderflow.md) | `app/orderflow.py:1150` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.declara_sin_fila`](impacto/app-orderflow.md) | `app/orderflow.py:834` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.escribe_minutos`](impacto/app-orderflow.md) | `app/orderflow.py:729` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.vuelca`](impacto/app-orderflow.md) | `app/orderflow.py:874` | 0 | **0** | 19 ↑ | **0** |
 | [`app.orderflow_cobertura._escritos`](impacto/app-orderflow_cobertura.md) | `app/orderflow_cobertura.py:544` | 0 | **0** | 19 ↑ | **0** |
 | [`app.orderflow_cobertura._grupos`](impacto/app-orderflow_cobertura.md) | `app/orderflow_cobertura.py:524` | 0 | **0** | 19 ↑ | **0** |
 | [`app.orderflow_cobertura._ts`](impacto/app-orderflow_cobertura.md) | `app/orderflow_cobertura.py:110` | 0 | **0** | 19 ↑ | **0** |
