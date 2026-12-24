@@ -90,3 +90,5 @@ funcion app.scalp_logic._gap_too_large retirada
 ruta /api/structure ya no lee futures_trades_realtime
 funcion app.scalp_logic._dsr retirada # PAN-1: un cierre de cada n no es una barra; lo hace app.direccion.barras_de_sesiones
 funcion app.scalp_logic.compute_swing_score.stb retirada # PAN-1: el voto de la estructura lo da app.direccion.voto_estructura
+ruta /api/scalp/delta-matrix lee futures_trades_realtime # PAN3-N8: hasta donde han llegado los dos mercados
+ruta /api/scalp/delta-matrix lee spot_trades_realtime # PAN3-N8: hasta donde han llegado los dos mercados

@@ -202,9 +202,25 @@ function initDiffToggle() {
   box.addEventListener('change', apply);
   apply();
 }
+// PAN-3: donde acaban las ventanas de hasta un minuto. El servidor las corta en el último tramo de 5 s que tienen los dos mercados y no
+// en la hora de la lectura; `*_end_gap_seconds` va de la lectura al INICIO de ese tramo, y es el mismo en los dos cuando están ancladas.
+function finVentanasCortas(rows) {
+  const cortas = safeArray(rows).filter(r => ['15s', '30s', '1m'].includes(r.window));
+  if (!cortas.length) return 'Sin dato: la matriz no ha contestado.';
+  const lectura = Date.parse(cortas[0].as_of);
+  const huecos = cortas.flatMap(r => [asNumber(r.spot_end_gap_seconds), asNumber(r.futures_end_gap_seconds)]);
+  if (huecos.includes(null) || Number.isNaN(lectura)) return '15 s, 30 s y 1 min: sin dato reciente de spot, de futuros o de los dos.';
+  const hora = ms => `${new Date(ms).toISOString().slice(11, 19)}Z`;
+  const atras = Math.max(...huecos) - 5;
+  if (atras > 30 || Math.min(...huecos) !== atras + 5) {
+    return `A 15 s, 30 s y 1 min les falta el final: spot y futuros no tienen a la vez ningún tramo de los últimos 30 s (lectura de las ${hora(lectura)}).`;
+  }
+  return `15 s, 30 s y 1 min acaban a las ${hora(lectura - atras * 1000)}, ${number(atras, 0)} s antes de la lectura: en el último tramo de 5 s que ya tienen spot y futuros.`;
+}
 function renderDeltaMatrix(rows) {
   const body = $('delta-matrix');
   body.replaceChildren();
+  $('delta-fin-note').textContent = finVentanasCortas(rows);
   const verDiff = !!($('show-diff') && $('show-diff').checked);
   for (const r of safeArray(rows)) {
     const tr = document.createElement('tr');
@@ -216,6 +232,11 @@ function renderDeltaMatrix(rows) {
     // ejemplo con el que Alejandro pidio separar los dos vocabularios.
     const statusCell = td(tr, coverage, complete ? 'estado-ok' : 'estado-aviso');
     statusCell.title = `Spot: ${r.spot_source || 'sin fuente'} · lag ${number(r.spot_end_gap_seconds, 0)} s`;
+    // PAN-3: por qué una corta es parcial aunque el colector esté vivo. Es lo que suma el servidor: tramos con venue_count = 2.
+    const falta = [['spot', r.spot_coverage_reason], ['futuros', r.futures_coverage_reason]].filter(x => x[1] === 'internal_gap').map(x => x[0]);
+    if (['15s', '30s', '1m'].includes(r.window) && falta.length) {
+      statusCell.title += ` · falta algún tramo de 5 s en ${falta.join(' y ')}: solo se suman los que tienen operaciones de Binance y de Bybit`;
+    }
     // Lo direccional son las DOS patas y su cuadrante. El diferencial spot-futuros no lo es
     // (medido: su signo es el del CVD de futuros invertido en 93-94% de las sesiones), asi
     // que baja a columna de auditoria, sin color y oculta por defecto.

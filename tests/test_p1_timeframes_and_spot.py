@@ -72,6 +72,9 @@ async def test_la_matriz_no_pide_ventanas_que_la_retencion_no_cubre() -> None:
         async def fetchval(self, _query):
             return datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
 
+        async def fetch(self, *_a):  # PAN-3: la ruta mira antes hasta donde han llegado los dos mercados
+            return []
+
     class FakePool:
         def acquire(self):
             class Ctx:

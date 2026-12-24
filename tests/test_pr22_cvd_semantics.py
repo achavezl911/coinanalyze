@@ -196,6 +196,9 @@ class _NoopConnection:
     async def fetchval(self, *_a, **_k):
         return None
 
+    async def fetch(self, *_a, **_k):  # PAN-3: la matriz de delta mira antes hasta donde han llegado los dos mercados
+        return []
+
 
 async def _delta_rows(
     monkeypatch: pytest.MonkeyPatch,
