@@ -34,6 +34,9 @@
 #       escribe NULL y no 0.0.
 #   2 · CREDIBILIDAD, eslabon 6: el score guardado se REPLICA desde sus cinco entradas con
 #       la funcion real del modulo. Sin esto el resto es una opinion sobre codigo leido.
+#       La del interes abierto se MIDE en open_interest y no se lee de oi_chg_24h_pct (PAN-2): esa columna va en monedas y
+#       el regimen 3 vota con el cambio en USD. La barra de ahora es la de la foto (oi, metrics_cutoff_at) y la de 24 h
+#       antes sale de su corte, que no se guarda: el de 5 min de su hora o, en los primeros segundos, el anterior.
 #   CONTROL POSITIVO, obligatorio: un simbolo que SI tiene operaciones grandes -SOL las
 #       tiene a diario- tiene que SEGUIR votando: whale_intensity no nula, alguna
 #       distinta de cero, y su score replicandose igual. Un arreglo que anule el
@@ -73,13 +76,23 @@ PY="$REPO/.venv/bin/python"
 VENTANA='30 minutes'
 
 filas=$(TODO=1 "$B/bin/prodsql" "
-SELECT symbol, ts,
-       cvd_spot_imbalance_24h, cvd_fut_imbalance_24h, oi_chg_24h_pct, fr_avg,
-       long_liq_24h, short_liq_24h, whale_intensity, whale_label,
-       regime_score, regime_label, regime_logic_version
-FROM metrics_snapshot
-WHERE ts >= now() - interval '$VENTANA'
-ORDER BY ts
+SELECT m.symbol, m.ts,
+       m.cvd_spot_imbalance_24h, m.cvd_fut_imbalance_24h,
+       (SELECT string_agg(DISTINCT ((m.oi - a.oi_close) / NULLIF(a.oi_close, 0) * 100)::text, ' ')
+        FROM (VALUES (interval '0'), (interval '5 minutes')) AS k(atras)
+        CROSS JOIN LATERAL (SELECT date_bin('5 minutes', m.ts, 'epoch') - k.atras AS corte) c
+        CROSS JOIN LATERAL (
+          SELECT o.oi_close FROM open_interest o
+          WHERE o.symbol = m.symbol AND o.interval = '5min'
+            AND o.ts >= c.corte - interval '24 hours 10 minutes' AND o.ts < c.corte - interval '24 hours'
+          ORDER BY o.ts DESC LIMIT 1) a
+        WHERE c.corte > m.metrics_cutoff_at) AS oi_usd,
+       m.fr_avg,
+       m.long_liq_24h, m.short_liq_24h, m.whale_intensity, m.whale_label,
+       m.regime_score, m.regime_label, m.regime_logic_version
+FROM metrics_snapshot m
+WHERE m.ts >= now() - interval '$VENTANA'
+ORDER BY m.ts
 " 2>&1)
 rc=$?
 [ $rc -eq 0 ] && [ -n "$filas" ] || {
@@ -165,7 +178,7 @@ TOLERA = DIA - COBERTURA_MINIMA * DIA  # segundos que le pueden faltar a una ven
 MARGEN = 120                           # el de la consulta
 SIN_CINTA = (0.0, 0.0, DIA, DIA, 0, 0, 0, 0)  # la moneda no vino en las cotas: falta todo, y eso no es un importe de cero
 
-CAMPOS = ("cvd_spot_imbalance_24h", "cvd_fut_imbalance_24h", "oi_chg_24h_pct", "fr_avg",
+CAMPOS = ("cvd_spot_imbalance_24h", "cvd_fut_imbalance_24h", "oi_usd", "fr_avg",
           "long_liq_24h", "short_liq_24h", "whale_intensity")
 filas = []
 for l in crudo[0].splitlines():
@@ -176,7 +189,7 @@ for l in crudo[0].splitlines():
         continue
     fila = {"symbol": p[0], "ts": p[1]}
     for i, campo in enumerate(CAMPOS):
-        fila[campo] = num(p[2 + i])
+        fila[campo] = [float(x) for x in p[2 + i].split()] if campo == "oi_usd" else num(p[2 + i])
     fila["whale_label"] = p[9] or None
     fila["regime_score"] = num(p[10])
     fila["regime_label"] = p[11] or None
@@ -257,12 +270,14 @@ for simbolo, b, baja, umbral in con_actividad:
 # perdida explicita no es una ausencia sana- y se nota en las entradas guardadas, porque
 # cada fuente bloqueada deja su columna en NULL. Reproducirla es parte de replicar.
 ENTRADAS_OBLIGATORIAS = ("cvd_spot_imbalance_24h", "cvd_fut_imbalance_24h",
-                         "oi_chg_24h_pct", "fr_avg", "long_liq_24h", "short_liq_24h")
+                         "fr_avg", "long_liq_24h", "short_liq_24h")
 
 def replicar(f):
-    if any(f[c] is None for c in ENTRADAS_OBLIGATORIAS):
+    # el score con cada corte posible, y de ellos el mas cercano al guardado
+    if any(f[c] is None for c in ENTRADAS_OBLIGATORIAS) or not f["oi_usd"]:
         return None, "Sin datos suficientes"
-    return compute_regime(f)
+    posibles = [compute_regime({**f, "oi_chg_24h_pct": usd}) for usd in f["oi_usd"]]
+    return min(posibles, key=lambda r: abs((r[0] or 0) - (f["regime_score"] or 0)))
 
 descuadres = []
 for f in filas:
