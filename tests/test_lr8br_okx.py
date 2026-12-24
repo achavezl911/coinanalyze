@@ -133,7 +133,9 @@ async def test_4_un_salto_cuesta_sus_minutos_y_no_el_dia(base, tmp_path, como, e
     if escribe:
         assert [x["ts"] for x in inf["minutos"]] == [t.isoformat() for t in bien]
         assert [await celdas(base, v, t) for t in bien] == [vivo] * len(bien)
-        assert await base.fetchval("SELECT status FROM data_gap") == ("unrecoverable" if cuales else "recovered")
+        # HUE-1: abiertos, solo los minutos que no se escribieron; antes, el hueco entero
+        fs = await base.fetch("SELECT status, start_ts, end_ts FROM data_gap")
+        assert {t for f in fs if f["status"] == "unrecoverable" for t in R.minutos_de(f)} == {FALTAN[i] for i in cuales}
 
 
 @pytest.mark.parametrize("como", ["principio", "principio con el de la vispera corto", "principio sin el de la vispera", "final",

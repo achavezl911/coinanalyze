@@ -73,7 +73,8 @@ async def test_1_el_vivo_alarga_el_hueco_entre_la_cuenta_y_el_cierre(bd, dsn, mo
 
     async def cuenta_y_llega_el_vivo(db, g):
         k, completo = await cuenta(db, g)
-        if completo and db.is_in_transaction() and not tareas:
+        # HUE-1: la fila entera; de un hueco a medias tambien se cuentan sus trozos repuestos, y esos no cierran nada
+        if completo and k["minutos"] == N and db.is_in_transaction() and not tareas:
             tareas.append(asyncio.create_task(l53r_vivo.cierra(otra, int(NUEVO.timestamp()))))
             await asyncio.wait(tareas, timeout=0.3)
         return k, completo
@@ -116,7 +117,7 @@ async def test_1_la_fila_que_crecio_antes_de_leerla_no_se_cierra(bd, dsn, monkey
     try:
         await corre(bd, red, V, M, NUEVO)
         await empezada[0]
-        assert await _huecos(bd) == ANTES and await _cerrados_sin_cubrir(bd) == []
+        assert await _huecos(bd) == LUEGO and await _cerrados_sin_cubrir(bd) == []     # HUE-1: a medias, se queda en lo que falta
     finally:
         await otra.close()
 

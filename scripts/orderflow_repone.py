@@ -260,11 +260,31 @@ SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, r
 # fila podia crecer entre la cuenta y el cierre, y se cerraba con un minuto sin cubrir. Con FOR UPDATE, o se lee ya
 # alargada, o el vivo espera a este COMMIT (milisegundos: es lo ultimo de cada minuto) y, si la fila se cerro, abre otra.
 # En el orden en que las toca el vivo (primero las de la parada, luego las desconexiones): sin abrazo mortal.
+# De una fila ya partida (HAL1-N1), todos sus trozos si la fila entera toca la ventana: el reparto se rehace entero.
 GAPS_BLOQUEA_SQL = """
-SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, recovery_metadata FROM data_gap
- WHERE feed = 'orderflow' AND detection_source = 'app.orderflow' AND status = 'unrecoverable'
-   AND exchange = $1 AND symbol = $2 AND start_ts < $4 AND end_ts > $3 AND evidence_type = ANY($5::text[])
+SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, recovery_metadata, resolution_reason FROM data_gap
+ WHERE feed = 'orderflow' AND exchange = $1 AND symbol = $2 AND evidence_type = ANY($5::text[])
+   AND (detection_source = 'app.orderflow' AND status = 'unrecoverable' AND start_ts < $4 AND end_ts > $3
+        OR recovery_metadata->'partido'->>'id' IN (
+             SELECT p.recovery_metadata->'partido'->>'id' FROM data_gap p
+              WHERE p.feed = 'orderflow' AND p.exchange = $1 AND p.symbol = $2 AND p.recovery_metadata ? 'partido'
+                AND least(p.start_ts, (p.recovery_metadata->'partido'->>'desde')::timestamptz) < $4
+                AND greatest(p.end_ts, (p.recovery_metadata->'partido'->>'hasta')::timestamptz) > $3))
  ORDER BY evidence_type, start_ts FOR UPDATE"""
+# Otra fila abierta que ya dice exactamente los mismos minutos: la clave unica no deja decirlos dos veces.
+GEMELAS_SQL = """
+SELECT o.start_ts, o.end_ts FROM data_gap g JOIN data_gap o USING (feed, exchange, market, symbol, granularity, evidence_type)
+ WHERE g.id = $1 AND o.id <> $1 AND o.detection_source = 'app.orderflow' AND o.recovery_metadata->'partido'->>'id' IS DISTINCT FROM $1::text
+   AND o.start_ts >= $2 AND o.end_ts <= $3"""
+# HAL1-N1: las filas abiertas con algun minuto que ya tiene sus 60 s.
+PARTIBLES_SQL = """
+SELECT g.id, g.exchange AS venue, g.symbol, g.start_ts, g.end_ts, g.recovery_metadata, c.n FROM data_gap g
+ CROSS JOIN LATERAL (SELECT count(*) AS n FROM orderflow_cobertura c
+                      WHERE c.symbol = g.symbol AND c.venue = g.exchange AND c.segundos >= 60
+                        AND c.ts >= date_trunc('minute', g.start_ts) AND c.ts < g.end_ts) c
+ WHERE g.feed = 'orderflow' AND g.detection_source = 'app.orderflow' AND g.status = 'unrecoverable'
+   AND g.exchange = ANY($1::text[]) AND g.evidence_type = ANY($2::text[]) AND c.n > 0
+ ORDER BY 2, 3, 4, 1"""
 COB_SQL = """
 SELECT ts, venue, symbol, segundos, operaciones, definitivo FROM orderflow_cobertura
  WHERE venue = ANY($1::text[]) AND ts >= $2 AND ts < $3"""
@@ -293,19 +313,28 @@ SELECT m.symbol, m.ts, row_to_json(c)::text AS cobertura, coalesce((
            FROM orderflow_celda d WHERE d.symbol = m.symbol AND d.ts = m.ts AND d.venue = $1), '[]')::text AS celdas
   FROM unnest($2::text[], $3::timestamptz[]) AS m(symbol, ts)
   LEFT JOIN orderflow_cobertura c ON c.symbol = m.symbol AND c.ts = m.ts AND c.venue = $1 ORDER BY 1, 2"""
+# De una fila partida que toca la ventana, todos sus trozos.
 COPIA_GAPS_SQL = """
 SELECT id, row_to_json(g)::text AS fila FROM data_gap g
- WHERE feed = 'orderflow' AND exchange = $1 AND symbol = $2 AND start_ts < $4 AND end_ts > $3
-   AND (detection_source = $6 OR detection_source = 'app.orderflow' AND status = 'unrecoverable'
-                                 AND evidence_type = ANY($5::text[]))
+ WHERE feed = 'orderflow' AND exchange = $1 AND symbol = $2
+   AND (start_ts < $4 AND end_ts > $3
+        AND (detection_source = $6 OR detection_source = 'app.orderflow' AND status = 'unrecoverable'
+                                      AND evidence_type = ANY($5::text[]))
+        OR recovery_metadata->'partido'->>'id' IN (
+             SELECT p.recovery_metadata->'partido'->>'id' FROM data_gap p
+              WHERE p.feed = 'orderflow' AND p.exchange = $1 AND p.symbol = $2 AND p.recovery_metadata ? 'partido'
+                AND least(p.start_ts, (p.recovery_metadata->'partido'->>'desde')::timestamptz) < $4
+                AND greatest(p.end_ts, (p.recovery_metadata->'partido'->>'hasta')::timestamptz) > $3))
  ORDER BY id"""
 GAPS_REBAJA_SQL = """
-SELECT DISTINCT ON (g.id) g.id, g.symbol, g.start_ts, g.end_ts FROM data_gap g
+SELECT DISTINCT ON (g.id) g.id, g.symbol, g.start_ts, g.end_ts, g.recovery_metadata ? 'partido' AS partido FROM data_gap g
   JOIN unnest($2::text[], $3::timestamptz[]) AS m(symbol, ts) ON g.symbol = m.symbol AND g.start_ts <= m.ts AND g.end_ts > m.ts
  WHERE g.feed = 'orderflow' AND g.exchange = $1 AND g.detection_source = 'app.orderflow' AND g.evidence_type = 'disconnect'
  ORDER BY g.id"""
 GAP_POR_ID_SQL = """
-SELECT id, exchange AS venue, symbol, start_ts, end_ts, recovery_metadata FROM data_gap WHERE id = $1 FOR UPDATE"""
+SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, recovery_metadata, resolution_reason FROM data_gap
+ WHERE id = $1 OR feed = 'orderflow' AND exchange = $2 AND recovery_metadata->'partido'->>'id' = $1::bigint::text
+ ORDER BY start_ts FOR UPDATE"""
 GRANDES_CUENTA_SQL = """
 SELECT count(*) FROM orderflow_grande g JOIN unnest($1::text[], $2::text[]) AS m(symbol, id) USING (symbol, id)
  WHERE g.venue = $3"""
@@ -1644,31 +1673,62 @@ def _lee_escrito(ruta: Path, cadena: str) -> tuple[dict[Clave, dict], int, bool]
 
 
 async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dict[int, dict]) -> int:
-    """Las filas de data_gap que cubren algun minuto deshecho, como en la copia: abiertas. Lo repuesto se cuenta otra vez
-    (_cuenta) con la cobertura que queda, asi que vale tambien si otro dia u otra corrida cubrio parte de la fila."""
+    """Las filas de data_gap que cubren algun minuto deshecho, como en la copia: abiertas. Si lo cubierto vuelve a ser lo de la
+    copia, byte a byte. Si otro dia u otra corrida cubrio parte de la fila, lo repuesto se cuenta otra vez (_cuenta) y la fila se
+    parte por ello. Da igual que la copia sea de antes de partir."""
     await DG.quita_sueltos(db, venue, hechos, FUENTE, list(huecos))
     n = 0
-    for gid, antes in sorted(huecos.items(), key=lambda x: (x[1]["evidence_type"], x[1]["start_ts"])):
-        if antes["detection_source"] == FUENTE:          # la dejo otra corrida, ya cerrada: esta no la toco
-            continue
-        fila = await db.fetchrow(GAP_POR_ID_SQL, gid)
-        if fila is None:
+    de: dict[int, list[dict]] = {}
+    for f in huecos.values():
+        if f["detection_source"] != FUENTE:              # esas las dejo otra corrida, ya cerradas: esta no las toco
+            de.setdefault(_de_quien(f), []).append(f)
+    for gid, suyas in sorted(de.items(), key=lambda x: (x[1][0]["evidence_type"], min(f["start_ts"] for f in x[1]))):
+        filas = await db.fetch(GAP_POR_ID_SQL, gid, venue)
+        if gid not in {f["id"] for f in filas}:
             raise NoDeshace(f"el hueco {gid} de la copia ya no esta")
+        fila = _enteras(filas)[0]
         if not {(fila["symbol"], m) for m in minutos_de(fila)} & set(hechos):
             continue
-        habia, hay = antes["recovery_metadata"].get("repone", {}), _json(fila["recovery_metadata"])
-        puesto = hay.pop("repone", {})
+        antes, copiada = huecos[gid], _enteras([_de_copia(f) for f in suyas])[0]
+        habia, puesto = (x["recovery_metadata"].get("repone") or {} for x in (copiada, {**fila, "recovery_metadata":
+                                                                                         _json(fila["recovery_metadata"])}))
         rechazos = {**habia.get("rechazos", {}), **puesto.get("rechazos", {})}
         de_otra = {OTRA[venue][0]: puesto.get(OTRA[venue][0], [])} if venue in OTRA else {}
         de_otra |= {x: puesto[x] for x in ("cuenta_ajena", "ficheros") if x in puesto}
-        k, _ = await _cuenta(db, {**fila, "recovery_metadata": {"repone": {**habia, "rechazos": rechazos, **de_otra}}})
+        entera = {**fila, "recovery_metadata": {"repone": {**habia, "rechazos": rechazos, **de_otra}}}
+        k, _ = await _cuenta(db, entera)
+        n += 1
+        if copiada["trozos"] and copiada["end_ts"] == fila["end_ts"] and rechazos == habia.get("rechazos", {}) and \
+                set(await _cubiertos(db, fila)) == {m for f in copiada["trozos"] if f["status"] == "recovered" for m in minutos_de(f)}:
+            await _como_en_la_copia(db, gid, fila, suyas)
+            continue
         if not k["repuestos"]:
             k.pop("ultimo", None)
+        hay = {c: x for c, x in _json(next(f for f in filas if f["id"] == gid)["recovery_metadata"]).items()
+               if c not in ("repone", "partido")}
         if k["repuestos"] or "rechazos" in k:
             hay["repone"] = k
+        if fila["trozos"]:
+            await DG.quita_trozos(db, gid, [f["id"] for f in fila["trozos"]])
+            await DG.junta(db, gid, fila["start_ts"], fila["end_ts"], fila["resolution_reason"])
+        if copiada["trozos"]:                             # la original pudo quedarse en la copia con un trozo repuesto
+            antes = {**antes, "status": "unrecoverable", "recovered_at": None, "recovered_by": None,
+                     "resolution_reason": copiada["resolution_reason"]}
         await DG.reabre_repuesto(db, json.dumps(antes), json.dumps(hay))
-        n += 1
+        if 0 < k["repuestos"] < k["minutos"] and (copiada["trozos"] or k["repuestos"] != habia.get("repuestos", 0)):
+            await _anota(db, {**entera, "trozos": [], "resolution_reason": antes["resolution_reason"]}, k, False, 0)
     return n
+
+
+def _de_copia(f: dict) -> dict:
+    return {**f, "venue": f["exchange"], **{c: datetime.fromisoformat(f[c]) for c in ("start_ts", "end_ts")}}
+
+
+async def _como_en_la_copia(db: Any, gid: int, fila: dict, suyas: list[dict]) -> None:
+    """La fila `gid` y sus trozos, si los tenia, byte a byte como en la copia y con sus ids. `fila`: como esta ahora (_enteras)."""
+    await DG.quita_trozos(db, gid, [f["id"] for f in fila["trozos"]])
+    for f in sorted(suyas, key=lambda f: f["id"] != gid):
+        await (DG.devuelve if f["id"] == gid else DG.devuelve_trozo)(db, json.dumps(f))
 
 
 async def _devuelve_rebaja(db: Any, venue: str, hechos: list[Clave], huecos: dict[int, dict]) -> int:
@@ -1677,6 +1737,8 @@ async def _devuelve_rebaja(db: Any, venue: str, hechos: list[Clave], huecos: dic
     suyos, fuera, finales = set(hechos), list[int](), list[tuple[int, datetime]]()
     for f in await db.fetch(GAPS_REBAJA_SQL, venue, [c[0] for c in hechos], [c[1] for c in hechos]):
         antes = datetime.fromisoformat(huecos[f["id"]]["end_ts"]) if f["id"] in huecos else f["start_ts"]
+        if f["partido"] and (f["id"] not in huecos or datetime.fromisoformat(huecos[f["id"]]["start_ts"]) != f["start_ts"]):
+            raise NoDeshace(f"{venue}: una reposicion posterior partio el hueco {f['id']}; hay que deshacer antes esa reposicion")
         nuevos = {(f["symbol"], antes + i * MINUTO) for i in range(int((f["end_ts"] - antes) / MINUTO))}
         if nuevos - suyos:
             raise NoDeshace(f"{venue}: el hueco {f['id']} cubre ya minutos que esta corrida no bajo; no se deshace ninguno")
@@ -1697,6 +1759,8 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
     dia = datetime.fromisoformat(cabecera["dia"]).replace(tzinfo=UTC)
     if escritos.keys() - minutos.keys():
         raise NoDeshace(f"{_escrito(ruta).name} nombra minutos que la copia no tiene: no es el suyo")
+    if cabecera.get("parte"):
+        return await _deshace_parte(db, ruta, cabecera, huecos, cerrado, escribe, log)
     async with db.transaction():
         if escribe:
             await db.execute(OF.HORA_CERROJO)
@@ -1736,6 +1800,88 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
             log(f"{venue} {cabecera['dia']}: deshecho, pero no se pudo apuntar en {_deshecho(ruta).name} ({type(e).__name__}): "
                 "la lista de copias no lo sabra")
     return len(hechos), 1 if otros else 0 if cerrado else SIN_CIERRE
+
+
+# ------------------------------------------------------------------------ partir lo que se repuso antes de HAL1-N1
+async def parte(db: Any, venues: Iterable[str], *, escribe: bool, copias: Path | None = None,
+                log: Callable[[str], None] = print) -> dict[str, int]:
+    """Las filas abiertas de COBERTURA con algun minuto que ya tiene 60 s: se parten como las parte la reposicion (_anota), o se cierran
+    si no les falta ninguno. Las busca todas, comparando cada fila con orderflow_cobertura. Por venue: la copia y, en UNA transaccion bajo
+    el cerrojo, todas sus filas. No toca ni una celda. Devuelve cuantas filas y minutos hay, y cuantas se han partido o cerrado."""
+    cuenta = {"filas": 0, "minutos": 0, "cubiertos": 0, "partidas": 0, "cerradas": 0}
+    for venue in venues:
+        filas = await db.fetch(PARTIBLES_SQL, [venue], list(COBERTURA))
+        for f in filas:
+            n = len(minutos_de(f))
+            cuenta["filas"] += 1
+            cuenta["minutos"] += n
+            cuenta["cubiertos"] += f["n"]
+            log(f"{venue} {f['symbol']}: el hueco {f['id']} ({f['start_ts'].isoformat()} .. {f['end_ts'].isoformat()}) tiene {f['n']} de sus "
+                f"{n} minutos con 60 s; " + (("se parte" if escribe else "se partiria") if f["n"] < n else "se cierra" if escribe else "se cerraria"))
+        if not (escribe and filas):
+            continue
+        if copias is None:
+            raise SinCopia(f"{venue}: no se ha dicho donde guardar la copia")
+        ruta = copias / f"repone-{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}-{venue}-{filas[0]['start_ts']:%Y-%m-%d}.jsonl.gz"
+        async with db.transaction():
+            await db.execute(OF.HORA_CERROJO)
+            enteras: dict[int, dict] = {}
+            for f in filas:
+                enteras |= {g["id"]: g for g in await _filas(db, venue, f["symbol"], f["start_ts"], f["end_ts"])}
+            suyas = [enteras[i] for i in sorted({_de_quien(f) for f in filas} & enteras.keys())]
+            try:
+                copia = await _copia_parte(db, ruta, venue, suyas)
+            except OSError as e:
+                raise SinCopia(f"{venue}: no se puede guardar la copia ({e}); no se toca nada de ese venue") from e
+            for g in suyas:
+                k, completo = await _cuenta(db, g)
+                if k["repuestos"]:
+                    await _anota(db, g, k, completo)
+                    cuenta["cerradas" if completo else "partidas"] += 1
+        copia.cierra()
+        log(f"{venue}: copia de {len(suyas)} huecos en {ruta}")
+    return cuenta
+
+
+async def _copia_parte(db: Any, ruta: Path, venue: str, enteras: list[dict]) -> Copia:
+    """La copia de unas filas de data_gap que se van a partir, con los minutos que tienen 60 s: sin ellos no se sabe si --deshace
+    dejaria un hueco que ya no dice la verdad. Con el nombre y los ficheros de las demas: la misma lista y el mismo --deshace."""
+    ids = [f["id"] for g in enteras for f in (g["trozos"] or [g])]
+    lineas: list[dict] = [{"que": "copia", "v": COPIA_V, "venue": venue, "dia": ruta.name[-19:-9], "minutos": 0, "parte": {
+        str(g["id"]): [g["end_ts"].isoformat(), sorted(m.isoformat() for m in await _cubiertos(db, g))] for g in enteras}}]
+    for f in await db.fetch("SELECT id, row_to_json(g)::text AS fila FROM data_gap g WHERE id = ANY($1::bigint[]) ORDER BY id", ids):
+        lineas.append({"que": "hueco", "id": f["id"], "fila": f["fila"]})
+    datos = gzip.compress("".join(json.dumps(x) + "\n" for x in lineas).encode(), mtime=0)
+    _cabe(ruta.parent, len(datos))
+    _a_disco(ruta, datos)
+    _a_disco(_escrito(ruta), b"")
+    suma = hashlib.sha256(datos).hexdigest()
+    _a_disco(_sha256(ruta), f"{suma}  {ruta.name}\n".encode())
+    return Copia(ruta, {}, set(ids), suma)
+
+
+async def _deshace_parte(db: Any, ruta: Path, cabecera: dict, huecos: dict[int, dict], cerrado: bool, escribe: bool,
+                         log: Callable[[str], None]) -> tuple[int, int]:
+    """Las filas que partio --parte, byte a byte como estaban. Todas o ninguna: si a una le ha cambiado un minuto desde entonces, la fila
+    de la copia ya no dice la verdad."""
+    venue, n = cabecera["venue"], 0
+    async with db.transaction():
+        if escribe:
+            await db.execute(OF.HORA_CERROJO)
+        for gid, (hasta, cubiertos) in cabecera["parte"].items():
+            filas = await db.fetch(GAP_POR_ID_SQL, int(gid), venue)
+            if int(gid) not in {f["id"] for f in filas}:
+                raise NoDeshace(f"el hueco {gid} de la copia ya no esta")
+            fila = _enteras(filas)[0]
+            if fila["end_ts"].isoformat() != hasta or sorted(m.isoformat() for m in await _cubiertos(db, fila)) != cubiertos:
+                raise NoDeshace(f"{venue}: los minutos del hueco {gid} han cambiado desde que se partio; no se deshace ninguno")
+            n += 1
+            if escribe:
+                await _como_en_la_copia(db, int(gid), fila, [f for f in huecos.values() if _de_quien(f) == int(gid)])
+    log(f"{venue}: {n} huecos " + ("como antes de partirlos" if escribe else "por devolver; sin --escribe no se toca nada"))
+    if escribe:
+        _a_disco(_deshecho(ruta), b"0\n")
+    return n, 0 if cerrado else SIN_CIERRE
 
 
 # ---------------------------------------------------------------------------------------------------- la corrida
@@ -2049,14 +2195,19 @@ def _fuente(venue: str, repone: dict) -> str:
     return " + ".join([DOC[venue]] * api + ([OTRA[venue][1]] if otra else []))
 
 
+async def _cubiertos(db: Any, g: Any) -> dict[datetime, int]:
+    """Los minutos de la fila que tienen ahora 60 s, con sus operaciones."""
+    minutos = set(minutos_de(g))
+    return {f["ts"]: f["operaciones"] for f in await db.fetch(COB_SQL, [g["venue"]], min(minutos), g["end_ts"])
+            if f["symbol"] == g["symbol"] and f["segundos"] >= 60 and f["ts"] in minutos}
+
+
 async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
     """(recovery_metadata.repone, si la fila de data_gap esta completa), con la cobertura de AHORA: se llama bajo el
     cerrojo, y solo con filas de COBERTURA. Los conteos salen de los minutos de la fila que tienen 60 s (uno en vivo
     dentro de una de esas filas nunca los tiene), no de sumar uno a lo que habia: valen lo mismo los repusiera una
     corrida o varias."""
-    minutos = set(minutos_de(g))
-    cubiertos = {f["ts"]: f["operaciones"] for f in await db.fetch(COB_SQL, [g["venue"]], min(minutos), g["end_ts"])
-                 if f["symbol"] == g["symbol"] and f["segundos"] >= 60 and f["ts"] in minutos}
+    minutos, cubiertos = set(minutos_de(g)), await _cubiertos(db, g)
     k = {**(_json(g["recovery_metadata"]).get("repone") or {}), "minutos": len(minutos), "repuestos": len(cubiertos),
          "operaciones": sum(cubiertos.values())}
     if g["venue"] in OTRA:
@@ -2082,10 +2233,74 @@ async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
     return k, len(cubiertos) == len(minutos)
 
 
-async def _filas(db: Any, venue: str, activo: str, desde: datetime, hasta: datetime) -> list:
+async def _filas(db: Any, venue: str, activo: str, desde: datetime, hasta: datetime) -> list[dict]:
     """Las filas abiertas que esta herramienta puede anotar y cerrar (las de COBERTURA), BLOQUEADAS: dentro de una
-    transaccion, y lo que se decida se decide con lo que devuelve."""
-    return await db.fetch(GAPS_BLOQUEA_SQL, venue, activo, desde, hasta, list(COBERTURA))
+    transaccion, y lo que se decida se decide con lo que devuelve. Una fila partida sale entera, una vez (_enteras)."""
+    return _enteras(await db.fetch(GAPS_BLOQUEA_SQL, venue, activo, desde, hasta, list(COBERTURA)))
+
+
+def _de_quien(f: Any) -> int:
+    """El id de la fila que se partio, si esta es ella o uno de sus trozos; si no, el suyo."""
+    return (_json(f["recovery_metadata"]).get("partido") or f)["id"]
+
+
+def _enteras(filas: Iterable[Any]) -> list[dict]:
+    """Las filas de data_gap como antes de partirse: los trozos de cada una, juntos, con lo que dicen de lo repuesto, y en
+    `trozos` como estan. El final es el mas tardio: el vivo pudo alargar el ultimo. Una sin partir, tal cual."""
+    de: dict[int, list[Any]] = {}
+    for f in filas:
+        de.setdefault(_de_quien(f), []).append(f)
+    out = []
+    for gid, suyas in de.items():
+        ella = next(f for f in suyas if f["id"] == gid)
+        partido = _json(ella["recovery_metadata"]).get("partido")
+        if not partido:
+            out.append({**ella, "trozos": []})
+            continue
+        k: dict[str, Any] = {}
+        for f in suyas:
+            for clave, x in (_json(f["recovery_metadata"]).get("repone") or {}).items():
+                k[clave] = [*k.get(clave, []), *x] if isinstance(x, list) else {**k.get(clave, {}), **x} if isinstance(x, dict) else x
+        out.append({**ella, "start_ts": datetime.fromisoformat(partido["desde"]),
+                    "end_ts": max(datetime.fromisoformat(partido["hasta"]), *(f["end_ts"] for f in suyas)),
+                    "resolution_reason": partido["motivo"], "recovery_metadata": {"repone": k} if k else {}, "trozos": suyas})
+    return out
+
+
+async def _anota(db: Any, g: dict, k: dict, completo: bool, intentos: int = 1) -> None:
+    """Deja en data_gap lo que `k` (_cuenta) dice de la fila entera `g`. Repuesta a medias, se PARTE (HAL1-N1): cada tramo de
+    minutos que faltan, una fila abierta con la identidad, la evidencia y el estado que tenia; cada tramo repuesto, una
+    `recovered` con su cuenta. La original se queda con el primero que falta, y el servicio lo sigue alargando como antes. Con
+    todos sus minutos (o ninguno) es otra vez una sola. Un tramo que ya dice otra fila abierta igual no se repite."""
+    cubiertos = set(await _cubiertos(db, g)) if 0 < k["repuestos"] < k["minutos"] else set()
+    trozos = [(max(a, g["start_ts"]), min(b, g["end_ts"]), hecho) for hecho in (False, True)
+              for a, b in _tramos([m for m in minutos_de(g) if (m in cubiertos) == hecho])] if cubiertos else []
+    if trozos:
+        ya = {(f["start_ts"], f["end_ts"]) for f in await db.fetch(GEMELAS_SQL, g["id"], g["start_ts"], g["end_ts"])}
+        trozos = [t for t in trozos if t[2] or t[:2] not in ya]
+        suyo = next((t for t in trozos if t[:2] not in ya), None)
+        if suyo is None:                          # ni un trozo que pueda decir ella: se queda entera, como antes de partir
+            trozos = []
+    if not trozos:
+        if g["trozos"]:
+            await DG.quita_trozos(db, g["id"], [f["id"] for f in g["trozos"]])
+            await DG.junta(db, g["id"], g["start_ts"], g["end_ts"], g["resolution_reason"])
+        await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
+        return
+    metas: dict[tuple[datetime, datetime, bool], dict] = {}
+    for t in trozos:
+        suya, _ = await _cuenta(db, {**g, "start_ts": t[0], "end_ts": t[1], "recovery_metadata": {"repone": k}})
+        suya = suya if t[2] else {c: x for c, x in suya.items() if c != "ultimo"}
+        metas[t] = {"repone": suya} if t[2] or "rechazos" in suya else {}
+    quedan = {(f["start_ts"], f["end_ts"], f["status"] == "recovered"): f["id"] for f in g["trozos"] if f["id"] != g["id"]
+              and (t := (f["start_ts"], f["end_ts"], f["status"] == "recovered")) in metas and t != suyo
+              and _json(f["recovery_metadata"]).get("repone") == metas[t].get("repone")}
+    await DG.quita_trozos(db, g["id"], [f["id"] for f in g["trozos"] if f["id"] not in quedan.values()])
+    partido = {"id": g["id"], "desde": g["start_ts"].isoformat(), "hasta": g["end_ts"].isoformat(), "motivo": g["resolution_reason"]}
+    await DG.parte(db, g["id"], *suyo[:2], json.dumps({"partido": partido, **metas[suyo]}), suyo[2], FUENTE, RAZON, intentos)
+    for t in trozos:
+        if t != suyo and t not in quedan:
+            await DG.trozo(db, g["id"], *t[:2], json.dumps(metas[t]), t[2], FUENTE, RAZON)
 
 
 async def _cierra(db: Any, venues: tuple[str, ...], desde: datetime, hasta: datetime, escribe: bool, inf: dict,
@@ -2105,10 +2320,13 @@ async def _cierra(db: Any, venues: tuple[str, ...], desde: datetime, hasta: date
             async with db.transaction():
                 await db.execute(OF.HORA_CERROJO)
                 for ahora in await _filas(db, g["venue"], g["symbol"], g["start_ts"], g["end_ts"]):
-                    if ahora["id"] == g["id"]:
-                        k, cerrado = await _cuenta(db, ahora)
+                    k, completo = await _cuenta(db, ahora)
+                    if completo and ahora["trozos"] and ahora["id"] != _de_quien(g):    # sin trozo abierto: lo que le faltaba lo decia otra
+                        await _anota(db, ahora, k, True)
+                    if ahora["id"] == _de_quien(g):
+                        cerrado = completo or any([(await _cuenta(db, f))[1] for f in ahora["trozos"] if f["id"] == g["id"]])
                         if cerrado:
-                            await DG.repone(db, g["id"], json.dumps(k), True, FUENTE, RAZON)
+                            await _anota(db, ahora, k, completo)
             if not cerrado:        # entre tanto el vivo la alargo u otra corrida la cerro
                 continue
         inf["cerrados"].append(g["id"])
@@ -2135,7 +2353,7 @@ async def _rechaza(db: Any, venue: str, activo: str, minutos: list[datetime], e:
                 k["rechazos"] = {**k.get("rechazos", {}), e.dia: e.motivo}
                 k["fuente"] = _fuente(venue, k)
                 if not completo:
-                    await DG.repone(db, g["id"], json.dumps(k), False, FUENTE, RAZON)
+                    await _anota(db, g, k, False)
 
 
 async def _juzga(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbral: Decimal,
@@ -2169,8 +2387,8 @@ async def _oido(db: Any, venue: str, activo: str, m: datetime) -> list[list]:
 async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbral: Decimal,
                           copia: Copia | None = None) -> tuple[int | None, str | None]:
     """UN minuto en su transaccion: el cerrojo PRIMERO y, con el tomado, lo que decide si se escribe y como quedan las
-    filas de COBERTURA. Un minuto puede estar en varias (una desconexion dentro de una parada): se anotan todas y se
-    cierran las que queden completas; si ademas esta en una de otro tipo, esa no se toca. Devuelve (grandes nuevas, None) si
+    filas de COBERTURA. Un minuto puede estar en varias (una desconexion dentro de una parada): se anotan todas, se
+    cierran las que queden completas y se parten las que queden a medias; si ademas esta en una de otro tipo, esa no se toca. Devuelve (grandes nuevas, None) si
     lo escribe; (None, motivo) si la fuente no contiene lo oido en vivo; (None, None) si otra corrida ya lo cubrio. En los
     dos ultimos no toca nada. Con `copia`, lo que va a cambiar tiene que estar en ella como esta ahora (si no: Cambio, y la
     transaccion se deshace), y lo que deja se apunta justo antes de confirmar."""
@@ -2194,7 +2412,7 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
                 g = {**g, "recovery_metadata": {"repone": {**k, "cuenta_ajena": [*k.get("cuenta_ajena", []), *ajena],
                                                            "ficheros": {**k.get("ficheros", {}), **acc.origen}}}}
             k, completo = await _cuenta(db, g)
-            await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
+            await _anota(db, g, k, completo)
         if not filas:
             meta = {"fuente": OTRA[venue][1] if acc.de_otra else DOC[venue], "venue": venue, "minuto": m.isoformat(), "minutos": 1,
                     "repuestos": 1, "operaciones": acc.ops}
@@ -2366,6 +2584,18 @@ async def _main_deshace(args: argparse.Namespace) -> int:
             return 1
 
 
+async def _main_parte(args: argparse.Namespace) -> int:
+    async with _conexion(args.dsn) as conn:
+        try:
+            cuenta = await parte(conn, args.venue or OF.VENUES_CELDA, escribe=args.escribe,
+                                 copias=Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe else None)
+        except SinCopia as e:
+            print(f"NO se escribe: {e}")
+            return 1
+    print(json.dumps(cuenta))
+    return 0
+
+
 async def _main(args: argparse.Namespace) -> int:
     async with _conexion(args.dsn) as conn:
         try:
@@ -2397,11 +2627,16 @@ def main() -> int:
     ap.add_argument("--contraste", type=int, metavar="N")
     ap.add_argument("--escribe", action="store_true")
     ap.add_argument("--deshace", type=Path, metavar="COPIA", help="la copia .jsonl.gz de un dia que dejo --escribe")
+    ap.add_argument("--parte", action="store_true", help="parte los huecos repuestos a medias que siguen enteros; no baja nada")
     args = ap.parse_args()
     if args.deshace:
-        if args.desde or args.hasta or args.venue:
+        if args.desde or args.hasta or args.venue or args.parte:
             ap.error("--deshace va solo: el dia y el venue los dice la copia")
         return asyncio.run(_main_deshace(args))
+    if args.parte:
+        if args.desde or args.hasta or args.contraste is not None:
+            ap.error("--parte solo admite --venue y --escribe: busca en todas las filas")
+        return asyncio.run(_main_parte(args))
     if not (args.desde and args.hasta):
         ap.error("faltan --desde y --hasta")
     return asyncio.run(_main(args))
