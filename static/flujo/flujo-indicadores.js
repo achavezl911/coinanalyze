@@ -63,14 +63,20 @@ function cvdDe(velas) {
   });
 }
 
-/* El cambio de una serie de nivel de un cubo al siguiente (solo entre dos cubos CON dato y seguidos). */
-function cambiosDe(cubos, clave) {
-  return cubos.map((c, i) => {
-    const a = i ? cubos[i - 1] : null;
-    if (!a || !a.valores || !c.valores) return { ts: c.ts, valor: null };
-    const e = Math.max(decimales(a.valores[clave]), decimales(c.valores[clave]));
-    return { ts: c.ts, valor: deEntero(entero(c.valores[clave], e) - entero(a.valores[clave], e), e) };
+/* El ultimo precio a cada hora en que acaba una vela: ms -> cierre. Una vela abierta o sin cierre no acaba nada. */
+function cierresDe(velas, marcoMs) {
+  return new Map(velas.filter((v) => v.estado !== 'abierta' && Number(v.cierre) > 0)
+    .map((v) => [Date.parse(v.ts) + marcoMs, Number(v.cierre)]));
+}
+
+/* PAN-2: el cambio del interes abierto de un cubo al siguiente, en MONEDAS: cada nivel (USD) entre el ultimo precio de SU cubo. En USD
+ * la barra llevaba dentro el precio. Solo entre dos cubos COMPLETOS y seguidos con su precio; si falta algo, null y no se pinta barra. */
+function cambiosDe(cubos, cierres, cuboMs) {
+  const monedas = cubos.map((c) => {
+    const precio = cierres.get(Date.parse(c.ts) + cuboMs);
+    return c.estado === 'completo' && c.valores && precio ? Number(c.valores.oi) / precio : null;
   });
+  return cubos.map((c, i) => ({ ts: c.ts, valor: i && monedas[i] !== null && monedas[i - 1] !== null ? monedas[i] - monedas[i - 1] : null }));
 }
 
 /* La cabecera de un panel: su fuente y su alcance, tal como se escriben. */
@@ -84,7 +90,7 @@ function tituloPanel(clave, d, ctx) {
       return 'CVD · ' + ctx.familia + ' · desde ' + ctx.origen + ' (inicio de la ventana) · tras un hueco vuelve a 0';
     case 'oi':
     case 'oib':
-      return s(IND_SERIE[clave][0]).fuente + ' · ' + esc + ' · en USD · barras: su cambio';
+      return s(IND_SERIE[clave][0]).fuente + ' · ' + esc + ' · nivel en USD · barras: su cambio en monedas';
     case 'funding':
       return s('funding').fuente + ' · y el predicho (discontinuo) · ' + esc + ' · ' + s('funding').unidad;
     case 'ls':
@@ -224,7 +230,7 @@ function pintaIndicadores(g, m, i0, i1) {
       if (clave === 'delta') pintaDelta(ctx, caja, g, m, i0, i1);
       else if (clave === 'cvd') pintaCvd(ctx, caja, g, m, i0, i1);
       else if (clave === 'liq') pintaLiq(ctx, caja, g, xT, IND.datos);
-      else pintaSerie(ctx, caja, g, xT, IND.datos, clave);
+      else pintaSerie(ctx, caja, g, xT, IND.datos, clave, cierresDe(m.velas, mMs));
       ctx.restore();
       ejeDe(ctx, caja, g, clave === 'funding' ? 4 : clave === 'ls' ? 2 : 0);
     }
@@ -347,7 +353,7 @@ function pintaCvd(ctx, caja, g, m, i0, i1) {
 
 /* Una o dos series de 5 min como ESCALONES: cada cubo, una linea horizontal de su inicio a su fin; un cubo sin dato,
  * un hueco rayado. OI y OI de Bybit llevan ademas su CAMBIO de cubo a cubo en barras (abajo, escala propia). */
-function pintaSerie(ctx, caja, g, xT, d, clave) {
+function pintaSerie(ctx, caja, g, xT, d, clave, cierres) {
   const cMs = d.cubo_minutos * 60000;
   const series = IND_SERIE[clave].map((k) => d.series[k]);
   const campo = { oi: 'oi', oib: 'oi', funding: 'funding', ls: 'largos' }[clave];
@@ -389,9 +395,9 @@ function pintaSerie(ctx, caja, g, xT, d, clave) {
   });
   if (clave === 'oi' || clave === 'oib') {
     const s = series[0];
-    const cambios = cambiosDe(s.cubos, 'oi');
+    const cambios = cambiosDe(s.cubos, cierres, cMs);
     const vis = cambios.filter((c) => xT(Date.parse(c.ts) + cMs) > 0 && xT(Date.parse(c.ts)) < g.ancho);
-    const mx = Math.max(1, ...vis.filter((c) => c.valor !== null).map((c) => Math.abs(Number(c.valor))));
+    const mx = Math.max(0, ...vis.map((c) => Math.abs(c.valor || 0))) || 1; // monedas: un cambio de menos de 1 tambien llena su escala
     caja.escala_cambio = { max: mx, base: caja.abajo, alto: Math.round((caja.abajo - caja.arriba) * 0.35) };
     vis.forEach((c) => {
       if (c.valor === null) return;
@@ -666,5 +672,5 @@ function atiendeMandosIndicadores() {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { IND_PANELES, IND_SERIE, deEntero, cvdDe, cambiosDe, tituloPanel, panelesDe };
+  module.exports = { IND_PANELES, IND_SERIE, deEntero, cvdDe, cierresDe, cambiosDe, tituloPanel, panelesDe };
 }

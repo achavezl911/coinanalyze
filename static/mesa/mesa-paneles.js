@@ -119,7 +119,7 @@ function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
     'Δ/vol fut',
     'cuadrante',
     'vol. fut',
-    'ΔOI',
+    'ΔOI monedas',
   ].forEach((h) => tr.appendChild(el('th', null, h)));
   thead.appendChild(tr);
   t.appendChild(thead);
@@ -186,7 +186,8 @@ function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
       ' ventanas servidas por /api/scalp/delta-matrix · as_of ' +
       ((filas[0] && filas[0].as_of) || 'N/D') +
       ' · el CUADRANTE es DERIVADO (el signo de Δ spot combinado con el de Δ futuros), no un ' +
-      'campo del backend · las celdas sin medida dicen N/D, no 0';
+      'campo del backend · ΔOI: Binance, acaba en la última barra de 5 min cerrada, hasta 10 min antes que los ' +
+      'deltas · las celdas sin medida dicen N/D, no 0';
   }
   return caja;
 }

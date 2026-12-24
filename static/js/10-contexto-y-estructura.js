@@ -490,9 +490,9 @@ function renderCarry(m) {
 
   // El de OI NO se escala: sus valores ya son cortos y estan en % de verdad.
   const o = pintaHeat('heat-oi', m.oi_por_dia || [], simbolos, 'chg_pct', ' %', 1);
-  textoEn('heat-oi-sub', `% de cambio · ${servido}`);
+  textoEn('heat-oi-sub', `% de cambio, en monedas · ${servido}`);
   textoEn('heat-oi-note',
-    `Cambio de apertura a cierre de sesión. ${o.total - o.vacias} de ${o.total} celdas con dato; `
+    `Cambio en monedas, del cierre de la sesión anterior al de esta. ${o.total - o.vacias} de ${o.total} celdas con dato; `
     + `${o.vacias} sin medir. Verde: se montan posiciones.`);
 }
 

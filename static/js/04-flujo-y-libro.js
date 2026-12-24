@@ -61,10 +61,10 @@ function renderSummary(s, scalp, cvdSwing = {}) {
   $('summary').replaceChildren(
     card('Precio', money(s.price, 2), priceDirection1h(s.price_dir_1h), signClass(s.price_dir_1h), dailySeries('price_close'), `Cierre diario · ${note}`),
     card('CVD spot 24 h', money(s.cvd_spot_24h), 'Binance + Bybit', signClass(s.cvd_spot_24h), dailySeries('cumulative_spot'), `CVD spot acumulado · ${note}`),
-    card('Open Interest', money(s.oi), `${pct(s.oi_chg_24h_pct)} / 24 h`, signClass(s.oi_chg_24h_pct), dailySeries('oi_close'), `Open interest al cierre · ${note}`),
+    card('Open Interest', money(s.oi), `Binance · ${asNumber(s.oi_chg_24h_pct) === null ? 'cambio sin dato' : `${pct(s.oi_chg_24h_pct)} en monedas`} / 24 h`, signClass(s.oi_chg_24h_pct), dailySeries('oi_close'), `Open interest al cierre · ${note}`),
     card('Funding / liquidez', rate(s.fr_avg), `${number(scalp.spread_bps, 2)} bps · book ${scalp.book_status || 'sin datos'}`, fundingClass(s.fr_avg), dailySeries('fr_avg'), `Funding medio por sesión · ${note}`),
   );
-  $('price-context').textContent = `${money(s.price, 2)} · Δ3m ${money(s.delta_3min)}`;
+  $('price-context').textContent = `${money(s.price, 2)} · Δ3m Binance ${money(s.delta_3min)}`;
 }
 function rowDL(container, name, value, cls = '') { const row = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd'); dt.textContent = name; dd.textContent = value; dd.className = cls; row.append(dt, dd); container.append(row); }
 
@@ -89,7 +89,7 @@ function renderExecutionLevels(scalp) {
   // No es un "imbalance" en -1..+1: es la fraccion bid/(bid+ask), 0-1 centrada en 0.5.
   const bidShare = asNumber(scalp.imbalance_l5);
   rowDL(levels, 'Bid share L1/L5/L10 (0-1)', `${number(scalp.imbalance_l1, 2)} / ${number(scalp.imbalance_l5, 2)} / ${number(scalp.imbalance_l10, 2)}`, bidShare === null ? 'neutral' : signClass(bidShare - .5));
-  rowDL(levels, 'OI 15m', nd(scalp.oi_chg_15m_pct, pct), signClass(scalp.oi_chg_15m_pct));
+  rowDL(levels, 'OI 15m (monedas)', nd(scalp.oi_chg_15m_pct, pct), signClass(scalp.oi_chg_15m_pct));
   const liqMedida = scalp.liquidations_measured === true;
   rowDL(levels, 'Liquidaciones 5m (L/S)',
     liqMedida ? `${money(scalp.long_liq_5m)} / ${money(scalp.short_liq_5m)}` : 'N/D · feed no medido',
