@@ -1,7 +1,7 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
 # puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario, repone-oi, repone-oi-historia,
-# repone-spot, repone-sesiones, repone-velas, bordes-cinta, log-bot-calla y repara-cierres.
+# repone-spot, repone-sesiones, repone-velas, bordes-cinta, cinta-diaria, log-bot-calla y repara-cierres.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
@@ -12,6 +12,8 @@
 # bordes-cinta baja los minutos que dicen 60 s y no los tienen, para que repone-cinta los vea. No quita ninguna operación.
 # Los dos admiten --lista: solo los minutos de un fichero que llega antes con --recibe y vale por su sha256. repone-cinta
 # --grandes pone solo las operaciones grandes que faltan en minutos que tienen todo su volumen.
+# cinta-diaria enciende, apaga o enseña la corrida que hace eso sola cada día con los ficheros públicos (coinalyze-cinta.timer).
+# --seco dice qué haría ahora y no escribe nada. Lo que repone lo deshace repone-cinta --deshace.
 # repone-spot pone los minutos de contado (spot_trades_agg) que faltan o quedaron cortos, desde los
 # ficheros públicos del día; nunca toca uno entero. Un día es un lote, y --deshace lo quita. Con --enteros mira
 # también los que dicen 60 segundos y son cortos, y los que no dicen cuántos segundos cubren.
@@ -325,6 +327,41 @@ repone_cinta() {
         -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 -p Nice=10 \
         "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
+    return "$rc"
+}
+
+# La unidad se instala apagada. Encender es marcar desde qué día puede tocar (hoy, 00:00Z; lo escribe el programa, como el servicio) y
+# habilitar el temporizador; apagar, al revés: primero se para, y luego se quita la marca. --seco corre con los límites de la unidad.
+cinta_diaria() {
+    local temporizador=coinalyze-cinta.timer
+    regular "$raiz/etc/systemd/system/$temporizador" || rechaza "$temporizador no está instalado (lo pone el despliegue)"
+    case "$#:${1-}" in
+        1:--estado)
+            printf 'temporizador: %s, %s\n' "$(sistema systemctl is-enabled "$temporizador" || :)" "$(sistema systemctl is-active "$temporizador" || :)"
+            sistema systemctl show --no-pager -p NextElapseUSecRealtime "$temporizador" || :
+            programa_cinta --estado ;;
+        1:--enciende)
+            programa_cinta --marca-encendida
+            sistema systemctl enable --now "$temporizador" || { programa_cinta --marca-apagada; exit 1; } ;;
+        1:--apaga)
+            sistema systemctl disable --now "$temporizador"
+            sistema systemctl stop coinalyze-cinta.service
+            programa_cinta --marca-apagada ;;
+        1:--seco)
+            programa_cinta --seco -p MemoryMax=256M -p CPUQuota=50% -p Nice=19 -p IOSchedulingClass=idle ;;
+        *) rechaza 'falta una de --estado, --enciende, --apaga o --seco' ;;
+    esac
+}
+
+# programa_cinta <opción> [propiedades de systemd-run]: el programa como el servicio, con sus dos carpetas.
+programa_cinta() {
+    local unidad rc=0
+    unidad=coinop-cinta-diaria-$(date -u +%Y%m%dT%H%M%S%NZ)
+    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+        -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
+        -p 'StateDirectory=coinalyze-cinta coinalyze/repone-cinta' -p StateDirectoryMode=0750 -p PrivateTmp=yes "${@:2}" \
+        "$actual/.venv/bin/python" scripts/orderflow_diaria.py "$1" || rc=$?
+    sistema journalctl --no-pager -o cat -u "$unidad" || :
     return "$rc"
 }
 
@@ -1545,6 +1582,7 @@ case "$#:${1-}" in
     1:desplegador-instala) instala_programa deploy-coinalyze ;;
     1:puerta-instala) instala_programa coin-op ;;
     [1-4789]:repone-cinta|[3-9]:bordes-cinta) repone_cinta "$@" ;;
+    2:cinta-diaria) cinta_diaria "$2" ;;
     [3-7]:repone-spot|[3-8]:repone-sesiones) repone_dias "$@" ;;
     [345789]:repone-velas|10:repone-velas) repone_velas "${@:2}" ;;
     2:pg-conf-retira)
