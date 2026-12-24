@@ -165,7 +165,8 @@ independientes.
 **Qué mide:** un sintetizador [-100, +100] que combina la media de los imbalances CVD
 spot/futuros de 24h (peso 25), whale (30), OI (15), funding (15, invertido) y
 liquidaciones (15). Cada imbalance es `net/gross` dentro del mismo mercado y ventana;
-si falta una pata gross/neteada, el componente CVD no vota. Los pesos no fueron
+si falta una pata gross/neteada, el componente CVD no vota. El OI entra con su cambio de 24 h
+en dólares, incluye el precio: no es la cifra en monedas de la cabecera. Los pesos no fueron
 recalibrados.
 
 **Cómo leerlo:** es un **filtro de contexto**, no una señal de entrada. Te dice en qué

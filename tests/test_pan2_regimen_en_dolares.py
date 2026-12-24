@@ -2,21 +2,24 @@
 
 metrics_snapshot.oi_chg_24h_pct va en monedas desde PAN-2 y el score que se guarda a su lado no. K59 rehacia el score con esa columna: en
 produccion habria salido rojo en todas las fotos. Aqui el precio sube un 5 % en 24 h y se cierra un 1 % de los contratos, las fotos las
-calcula y escribe el programa y el check corre tal cual con su SQL."""
+calcula y escribe el programa y el check corre tal cual con su SQL. Las paginas y el prompt dicen la unidad del voto."""
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
-from banco_checks import SQL_DE_VERDAD, arnes, corre, esquema
+from banco_checks import ROOT, SQL_DE_VERDAD, arnes, corre, esquema
 from test_hal3_k59_cobertura import K59, SIMBOLO, SOBRADO, _cinta
 
 from app import metrics
+from app.analysis_prompt import ANALYSIS_PROMPT
 
 TABLAS = ("spot_trades_agg", "metrics_snapshot", "data_gap", "open_interest", "ohlcv", "funding_rate", "liquidations")
 CINCO = timedelta(minutes=5)
+UNIDAD = "en dólares, incluye el precio"
 
 
 async def _mercado(con) -> None:
@@ -121,3 +124,14 @@ async def test_k59_no_acepta_la_barra_de_al_lado(tmp_path, monkeypatch):
 
     rc, sale, _ = await _k59(tmp_path, monkeypatch, despues=corrida)
     assert rc == 1 and "12 de 12 scores NO se replican" in sale, sale
+
+
+def test_donde_se_pinta_o_se_explica_el_regimen_se_dice_que_va_en_dolares():
+    indice = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    panel = indice[indice.index('class="panel replay-panel"'):]
+    assert "<th>Régimen</th>" in panel and UNIDAD in panel[:panel.index("</article>")]
+    manual = (ROOT / "static" / "manual.html").read_text(encoding="utf-8")
+    assert UNIDAD in manual[manual.index('id="9-regime-score-y-etiqueta"'):manual.index('id="10-historico-diario-y-diff-acumulado"')]
+    guia = (ROOT / "docs" / "MANUAL_INTERPRETACION.md").read_text(encoding="utf-8")
+    assert UNIDAD in re.sub(r"\s+", " ", guia[guia.index("### 9. Regime score"):guia.index("### 10.")])
+    assert "snapshot.regime_score y snapshot.regime_label" in ANALYSIS_PROMPT and "en dolares, incluye el precio" in ANALYSIS_PROMPT
