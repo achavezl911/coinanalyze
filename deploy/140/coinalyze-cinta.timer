@@ -1,4 +1,5 @@
-# CIN-3 · una vez al dia. CER-1: a las 02:45Z y no a las 14:45Z, que es la hora de mas mercado y la bajada compite con la captura en vivo.
+# CIN-3 · una vez al dia. CER-1: a las 02:45Z y no a las 14:45Z, que es la hora de mas mercado. Es prudencia: los cortes del socket de futuros
+# vienen tambien sin ninguna bajada en marcha.
 # A que hora sale el fichero de un dia (Last-Modified, medido el 2026-12-23 y el 24): OKX, a las 23:18Z del suyo; Bybit, a las 01:12Z (swap) y a
 # las 02:01Z (contado) del siguiente; Binance, a las 02:43Z (contado) y entre las 06:18Z y las 09:46Z (futuros). A las 02:45Z estan los de ayer
 # de OKX y de Bybit. El de contado de Binance puede faltar por minutos, y el de futuros falta siempre: esos se reponen la noche siguiente, y no

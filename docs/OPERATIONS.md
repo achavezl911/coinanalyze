@@ -244,7 +244,8 @@ Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan
 `Nice=10`, por detrás de la captura en vivo. Si se corta la sesión, la corrida sigue en su unidad (`coinop-<orden>-<hora>`).
 
 - **Contra la vela.** `tools/minutos_cortos.sql` (solo lee) escribe esa lista con los minutos de los futuros de Binance que dicen 60 s y
-  suman menos que su vela desde el 2026-11-11: `psql -XAtq -f tools/minutos_cortos.sql > lista.tsv`. De las otras bolsas no hay vela
+  suman menos que su vela desde el 2026-11-11: `psql -XAtq -f tools/minutos_cortos.sql > lista.tsv`. El 2026-12-24 eran tres:
+  2026-12-15T12:33, 12-20T13:09 y 12-20T21:37. De las otras bolsas no hay vela
   guardada, y que no salgan no dice que estén enteras.
 
 Un hueco que dice «minuto sin confirmar» es de un minuto que decía 60 s: perdió cinta por su tope y la conexión se cortó en el
@@ -252,8 +253,10 @@ siguiente. Sus operaciones oídas siguen ahí, pero no se sabe si son todas; que
 
 **Lo que ocupan de la línea.** Las órdenes de reposición (cinta, bordes, contado, sesiones, velas), la corrida diaria y
 `coinalyze-recupera` bajan como mucho 1 MB por segundo cada una. Se cambia con `--techo MEGAS` al final de la orden, de 0.1 a 10:
-`coin-op bordes-cinta --lista HUELLA --techo 0.5`. Un fichero de 158 MB tarda así 2 min 40 s como poco. Una bajada no se entera de
-si la captura en vivo se corta mientras: si pasa, se para la orden y se repite más tarde con un techo menor.
+`coin-op bordes-cinta --lista HUELLA --techo 0.5`. Un fichero de 158 MB tarda así 2 min 45 s como poco, y más si la bolsa contesta lejos:
+con 100 ms de ida y vuelta no se pasa de 0,8 MB/s, y con 40 ms, de 2, se pida el techo que se pida. Es prudencia, no el arreglo de los
+cortes del socket de futuros: el 2026-12-24 los hubo a las 17:53, 18:04, 18:17 y 18:23Z sin ninguna bajada en marcha. Un corte durante una
+orden no es motivo para pararla.
 
 Las celdas de los minutos enteros viven `ORDERFLOW_CELL_RETENTION_DAYS` días. Un minuto que ya no las tiene se lista y no se baja.
 
@@ -276,6 +279,9 @@ coin-op cinta-diaria --apaga       # si hay una corrida en marcha, la para; lo y
 - **De una en una.** Mientras corre (de 02:45Z a 06:05Z como mucho), `repone-cinta` y `bordes-cinta` dicen que hay otra orden en marcha y no
   hacen nada; si la orden a mano va antes, la que no hace nada es la corrida de ese día. Un despliegue la para sin dejar nada a medias y lo
   que falte lo hace la del día siguiente, pero K138 puede salir rojo hasta que acabe.
+- **Qué noche se pierde.** Un despliegue entre las 02:45Z y las 06:05Z, o una orden de la cinta en marcha a las 02:45Z, dejan esa noche sin
+  corrida: no se recupera hasta la siguiente. Los futuros de Binance de un día solo se pueden reponer la segunda y la tercera noche; perdidas las dos,
+  sus minutos cortos quedan para una orden a mano.
 - **Si una bolsa frena** (403, 418 o 429), la corrida para entera y `--estado` dice «PARO». No se lanza `--seco` ni ninguna orden que baje
   ficheros en los 30 minutos siguientes: el freno es de la dirección de producción, y cada orden empieza sin saber de la anterior.
 - **Bybit.** Su fichero no numera las operaciones: vale para reponer si trae todo lo que se oyó ese día. Con un solo minuto en que traiga
