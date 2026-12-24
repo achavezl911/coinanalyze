@@ -242,11 +242,13 @@ function renderQuickRead(result) {
   const metrics = document.createElement('div');
   metrics.className = 'quick-read-metrics';
   const values = read.metrics || {};
+  const sesiones = safeArray(result.rows);
+  const cambioOi = cambioOiDeSesion(sesiones, sesiones.findIndex(r => r.session_date === read.as_of));
   for (const [label, value, cls] of [
     ['CVD spot', withScale(values.cvd_spot_usd, values.cvd_spot_percentile), signClass(values.cvd_spot_usd)],
     ['CVD futuros', money(values.cvd_fut_usd), signClass(values.cvd_fut_usd)],
     ['Respuesta precio', pct(values.price_chg_pct), signClass(values.price_chg_pct)],
-    ['Cambio OI', money(values.oi_chg_usd), signClass(values.oi_chg_usd)],
+    ['Cambio OI (monedas)', textoCambioOi(cambioOi), signClass(cambioOi && cambioOi.monedas)],
   ]) {
     const item = document.createElement('div');
     const name = document.createElement('span');
@@ -296,6 +298,21 @@ function reiniciosDelAcumulado(rows) {
   });
   return fuera;
 }
+// EL CAMBIO DE INTERÉS ABIERTO DE UNA SESIÓN, EN MONEDAS. La fila trae el interés abierto en USD (contratos por el último precio de
+// la sesión): entre ese precio quedan monedas. Va del cierre de la víspera al de la sesión, la misma cuenta que cambio_de_sesion en
+// app/oi_monedas.py. Sin alguna de las cuatro cifras, o sin la víspera, null: ni el cambio en USD, que lleva el precio dentro, ni un 0.
+function oiMonedas(row) {
+  const usd = asNumber(row.oi_close), precio = asNumber(row.price_close);
+  return usd === null || precio === null || usd < 0 || precio <= 0 ? null : usd / precio;
+}
+function cambioOiDeSesion(rows, i) {
+  const hoy = rows[i], vispera = rows[i - 1];
+  if (!hoy || !vispera || Date.parse(hoy.session_date) - Date.parse(vispera.session_date) !== 86400000) return null;
+  const antes = oiMonedas(vispera), ahora = oiMonedas(hoy);
+  if (antes === null || ahora === null || antes <= 0) return null;
+  return { monedas: ahora - antes, pct: (ahora / antes - 1) * 100, moneda: String(hoy.symbol || '').split('USD')[0] };
+}
+function textoCambioOi(c) { return c ? `${c.monedas > 0 ? '+' : ''}${number(c.monedas, 0)} ${c.moneda}`.trim() : 'sin dato'; }
 function renderDaily(result) {
   const rows = result.rows || [];
   $('daily-context').textContent = `${asNumber(result.streak) === null ? 'Racha spot sin dato' : `Racha spot ${result.streak > 0 ? '+' : ''}${result.streak} sesiones`} · ${rows.length} registros`;
@@ -306,7 +323,7 @@ function renderDaily(result) {
   const body = $('daily-body');
   body.replaceChildren();
   const reinicios = reiniciosDelAcumulado(rows);
-  for (const row of [...rows].reverse()) {
+  for (const [i, row] of [...rows.entries()].reverse()) {
     const tr = document.createElement('tr');
     const q = flowQuadrant(row);
     const response = sessionResponse(row);
@@ -324,14 +341,16 @@ function renderDaily(result) {
       acumulado.textContent = `${acumulado.textContent} · ${corte.corto}`;
       acumulado.title = corte.frase;
     }
-    td(tr, money(row.oi_chg_usd), signClass(row.oi_chg_usd));
+    const cambioOi = cambioOiDeSesion(rows, i);
+    td(tr, textoCambioOi(cambioOi), signClass(cambioOi && cambioOi.monedas)).title = cambioOi
+      ? `${pct(cambioOi.pct)} · del cierre de la sesión anterior al de esta` : 'Falta el interés abierto, el precio o la sesión anterior';
     td(tr, rate(row.fr_avg), claseFunding(row.fr_avg));
     body.append(tr);
   }
   const note = $('daily-sources');
   if (note) {
     const src = result.sources || {};
-      note.textContent = `Agresión no es inventario: CVD negativo significa que vendedores cruzaron el spread; no muestra las compras límite que pudieron absorberlos. "Venta sin caída" es una huella de posible defensa, no prueba de acumulación, y exige confirmación en varias sesiones. Cada fecha cubre la sesión cripto de 09:30 ET del día anterior a 09:30 ET de ese día. CVD spot: ${(src.cvd_spot_usd || {}).venues || '—'} · futuros: ${(src.cvd_fut_usd || {}).venues || '—'} · p = percentil histórico.`;
+      note.textContent = `Agresión no es inventario: CVD negativo significa que vendedores cruzaron el spread; no muestra las compras límite que pudieron absorberlos. "Venta sin caída" es una huella de posible defensa, no prueba de acumulación, y exige confirmación en varias sesiones. Cada fecha cubre la sesión cripto de 09:30 ET del día anterior a 09:30 ET de ese día. CVD spot: ${(src.cvd_spot_usd || {}).venues || '—'} · futuros: ${(src.cvd_fut_usd || {}).venues || '—'} · p = percentil histórico · ΔOI: Binance, en monedas, del cierre de la sesión anterior al de esta.`;
   }
   const cortes = [...reinicios.values()];
   if (note && cortes.length) note.textContent += ` Acum. spot: ${cortes[cortes.length - 1].frase}`;

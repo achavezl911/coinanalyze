@@ -268,7 +268,7 @@
             <p class="panel-note" id="heat-funding-note"></p>
           </article>
           <article class="panel heat-panel">
-            <header><h3>Cambio de interés abierto por día</h3><span id="heat-oi-sub">—</span></header>
+            <header><h3>Cambio de interés abierto por día (monedas)</h3><span id="heat-oi-sub">—</span></header>
             <div id="heat-oi" class="heatmap"></div>
             <p class="panel-note" id="heat-oi-note"></p>
           </article>
@@ -307,7 +307,8 @@
 
           <article class="panel matrix-panel trend-panel">
             <header><h3>Tendencia multi-timeframe</h3><span id="trend-sub">15m → 3D</span></header>
-            <div class="table-scroll"><table><thead><tr><th>Marco</th><th>Estructura (de esta matriz)</th><th>Flujo</th><th>OI</th><th>Momentum</th><th>Sesgo (de esta matriz)</th></tr></thead><tbody id="trend-body"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th>Marco</th><th>Estructura (de esta matriz)</th><th>Flujo</th><th>OI (monedas)</th><th>Momentum</th><th>Sesgo (de esta matriz)</th></tr></thead><tbody id="trend-body"></tbody></table></div>
+            <p class="source-note">OI: Binance. Hasta 8h acaba en la última barra de 5 min cerrada, hasta 10 min antes que el flujo y el momentum; 1d y 3d, en la última sesión cerrada.</p>
             <!-- C4 · LA COLUMNA «ESTRUCTURA» DE AQUÍ NO ES LA QUE DIBUJA LOS NIVELES, y la
                  diferencia es medible: el 2026-09-18 a las 23:42Z, en 1d de BTC, esta
                  matriz decía «Mixta» y structure_detail —la que pone BOS/CHoCH/Invalid en
@@ -438,7 +439,8 @@
               <div><h3>Matriz de delta</h3><span>15s → 8h · cada pata por separado</span></div>
               <label class="diff-toggle"><input type="checkbox" id="show-diff"> Ver diferencia (auditoría)</label>
             </header>
-            <div class="table-scroll"><table><thead><tr><th>Horizonte</th><th>Cobertura</th><th>Δ spot</th><th>Δ futuros</th><th>Δ/vol spot</th><th>Δ/vol fut</th><th>Cuadrante</th><th>Vol. fut</th><th>ΔOI (5m+)</th><th class="diff-col" hidden>Diferencia</th></tr></thead><tbody id="delta-matrix"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th>Horizonte</th><th>Cobertura</th><th>Δ spot</th><th>Δ futuros</th><th>Δ/vol spot</th><th>Δ/vol fut</th><th>Cuadrante</th><th>Vol. fut</th><th>ΔOI monedas (5m+)</th><th class="diff-col" hidden>Diferencia</th></tr></thead><tbody id="delta-matrix"></tbody></table></div>
+            <p class="source-note">ΔOI: Binance, en monedas. Acaba en la última barra de 5 min cerrada: hasta 10 min antes que los deltas de su fila.</p>
             <p class="source-note" id="delta-fin-note"></p>
             <p class="source-note" id="delta-diff-note" hidden>La diferencia resta dos mercados de escala distinta (el perp mueve ~10× el spot). No lleva color direccional y se publica solo para auditoría.</p>
           </article>
@@ -627,7 +629,7 @@
               <span class="warning">Lectura contextual</span>
             </header>
             <div id="daily-chart" class="chart chart-daily"></div>
-            <div class="table-scroll"><table><thead><tr><th>Sesión</th><th>Precio</th><th>Agresión ejecutada</th><th>Respuesta del precio</th><th>CVD spot</th><th>CVD futuros</th><th>Acum. spot</th><th>ΔOI</th><th>Funding</th></tr></thead><tbody id="daily-body"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th>Sesión</th><th>Precio</th><th>Agresión ejecutada</th><th>Respuesta del precio</th><th>CVD spot</th><th>CVD futuros</th><th>Acum. spot</th><th>ΔOI (monedas)</th><th>Funding</th></tr></thead><tbody id="daily-body"></tbody></table></div>
             <p class="source-note" id="daily-gaps"></p>
             <p class="source-note" id="daily-sources"></p>
           </article>
