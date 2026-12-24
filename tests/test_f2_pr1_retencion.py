@@ -188,7 +188,7 @@ async def test_c5_si_la_tarea_muere_el_proceso_cae_y_el_arranque_declara_el_sile
     monkeypatch.setattr(scalp, "monitor_service_lock", lambda *a, **k: _para_siempre("lock"))
     monkeypatch.setattr(scalp, "monitor", lambda *a, **k: _para_siempre("monitor"))
     monkeypatch.setattr(scalp, "cleanup", lambda *a, **k: _para_siempre("cleanup"))
-    for nombre in ("binance_loop", "bybit_loop", "flush_trades", "flush_books", "flush_liquidations",
+    for nombre in ("binance_loop", "binance_libro_loop", "bybit_loop", "flush_trades", "flush_books", "flush_liquidations",
                    "persist_scalp_signals"):
         monkeypatch.setattr(scalp, nombre, lambda *a, _n=nombre, **k: _para_siempre(_n))
     monkeypatch.setattr(scalp, "binance_market_loop", _muere)

@@ -1,5 +1,5 @@
-"""La bolsa falsa de L73-T: los futuros de Binance (operaciones y depth10 por una sola conexion) que entregan tarde y se ponen al dia, contra
-binance_loop de verdad con el reloj plantado. Se puede volver a conectar: la conexion nueva trae lo que pasa desde que se abre, y lo que
+"""La bolsa falsa de L73-T: los futuros de Binance que entregan tarde y se ponen al dia, contra binance_loop y binance_libro_loop de verdad con el
+reloj plantado. Desde CAP-5 son dos conexiones: cada una trae lo suyo, y las dos juntas en el orden en que llega. Se puede volver a conectar: la conexion nueva trae lo que pasa desde que se abre, y lo que
 la anterior tenia dentro se ha perdido, como en la bolsa.
 
 `retraso(t, moneda)`: los segundos que tarda en llegar lo que paso en el segundo t. Lo de cada moneda llega en orden."""
@@ -28,8 +28,8 @@ def simbolo(moneda: str) -> str:
 
 def operacion(t: float, moneda: str, precio: float = 100.0, cantidad: float = 1.0, compra: bool = True) -> tuple:
     ms = round(t * 1000)
-    return ms, moneda, "operacion", json.dumps({"stream": f"{moneda.lower()}usdt@trade", "data": {
-        "e": "trade", "s": f"{moneda}USDT", "p": str(precio), "q": str(cantidad), "T": ms, "m": not compra}})
+    return ms, moneda, "operacion", json.dumps({"stream": f"{moneda.lower()}usdt@aggTrade", "data": {
+        "e": "aggTrade", "s": f"{moneda}USDT", "p": str(precio), "q": str(cantidad), "T": ms, "m": not compra}})
 
 
 def foto(t: float, moneda: str, compra: float = 99.0, venta: float = 101.0) -> tuple:
@@ -63,7 +63,10 @@ class Bolsa:
         self.llega = sorted(llega, key=lambda x: x[0])
         self.eventos, self.patch = eventos, monkeypatch
         self.reloj = eventos[0][0] / 1000 - 5
-        self.abiertas: list[float] = []
+        self.abiertas: list[float] = []  # las de las operaciones
+        self.abiertas_libro: list[float] = []
+        self.turno: dict[str, float] = {}  # conexion abierta -> cuando llega lo siguiente suyo
+        self.acabada = False
         self.leidas: Counter = Counter()  # (moneda, minuto) -> operaciones que nos llegaron
         self.minutos: dict[tuple[str, int], tuple[int, int]] = {}  # (moneda, minuto) -> (operaciones, covered_seconds)
         self.usd: dict[tuple[str, int], float] = {}
@@ -110,41 +113,49 @@ class Bolsa:
                 self.cierres_por_mudo += await sc.corta_binance_mudo()
         self.reloj = max(self.reloj, t)
 
-    def connect(self, *_a, **_k):
-        bolsa = self
+    def connect(self, url, *_a, **_k):
+        bolsa, trae = self, "operacion" if "aggTrade" in url else "foto"
 
         class Ws:
             async def __aenter__(self):
                 await bolsa.al(bolsa.reloj + 1)  # lo que tarda en abrir
-                bolsa.abiertas.append(bolsa.reloj)
+                (bolsa.abiertas if trae == "operacion" else bolsa.abiertas_libro).append(bolsa.reloj)
                 self.desde, self.i, self.cerrada = bolsa.reloj * 1000, bisect_left(bolsa.llega, (bolsa.reloj,)), False
+                bolsa.turno[trae] = bolsa.reloj
                 return self
 
             async def __aexit__(self, *_a):
+                bolsa.turno.pop(trae, None)
                 return False
 
             async def close(self):
                 self.cerrada = True
 
             async def recv(self):
-                while self.i < len(bolsa.llega) and not self.cerrada:
-                    t, (ms, moneda, que, raw) = bolsa.llega[self.i]
-                    self.i += 1
-                    if ms < self.desde:
-                        continue  # paso antes de abrir: iba por la conexion de antes
-                    await bolsa.al(t)
-                    if que == "operacion":
-                        bolsa.leidas[moneda, ms // 60_000 * 60] += 1
-                    return raw
+                while self.i < len(bolsa.llega) and (bolsa.llega[self.i][1][2] != trae or bolsa.llega[self.i][1][0] < self.desde):
+                    self.i += 1  # lo de la otra conexion, o paso antes de abrir: iba por la de antes
+                fin = self.i == len(bolsa.llega)
+                bolsa.turno[trae] = float("inf") if fin else bolsa.llega[self.i][0]
+                while not self.cerrada and bolsa.turno[trae] > min(bolsa.turno.values()):
+                    await bolsa.dormir(0)  # la otra va antes
                 if self.cerrada:
                     raise OSError("cerrada")
-                await bolsa.al(bolsa.reloj + 200)  # que se escriba todo
-                raise asyncio.CancelledError
+                if fin:
+                    if not bolsa.acabada:
+                        bolsa.acabada = True
+                        await bolsa.al(bolsa.reloj + 200)  # que se escriba todo
+                    raise asyncio.CancelledError
+                t, (ms, moneda, _, raw) = bolsa.llega[self.i]
+                self.i += 1
+                await bolsa.al(t)
+                if trae == "operacion":
+                    bolsa.leidas[moneda, ms // 60_000 * 60] += 1
+                return raw
 
         return Ws()
 
     async def corre(self) -> Bolsa:
-        dormir = asyncio.sleep
+        dormir = self.dormir = asyncio.sleep
 
         async def sleep(s, *_a, **_k):
             if s:
@@ -153,10 +164,8 @@ class Bolsa:
 
         self.patch.setattr(asyncio, "sleep", sleep)
         self.patch.setattr(sc.websockets, "connect", self.connect)
-        try:
-            await sc.binance_loop()
-        except asyncio.CancelledError:
-            pass
+        self.turno = dict.fromkeys(("operacion", "foto"), self.reloj)  # ninguna lee antes de que abra la otra
+        await asyncio.wait([asyncio.create_task(sc.binance_loop()), asyncio.create_task(sc.binance_libro_loop())])
         return self
 
     # --- lo que se mira

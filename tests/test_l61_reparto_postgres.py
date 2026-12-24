@@ -594,7 +594,7 @@ def test_el_colector_arranca_tras_otro_reparto_y_declara_o_no(con_base, monkeypa
             monkeypatch.setattr(sc, "SETTINGS", cfg)
             oidos = {(BTC, "binance"): 0.0, (BTC, "bybit"): 0.0}
             monkeypatch.setattr(sc, "LAST_TRADE_EVENT", oidos)
-            for bucle in ("binance_loop", "binance_market_loop", "bybit_loop", "persist_scalp_signals"):
+            for bucle in ("binance_loop", "binance_libro_loop", "binance_market_loop", "bybit_loop", "persist_scalp_signals"):
                 monkeypatch.setattr(sc, bucle, calla)
             tarea = asyncio.create_task(sc._corre(guardia))
 

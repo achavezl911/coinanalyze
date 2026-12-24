@@ -62,8 +62,8 @@ class Leido:
 def mensaje(mercado: str, o: Op) -> str:
     par = f"{o.moneda}USDT"
     if mercado == "binance":
-        return json.dumps({"stream": f"{par.lower()}@trade", "data": {
-            "e": "trade", "s": par, "p": str(o.precio), "q": str(o.cantidad), "T": o.ms, "m": not o.compra}})
+        return json.dumps({"stream": f"{par.lower()}@aggTrade", "data": {
+            "e": "aggTrade", "s": par, "p": str(o.precio), "q": str(o.cantidad), "T": o.ms, "m": not o.compra}})
     return json.dumps({"topic": f"publicTrade.{par}", "ts": o.ms, "data": [
         {"s": par, "p": str(o.precio), "v": str(o.cantidad), "T": o.ms, "S": "Buy" if o.compra else "Sell"}]})
 

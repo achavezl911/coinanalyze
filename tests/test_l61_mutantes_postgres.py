@@ -78,7 +78,7 @@ def test_cada_venue_cierra_su_hueco_cuando_se_le_oye_a_el(con_base, monkeypatch,
             primero = (BTC, "binance")
             monkeypatch.setattr(sc, "SETTINGS", cfg)
             monkeypatch.setattr(sc, "LAST_TRADE_EVENT", oidos)
-            for bucle in ("binance_loop", "binance_market_loop", "bybit_loop", "persist_scalp_signals"):
+            for bucle in ("binance_loop", "binance_libro_loop", "binance_market_loop", "bybit_loop", "persist_scalp_signals"):
                 monkeypatch.setattr(sc, bucle, calla)
             tarea = asyncio.create_task(sc._corre(guardia))
 

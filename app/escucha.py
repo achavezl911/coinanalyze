@@ -6,8 +6,8 @@ ultima que se leyo antes del corte. Contado con nuestro reloj, un minuto decia 6
 12-22: 16 filas, 2.104 operaciones, 4,12 millones de USD): leyendo con retraso, el corte dejaba en el socket lo que faltaba y
 empezaba «ahora»; y la vuelta contaba al abrir el socket, 27 s antes de que llegara nada.
 
-QUE PRUEBA QUE EL CANAL VIVE. Solo una operacion, de cualquiera de las monedas de esa conexion. Binance (contado: aggTrade;
-futuros: trade) no manda por ese canal nada mas, y su ping es de la conexion. Bybit contesta a la suscripcion, sin hora de la
+QUE PRUEBA QUE EL CANAL VIVE. Solo una operacion, de cualquiera de las monedas de esa conexion. Binance (aggTrade, en contado y
+en futuros) no manda por ese canal nada mas, y su ping es de la conexion. Bybit contesta a la suscripcion, sin hora de la
 bolsa y antes de servir nada. Un pong o una foto del libro prueban la conexion o su propio canal, no el de operaciones (LR6-R).
 EL SILENCIO NO ES UN CORTE: una moneda sin operaciones entre dos que llegaron por la misma conexion conserva sus 60.
 
@@ -86,6 +86,13 @@ ESPERA_PRUEBA_S = CALLADA_S + CRUCE_S + ATRASO_MAX_MS / 1000 + 10.0
 # salvar en el socket: se corta y se vuelve a abrir. Si la nueva tambien viene asi, la tarde es la bolsa y cortar no lo arregla: hasta que
 # llegue una a tiempo hacen falta PERDIDA_OTRA_S.
 PERDIDA_S, PERDIDA_OTRA_S = 10.0, 60.0
+# CAP-5 · la primera vuelta tras el corte de una conexion que servia, y lo que tiene que haber servido la siguiente para que la suya
+# tambien sea de las rapidas: si se corta antes, la espera se dobla (Reintento).
+VUELTA_S, ESTABLE_S = 0.5, 10.0
+# CAP-5 · el freno: aperturas de UNA conexion en 5 min. Un proceso abre como mucho tres a la misma bolsa (operaciones, libro y liquidaciones
+# de Binance): son 60 entre todas, y Binance echa la direccion -que es la de todo lo demas- a las 300. Una cuenta por conexion y no una
+# por bolsa: si el libro gasta la suya, las operaciones no esperan por el.
+APERTURAS_TOPE, APERTURAS_S = 20, 300.0
 
 
 class TodoTarde(TimeoutError):
@@ -334,8 +341,8 @@ class Escucha:
     def numera(self, moneda: str, numero: object, ts_ms: object, guardada: bool) -> None:
         """CIN-2 · el numero que la bolsa da a esta operacion; la que se tira tambien gasta el suyo. Si faltan las de en medio, sus
         segundos no cuentan, y a los 2 min -cuando ya no se guardarian si llegaran- se dice con las tiradas, que es la linea que K52
-        lee. Solo para quien numera cada moneda de uno en uno: aggTrade de Binance (contado), trade de Binance (futuros; `guardada` es True
-        en la que no trae volumen: no falta nada suyo) y BTC en el contado de Bybit. El trade lineal de Bybit solo trae un uuid."""
+        lee. Solo para quien numera cada moneda de uno en uno: aggTrade de Binance (contado y futuros; `guardada` es True en la que no
+        trae volumen: no falta nada suyo) y BTC en el contado de Bybit. El trade lineal de Bybit solo trae un uuid."""
         if not self._viva:
             return
         ahora = time.time()
@@ -682,3 +689,45 @@ async def mensajes(ws: Any, callada: float | None = None) -> AsyncIterator[str |
         except ConnectionClosedOK:
             return
         yield raw
+
+
+class Reintento:
+    """CAP-5 · cuanto espera un bucle entre un corte y la conexion siguiente. Uno por conexion.
+
+    El corte de la que estaba sirviendo se paga en operaciones: 5 s de espera mas la apertura, en lo mas movido del dia, eran el 8-10 % del
+    volumen de una hora (2026-12-24). Tras el se vuelve a VUELTA_S; si tampoco sale, se dobla hasta `tope`. La que nunca sirvio empieza en
+    `primera`, como siempre. Una bolsa que corta nada mas servir no gana la vuelta rapida cada vez (ESTABLE_S): se dobla hasta `primera`, que
+    es lo que se esperaba antes. Y ninguna cuenta pasa de APERTURAS_TOPE en APERTURAS_S: la que tocaria antes espera a que caduque la mas vieja."""
+
+    __slots__ = ("_abiertas", "_desde", "_espera", "_rapida", "primera", "siguiente", "tope")
+
+    def __init__(self, primera: float, tope: float) -> None:
+        self.primera, self.tope = primera, tope
+        self.siguiente = primera
+        self._abiertas: deque[float] = deque(maxlen=APERTURAS_TOPE)  # reloj monotonico de cada apertura
+        self._desde: float | None = None  # el primer mensaje de esta conexion
+        self._espera: float | None = None  # la del corte de ahora, ya decidida
+        self._rapida = False  # la ultima vuelta rapida aun no ha dado una conexion que dure
+
+    def abre(self) -> None:
+        """Justo antes de abrir."""
+        self._abiertas.append(time.monotonic())
+        self._desde = self._espera = None
+
+    def llega(self) -> None:
+        """Un mensaje: esta conexion sirve."""
+        if self._desde is None:
+            self._desde = time.monotonic()
+
+    def espera(self) -> float:
+        """Los segundos hasta la apertura siguiente. Preguntarlo dos veces en el mismo corte da lo mismo: uno lo dice y otro lo duerme."""
+        if self._espera is None:
+            ahora = time.monotonic()
+            if self._desde is not None:
+                if not self._rapida or ahora - self._desde >= ESTABLE_S:
+                    self.siguiente, self._rapida = VUELTA_S, True
+                self.siguiente = min(self.siguiente, self.primera)
+            self._espera, self.siguiente = self.siguiente, min(self.siguiente * 2, self.tope)
+            if len(self._abiertas) == APERTURAS_TOPE:
+                self._espera = max(self._espera, self._abiertas[0] + APERTURAS_S - ahora)
+        return self._espera
