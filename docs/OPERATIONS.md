@@ -491,6 +491,28 @@ faltan: `operaciones_tiradas … saltada`. No se apunta en `data_gap` ni lo cuen
 En los futuros de Bybit no se puede ver: cada operación trae un identificador sin orden. Un minuto suyo con 60 segundos dice que la
 conexión no se cortó, no que no falte ninguna. En ETH y SOL del contado de Bybit pasa lo mismo.
 
+### Los futuros de Binance van por dos conexiones (CAP-5)
+
+`coinalyze-scalp` abre tres a Binance, y cada una se corta y vuelve por su cuenta:
+
+| conexión | trae | en el journal | en el latido `scalp` |
+|---|---|---|---|
+| operaciones | `aggTrade` de las tres monedas, por `/market/stream` | `binance_futures_… conexion=operaciones` | `trade_binance_*` |
+| libro | `depth10@100ms` (y el `forceOrder` antiguo), por `/stream` | `binance_futures_… conexion=libro` | `book_binance_*`, `binance_book_stale`, `binance_reconnects` |
+| liquidaciones | `forceOrder`, por `/market/stream` | `binance_market_…` | `market_feed_health_shard` |
+
+Hasta CAP-5 las operaciones venían de una en una (`@trade`) y por la misma conexión que el libro: en una ráfaga la línea no daba abasto y la
+bolsa cortaba (`code=1006 cerro=red`), diez veces el 2026-12-24 entre las 14:50Z y las 16:08Z. Los segundos oídos (`covered_seconds`), los
+saltos de numeración y `operaciones_tiradas` hablan solo de la de operaciones.
+
+- Tras un corte de una conexión que estaba sirviendo se vuelve a los 0,5 s (`retry=0.5s`), y si no sale se dobla: 1, 2, 4… hasta 60 (hasta 5 si
+  sirvió algo y se cortó antes de 10 s). La que no ha servido nada empieza en 5 s. Cada conexión se abre como mucho 20 veces en 5 minutos: un `retry` de más de 60 s es ese freno.
+- `error=TimeoutError … conexion=operaciones` es una conexión abierta que pasó 30 s sin traer nada de ninguna moneda. Si se repite, la bolsa
+  no entrega `aggTrade` por esa dirección; el latido dice `trade_binance_*:-1s` y `degraded` mientras dure.
+- `trade_count`, `large_buy_usd` y `large_sell_usd` de Binance en `futures_trades_agg` y `futures_trades_realtime` cuentan desde CAP-5 lo mismo
+  que orderflow y que Bybit: una orden que se cruza a un precio es una operación. Las filas de antes cuentan ejecuciones sueltas (de 2 a 7 por
+  operación) y menos volumen de grandes; se quedan como están y se podan a las 168 h (las de 5 s, a las `SCALP_TRADE_RETENTION_HOURS`). El volumen es el mismo en las dos.
+
 ### Un corte de `binance_spot` con la máquina saturada (L73S-N1)
 
 Con el procesador saturado y la cinta llena, `binance_spot` puede tardar más de un minuto en contestar y Binance le cuelga
@@ -834,6 +856,11 @@ vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y
 - En los futuros de Binance, `trade_count` y `large_*` de un minuto rehecho son cotas por abajo: aquí se cuentan operaciones y orderflow las recibe juntas (aggTrade). La cuenta es la de las oídas más las que
   faltan según la numeración de la bolsa, y al menos una más si falta volumen. Las grandes son las que se oyeron. El volumen es exacto.
 - Una operación junta de Binance a caballo de dos minutos cae entera en uno donde quien las cuenta una a una la parte:
+  2026-12-17 al 21). K92 y K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan con él.
+- Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros aún no tienen verbo (CAP4-N3).
+- La cuenta y las grandes de un minuto rehecho son las de orderflow, también en los futuros de Binance desde CAP-5. Si su cinta no trae todas las
+  operaciones, las grandes de futuros son las que se oyeron. En el minuto que escribió la versión de antes la cuenta es la suya y una más.
+- Hasta CAP-5 una operación junta de Binance a caballo de dos minutos caía entera en uno en orderflow y aquí partida: en esas filas
   el volumen de un minuto suelto puede separarse varios puntos entre las dos capturas sin que falte nada, y lo que sobra en uno es lo que
   falta en el de al lado. K108 no la cuenta; lo demás, si pasa de 3 minutos en 24 h por mercado y moneda, sale en rojo.
 
