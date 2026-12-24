@@ -527,7 +527,8 @@ async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
 
 SERIES = ("open_interest", "oi_bybit", "liquidations", "spot_trades_agg", "ohlcv")
 # Lo demas que leen o escriben rollup_open_interest_daily y compute_session.
-VACIAS = ("futures_trades_agg", "funding_rate", "pipeline_heartbeat", *COLUMNAS)
+VACIAS = ("futures_trades_agg", "funding_rate", "pipeline_heartbeat", "orderflow_minuto", "orderflow_minuto_hecha", "orderflow_cobertura",
+          *COLUMNAS)
 
 
 def lee_csv(fichero: Path) -> tuple[list[str], list[dict[str, str]]]:

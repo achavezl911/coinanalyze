@@ -93,6 +93,7 @@ signal_replay_frame	app/signal_replay.py	1
 signal_replay_frame	tools/dato_sintetico.py	1
 signal_research_bundle_visibility	app/signal_visibility.py	1
 signal_walk_forward_manifest	app/signal_walk_forward.py	1
+sin_resolver	app/minuto_entero.py	devuelve	2
 sin_resolver	app/partitioning.py	tira_hija	1
 sin_resolver	app/scalp_collector.py	_write_trade_rows	2
 sin_resolver	tools/archivo/repara_diario.py	_carga	1

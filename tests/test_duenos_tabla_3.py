@@ -122,6 +122,7 @@ def test_a_k130_un_modulo_por_tabla():
     }
     # lote 4: + app/partitioning.py (tira_hija de PR 6b, que ya trae main)
     assert sorted(f[1] for f in filas if f[0] == "sin_resolver") == [
+        "app/minuto_entero.py",  # CAP-6: devuelve, el deshacer de repone-sesiones --flujo (la tabla es la de su Mercado, dos y cerradas)
         "app/partitioning.py", "app/scalp_collector.py",
         A_MANO, A_MANO,  # LREP: _carga (solo temporales) y _pon
         "tools/archivo/restaura.sh"]
@@ -270,8 +271,9 @@ def test_d_cierre_de_imports(tmp_path):
                                       "app/datos/ohlcv.py", "app/libro_local.py",  # tren 11 (K132): el libro en memoria salio de el
                                       "app/minuto_entero.py"},  # CAP-4: rehace el minuto corto; lo escribe el colector
              "app.orderflow": {mfh},
-             "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
-             "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
+             # CAP-6: con app.daily_agg, que suma la sesion con las dos capturas; solo lee
+             "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py", "app/minuto_entero.py"},
+             "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py", "app/minuto_entero.py"}}
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
         ganan[modulo] |= {"app/escucha.py"}  # L73-S: si una conexion callada sigue viva; no toca la base

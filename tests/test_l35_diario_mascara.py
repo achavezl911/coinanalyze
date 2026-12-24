@@ -208,8 +208,12 @@ COLUMNA = {  # alias de SESSION_QUERY -> columna de daily_session_agg
 async def test_la_tabla_es_la_de_session_query_y_la_del_esquema():
     # lo que se lee: cada CTE de SESSION_QUERY lee UNA tabla, y sus alias son columnas
     leidas: dict[str, tuple[str, ...]] = {}
-    for cuerpo in re.findall(r"\b\w+ AS \(\n(.*?)\n\)", daily_agg.SESSION_QUERY, re.S):
-        (tabla,) = re.findall(r"\bFROM (\w+)", cuerpo)
+    # CAP-6: el flujo de dos mercados va por partes; fut2v y spot suman los minutos que salen de la fila de su tabla o, corta, de orderflow
+    de = {"fut2v_minutos": "futures_trades_agg", "spot_minutos": "spot_trades_agg"}
+    for nombre, cuerpo in re.findall(r"\b(\w+) AS \(\n(.*?)\n\)", daily_agg.SESSION_QUERY, re.S):
+        if nombre.startswith(("fut2v_", "spot_")):
+            continue
+        (tabla,) = (de.get(t, t) for t in re.findall(r"\bFROM (\w+)", cuerpo))
         for alias in re.findall(r"\bAS (\w+)", cuerpo):
             leidas[COLUMNA.get(alias, alias)] = (FEED_DE_TABLA[tabla],)
     assert set(leidas.values()) == {(f,) for f in FEED_DE_TABLA.values()}
