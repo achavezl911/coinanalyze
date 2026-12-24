@@ -45,6 +45,9 @@ TIMEOUT_S = 20.0
 # en total, con esta espera antes de cada uno de los tres ultimos (a los minutos 5, 6, 9 y 19). A un freno no se le insiste.
 ESPERAS_S = (60.0, 180.0, 600.0)
 FRENO = (403, 418, 429)
+FRENADA_RE = re.compile(r"HTTPStatusError: Client error '(?:403|418|429) ")  # el detalle que deja una foto que acabo en un freno
+# CAP-2 (SES1-P): hasta que minuto se toma, al arrancar, la foto que le falta a la hora en curso. Desde el :50, la siguiente esta a diez.
+MINUTO_TOPE = 50
 # currency de la peticion -> (liquidacion, {prefijo del nombre: symbol}). Lo que no esta aqui no va (C2).
 GRUPOS: dict[str, tuple[str, dict[str, str]]] = {
     "BTC": ("inversa", {"BTC": "BTC"}),
@@ -212,19 +215,51 @@ async def foto_de_la_hora(
     client: httpx.AsyncClient | None = None,
     reloj: Callable[[], datetime] = lambda: datetime.now(UTC),
     espera: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    tope: int = 60,
 ) -> dict[str, Any]:
     """La foto de la hora en curso, con sus reintentos. El ts es siempre el de la hora en que se tomo: si al volver ya es otra
-    hora no se pide, porque seria una foto de esta puesta con la hora de aquella. `hecha` dice el instante de verdad."""
+    hora no se pide, porque seria una foto de esta puesta con la hora de aquella. `hecha` dice el instante de verdad. `tope`: desde ese
+    minuto no se reintenta."""
     r = await foto(pool, settings, ownership=ownership, ahora=reloj(), client=client)
     for segundos in ESPERAS_S:
         if not r["faltan"] or r["freno"]:
             break
         await espera(segundos)
         ahora = reloj()
-        if hora_de_foto(ahora) != r["ts"]:
+        if hora_de_foto(ahora) != r["ts"] or ahora.minute >= tope:
             break
         r = await foto(pool, settings, ownership=ownership, ahora=ahora, client=client, previa=r)
     return r
+
+
+async def al_arrancar(
+    pool: asyncpg.Pool,
+    settings: Settings,
+    *,
+    ownership: ServiceOwnership | None = None,
+    client: httpx.AsyncClient | None = None,
+    reloj: Callable[[], datetime] = lambda: datetime.now(UTC),
+    espera: Callable[[float], Awaitable[None]] = asyncio.sleep,
+) -> None:
+    """La foto de la hora en curso, si no la tiene (SES1-P): con todo parado a las :05 esa hora se perdia, y arrancando entre las :00 y las
+    :05 tambien, porque la primera vuelta de run_aligned_feed es ya la de la hora siguiente. Antes de las :05 espera a su minuto; desde
+    MINUTO_TOPE, nada. Va antes que la vuelta de cada hora y en su misma tarea: nunca hay dos a la vez. Una foto a medias es una foto, y
+    si la de esta hora acabo en un freno de la fuente no se le insiste por haber arrancado otra vez."""
+    try:
+        ahora = reloj()
+        if ahora.minute >= MINUTO_TOPE:
+            return
+        ts = hora_de_foto(ahora)
+        while (falta := (ts - reloj()).total_seconds()) > 0:
+            await espera(falta)
+        async with pool.acquire() as conn:
+            hay = await conn.fetchrow("SELECT estado, detalle FROM opciones_oi_foto WHERE ts = $1", ts)
+        if hay is None or hay["estado"] == "error" and not FRENADA_RE.search(hay["detalle"]):
+            await foto_de_la_hora(pool, settings, ownership=ownership, client=client, reloj=reloj, espera=espera, tope=MINUTO_TOPE)
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("opciones_oi_failed paso=al_arrancar")
 
 
 async def poda(pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
