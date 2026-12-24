@@ -60,9 +60,6 @@ CALLADA_S = 60.0
 # aun no se ha oido, no se sabe, tambien cuando luego vuelve. El mayor silencio medido de una moneda con su bolsa viva es de 35 s en
 # futuros y de un minuto en contado; y el libro mudo de Binance se corta a los 300 s (scalp_collector.corta_binance_mudo).
 CALLADA_MONEDA_S = 180.0
-# L73T-N5 · la moneda leida a mas de esto llega tarde ella sola, aunque las otras de su conexion vengan a su hora: lo que oyen ellas no
-# prueba que callara. Hasta los 15 s el tiempo real la admite y su total se rehace.
-LENTA_S = 10.0
 MERCADOS = ("binance", "bybit")
 # Las tiradas se cuentan todas y se dicen juntas, como mucho una linea en este rato.
 AVISO_CADA_S = 60.0
@@ -112,7 +109,6 @@ class Escucha:
         self._cortes: list[Corte] = []
         self._mudas: list[tuple[float, float]] = []  # ratos de mas de CALLADA_S sin una operacion de nadie, sin corte
         self._solas: list[tuple[str, float, float]] = []  # (moneda, desde que paso de CALLADA_MONEDA_S, su vuelta), sin corte
-        self._lentas: dict[str, float] = {}  # moneda -> hora de su ultima operacion, si se leyo a mas de LENTA_S
         self._tirados: dict[str | None, deque[list[float]]] = {}  # moneda -> [primera, ultima] tiradas sin nada bueno en medio
         self._seguidas: set[str] = set()  # monedas cuya ultima operacion se tiro
         self._mensaje: float | None = None  # reloj monotonico del ultimo mensaje, sea el que sea
@@ -153,10 +149,6 @@ class Escucha:
             self._solas.append((moneda, suya + CALLADA_MONEDA_S, hora))
         if suya is None or hora > suya:
             self._suyas[moneda] = hora
-        if time.time() - hora > LENTA_S:
-            self._lentas[moneda] = hora
-        elif self._lentas:
-            self._lentas.pop(moneda, None)
         if hora > self._hasta:
             self._hasta = hora
         if self._todo_tarde is not None or self._cortada:
@@ -202,7 +194,6 @@ class Escucha:
             tramos.append([hora, hora])
             if moneda is not None and creible:
                 self._seguidas.add(moneda)
-                self._lentas.setdefault(moneda, hora)
         self._dice()
         if motivo == "atrasada" and creible:  # una fecha de otro dia no dice que la conexion vaya tarde
             self._mira_si_corta(ahora - hora)
@@ -266,8 +257,6 @@ class Escucha:
             tramos.append((c.desde, c.despues.get(moneda, self._cortes[i + 1].desde if i + 1 < len(self._cortes) else None)))
         if moneda in self._suyas:
             tramos.append((self._suyas[moneda] + CALLADA_MONEDA_S, None))
-        if moneda in self._lentas:
-            tramos.append((self._lentas[moneda], None))
         return tramos
 
     @staticmethod
