@@ -29,7 +29,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`entrada_resultado`](#entrada-resultado) | 1 | 2 | 2 |
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
-| [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
+| [`futures_trades_agg`](#futures-trades-agg) | 3 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 16 | 0 |
 | [`liquidations`](#liquidations) | 2 | 8 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
@@ -189,9 +189,9 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:850` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:613` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1459` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:892` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:619` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1501` |
 
 ## EL BUCKET CORTO DEL LADO DE LA PARADA · cerrado
 
@@ -469,8 +469,9 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1722`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:825`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1764`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:831`
+- `app.scalp_collector._write_enteros` — **INSERT** en `app/scalp_collector.py:860`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -488,7 +489,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:792`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:798`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 16 rutas lo notan:**
 
@@ -777,7 +778,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:901`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:943`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 2 rutas lo notan:**
 
@@ -790,8 +791,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:869`
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:933`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:911`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:975`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -872,7 +873,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1517`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1559`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -992,8 +993,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:459`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:479`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:483`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:503`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 
