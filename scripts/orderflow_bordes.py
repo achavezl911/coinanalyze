@@ -14,7 +14,9 @@ USO (en 140, como scripts/orderflow_repone.py, del que toma las fuentes; sin --d
                     de un --desde/--hasta se lista y no se toca. Dice ademas, de cada minuto hueco que se queda como esta, por que
   --lista           esos minutos y ninguno mas (CIN-1): «venue<tab>AAAA-MM-DDTHH:MM», como la de orderflow_repone.py --lista, y de cada
                     uno los tres activos, haya o no un corte cerca. Se juzga como siempre, con su testigo hacia atras: un vecino corto que
-                    no este en la lista se dice y no se toca. Escribirlo en la lista vale por pedir su dia por su nombre
+                    no este en la lista se dice y no se toca. Escribirlo en la lista vale por pedir su dia por su nombre. Si el testigo no
+                    esta en los ATRAS de antes se busca el minuto entero mas cercano, a los dos lados, hasta LEJOS minutos y dentro del mismo
+                    fichero (CIN1-R); la salida dice a cuantos minutos esta. Sin ninguno, no se escribe
   --todo            todos los minutos de 60 s de [desde, hasta) contra el fichero de su dia, como se hace con OKX: los venues que
                     publican uno (orderflow_repone.CON_FICHERO)
   sin --escribe     lista lo que encuentra y no toca nada
@@ -27,14 +29,21 @@ cuente otra cosa. Un minuto es corto si todo lo guardado cabe, celda a celda, en
 oyo hasta la primera, en el orden de la fuente, que ya no cabe en las celdas guardadas, y esos son sus segundos. Si hay algo
 guardado que la fuente no trae, no se toca y se dice. UN MINUTO HUECO no tiene nada guardado que comparar: si el de antes ya esta
 repuesto desde el historico no puede hacer de testigo, y lo hace el propio minuto que publica la bolsa: con volumen, no se oyo, y
-baja; con volumen 0 no opero nadie, y se queda como esta. Un minuto sin celdas (podadas) se compara solo por su numero de operaciones: se lista y no
-se escribe. Un minuto repuesto desde el historico no se mira. Uno que la fuente no prueba que haya dado entero (LR8-D: le falta un numero de
+baja; con volumen 0 no opero nadie, y se queda como esta. Un minuto repuesto desde el historico no se mira. Uno que la fuente no prueba que haya dado entero (LR8-D: le falta un numero de
 operacion, o no suma lo que publica su vela) queda sin comparar, con su motivo: no es corto, ni hueco, ni testigo.
+
+UN MINUTO SIN CELDAS (CIN1-R). Las celdas duran 30 dias; su total por lado (orderflow_minuto), 400. Un minuto podado se compara por ese total: compra
+y venta, en base y en USD, y el numero de operaciones (en OKX solo el volumen). Es corto si la fuente trae mas en algun lado y menos en
+ninguno; si lo guardado es mas en alguno no se toca, y se dicen las dos cifras. Sin fila tampoco en orderflow_minuto, y con operaciones en la
+fuente, se perdio entero: 0 s. Sus segundos son los de la primera operacion que falta si lo que falta es un trozo seguido de la fuente que
+suma exactamente la diferencia; si no se puede probar, 0. El motivo del hueco dice que se juzgo por su total. Si a un minuto le quedan celdas
+manda lo de siempre, y se decide una vez: las celdas y el total se leen en la misma sentencia. De una hora que orderflow_minuto no tiene
+sumada solo se sabe el numero de operaciones de su cobertura: se lista y no se escribe.
 
 UN MINUTO SIN FILA (--lista y --todo). Hasta el 2026-11-21 18:00Z el servicio solo escribia la fila de los cortos, y quien lee toma por
 entero el que no tiene fila ni hueco. Si es corto se le pone la fila y el hueco de un corte (app.orderflow.declara_sin_fila), y la
-reposicion ya lo ve. Si es entero se queda como esta. Antes de la primera celda guardada de su venue, y despues de la ultima,
-no se juzga ninguno.
+reposicion ya lo ve. Si es entero se queda como esta. Se juzga entre la primera y la ultima celda guardada de su venue y, ya podadas,
+desde su primer minuto de orderflow_minuto, en las horas que esa tabla tiene sumadas. Antes no se juzga ninguno.
 
 LA COPIA. Con --lista y --todo, lo que se baja se guarda antes de TODOS los venues, y se deshace como lo de OKX.
 
@@ -68,6 +77,7 @@ import orderflow_repone as R  # noqa: E402
 from app import orderflow as OF  # noqa: E402
 
 ATRAS = 5  # minutos hacia atras, contando el del borde, en los que se busca el testigo
+LEJOS = 30  # con --lista, si no esta ahi: hasta donde, a los dos lados
 SOLO_LISTA = frozenset({date(2026, 11, 23)})  # decision del operador (2026-12-23): solo se escribe si se pide por su nombre (--dia)
 # El primer minuto de cada hueco que declaro el servicio por la conexion, y el de antes si dice 60. Los repuestos, no.
 BORDES_SQL = """
@@ -101,16 +111,18 @@ SELECT c.ts, c.operaciones FROM orderflow_cobertura c
  WHERE c.symbol = $1 AND c.venue = $2 AND c.ts >= $3 AND c.ts < $4 AND c.segundos = 60 AND c.definitivo AND NOT {REPUESTO} ORDER BY 1"""
 
 # CIN-1: los que se toman por enteros, con fila de 60 s o sin fila ni hueco. Entre la primera y la ultima celda del venue: antes no se sabe, y lo
-# de despues lo declara el servicio al volver.
+# de despues lo declara el servicio al volver. CIN1-R: y los de una hora sumada en orderflow_minuto, desde el primero que tiene de el.
 # $1 activo, $2 venue, [$3, $4).
 TODOS_SQL = f"""
-WITH suyas AS MATERIALIZED (SELECT min(ts) AS primera, max(ts) AS ultima FROM orderflow_celda WHERE symbol = $1 AND venue = $2)
+WITH suyas AS MATERIALIZED (SELECT min(ts) AS primera, max(ts) AS ultima FROM orderflow_celda WHERE symbol = $1 AND venue = $2),
+     sumados AS MATERIALIZED (SELECT min(ts) AS primero FROM orderflow_minuto WHERE symbol = $1 AND venue = $2)
 {ENTEROS_SQL.strip().removesuffix("ORDER BY 1").replace("c.operaciones FROM", "c.operaciones, true AS fila FROM")}
 UNION ALL
 SELECT m.ts, (SELECT coalesce(sum(d.compras + d.ventas), 0) FROM orderflow_celda d WHERE d.symbol = $1 AND d.ts = m.ts AND d.venue = $2), false
-  FROM suyas s, generate_series(greatest($3::timestamptz, s.primera), least($4::timestamptz - interval '1 minute', s.ultima),
-                                interval '1 minute') AS m(ts)
- WHERE s.primera IS NOT NULL AND {R.SIN_FILA.format(activo="$1::text", venue="$2::text", ts="m.ts")} ORDER BY 1"""
+  FROM suyas s, sumados u, generate_series($3::timestamptz, $4::timestamptz - interval '1 minute', interval '1 minute') AS m(ts)
+ WHERE (m.ts BETWEEN s.primera AND s.ultima
+        OR m.ts >= u.primero AND EXISTS (SELECT 1 FROM orderflow_minuto_hecha h WHERE h.symbol = $1 AND h.ts = date_trunc('hour', m.ts, 'UTC')))
+   AND {R.SIN_FILA.format(activo="$1::text", venue="$2::text", ts="m.ts")} ORDER BY 1"""
 
 
 @dataclass
@@ -123,7 +135,7 @@ class Juicio:
     sin_celdas: bool = False
     hueco: bool = False
     fila: bool = True            # False: no tenia fila de cobertura, y sus celdas suman `guardadas` operaciones
-    guardadas: int = 0
+    guardadas: int = 0           # operaciones guardadas: las de sus celdas o las de su total
 
 
 def _caben(ops: Iterable[OF.Op], filas: list, paso: Decimal, minuto: datetime, cuenta: bool = True) -> tuple[int, int]:
@@ -185,6 +197,21 @@ def juzga(acc: R.Acum, ops: list[OF.Op], filas: list, guardadas: int, paso: Deci
     return Juicio("corto", seg, f"{guardadas} de las {acc.ops} operaciones de la fuente{en_orden}")
 
 
+def juzga_total(acc: R.Acum, g: R.Guardado, minuto: datetime, venue: str) -> Juicio:
+    """CIN1-R · un minuto que ya no tiene celdas, por su total de orderflow_minuto."""
+    mas, menos, texto = R.compara_total(acc, g.total, venue)
+    if menos:
+        return Juicio("distinto", texto=f"lo guardado es mas que la fuente en algun lado: {texto} (por su total: ya no tiene celdas)")
+    if not mas:
+        return Juicio("igual" if acc.ops else "vacio", texto=f"{texto} (por su total: ya no tiene celdas)")
+    if not any(g.total):
+        return Juicio("corto", 0, f"nada guardado, y la fuente trae {acc.ops} operaciones ({texto}); juzgado por su total, sin celdas", hueco=True)
+    trozos = R.trozos_que_faltan(acc, g.total, venue)
+    seg = min((min(59, acc.seguidas[i].ts_ms // 1000 - int(minuto.timestamp())) for i, _ in trozos), default=0)
+    return Juicio("corto", seg, f"{texto}; juzgado por su total, sin celdas" + (
+        "" if trozos else ": lo que falta no es un trozo seguido, y no se sabe hasta cuando se oyo"))
+
+
 def juzga_volumen(acc: R.Acum, ops: list[OF.Op], filas: list, guardadas: int, paso: Decimal, minuto: datetime, venue: str) -> Juicio:
     """El juicio de un minuto de SIN_CUENTA: lo unico comparable es el volumen de cada celda, nunca la cuenta de operaciones."""
     if not filas and guardadas:
@@ -216,9 +243,9 @@ async def _entero(db: Any, red: Any, venue: str, pasos: dict[str, Decimal], desd
                 resto = Juicio("pendiente", texto="la fuente no llega a ese minuto")
                 try:
                     for m, acc, ops in _de_la_fuente(red, dias, venue, activo, grupo, pasos[activo], ahora, fichero=True):
-                        filas = await db.fetch(R.CELDAS_LEE_SQL, activo, m, venue)
-                        hechos[m] = _juicio(acc, ops, filas, guardado[m], pasos[activo], m, venue)
-                        hechos[m].fila, hechos[m].guardadas = m not in sin_fila, guardado[m]
+                        g = await R.guardado_de(db, venue, activo, m)
+                        hechos[m] = _juicio(acc, ops, g, guardado[m], pasos[activo], m, venue)
+                        hechos[m].fila = m not in sin_fila
                 except R.Pendiente as p:
                     resto = Juicio("pendiente", texto=str(p))
                 except (R.Invalido, RuntimeError) as e:
@@ -230,10 +257,18 @@ async def _entero(db: Any, red: Any, venue: str, pasos: dict[str, Decimal], desd
         await _baja(db, venue, bajar, copias, cuenta, log)
 
 
-def _juicio(acc: R.Acum, ops: list[OF.Op], filas: list, guardadas: int, paso: Decimal, m: datetime, venue: str) -> Juicio:
+def _juicio(acc: R.Acum, ops: list[OF.Op], g: R.Guardado, guardadas: int, paso: Decimal, m: datetime, venue: str) -> Juicio:
     if acc.sin_probar:
-        return Juicio("pendiente", texto=f"sin probar que la fuente lo de entero: {acc.sin_probar}")
-    return juzga_volumen(acc, ops, filas, guardadas, paso, m, venue) if venue in R.SIN_CUENTA else juzga(acc, ops, filas, guardadas, paso, m)
+        ya_no = "fills-history ya no da ninguna operacion de ese minuto; no se juzga ni se toca. " if venue == "bitget_usdt" and not acc.ops else ""
+        return Juicio("pendiente", texto=f"{ya_no}sin probar que la fuente lo de entero: {acc.sin_probar}")
+    if g.total is not None:
+        j, guardadas = juzga_total(acc, g, m, venue), g.operaciones()
+    elif venue in R.SIN_CUENTA:
+        j = juzga_volumen(acc, ops, g.filas, guardadas, paso, m, venue)
+    else:
+        j = juzga(acc, ops, g.filas, guardadas, paso, m)
+    j.guardadas = guardadas
+    return j
 
 
 def _cerrados(ahora: datetime) -> datetime:
@@ -365,11 +400,43 @@ async def busca_lista(db: Any, red: Any, lista: dict[str, list[datetime]], *, es
                                if R._dia_de(m - i * R.MINUTO, venue) == R._dia_de(m, venue)}
                     for grupo in R._por_dias(sorted(fichero), venue):
                         await _mira(db, red, dias, venue, activo, grupo, pasos[activo], ahora, hechos, todo=True, fichero=True)
-                for borde, cadena in await _cadenas(db, red, dias, venue, activo, pedidos, pasos[activo], ahora, hechos, todo=True):
-                    bajar.setdefault(activo, {}).update(_dice_lista(venue, activo, borde, [(m, hechos[m]) for m in cadena], set(pedidos), cuenta, log))
+                cadenas = await _cadenas(db, red, dias, venue, activo, pedidos, pasos[activo], ahora, hechos, todo=True)
+                huerfanos = sorted({m for _, c in cadenas for m in c if m in pedidos and hechos[m].que == "corto" and not _con_testigo(hechos, m, c)})
+                lejos = await _testigos_lejos(db, red, dias, venue, activo, pasos[activo], ahora, hechos, huerfanos, fichero)
+                for borde, cadena in cadenas:
+                    bajar.setdefault(activo, {}).update(
+                        _dice_lista(venue, activo, borde, [(m, hechos[m]) for m in cadena], set(pedidos), lejos, cuenta, log))
         if escribe:
             await _baja(db, venue, bajar, copias, cuenta, log)
     return cuenta
+
+
+def _con_testigo(hechos: dict[datetime, Juicio], m: datetime, cadena: list[datetime]) -> bool:
+    ultimo = hechos[cadena[-1]]
+    return ultimo.que == "igual" or hechos[m].hueco and ultimo.que == "repuesto"
+
+
+async def _testigos_lejos(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, paso: Decimal, ahora: datetime,
+                          hechos: dict[datetime, Juicio], huerfanos: list[datetime], en_fichero: set[datetime]) -> dict[datetime, datetime]:
+    """CIN1-R · {minuto corto sin testigo en su cadena: el minuto entero mas cercano, el de antes si hay dos}, a LEJOS minutos como mucho y del
+    mismo dia de fichero. Un fichero se lee una vez, con todos; a una API se le pide de uno en uno, del mas cercano al mas lejano."""
+    def a(m: datetime, d: int) -> list[datetime]:
+        return [x for x in (m - d * R.MINUTO, m + d * R.MINUTO) if R._dia_de(x, venue) == R._dia_de(m, venue)]
+
+    juntos = {x for m in huerfanos if m in en_fichero for d in range(1, LEJOS + 1) for x in a(m, d)} - hechos.keys()
+    for grupo in R._por_dias(sorted(juntos), venue):
+        await _mira(db, red, dias, venue, activo, grupo, paso, ahora, hechos, todo=True, fichero=True)
+    out = {}
+    for m in huerfanos:
+        for d in range(1, LEJOS + 1):
+            for x in a(m, d):
+                if x not in hechos:
+                    await _mira(db, red, dias, venue, activo, [x], paso, ahora, hechos, todo=True)
+                if m not in out and hechos[x].que == "igual" and not hechos[x].sin_celdas:
+                    out[m] = x
+            if m in out:
+                break
+    return out
 
 
 async def _cadenas(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, bordes: Iterable[datetime], paso: Decimal, ahora: datetime,
@@ -418,9 +485,9 @@ async def _mira(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, mi
         if guardado:
             fichero = fichero or venue in R.SIN_CUENTA
             for m, acc, ops in _de_la_fuente(red, dias, venue, activo, list(guardado), paso, ahora, fichero=fichero):
-                filas = await db.fetch(R.CELDAS_LEE_SQL, activo, m, venue)
-                hechos[m] = _juicio(acc, ops, filas, guardado[m], paso, m, venue)
-                hechos[m].fila, hechos[m].guardadas = m not in sin_fila, guardado[m]
+                g = await R.guardado_de(db, venue, activo, m)
+                hechos[m] = _juicio(acc, ops, g, guardado[m], paso, m, venue)
+                hechos[m].fila = m not in sin_fila
     except R.Pendiente as p:
         motivo = Juicio("pendiente", texto=str(p))
     except (R.Invalido, RuntimeError) as e:
@@ -431,15 +498,17 @@ async def _mira(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, mi
         hechos.setdefault(m, motivo)
 
 
-def _dice_lista(venue: str, activo: str, borde: datetime, cadena: list[tuple[datetime, Juicio]], pedidos: set[datetime], cuenta: Counter,
-                log: Callable[[str], None]) -> dict[datetime, Juicio]:
-    """Cuenta y dice una cadena de --lista, con las reglas de _dice. Devuelve los que se bajan."""
+def _dice_lista(venue: str, activo: str, borde: datetime, cadena: list[tuple[datetime, Juicio]], pedidos: set[datetime],
+                lejos: dict[datetime, datetime], cuenta: Counter, log: Callable[[str], None]) -> dict[datetime, Juicio]:
+    """Cuenta y dice una cadena de --lista, con las reglas de _dice. `lejos`: los testigos de fuera de ella. Devuelve los que se bajan."""
     ultimo, bajan = cadena[-1][1], {}
     cortos = [(m, j) for m, j in cadena if j.que == "corto" and m in pedidos]
     cuenta["bordes"] += 1
     cuenta["cortos"] += len(cortos)
     solos = ultimo.que == "repuesto" and all(j.hueco for _, j in cortos)
-    if ultimo.que == "pendiente":
+    if cortos and all(m in lejos for m, _ in cortos):
+        pass
+    elif ultimo.que == "pendiente":
         cuenta["pendientes"] += 1
     elif ultimo.que == "distinto" or (cortos and ultimo.que != "igual" and not solos):
         cuenta["fallidos"] += 1
@@ -454,12 +523,15 @@ def _dice_lista(venue: str, activo: str, borde: datetime, cadena: list[tuple[dat
                  + ("" if j.fila else ". No tiene fila de cobertura ni hueco"))
         if m not in pedidos:
             texto += ". No esta en la lista: no se toca"
-        elif ultimo.que != "igual" and not (j.hueco and ultimo.que == "repuesto"):
-            texto += f". Sin testigo ({cadena[-1][0]:%H:%MZ}: {ultimo.que}, {ultimo.texto}): no se escribe"
-        elif j.sin_celdas or (ultimo.sin_celdas and not j.hueco):
+        elif m not in lejos and ultimo.que != "igual" and not (j.hueco and ultimo.que == "repuesto"):
+            texto += (f". Sin testigo ({cadena[-1][0]:%H:%MZ}: {ultimo.que}, {ultimo.texto}; y ningun minuto entero de su fichero a {LEJOS} minutos "
+                      "o menos): no se escribe")
+        elif j.sin_celdas or (m not in lejos and ultimo.sin_celdas and not j.hueco):
             texto += ". Sin celdas no se escribe"
         else:
             bajan[m] = j
+            if testigo := lejos.get(m) or (cadena[-1][0] if ultimo.que == "igual" else None):
+                texto += f". Testigo: {testigo:%H:%MZ}, a {abs(testigo - m) // R.MINUTO} minutos"
         log(texto)
     return bajan
 
