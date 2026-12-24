@@ -1166,8 +1166,16 @@ def _hasta(lib: Libro, salud: dict[str, Any], ahora: float) -> float:
 
 
 def fotografia(libros: list[Libro], alm: Almacen, g: int) -> None:
+    """CIN1-R (CIN1-N5): un libro valido que lleva mas de RANCIA_S sin aplicar ningun cambio (el ultimo, por la hora del venue o por la nuestra, la que
+    sea mas tarde) esta parado, aunque su conexion siga entregando lo de los otros: Coinbase BTC, 2026-12-15 00:26-02:35Z. Deja de valer: no se
+    guarda ni se publica, su tiempo es hueco, y vuelve con el libro entero que se pide otra vez (`resuscribir`). Uno quieto pero vivo aplica
+    los mensajes de su venue aunque no muevan ningun nivel. En 6 h de los nueve venues el mas quieto estuvo 2,83 s."""
+    from app.libro_honda import RANCIA_S  # tarde: app.libro_honda importa de aqui
     for lib in libros:
         if not lib.valido:
+            continue
+        if (parado := g - max(lib.ts_ms, lib.rx_ms) / 1000) > RANCIA_S:
+            lib.invalida(float(g), f"parado: {parado:.0f} s sin ningun cambio con la conexion entregando", "source_failure")
             continue
         f = foto(lib, g)
         if f is None:
