@@ -148,8 +148,10 @@ paso 4 los roles `coinalyze` (su clave es `PG_PASSWORD`, en `recuperado/rootfs/e
 `--no-privileges`. `recuperado/rootfs` lleva `/opt`, `/etc` y `state.db`, que hay que devolver a la cuenta del puente. De
 `/etc` van lo de coinalyze, `/etc/postgresql`, `/etc/sudoers.d` y los ajustes de postgresql y de nginx en
 `/etc/systemd/system`. Va también `/var/lib/coinalyze`, las copias para deshacer, hasta un techo de 1 GiB sin comprimir y de
-lo más nuevo a lo más viejo: `recuperado/metadata/piezas.txt` dice qué va y qué se quedó fuera, y el journal del respaldo,
-cuánto ocupa. Los respaldos sin ese fichero son de antes y no llevan nada de esto.
+lo más nuevo a lo más viejo, y solo si en el disco del respaldo quedan 2 GiB libres. La base va siempre: un fichero de estas
+piezas que no se deja leer, se borra o encoge mientras se copia se queda fuera (o va con ceros al final) y el respaldo sigue.
+`recuperado/metadata/piezas.txt` dice qué va, qué se quedó fuera y qué no vale, con su motivo, y el journal del respaldo, cuánto
+ocupa. K01b falla si falta algo de `/etc`. Los respaldos sin ese fichero son de antes y no llevan nada de esto.
 
 **No van dentro, a propósito:** `/etc/coinalyze-bot` y `/var/lib/coinalyze-bot`, que tienen las claves y los datos privados
 del bot. Sin ellos el bot no arranca: hay que volver a poner sus claves a mano y lo que tenía guardado se pierde.
@@ -620,8 +622,10 @@ llegó a correr ni suma ni corta la cuenta.
 `reloj` avisa si el error del reloj de 143 **puede** pasar de 2 s, o si el núcleo lo da por no sincronizado. Es un límite, no una
 medida: el núcleo lo sube despacio mientras nadie corrige la hora. 140, 143 y el nodo comparten ese reloj.
 
-`coin-copia-dato` y `coin-liq-evento` se vigilan como las demás unidades (una vuelta al día y 3 h de margen, supuestos hasta que sus
-ficheros estén en `deploy/143`). Donde no estén instaladas no hay aviso: el vigía dice que no las puede juzgar.
+`coin-copia-dato` (00:50Z) y `coin-liq-evento` (00:40Z) copian cada día a `/mnt/k01b` lo que 140 poda: el libro por minuto, el flujo
+por minuto y por hora, las velas de 4 h y las liquidaciones por suceso. Desde CER-2 las instala `deploy/143/instala.sh` y se vigilan
+como las demás unidades: avisan si fallan, y a las 49 h de la última buena. Para repetir un día: `coin-copia-dato.sh todo AAAA-MM-DD`
+y `coin-liq-evento.sh AAAA-MM-DD`, en `/opt/coinalyze-143/current/deploy/143`; un día ya copiado no se toca.
 
 En `docs/HALLAZGOS.tsv`, `curado` es un hallazgo con su código y su prueba que nadie ha visto aún funcionar en producción; el motivo
 dice qué falta por ver, y pasa a `cerrado` al verse.

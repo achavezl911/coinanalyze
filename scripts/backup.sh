@@ -130,6 +130,8 @@ TROZO_BYTES=$((32 * 1024 * 1024))
 # Lo mas que ocupan, sin comprimir, las copias para deshacer de /var/lib/coinalyze (CER-2): nadie las borra y crecen. De lo mas
 # nuevo a lo mas viejo; lo que no cabe se queda fuera y lo dice metadata/piezas.txt y el journal, con su tamano.
 TECHO_DESHACER=$((1024 * 1024 * 1024))
+# Y solo si despues queda este sitio en el disco del respaldo: es el de Postgres, y la base va antes que estas copias.
+SITIO_DESHACER=$((2 * 1024 * 1024 * 1024))
 
 VERSIONES=$(
   echo "generated_at=$STAMP"
@@ -175,7 +177,7 @@ coinalyze_ro, y en el paso 4 van createdb -O coinalyze "$BASE" y pg_restore sin 
 recuperado/rootfs lleva /opt, /etc y /var/lib/coinalyze-ai-bridge/state.db: a este ultimo hay que devolverle su dueno, la
 cuenta del puente. De /etc van lo de coinalyze, /etc/postgresql, /etc/sudoers.d y los ajustes de postgresql y de nginx en
 /etc/systemd/system. Va tambien /var/lib/coinalyze, las copias para deshacer, hasta un techo: recuperado/metadata/piezas.txt
-dice que va y que se quedo fuera. Los respaldos sin ese fichero son de antes y no llevan nada de esto.
+dice que va, que se quedo fuera y que no vale. Los respaldos sin ese fichero son de antes y no llevan nada de esto.
 
 NO VAN DENTRO, a proposito: /etc/coinalyze-bot y /var/lib/coinalyze-bot, que tienen las claves y los datos privados del bot.
 Sin ellos el bot no arranca: hay que volver a poner sus claves a mano y lo que tenia guardado se pierde.
@@ -185,11 +187,13 @@ RESTORE
 # empaqueta: el tar, por su salida. Lanza pg_dump el mismo para saber su rc: si muere a medias, aqui se sale mal, y con
 # pipefail cae toda la tuberia y la trampa quita el .tmp. MANIFEST.sha256 va el ultimo: sale de lo que se ha escrito.
 empaqueta() {
-  VERSIONES="$VERSIONES" RESTAURA="$RESTAURA" python3 - "$RAIZ" "$TROZO_BYTES" "$TECHO_DESHACER" <<'PY_EMPAQUETA'
+  VERSIONES="$VERSIONES" RESTAURA="$RESTAURA" python3 - "$RAIZ" "$TROZO_BYTES" "$TECHO_DESHACER" \
+    "$SITIO_DESHACER" "$BACKUP_DIR" <<'PY_EMPAQUETA'
 import fnmatch
 import glob
 import hashlib
 import os
+import shutil
 import sqlite3
 import stat
 import subprocess
@@ -197,7 +201,7 @@ import sys
 import tarfile
 import time
 
-RAIZ, TROZO, TECHO = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+RAIZ, TROZO, TECHO, SITIO, DESTINO = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 EXCLUYE = (".venv", ".pytest_cache", ".ruff_cache", "__pycache__", "*.pyc", "build", "backup.key")
 ARBOLES = ("/opt/coinalyze", "/opt/coinalyze-ai-bridge", "/etc/coinalyze", "/etc/coinalyze-ai-bridge")
 SUELTOS = (
@@ -241,6 +245,25 @@ class Resumen:
         return b
 
 
+class Remendado:
+    """Un fichero grande de las piezas segun se copia. Su tamano ya esta escrito en el tar: si encoge o deja de leerse, lo que
+    falta va con ceros y `roto` dice por que. Asi se pierde ese fichero y no el respaldo."""
+
+    def __init__(self, f):
+        self.f, self.roto = f, None
+
+    def read(self, n):
+        b = b""
+        if self.roto is None:
+            try:
+                b = self.f.read(n)
+                if len(b) < n:
+                    self.roto = "no vale: encogio mientras se copiaba y acaba en ceros"
+            except OSError as exc:
+                self.roto = f"no vale: dejo de leerse ({type(exc).__name__}) y acaba en ceros"
+        return b + bytes(n - len(b))
+
+
 def mete(ti, f):
     r = Resumen(f)
     try:
@@ -276,9 +299,9 @@ def carpeta(ruta):
     tar.members.clear()
 
 
-def nodo(ruta, excluye=(), idos=None):
-    """Un fichero, un enlace o una carpeta con todo lo suyo, tal como esta. Con `idos`, lo que se borre mientras se copia se
-    apunta ahi y se sigue; sin el, no hay respaldo."""
+def nodo(ruta, excluye=(), pierde=None):
+    """Un fichero, un enlace o una carpeta con todo lo suyo, tal como esta. Con `pierde` (las piezas de la maquina), lo que no
+    se deje copiar se le dice a el, con su motivo, y se sigue; sin el, no hay respaldo."""
     if any(fnmatch.fnmatchcase(os.path.basename(ruta), patron) for patron in excluye):
         return
     tar.inodes.clear()  # dos nombres del mismo fichero van enteros los dos, cada uno con su sha256
@@ -294,33 +317,51 @@ def nodo(ruta, excluye=(), idos=None):
             else:
                 del datos
                 f.seek(0)
-                mete(ti, f)
+                g = f if pierde is None else Remendado(f)
+                mete(ti, g)
+                if pierde is not None and g.roto:
+                    pierde(ruta, g.roto)
     elif ti.isdir():
         carpeta(ruta)
-        contenido(ruta, excluye, idos)
+        contenido(ruta, excluye, pierde)
     else:
         tar.addfile(ti)
         tar.members.clear()
 
 
-def contenido(ruta, excluye=(), idos=None):
+def contenido(ruta, excluye=(), pierde=None):
     for nombre in sorted(os.listdir(real(ruta))):
-        try:
-            nodo(f"{ruta}/{nombre}", excluye, idos)
-        except FileNotFoundError:
-            if idos is None:
-                raise
-            idos.append(f"{ruta}/{nombre}")
+        if pierde is None:
+            nodo(f"{ruta}/{nombre}", excluye)
+        else:
+            intenta(f"{ruta}/{nombre}", pierde)
+
+
+def intenta(ruta, pierde):
+    """Una pieza con todo lo suyo. -> si ha ido. Lo que no se deja leer se queda fuera, con su motivo, y no se lleva por delante
+    el respaldo de la base; que se rompa la tuberia por la que sale el tar, si."""
+    try:
+        carpeta(os.path.dirname(ruta))
+        nodo(ruta, (), pierde)
+    except BrokenPipeError:
+        raise
+    except FileNotFoundError:
+        pierde(ruta, "fuera: se borro mientras se copiaba")
+    except OSError as exc:
+        pierde(ruta, f"fuera: no se pudo leer ({type(exc).__name__})")
+    else:
+        return True
+    return False
 
 
 def pesa(ruta):
-    """(bytes, mtime mas reciente) de un fichero o de una carpeta entera; lo que se borre entretanto no cuenta."""
+    """(bytes, mtime mas reciente) de un fichero o de una carpeta entera; lo que se borre entretanto o no se lea no cuenta."""
     total, ultimo = 0, 0.0
     for d, _, nombres in [("", [], [real(ruta)]), *os.walk(real(ruta))]:
         for f in nombres:
             try:
                 st = os.lstat(os.path.join(d, f))
-            except FileNotFoundError:
+            except OSError:
                 continue
             if stat.S_ISREG(st.st_mode):  # la fecha de una carpeta es la de su ultimo cambio de nombres, no la de lo copiado
                 ultimo = max(ultimo, st.st_mtime)
@@ -330,56 +371,63 @@ def pesa(ruta):
 
 def deshacer(dice):
     """/var/lib/coinalyze: primero sus ficheros sueltos (lo desplegado) y luego cada lote, del mas nuevo al mas viejo, sin pasar
-    del techo. Un lote va entero o no va."""
-    sueltos, lotes, idos = [], [], []
+    del techo ni comerse el sitio de la base. Un lote va entero o no va."""
+    sueltos, lotes = [], []
     for nombre in sorted(os.listdir(real(DESHACER))):
         r = f"{DESHACER}/{nombre}"
         if os.path.isdir(real(r)) and not os.path.islink(real(r)):
-            lotes += [f"{r}/{x}" for x in sorted(os.listdir(real(r)))]
+            try:
+                lotes += [f"{r}/{x}" for x in sorted(os.listdir(real(r)))]
+            except OSError as exc:
+                dice(r, f"fuera: no se pudo leer ({type(exc).__name__})", 0)
         else:
             sueltos.append(r)
     medidos = {r: pesa(r) for r in sueltos + lotes}
     carpeta(DESHACER)
+    libre = shutil.disk_usage(DESTINO).free - SITIO  # el volcado ya esta escrito
     van = 0
     for r in sueltos + sorted(lotes, key=lambda x: -medidos[x][1]):
         n = medidos[r][0]
-        if van + n > TECHO:
-            dice(r, "fuera: no cabe en el techo", n)
-            continue
-        try:
-            carpeta(os.path.dirname(r))
-            nodo(r, (), idos)
+        if van + n > min(TECHO, libre):
+            dice(r, "fuera: no cabe en el techo" if van + n > TECHO else "fuera: queda poco sitio en el disco", n)
+        elif intenta(r, lambda ruta, por: dice(ruta, por, 0)):
             van += n
-        except FileNotFoundError:
-            idos.append(r)
-    for r in idos:
-        dice(r, "fuera: se borro mientras se copiaba", 0)
     return van, sum(n for n, _ in medidos.values())
 
 
 def piezas():
-    """Lo que hace falta para rehacer la maquina, y metadata/piezas.txt: <ruta> TAB <va | fuera: motivo> TAB <bytes>."""
-    lineas = []
+    """Lo que hace falta para rehacer la maquina, y metadata/piezas.txt: <ruta> TAB <va | fuera: motivo | no vale: motivo> TAB
+    <bytes>. Va detras del volcado y nada de aqui lo tumba. El journal lleva los nombres, nunca el contenido, y como mucho 20."""
+    lineas, mal = [], 0
 
     def dice(ruta, estado, n):
+        nonlocal mal
         lineas.append(f"{ruta}\t{estado}\t{n}\n".encode("utf-8", "surrogateescape"))
         if estado != "va":
-            print(f"respaldo: {ruta!r} {estado} ({n} bytes)", file=sys.stderr)
+            mal += 1
+            if mal <= 20:
+                print(f"respaldo: {ruta!r} {estado}" + (f" ({n} bytes)" if n else ""), file=sys.stderr)
 
     for patron in MAQUINA:
         halladas = ["/" + os.path.relpath(x, RAIZ) for x in sorted(glob.glob(real(patron)))]
         for ruta in halladas:
-            carpeta(os.path.dirname(ruta))
-            nodo(ruta)
-            dice(ruta, "va", pesa(ruta)[0])
+            if intenta(ruta, lambda r, por: dice(r, por, 0)):
+                dice(ruta, "va", pesa(ruta)[0])
         if not halladas:
             dice(patron, "fuera: no esta en esta maquina", 0)
     if os.path.isdir(real(DESHACER)):
-        van, hay = deshacer(dice)
-        dice(DESHACER, "va", van)
-        print(f"respaldo: {DESHACER} ocupa {hay} bytes y van {van} (techo {TECHO})", file=sys.stderr)
+        try:
+            van, hay = deshacer(dice)
+            dice(DESHACER, "va", van)
+            print(f"respaldo: {DESHACER} ocupa {hay} bytes y van {van} (techo {TECHO})", file=sys.stderr)
+        except BrokenPipeError:
+            raise
+        except OSError as exc:
+            dice(DESHACER, f"fuera: no se pudo leer ({type(exc).__name__})", 0)
     else:
         dice(DESHACER, "fuera: no esta en esta maquina", 0)
+    if mal > 20:
+        print(f"respaldo: y {mal - 20} mas que no van: metadata/piezas.txt, dentro del respaldo", file=sys.stderr)
     mete_bytes("metadata/piezas.txt", b"".join(lineas))
 
 

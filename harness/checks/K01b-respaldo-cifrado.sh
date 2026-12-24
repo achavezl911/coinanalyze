@@ -207,16 +207,19 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     # El volcado va en trozos numerados desde la NV-2 (database/coinalyze.dump.000001...) y entero en los respaldos de
     # antes; los dos conviven meses. `tar -O` los escribe seguidos, en el orden en que se guardaron: sale el volcado en
     # los dos casos, sin otra copia en el disco. Que no falte ninguno lo dice el sha256 del .enc, comprobado arriba.
-    # De paso se apuntan los nombres de TODO lo que hay dentro ($SP/dentro): de ahi sale si estan las piezas de la maquina.
-    mkdir "$SP/database"
+    # De paso, y descomprimiendo una sola vez, se apuntan los nombres de TODO lo que hay dentro ($SP/dentro) y se saca
+    # metadata/piezas.txt: de ahi sale si estan las piezas de la maquina y cuales no se dejaron copiar.
+    mkdir "$SP/database" "$SP/piezas"
     descifra() {
-      mkfifo "$SP/otra"
-      tar tzf - < "$SP/otra" > "$SP/dentro" 2>/dev/null & local lista=$!
-      bash -c "$DESCIFRA" < "$enc" 2>"$SP/descifra.err" \
-        | tee -p "$SP/otra" \
-        | tar xzOf - --wildcards 'database/coinalyze.dump*' > "$SP/database/coinalyze.dump" 2>"$SP/tar.err"
-      echo "${PIPESTATUS[0]} ${PIPESTATUS[2]}" > "$SP/descifra.rc"
-      wait "$lista"
+      mkfifo "$SP/uno" "$SP/dos"
+      tar tf - < "$SP/uno" > "$SP/dentro" 2>/dev/null & local uno=$!
+      tar xf - -C "$SP/piezas" metadata/piezas.txt < "$SP/dos" 2>/dev/null & local dos=$!
+      bash -c "$DESCIFRA" < "$enc" 2>"$SP/descifra.err" | gzip -dc 2>"$SP/gzip.err" | tee -p "$SP/uno" "$SP/dos" \
+        | tar xOf - --wildcards 'database/coinalyze.dump*' > "$SP/database/coinalyze.dump" 2>"$SP/tar.err"
+      local r=("${PIPESTATUS[@]}")
+      [ "${r[1]}" = 0 ] || r[3]=${r[1]}
+      echo "${r[0]} ${r[3]}" > "$SP/descifra.rc"
+      wait "$uno" "$dos"
     }
     t0=$(date +%s)
     fondo descifra
@@ -224,7 +227,7 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     read -r rd rt < "$SP/descifra.rc" 2>/dev/null || { rd=?; rt=?; }
     if [ "$rd" != 0 ] || [ "$rt" != 0 ] || [ ! -s "$SP/database/coinalyze.dump" ]; then
       [ -z "${K01B_DESCIFRA:-}" ] && [ "$rd" = 255 ] && sin_juzgar "el ssh a 140 cayo durante el descifrado (rc=255): se repite a mano con K01B_RESTAURA=1 $0"
-      motivo=$(cat "$SP/descifra.err" "$SP/tar.err" 2>/dev/null | grep -v '^\*\*\*' | tr '\n' ' ' | cut -c1-240)
+      motivo=$(cat "$SP/descifra.err" "$SP/gzip.err" "$SP/tar.err" 2>/dev/null | grep -v '^\*\*\*' | tr '\n' ' ' | cut -c1-240)
       grep -qs 'No space left' "$SP/tar.err" && fallo "sin espacio en $TMPD al extraer el volcado (tar rc=$rt): $motivo"
       fallo "el descifrado o la extraccion del .enc fallo (descifrado rc=$rd, tar rc=$rt): $motivo"
     fi
@@ -385,16 +388,22 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     probadas=$((probadas+1)); n_md5=$((n_md5+1))
     [ -n "$a" ] && [ "$a" = "$b" ] || fallos="$fallos $t($a vs $b)"
   done
-  # LAS PIEZAS DE LA MAQUINA (CER-2): con la base sola no se rehace 140. Cada una con algo dentro, no solo su carpeta. Una copia
-  # de antes no trae metadata/piezas.txt: se dice y no falla.
+  # LAS PIEZAS DE LA MAQUINA (CER-2): con la base sola no se rehace 140. Cada una con algo dentro, no solo su carpeta, y sin un
+  # fichero de /etc que no se dejara copiar. Las copias para deshacer que se quedaron fuera se dicen y no fallan. Una copia de
+  # antes no trae metadata/piezas.txt: se dice y no falla.
   COLA_P=""
   if [ "$MODO" = archivo ]; then
     if grep -qx 'metadata/piezas.txt' "$SP/dentro"; then
+      base_mal=$fallos
       for pz in 'etc/postgresql' 'etc/sudoers.d' 'etc/systemd/system/postgresql[^/]*[.]d' 'etc/systemd/system/nginx[^/]*[.]d' 'var/lib/coinalyze'; do
-        grep -qE "^rootfs/$pz/.*[^/]\$" "$SP/dentro" || fallos="$fallos FALTA-EN-LA-COPIA:/$pz"
+        grep -qE "^rootfs/$pz/.*[^/]\$" "$SP/dentro" || fallos="$fallos FALTA-EN-LA-COPIA:/${pz//'[^/]*[.]d'/*.d}"
       done
+      fallos="$fallos$(awk -F'\t' '$1 ~ "^/etc/" && ($2 ~ /^no vale/ || $2 ~ /^fuera: no se pudo/) && n++ < 5 {printf " NO-SE-COPIO:%s", $1}' "$SP/piezas/metadata/piezas.txt")"
+      sin=$(awk -F'\t' '$1 ~ "^/var/lib/coinalyze/" && $2 != "va" {n++} END {print n+0}' "$SP/piezas/metadata/piezas.txt")
       COLA_P=" · estan las piezas de la maquina"
-      case "$fallos" in *FALTA-EN-LA-COPIA*) COLA_P="" ;; esac
+      [ "$fallos" = "$base_mal" ] || COLA_P=" · NO estan todas las piezas de la maquina"
+      [ "$fallos" = "$base_mal" ] || [ -n "${base_mal// /}" ] || COLA_P="$COLA_P; la base, si: cuadra"
+      [ "$sin" -eq 0 ] || COLA_P="$COLA_P · $sin copia(s) para deshacer fuera o a medias (metadata/piezas.txt)"
     else
       COLA_P=" · copia anterior a CER-2, sin las piezas de la maquina (/etc/postgresql, /etc/sudoers.d...)"
     fi

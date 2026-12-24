@@ -105,7 +105,7 @@ def test_un_lote_que_se_borra_mientras_se_copia_no_tumba_el_respaldo(banco):
     """Se borra dentro del propio empaquetado: un lote ya medido, y un fichero ya listado y sin abrir."""
     _lotes(banco)
     t = banco.guion.read_text()
-    for a, b in (("    carpeta(DESHACER)\n    van = 0\n", '    import shutil; shutil.rmtree(real(DESHACER + "/repone-cinta/L1"))\n'),
+    for a, b in (("    carpeta(DESHACER)\n", '    import shutil; shutil.rmtree(real(DESHACER + "/repone-cinta/L1"))\n'),
                  ("    for nombre in sorted(os.listdir(real(ruta))):\n",
                   '        if ruta.endswith("/L2") and nombre == "x": os.remove(real(f"{ruta}/x"))\n')):
         assert t.count(a) == 1
@@ -118,15 +118,117 @@ def test_un_lote_que_se_borra_mientras_se_copia_no_tumba_el_respaldo(banco):
     assert (d / "rootfs/var/lib/coinalyze/repone-velas/L2/y").read_bytes() == b"b" * 40
 
 
+# ---- la base va siempre: nada de las piezas la tumba --------------------------------------------------------------------------
+
+EIO = '            if os.path.basename(ruta).startswith("eio"): f = open("/proc/self/mem", "rb")\n'  # leer su byte 0 da EIO, siendo root tambien
+
+
+def _con(b: cb.Banco, *cambios: tuple[str, str]) -> None:
+    """Mete `b` detras de `a` en el guion: lo que pasa mientras se copia."""
+    t = b.guion.read_text()
+    for a, x in cambios:
+        assert t.count(a) == 1, a
+        t = t.replace(a, a + x)
+    b.guion.write_text(t)
+
+
+def _la_base_va(b: cb.Banco, d: Path) -> None:
+    assert b"".join(x.read_bytes() for x in sorted((d / "database").iterdir())) == (b.d / "volcado").read_bytes()
+    assert (d / "rootfs/opt/coinalyze/justo.bin").stat().st_size == cb.TROZO
+
+
+@pytest.mark.parametrize("donde", ["etc/postgresql/17/main", "etc/sudoers.d", "var/lib/coinalyze/repone-cinta/L1"])
+def test_un_fichero_que_da_error_al_leerse_se_queda_fuera_y_la_base_va(banco, donde):
+    (banco.raiz / donde / "eio.conf").write_text("x")
+    _con(banco, ('        with open(real(ruta), "rb") as f:\n', EIO))
+    d, err = _abre(banco)
+    _la_base_va(banco, d)
+    p = _piezas(d)
+    assert p[f"/{donde}/eio.conf"] == ("fuera: no se pudo leer (OSError)", 0)
+    assert f"'/{donde}/eio.conf' fuera: no se pudo leer (OSError)" in err
+    assert not (d / "rootfs" / donde / "eio.conf").exists()
+    assert all(p[f"/{x}"][0] == "va" for x in PIEZAS)  # lo demas de su carpeta, si
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="a root no le para un 000")
+def test_una_carpeta_que_no_se_deja_abrir_se_queda_fuera_y_la_base_va(banco):
+    cerradas = [banco.raiz / x for x in ("etc/sudoers.d", "var/lib/coinalyze/repone-cinta")]
+    for c in cerradas:
+        c.chmod(0)
+    try:
+        d, _ = _abre(banco)
+    finally:
+        for c in cerradas:
+            c.chmod(0o750)
+    _la_base_va(banco, d)
+    p = _piezas(d)
+    assert p["/etc/sudoers.d"][0] == p["/var/lib/coinalyze/repone-cinta"][0] == "fuera: no se pudo leer (PermissionError)"
+    assert p["/etc/postgresql"][0] == p["/var/lib/coinalyze"][0] == "va"
+
+
+def test_un_fichero_grande_que_encoge_acaba_en_ceros_y_se_dice(banco):
+    """Pasa de un trozo: su tamano ya va escrito en el tar cuando encoge. Y si crece, va lo que media."""
+    base = banco.raiz / "var/lib/coinalyze/repone-cinta/L1"
+    (base / "encoge").write_bytes(b"e" * (5 * cb.TROZO))
+    (base / "crece").write_bytes(b"c" * (3 * cb.TROZO))
+    _con(banco, ("                f.seek(0)\n", '                if ruta.endswith("/encoge"): os.truncate(real(ruta), 2 * TROZO)\n'
+                                               '                if ruta.endswith("/crece"): open(real(ruta), "ab").write(b"d" * 9)\n'))
+    d, _ = _abre(banco)  # con su manifiesto comprobado
+    _la_base_va(banco, d)
+    dentro = d / "rootfs/var/lib/coinalyze/repone-cinta/L1"
+    assert (dentro / "encoge").read_bytes() == b"e" * (2 * cb.TROZO) + bytes(3 * cb.TROZO)
+    assert (dentro / "crece").read_bytes() == b"c" * (3 * cb.TROZO)
+    p = _piezas(d)
+    assert p["/var/lib/coinalyze/repone-cinta/L1/encoge"][0] == "no vale: encogio mientras se copiaba y acaba en ceros"
+    assert "/var/lib/coinalyze/repone-cinta/L1/crece" not in p
+
+
+def test_un_fichero_de_etc_que_se_borra_mientras_se_copia_no_tumba_el_respaldo(banco):
+    (banco.raiz / "etc/sudoers.d/.x.swp").write_text("x")
+    _con(banco, ("    for nombre in sorted(os.listdir(real(ruta))):\n",
+                 '        if nombre == ".x.swp": os.remove(real(f"{ruta}/{nombre}"))\n'))
+    d, _ = _abre(banco)
+    _la_base_va(banco, d)
+    assert _piezas(d)["/etc/sudoers.d/.x.swp"] == ("fuera: se borro mientras se copiaba", 0)
+
+
+def test_con_poco_sitio_en_el_disco_van_la_base_y_lo_de_etc_y_no_las_copias_para_deshacer(banco):
+    _lotes(banco)
+    t = banco.guion.read_text()
+    assert t.count("\nSITIO_DESHACER=0\n") == 1
+    banco.guion.write_text(t.replace("\nSITIO_DESHACER=0\n", "\nSITIO_DESHACER=$((1 << 60))\n"))
+    d, err = _abre(banco)
+    _la_base_va(banco, d)
+    p = _piezas(d)
+    assert p["/etc/postgresql"][0] == "va" and p["/var/lib/coinalyze"] == ("va", 0)
+    assert p["/var/lib/coinalyze/repone-cinta/L3"] == ("fuera: queda poco sitio en el disco", 100)
+    assert "van 0 (techo" in err
+    assert re.search(r"^SITIO_DESHACER=\$\(\(2 \* 1024 \* 1024 \* 1024\)\)$", cb.BACKUP.read_text(), re.M)
+
+
+def test_el_journal_nombra_veinte_y_cuenta_las_demas(banco):
+    base = banco.raiz / "var/lib/coinalyze/repone-velas"
+    for i in range(25):
+        (base / f"L{i:02d}").mkdir(parents=True)
+        (base / f"L{i:02d}/x").write_bytes(b"a" * 10)
+    d, err = _abre(banco, 3)
+    assert err.count("fuera: no cabe en el techo") == 20
+    fuera = [r for r, v in _piezas(d).items() if v[0] == "fuera: no cabe en el techo"]
+    assert len(fuera) >= 25 and f"respaldo: y {len(fuera) - 20} mas que no van: metadata/piezas.txt" in err
+
+
 # ---- K01b exige las piezas ---------------------------------------------------------------------------------------------------
 
-def _juzga(tmp: Path, nombres: list[str]) -> str:
-    """El bloque de K01b que juzga las piezas, con la lista que da tar."""
+def _juzga(tmp: Path, nombres: list[str], piezas: str = "", antes: str = "") -> str:
+    """El bloque de K01b que juzga las piezas, con la lista que da tar, metadata/piezas.txt y lo que ya fallaba de la base."""
     t = K01B.read_text()
     ini = t.index('  COLA_P=""\n')
     trozo = t[ini:t.index('  COLA_V=""\n', ini)]
     (tmp / "dentro").write_text("\n".join(nombres) + "\n")
-    r = subprocess.run(["bash", "-uc", f'MODO=archivo; SP={tmp}; fallos=""\n{trozo}echo "[$fallos][$COLA_P]"'], capture_output=True, text=True)
+    (tmp / "piezas/metadata").mkdir(parents=True, exist_ok=True)
+    (tmp / "piezas/metadata/piezas.txt").write_text(piezas)
+    r = subprocess.run(["bash", "-uc", f'MODO=archivo; SP={tmp}; fallos="{antes}"\n{trozo}echo "[$fallos][$COLA_P]"'], capture_output=True,
+                       text=True)
     assert r.returncode == 0 and not r.stderr, r
     return r.stdout.strip()
 
@@ -136,7 +238,7 @@ def test_k01b_pide_las_cinco_piezas_del_respaldo_de_verdad(banco, tmp_path):
     assert enc.returncode == 0
     # la lista sale por el mismo camino que en K01b: su descifra(), con el respaldo de backup.sh
     t = K01B.read_text()
-    ini = t.index('    mkdir "$SP/database"\n')
+    ini = t.index('    mkdir "$SP/database" "$SP/piezas"\n')
     saca = t[ini:t.index("\n    }\n", ini) + 7]
     sp = tmp_path / "sp"
     sp.mkdir()
@@ -145,20 +247,39 @@ def test_k01b_pide_las_cinco_piezas_del_respaldo_de_verdad(banco, tmp_path):
     r = subprocess.run(["bash", "-c", f"set -uo pipefail\n{saca}descifra; cat $SP/descifra.rc"], env=env, capture_output=True, text=True)
     assert r.stdout == "0 0\n", r
     nombres = (sp / "dentro").read_text().splitlines()
-    assert _juzga(tmp_path, nombres) == "[][ · estan las piezas de la maquina]"
+    piezas = (sp / "piezas/metadata/piezas.txt").read_text()  # la saca descifra(), en la misma pasada
+    assert piezas.count("\tva\t") == len(PIEZAS)
+    assert _juzga(tmp_path, nombres, piezas) == "[][ · estan las piezas de la maquina]"
     for p in PIEZAS:
         sin = [n for n in nombres if not n.startswith(f"rootfs/{p}/")]
         assert len(sin) < len(nombres)
         sale = _juzga(tmp_path, [*sin, f"rootfs/{p}/"])  # la carpeta vacia no vale
-        assert sale.count("FALTA-EN-LA-COPIA") == 1 and "[]" in sale[2:], (p, sale)
+        assert sale.count("FALTA-EN-LA-COPIA") == 1 and sale.endswith("[ · NO estan todas las piezas de la maquina; la base, si: cuadra]"), (p, sale)
     vieja = _juzga(tmp_path, [n for n in nombres if n.startswith("database/")])
     assert vieja.startswith("[][ · copia anterior a CER-2"), vieja
+
+
+def test_k01b_dice_lo_que_no_se_dejo_copiar(tmp_path):
+    """Un fichero de /etc que no se copio condena, por su nombre; una copia para deshacer que no cupo solo se cuenta. Y si ademas falla
+    la base, no se dice que cuadra."""
+    nombres = ["metadata/piezas.txt", *(f"rootfs/{p}/algo" for p in PIEZAS)]
+    una = "/etc/postgresql/17/main/pg_hba.conf\tfuera: no se pudo leer (PermissionError)\t0\n"
+    dos = "/etc/sudoers.d/x\tno vale: encogio mientras se copiaba y acaba en ceros\t0\n"
+    ida = "/etc/postgresql/17/main/.x.swp\tfuera: se borro mientras se copiaba\t0\n/etc/sudoers.d\tva\t9\n"
+    lote = "/var/lib/coinalyze/repone-cinta/L1\tfuera: no cabe en el techo\t100\n/var/lib/coinalyze\tva\t9\n"
+    cola = " · NO estan todas las piezas de la maquina"
+    assert _juzga(tmp_path, nombres, una + dos) == \
+        f"[ NO-SE-COPIO:/etc/postgresql/17/main/pg_hba.conf NO-SE-COPIO:/etc/sudoers.d/x][{cola}; la base, si: cuadra]"
+    assert _juzga(tmp_path, nombres, una, " t_p1(3 vs 4)") == f"[ t_p1(3 vs 4) NO-SE-COPIO:/etc/postgresql/17/main/pg_hba.conf][{cola}]"
+    assert _juzga(tmp_path, nombres, ida + lote) == \
+        "[][ · estan las piezas de la maquina · 1 copia(s) para deshacer fuera o a medias (metadata/piezas.txt)]"
+    assert _juzga(tmp_path, nombres, una * 9).count("NO-SE-COPIO") == 5
 
 
 def test_k01b_un_descifrado_roto_sigue_diciendo_su_rc(tmp_path):
     """Con la lista de por medio, el rc del descifrado y el del tar del volcado no se confunden."""
     t = K01B.read_text()
-    ini = t.index('    mkdir "$SP/database"\n')
+    ini = t.index('    mkdir "$SP/database" "$SP/piezas"\n')
     saca = t[ini:t.index("\n    }\n", ini) + 7]
     with tarfile.open(tmp_path / "t.tgz", "w:gz") as tar:
         tar.add(__file__, "database/coinalyze.dump")

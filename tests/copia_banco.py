@@ -1,8 +1,8 @@
 """Banco de scripts/backup.sh: el guion ENTERO, con openssl, gzip y tar de verdad y una llave de usar y tirar (NV-2).
 
-Del texto del guion se cambian tres cosas, y si alguna deja de estar el banco se niega: la guarda de root, la raiz de la
-que salen /opt, /etc y /var, y el tamano de los trozos. pg_dump y pg_restore son de mentira salvo con `pg`, que son los
-de verdad contra la base de TEST_DATABASE_URL.
+Del texto del guion se cambian cuatro cosas, y si alguna deja de estar el banco se niega: la guarda de root, la raiz de la
+que salen /opt, /etc y /var, el tamano de los trozos y el sitio que se le deja a la base. pg_dump y pg_restore son de mentira
+salvo con `pg`, que son los de verdad contra la base de TEST_DATABASE_URL.
 """
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ CIFRA = ["-aes-256-cbc", "-pbkdf2", "-iter", "200000"]
 GUARDA = "if [[ $EUID -ne 0 ]]; then"
 RAIZ_DE = "\nRAIZ=/\n"
 TROZO_DE = "\nTROZO_BYTES=$((32 * 1024 * 1024))\n"
+SITIO_DE = "\nSITIO_DESHACER=$((2 * 1024 * 1024 * 1024))\n"
 
 # El volcado de mentira es lo que haya en $VOLCADO. PG_MUERE: cuantos bytes da antes de acabar con PG_RC (o de matarse).
 PG_DUMP = """#!/bin/bash
@@ -71,7 +72,8 @@ class Banco:
 
     def monta(self, trozo: int = TROZO) -> None:
         t = BACKUP.read_text(encoding="utf-8")
-        for a, b in ((GUARDA, "if false; then"), (RAIZ_DE, f"\nRAIZ={self.raiz}\n"), (TROZO_DE, f"\nTROZO_BYTES={trozo}\n")):
+        for a, b in ((GUARDA, "if false; then"), (RAIZ_DE, f"\nRAIZ={self.raiz}\n"), (TROZO_DE, f"\nTROZO_BYTES={trozo}\n"),
+                     (SITIO_DE, "\nSITIO_DESHACER=0\n")):
             assert t.count(a) == 1, f"el banco no muerde: {a!r}"
             t = t.replace(a, b)
         self.guion.write_text(t)

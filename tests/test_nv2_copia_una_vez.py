@@ -205,7 +205,7 @@ def test_un_fichero_grande_que_encoge_mientras_se_copia_no_se_publica(banco):
 def test_k01b_saca_el_mismo_volcado_de_las_dos_formas(banco, tmp_path, forma):
     enc = _uno(banco) if forma == "nueva" else banco.viejo(VIEJO, tmp_path / "volcado")
     k01b = (cb.RAIZ / "harness/checks/K01b-respaldo-cifrado.sh").read_text()
-    ini = k01b.index('    mkdir "$SP/database"\n')
+    ini = k01b.index('    mkdir "$SP/database" "$SP/piezas"\n')
     saca = k01b[ini:k01b.index("\n    }\n", ini) + 7]
     (tmp_path / "sp").mkdir()
     env = {**os.environ, "SP": str(tmp_path / "sp"), "enc": str(enc),
