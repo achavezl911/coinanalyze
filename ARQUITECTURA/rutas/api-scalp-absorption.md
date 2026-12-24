@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_absorption` · `app/rutas/scalp.py:237` (cuerpo hasta la 242) · decorador en la linea 236.
+Handler `scalp_absorption` · `app/rutas/scalp.py:245` (cuerpo hasta la 250) · decorador en la linea 244.
 
 ## Parametros de entrada
 
@@ -54,16 +54,16 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:222`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:265`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:366`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:314`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:254`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:224`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:267`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:368`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:316`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:256`
 - `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:52`
-- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:417`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:323`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:394`
-- `app.flujo_ventana.totales` — `app/flujo_ventana.py:259`
+- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:419`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:325`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:396`
+- `app.flujo_ventana.totales` — `app/flujo_ventana.py:261`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:969`

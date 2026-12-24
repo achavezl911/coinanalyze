@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_orderbook` · `app/rutas/scalp.py:221` (cuerpo hasta la 233) · decorador en la linea 220.
+Handler `scalp_orderbook` · `app/rutas/scalp.py:229` (cuerpo hasta la 241) · decorador en la linea 228.
 
 ## Parametros de entrada
 
@@ -19,13 +19,13 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:221` (cuerpo hasta la 233) · d
 
 | campo | de donde sale |
 |---|---|
-| `freshness` | literal en app/rutas/scalp.py:232 |
-| `freshness.age_seconds` | literal en app/ai_context.py:737 |
-| `freshness.as_of` | literal en app/ai_context.py:736 |
-| `freshness.max_age_seconds` | literal en app/ai_context.py:738 |
-| `freshness.status` | literal en app/ai_context.py:735 |
-| `rows` | literal en app/rutas/scalp.py:231 |
-| `symbol` | literal en app/rutas/scalp.py:230 |
+| `freshness` | literal en app/rutas/scalp.py:240 |
+| `freshness.age_seconds` | literal en app/ai_context.py:736 |
+| `freshness.as_of` | literal en app/ai_context.py:735 |
+| `freshness.max_age_seconds` | literal en app/ai_context.py:737 |
+| `freshness.status` | literal en app/ai_context.py:734 |
+| `rows` | literal en app/rutas/scalp.py:239 |
+| `symbol` | literal en app/rutas/scalp.py:238 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,7 +46,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:730`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:729`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
