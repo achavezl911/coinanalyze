@@ -231,7 +231,7 @@ def test_absorption_has_a_single_definition() -> None:
     assert '(baseline or {}).get("p75")' in logic_source
     assert "if delta is None or move is None:" in logic_source
     assert '(baseline_3m or {}).get("p75"),' in logic_source
-    assert "if price_move_3m is None:" in logic_source
+    assert "if price_move_3m is None or fut_delta_3m is None:" in logic_source  # CAP3-N3: tampoco sin la suma
     # Quien CLASIFICA es uno. El segundo literal es la tabla de signos de la evidencia (Z3-13), que solo lee la etiqueta.
     clasificador = logic_source.split("def classify_absorption(")[1].split("\ndef ")[0]
     assert (clasificador.count("Absorción fuerte de compras"), logic_source.count("Absorción fuerte de compras")) == (1, 2)
