@@ -89,6 +89,16 @@ SMOKE_LAST=""
 REINICIADAS=()
 RESULT="${STATE%/*}/ultimo-despliegue.json"
 FAIL_REASON=""
+# LAS CAPTURAS, EN DOS PASOS (CAP-7). ws y scalp oyen las mismas operaciones que orderflow, y el minuto que se les corta lo rehacen de el
+# (app/minuto_entero.py) si orderflow tiene enteros ese y el siguiente. Reiniciados a la vez, a los tres les falta el mismo. Asi que va
+# primero orderflow, y ws y scalp cuando en la base esta el primer minuto que ha oido entero: esta oyendo, y sigue. Cuatro mercados por tres
+# monedas, los que ellos le leen. orderflow escribe un minuto a los 10 s de cerrarse: la espera es de 70 a 135 s, y nunca pasa del techo.
+CAPTURAS=(coinalyze-ws coinalyze-scalp)
+CAPTURAS_TECHO=230
+CAPTURAS_SLEEP=3
+CAPTURAS_SQL="SELECT count(*) FROM (SELECT ts FROM orderflow_cobertura WHERE ts >= to_timestamp(%s) AND segundos = 60
+  AND venue IN ('binance_spot','bybit_spot','binance_usdm','bybit_linear') GROUP BY ts HAVING count(*) = 12) m"
+CAPTURAS_AVISO=""  # si cayeron juntas, por que: va al desenlace
 DB_QUIET_TRIES=20
 DB_QUIET_SLEEP=1
 PG_LOCK_TIMEOUT=15s
@@ -1479,6 +1489,49 @@ restart_units(){
     arrancadas "$u"
   done
   return "$rc"
+}
+
+# orderflow_entero <epoch>: rc 0 si orderflow tiene en la base un minuto entero que empezo de ahi en adelante. Un psql que no contesta es un no.
+orderflow_entero(){
+  local n sql
+  # shellcheck disable=SC2059
+  printf -v sql "$CAPTURAS_SQL" "$1"
+  n="$(load_env; PGPASSWORD="${PG_PASSWORD:-}" PGCONNECT_TIMEOUT=5 timeout -k 1 5 psql -h "${PG_HOST:-127.0.0.1}" -p "${PG_PORT:-5432}" \
+    -U "${PG_USER:?}" -d "${PG_DB:?}" -Atqc "$sql" 2>/dev/null < /dev/null)" || return 1
+  [[ "$n" =~ ^[1-9][0-9]*$ ]]
+}
+
+# espera_orderflow: tras reiniciarlo, hasta que haya oido un minuto entero. Al techo, o si no corre, se sigue sin el (rc 1) y
+# CAPTURAS_AVISO lo dice: una captura no se queda parada ni en el release de antes por esto. Que systemd no conteste no es que no corra.
+espera_orderflow(){
+  local desde=$EPOCHSECONDS q
+  log "ws y scalp esperan a que orderflow oiga un minuto entero (como mucho $CAPTURAS_TECHO s); siguen en el release de antes, oyendo"
+  while :; do
+    q=0; corre coinalyze-orderflow || q=$?
+    if [ "$q" = 1 ]; then CAPTURAS_AVISO="orderflow no corre"; break; fi
+    if orderflow_entero "$desde"; then
+      log "orderflow oye: tiene un minuto entero a los $((EPOCHSECONDS - desde)) s"
+      return 0
+    fi
+    if [ "$((EPOCHSECONDS - desde))" -ge "$CAPTURAS_TECHO" ]; then CAPTURAS_AVISO="orderflow sin un minuto entero en $CAPTURAS_TECHO s"; break; fi
+    sleep "$CAPTURAS_SLEEP"
+  done
+  CAPTURAS_AVISO+=": ws y scalp se reinician sin el, y el minuto que se les corta puede quedarse corto"
+  log "WARNING: $CAPTURAS_AVISO"
+  return 1
+}
+
+# Reinicia el PLAN de un despliegue: si trae orderflow y alguna de CAPTURAS, estas las ultimas y tras esperarle; mientras, lo demas. Si no,
+# todo seguido: con orderflow en marcha no hay a que esperar. La vuelta atras no pasa por aqui: no espera a nadie.
+reinicia_plan(){
+  local u antes=() despues=()
+  for u in "$@"; do
+    case " ${CAPTURAS[*]} " in *" $u "*) despues+=("$u") ;; *) [ "$u" = coinalyze-orderflow ] || antes+=("$u") ;; esac
+  done
+  if [ "${#despues[@]}" = 0 ] || [[ " $* " != *" coinalyze-orderflow "* ]]; then restart_units "$@"; return; fi
+  restart_units coinalyze-orderflow "${antes[@]}" || return 1
+  espera_orderflow || true
+  restart_units "${despues[@]}"
 }
 
 # UNIDADES (T4 A, P12: la maquina sale del repo). $MANIFEST dice que fichero del release va a que destino bajo UNIT_DIR
@@ -2888,7 +2941,7 @@ cmd_deploy(){
     switch_to "$rel" || die "current no se pudo poner en $commit" 11
     DEPLOY_SWITCHED=1
     log "current -> $rel"
-    restart_units "${PLAN[@]}"
+    reinicia_plan "${PLAN[@]}"
     units_start || die "unidades: $UNITS_FAIL" 18
     arranca_pendientes
     log "restarted: ${PLAN[*]}; kept running: ${kept[*]:-none} (no schema change; reasons above)"
@@ -2933,7 +2986,7 @@ cmd_deploy(){
   # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
   # La que corria sin estar habilitada no se arranca con el candidato, y la que arranco puede haber muerto: consta.
   quedan_paradas enteras || true
-  write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)" \
+  write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)${CAPTURAS_AVISO:+; $CAPTURAS_AVISO}" \
     || die "deployment.json no se pudo escribir" 12
   prune_releases || log "WARNING: la poda de releases fallo"
 
