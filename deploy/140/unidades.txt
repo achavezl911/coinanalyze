@@ -16,6 +16,8 @@ deploy/140/coinalyze-bot-vigia.service                coinalyze-bot-vigia.servic
 deploy/140/coinalyze-bot-vigia.timer                  coinalyze-bot-vigia.timer
 deploy/140/coinalyze-recupera.service                 coinalyze-recupera.service
 deploy/140/coinalyze-recupera.timer                   coinalyze-recupera.timer
+deploy/140/coinalyze-cinta.service                    coinalyze-cinta.service
+deploy/140/coinalyze-cinta.timer                      coinalyze-cinta.timer
 deploy/systemd/coinalyze-backup.service               coinalyze-backup.service
 deploy/systemd/coinalyze-backup.timer                 coinalyze-backup.timer
 deploy/140/coinalyze-backup.service.d/10-current.conf coinalyze-backup.service.d/10-current.conf

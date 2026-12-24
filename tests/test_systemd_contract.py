@@ -102,7 +102,7 @@ def test_el_manifiesto_cubre_todas_las_unidades_de_140_y_sus_fuentes_existen() -
         assert Path(src).is_file(), src
     unidades = {f"coinalyze-{u}.service" for u in ("api", "ingest", "ws", "scalp", "daily", "orderflow", "libro", "bot",
                                                                   "derivados")}
-    unidades |= {f"coinalyze-{u}.{t}" for u in ("bot-vigia", "recupera", "backup") for t in ("service", "timer")}
+    unidades |= {f"coinalyze-{u}.{t}" for u in ("bot-vigia", "recupera", "cinta", "backup") for t in ("service", "timer")}
     unidades |= {"coinalyze-backup.service.d/10-current.conf", "coinalyze-backup.service.d/20-tope.conf",
                  "postgresql@17-main.service.d/10-restart.conf", "nginx.service.d/10-restart.conf"}
     assert destinos == unidades

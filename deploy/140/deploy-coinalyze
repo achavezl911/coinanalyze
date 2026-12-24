@@ -41,8 +41,10 @@ UNIT_DIR_SO=/usr/lib/systemd/system  # las del sistema operativo: una de UNIT_DI
 # Unidades que se instalan aparte (el OPERADOR, una vez): se paran y se vuelven a arrancar con el despliegue SOLO si
 # estan instaladas. El recuperador (deploy/140/coinalyze-recupera.*) abre sesion en la base: corriendo durante el
 # despliegue, wait_db_quiet negaria el esquema.
-OPTIONAL_STOP=(coinalyze-recupera.timer coinalyze-recupera.service)
-OPTIONAL_START=(coinalyze-recupera.timer)
+OPTIONAL_STOP=(coinalyze-recupera.timer coinalyze-recupera.service coinalyze-cinta.timer coinalyze-cinta.service)
+OPTIONAL_START=(coinalyze-recupera.timer coinalyze-cinta.timer)
+# De ellas, las que se instalan apagadas (CIN-3): solo arrancan si el operador las habilito (coin-op cinta-diaria --enciende).
+OPTIONAL_APAGADAS=(coinalyze-cinta.timer)
 # PARTOF_API conserva el nombre historico. El camino completo para las instaladas y solo arranca las habilitadas.
 # El parcial mantiene --job-mode=ignore-requirements para las unidades antiguas.
 PARTOF_API=(coinalyze-orderflow coinalyze-libro coinalyze-bot coinalyze-derivados)
@@ -938,9 +940,16 @@ stop_services(){
 }
 
 start_optional(){
-  local u opt=() todas=()
+  local u est opt=() todas=()
   lee_lista todas installed_units "${OPTIONAL_START[@]}" || log "WARNING: no se pudieron listar las unidades opcionales"
-  for u in "${todas[@]}"; do queda_parada "$u" || opt+=("$u"); done
+  for u in "${todas[@]}"; do
+    case " ${OPTIONAL_APAGADAS[*]} " in
+      *" $u "*) est=0; unidad_esta is-enabled --quiet "$u" || est=$?
+        [ "$est" != 2 ] || log "WARNING: no se sabe si $u esta habilitada: no se arranca"
+        [ "$est" = 0 ] || continue ;;
+    esac
+    queda_parada "$u" || opt+=("$u")
+  done
   [ "${#opt[@]}" -gt 0 ] || return 0
   if systemctl start "${opt[@]}"; then
     arrancadas "${opt[@]}"
