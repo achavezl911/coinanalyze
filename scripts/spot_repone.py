@@ -13,8 +13,8 @@ scripts/orderflow_repone.py. Un fichero vale entero o no vale: huella, cortado, 
 repite. De uno que no esta o no vale no se escribe nada, se dice y la salida es 2.
 
 EL MINUTO LO HACE EL COLECTOR: Bucket.add de app/ws_collector.py con sus umbrales, en el orden de los numeros de operacion. La
-combinada, la misma sentencia del vivo (COMBINADA_SQL): solo si estan los dos mercados. Un minuto sin operaciones en el fichero no deja
-fila, como en el vivo.
+combinada, la misma sentencia del vivo (COMBINADA_SQL): solo si estan los dos mercados, o si el vivo ya la tenia. Un minuto
+sin operaciones en el fichero no deja fila, como en el vivo.
 
 QUE MINUTOS. Los que no tienen fila, y los que el vivo dejo a medias (covered_seconds distinto de 60) si el fichero prueba que son
 cortos: mas operaciones, y en cada importe tanto o mas. Si el vivo tiene algo que el fichero no trae, no se toca y se dice. Un minuto que
@@ -385,6 +385,8 @@ def planea(dia: date, filas: dict[tuple[str, str], dict[int, Fila]], repuestos: 
         combinadas = set(filas.get((activo, "combined"), {}))
         # Con los dos mercados y sin combinada tampoco lo ve ningun lector: es el mismo minuto que falta.
         plan.combina |= {(activo, t) for t in minutos if t in hay[0] & hay[1] and (t in nuevos or t not in combinadas)}
+        # La combinada de un minuto en que el otro mercado callo (COMB1) tiene solo la fila de uno: si esa cambia, la suma tambien.
+        plan.combina |= {(activo, t) for t in nuevos & combinadas}
     return plan
 
 
@@ -444,7 +446,9 @@ async def escribe_dia(conn: Any, plan: Plan, antes: dict[tuple[str, str, int], s
         if (de_60 and await spot_trades_agg.repone_cortos_de_60(conn, de_60) != len(de_60)
                 or sin_segundos and await spot_trades_agg.da_por_enteros(conn, sin_segundos) != len(sin_segundos)):
             raise Cambio("un minuto ya no es el que se comparo")
-        await spot_trades_agg.repone(conn, records, [(activo, _hora(t)) for activo, t in sorted(plan.combina)])
+        # Donde ya habia combinada, el mercado sin fila era un callado probado por el vivo, y sigue contando como cero.
+        callados = {(activo, _hora(t)): list(ps.VENUES) for activo, t in plan.combina if (activo, "combined", t) in antes}
+        await spot_trades_agg.repone(conn, records, [(activo, _hora(t)) for activo, t in sorted(plan.combina)], callados)
         ahora = await _filas_del_dia(conn, plan.dia)
         marcas, huecos = [], []
         for (activo, venue), f in sorted(plan.ficheros.items()):

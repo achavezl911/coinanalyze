@@ -29,7 +29,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
-from app.escucha import Escucha
+from app.escucha import Callados, Escucha, Totales
 from app.guardian import Guardian
 from app.logging_setup import configure_logging
 from app.sharding import assigned_symbols
@@ -146,6 +146,7 @@ class BucketStore:
         self.minute: dict[tuple[str, str, int], Bucket] = {}
         self.realtime: dict[tuple[str, str, int], RtBucket] = {}
         self._mas_vieja = math.inf  # el inicio mas antiguo de las dos memorias en la ultima `_prune_locked`
+        self.totales = {"realtime": Totales(5), "minute": Totales(60)}  # que ventanas entran en el total de los dos (COMB1)
         self.lock = asyncio.Lock()
         self.max_bucket_minutes = max_bucket_minutes
         self.max_buckets_per_key = max_buckets_per_key
@@ -172,6 +173,8 @@ class BucketStore:
                     self._retira_cerradas_locked()
                     ventana = self.realtime[(symbol, exchange, rt_ts)] = RtBucket()
                 ventana.add(usd_value, is_buy, price, event_ms, WHALE_TRADE_THRESHOLD[symbol])
+            else:
+                self.totales["realtime"].fuera((symbol, exchange, rt_ts))
             if abre or self._mas_vieja < int(time.time()) - self.max_bucket_minutes * 60:
                 self._prune_locked()
 
@@ -199,10 +202,11 @@ class BucketStore:
         que no quita nada) y nunca larga. Lo que se olvida, y cuando, es lo mismo que recorriendolas en cada operacion.
         """
         cutoff = int(time.time()) - (self.max_bucket_minutes * 60)
-        for store in (self.minute, self.realtime):
+        for store_name, store in (("minute", self.minute), ("realtime", self.realtime)):
             stale_keys = [key for key in store if key[2] < cutoff]
             for key in stale_keys:
                 bucket = store.pop(key)
+                self.totales[store_name].fuera(key)
                 self.dropped_buckets += 1
                 self.dropped_trades += bucket.trade_count
             grouped: dict[tuple[str, str], list[tuple[int, tuple[str, str, int]]]] = {}
@@ -212,6 +216,7 @@ class BucketStore:
                 overflow = len(items) - self.max_buckets_per_key
                 for _, key in sorted(items)[:max(0, overflow)]:
                     bucket = store.pop(key)
+                    self.totales[store_name].fuera(key)
                     self.dropped_buckets += 1
                     self.dropped_trades += bucket.trade_count
         self._mas_vieja = min((key[2] for store in (self.minute, self.realtime) for key in store), default=math.inf)
@@ -243,6 +248,12 @@ class BucketStore:
                 for key, bucket in self.realtime.items()
                 if key[2] + 5 <= cutoff and bucket.revision != bucket.confirmada
             ]
+
+    async def callados(self, tabla: str, snapshots) -> Callados:
+        """Que mercados cuentan como cero en los totales de este volcado (escucha.Totales). Con el cerrojo: lo que dice la Escucha ya
+        esta en la memoria, porque `oye` va detras de `add`."""
+        async with self.lock:
+            return self.totales[tabla].callados(snapshots, self.realtime if tabla == "realtime" else self.minute, ESCUCHA)
 
     async def ack_minute(self, snapshots: list[tuple[tuple[str, str, int], Bucket]]) -> None:
         async with self.lock:
@@ -304,9 +315,9 @@ async def _write_minute(
     fin: float | None = None,
 ) -> bool:
         records = []
-        touched: set[tuple[str, int]] = set()
+        callados = await STORE.callados("minute", snapshots)
+        touched = {(symbol, ts) for (symbol, _, ts), _ in snapshots} | callados.keys()
         for (symbol, exchange, ts), bucket in snapshots:
-            touched.add((symbol, ts))
             records.append(
                 (
                     datetime.fromtimestamp(ts, UTC), symbol, exchange, 1, "1min",
@@ -321,8 +332,10 @@ async def _write_minute(
             async with pool.acquire() as conn:
                 async with fenced_transaction(conn, ownership):
                     await spot_trades_agg.escribe_minuto(
-                        conn, records, [(symbol, datetime.fromtimestamp(ts, UTC)) for symbol, ts in touched]
+                        conn, records, [(symbol, datetime.fromtimestamp(ts, UTC)) for symbol, ts in touched],
+                        {(symbol, datetime.fromtimestamp(ts, UTC)): quienes for (symbol, ts), quienes in callados.items()},
                     )
+            STORE.totales["minute"].sumadas(callados)
             await STORE.ack_minute(snapshots)
             return True
         except ServiceOwnershipLost:
@@ -354,7 +367,8 @@ async def flush_minute(
         # escribir (un exchange callado) basta un SELECT 1: eso no se cura reiniciando (P15). Un minuto que no entra
         # (tabla bloqueada: lock_timeout) se retiene y se reintenta, y mientras tanto no hay progreso; el intento
         # dice al guardian si la base contesta y si hay algo retenido (remate R1, R1-2).
-        if snapshots:
+        # Un total que espera la prueba de un mercado callado (COMB1) tambien pasa por la transaccion, vacia si aun no la hay.
+        if snapshots or STORE.totales["minute"].espera:
             escrito = await _write_minute(pool, ownership, snapshots)
             contesta = escrito or await _base_contesta(pool)
         else:
@@ -403,15 +417,16 @@ async def flush_realtime(
 ) -> None:
     # El WHERE del conflicto: una fila guardada no encoge. Una revision nueva del mismo proceso siempre trae mas
     # operaciones y entra; el trozo que ve un proceso arrancado a mitad de la ventana es menor y no la pisa.
+    # La combinada exige los dos venues: cada uno, con su fila o entre los callados ($3, escucha.Totales), que cuentan cero.
     while True:
         await asyncio.sleep(2)
         snapshots = await STORE.realtime_snapshot()
-        if not snapshots:
+        callados = await STORE.callados("realtime", snapshots)
+        if not snapshots and not callados:
             continue
+        touched = {(symbol, ts) for (symbol, _, ts), _ in snapshots} | callados.keys()
         records = []
-        touched: set[tuple[str, int]] = set()
         for (symbol, exchange, ts), bucket in snapshots:
-            touched.add((symbol, ts))
             records.append(
                 (
                     datetime.fromtimestamp(ts, UTC), symbol, exchange, 1,
@@ -456,7 +471,7 @@ async def flush_realtime(
                         FROM spot_trades_realtime
                         WHERE symbol=$1 AND ts=$2 AND exchange IN ('binance','bybit')
                         GROUP BY ts,symbol
-                        HAVING COUNT(DISTINCT exchange)=2
+                        HAVING COUNT(DISTINCT exchange)=2 OR array_agg(exchange) || $3::text[] @> ARRAY['binance','bybit']
                         ON CONFLICT(symbol,exchange,ts) DO UPDATE SET
                           venue_count=EXCLUDED.venue_count,
                           buy_vol_usd=EXCLUDED.buy_vol_usd,
@@ -467,8 +482,9 @@ async def flush_realtime(
                           last_px=EXCLUDED.last_px,
                           last_event_ms=EXCLUDED.last_event_ms
                         """,
-                        [(symbol, datetime.fromtimestamp(ts, UTC)) for symbol, ts in touched],
+                        [(symbol, datetime.fromtimestamp(ts, UTC), callados.get((symbol, ts), [])) for symbol, ts in touched],
                     )
+            STORE.totales["realtime"].sumadas(callados)
             await STORE.ack_realtime(snapshots)
         except ServiceOwnershipLost:
             raise
