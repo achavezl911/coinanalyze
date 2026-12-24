@@ -288,12 +288,13 @@ def test_una_orden_sola_deja_lo_mismo_que_la_de_siempre_y_despues_la_de_enteros(
                 quedo = [{**json.loads(f), "covered_seconds": 0} for f in (await todo(b.c))["spot_trades_agg"]]
                 assert quedo == [{**json.loads(f), "covered_seconds": 0} for f in entera["spot_trades_agg"]]
                 assert not await b.c.fetchval("SELECT count(*) FROM spot_trades_agg WHERE covered_seconds IS NULL AND ts >= $1", _hora_de(b.dia, 0))
-                cifras.append([round(z, 6) for d in (b.dia, b.dia + UN_DIA) for z in await sesion(b.c, d)])
+                cifras.append([z for d in (b.dia, b.dia + UN_DIA) for z in await sesion(b.c, d)])
                 for lote in reversed(b.lotes()):
                     await b.deshace(lote)
                     lote.unlink()
                 assert await todo(b.c) == antes
-            assert cifras[0] == cifras[1]
+            # la misma suma en otro orden de filas cambia en el ultimo bit: redondeada, a veces caia a los dos lados
+            assert cifras[0] == pytest.approx(cifras[1], rel=1e-12)
     asyncio.run(corre())
 
 
