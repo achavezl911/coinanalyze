@@ -19,7 +19,7 @@ Handler `scalp_basis` · `app/rutas/scalp.py:404` (cuerpo hasta la 407) · decor
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/scalp_logic.py:5886 |
+| `symbol` | literal en app/scalp_logic.py:5882 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -53,12 +53,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5854`
+- `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5850`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:232`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:240`
 
 </details>
 
@@ -85,7 +85,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:226` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:478` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:506` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:157`, `tests/test_v121_hardening.py:40` | — |
 
 **La llama el panel: es superficie de producto.**

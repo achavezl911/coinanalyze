@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K23-coste-de-ejecucion.sh:42`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K96-la-auditoria-no-inventa.sh:4` |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:59` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:520` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:548` | — |
 | **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:108`, `tests/test_compara_rutas.py:154`, `tests/test_compara_rutas.py:162` | `tests/test_signals_execution.py:1` |
 
 **La llama el panel: es superficie de producto.**

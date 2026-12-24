@@ -19,24 +19,24 @@ Handler `cvd_matrix_endpoint` · `app/rutas/contexto.py:340` (cuerpo hasta la 34
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3211 |
-| `symbol` | literal en app/scalp_logic.py:3210 |
-| `window_meta` | literal en app/scalp_logic.py:3213 |
-| `window_meta.acceleration_measured` | literal en app/scalp_logic.py:3218 |
-| `window_meta.as_of` | literal en app/scalp_logic.py:3214 |
-| `window_meta.as_of_semantics` | literal en app/scalp_logic.py:3227 |
-| `window_meta.definition` | literal en app/scalp_logic.py:3221 |
-| `window_meta.freshness_rule` | literal en app/scalp_logic.py:3225 |
-| `window_meta.futures_agg_retention_hours` | literal en app/scalp_logic.py:3224 |
-| `window_meta.futures_realtime_retention_hours` | literal en app/scalp_logic.py:3223 |
-| `window_meta.independent_confirmations` | literal en app/scalp_logic.py:3217 |
-| `window_meta.null_reasons` | literal en app/scalp_logic.py:3226 |
-| `window_meta.reset_timezone` | literal en app/scalp_logic.py:3219 |
-| `window_meta.sources` | literal en app/scalp_logic.py:3222 |
-| `window_meta.venues` | literal en app/scalp_logic.py:3220 |
-| `window_meta.window_type` | literal en app/scalp_logic.py:3215 |
-| `window_meta.windows_are_nested` | literal en app/scalp_logic.py:3216 |
-| `windows` | literal en app/scalp_logic.py:3212 |
+| `as_of` | literal en app/scalp_logic.py:3212 |
+| `symbol` | literal en app/scalp_logic.py:3211 |
+| `window_meta` | literal en app/scalp_logic.py:3214 |
+| `window_meta.acceleration_measured` | literal en app/scalp_logic.py:3219 |
+| `window_meta.as_of` | literal en app/scalp_logic.py:3215 |
+| `window_meta.as_of_semantics` | literal en app/scalp_logic.py:3228 |
+| `window_meta.definition` | literal en app/scalp_logic.py:3222 |
+| `window_meta.freshness_rule` | literal en app/scalp_logic.py:3226 |
+| `window_meta.futures_agg_retention_hours` | literal en app/scalp_logic.py:3225 |
+| `window_meta.futures_realtime_retention_hours` | literal en app/scalp_logic.py:3224 |
+| `window_meta.independent_confirmations` | literal en app/scalp_logic.py:3218 |
+| `window_meta.null_reasons` | literal en app/scalp_logic.py:3227 |
+| `window_meta.reset_timezone` | literal en app/scalp_logic.py:3220 |
+| `window_meta.sources` | literal en app/scalp_logic.py:3223 |
+| `window_meta.venues` | literal en app/scalp_logic.py:3221 |
+| `window_meta.window_type` | literal en app/scalp_logic.py:3216 |
+| `window_meta.windows_are_nested` | literal en app/scalp_logic.py:3217 |
+| `windows` | literal en app/scalp_logic.py:3213 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -110,8 +110,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.cvd_matrix` — `app/scalp_logic.py:3008`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic.cvd_matrix` — `app/scalp_logic.py:3009`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2598`
 
 <details><summary>Alcanzables de forma indirecta (19)</summary>
 
@@ -119,21 +119,21 @@ Llamadas directas del handler:
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.optional_finite` — `app/metrics.py:101`
-- `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2957`
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2624`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2609`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2617`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2661`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4470`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
-- `app.scalp_logic._ultimo_cubo` — `app/scalp_logic.py:2654`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2946`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2887`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2867`
+- `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2958`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4460`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2592`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2625`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2610`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2618`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2662`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4466`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4430`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4442`
+- `app.scalp_logic._ultimo_cubo` — `app/scalp_logic.py:2655`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2947`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2888`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2868`
 
 </details>
 
@@ -215,8 +215,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_coverage_reason` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |

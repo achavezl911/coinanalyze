@@ -19,21 +19,21 @@ Handler `divergences_endpoint` · `app/rutas/estructura.py:423` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:2334 |
-| `distinct_from` | literal en app/scalp_logic.py:2360 |
-| `divergence_method` | literal en app/scalp_logic.py:2356 |
-| `intraday` | literal en app/scalp_logic.py:2340 |
-| `intraday.available` | literal en app/scalp_logic.py:2225 |
-| `intraday.omitted` | literal en app/scalp_logic.py:2225 |
-| `intraday.windows` | literal en app/scalp_logic.py:2225 |
-| `note` | literal en app/scalp_logic.py:2341 |
-| `sessions` | literal en app/scalp_logic.py:2335 |
-| `summary` | literal en app/scalp_logic.py:2337 |
-| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2339 |
-| `symbol` | literal en app/scalp_logic.py:2333 |
-| `window_label_note` | literal en app/scalp_logic.py:2352 |
-| `windows` | literal en app/scalp_logic.py:2336 |
-| `windows_confirming` | literal en app/scalp_logic.py:2338 |
+| `available` | literal en app/scalp_logic.py:2341 |
+| `distinct_from` | literal en app/scalp_logic.py:2367 |
+| `divergence_method` | literal en app/scalp_logic.py:2363 |
+| `intraday` | literal en app/scalp_logic.py:2347 |
+| `intraday.available` | literal en app/scalp_logic.py:2232 |
+| `intraday.omitted` | literal en app/scalp_logic.py:2232 |
+| `intraday.windows` | literal en app/scalp_logic.py:2232 |
+| `note` | literal en app/scalp_logic.py:2348 |
+| `sessions` | literal en app/scalp_logic.py:2342 |
+| `summary` | literal en app/scalp_logic.py:2344 |
+| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2346 |
+| `symbol` | literal en app/scalp_logic.py:2340 |
+| `window_label_note` | literal en app/scalp_logic.py:2359 |
+| `windows` | literal en app/scalp_logic.py:2343 |
+| `windows_confirming` | literal en app/scalp_logic.py:2345 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -44,10 +44,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1111`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:309`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:490`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:529`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -79,15 +79,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2212`
+- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2219`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:969`
-- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2084`
-- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2071`
-- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2039`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:977`
+- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2091`
+- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2078`
+- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2046`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
 
 </details>
 
@@ -114,7 +114,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:208` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:533` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:561` | — |
 
 **La llama el panel: es superficie de producto.**
 

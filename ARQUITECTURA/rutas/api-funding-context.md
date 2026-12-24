@@ -19,16 +19,16 @@ Handler `funding_context_endpoint` · `app/rutas/contexto.py:291` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `annualized_pct` | literal en app/scalp_logic.py:3776 |
-| `coverage` | literal en app/scalp_logic.py:3778 |
-| `current_pct` | literal en app/scalp_logic.py:3771 |
-| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3773 |
-| `history_avg_pct` | literal en app/scalp_logic.py:3777 |
-| `next_funding_time_utc` | literal en app/scalp_logic.py:3779 |
-| `note` | literal en app/scalp_logic.py:3786 |
-| `predicted_pct` | literal en app/scalp_logic.py:3772 |
-| `regime` | literal en app/scalp_logic.py:3780 |
-| `symbol` | literal en app/scalp_logic.py:3770 |
+| `annualized_pct` | literal en app/scalp_logic.py:3777 |
+| `coverage` | literal en app/scalp_logic.py:3779 |
+| `current_pct` | literal en app/scalp_logic.py:3772 |
+| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3774 |
+| `history_avg_pct` | literal en app/scalp_logic.py:3778 |
+| `next_funding_time_utc` | literal en app/scalp_logic.py:3780 |
+| `note` | literal en app/scalp_logic.py:3782 |
+| `predicted_pct` | literal en app/scalp_logic.py:3773 |
+| `regime` | literal en app/scalp_logic.py:3781 |
+| `symbol` | literal en app/scalp_logic.py:3771 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,22 +47,23 @@ LEE:
 
 ## Funciones que la componen
 
-8 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3718`
+- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3719`
 
-<details><summary>Alcanzables de forma indirecta (6)</summary>
+<details><summary>Alcanzables de forma indirecta (7)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
+- `app.direccion.lectura_funding` — `app/direccion.py:113`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
 
 </details>
 
@@ -89,7 +90,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:47`, `harness/checks/K43-foto-unica.sh:152`, `harness/checks/K43-foto-unica.sh:210` | `harness/checks/K03-hueco-declarado.sh:29` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:484` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:512` | — |
 | **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:12` |
 
 **La llama el panel: es superficie de producto.**
@@ -136,6 +137,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
+| `app.direccion.lectura_funding` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-direccion.md) |
 | `app.scalp_logic.funding_context` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.contexto.funding_context_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 

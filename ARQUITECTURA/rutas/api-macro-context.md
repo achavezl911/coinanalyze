@@ -19,13 +19,13 @@ Handler `macro_context_endpoint` · `app/rutas/contexto.py:348` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:1997 |
-| `conditional_note` | literal en app/scalp_logic.py:2002 |
-| `metrics` | literal en app/scalp_logic.py:2000 |
-| `session_date` | literal en app/scalp_logic.py:1999 |
-| `sessions` | literal en app/scalp_logic.py:1998 |
-| `symbol` | literal en app/scalp_logic.py:1996 |
-| `tension` | literal en app/scalp_logic.py:2001 |
+| `as_of` | literal en app/scalp_logic.py:2004 |
+| `conditional_note` | literal en app/scalp_logic.py:2009 |
+| `metrics` | literal en app/scalp_logic.py:2007 |
+| `session_date` | literal en app/scalp_logic.py:2006 |
+| `sessions` | literal en app/scalp_logic.py:2005 |
+| `symbol` | literal en app/scalp_logic.py:2003 |
+| `tension` | literal en app/scalp_logic.py:2008 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -36,10 +36,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1111`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:309`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:490`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:529`
 
 ## Funciones que la componen
 
@@ -49,18 +49,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1952`
+- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1959`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1912`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1902`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1874`
-- `app.scalp_logic._regime` — `app/scalp_logic.py:1883`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1919`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2592`
+- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1909`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1881`
+- `app.scalp_logic._regime` — `app/scalp_logic.py:1890`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:937`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2598`
 
 </details>
 
@@ -88,7 +88,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:152`, `harness/checks/K43-foto-unica.sh:211` | — |
 | **herramientas** | `tools/dato_sintetico.py:63` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:452`, `static/js/07-decision-y-ciclos.js:531` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:480`, `static/js/07-decision-y-ciclos.js:559` | — |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:126`, `tests/test_compara_rutas.py:164` | — |
 
 **La llama el panel: es superficie de producto.**
