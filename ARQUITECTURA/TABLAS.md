@@ -189,9 +189,9 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:832` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:595` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1423` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:833` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:596` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1435` |
 
 ## EL BUCKET CORTO DEL LADO DE LA PARADA · cerrado
 
@@ -459,8 +459,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1686`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:807`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1698`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:808`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -478,7 +478,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:774`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:775`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -763,7 +763,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:883`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:884`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 2 rutas lo notan:**
 
@@ -776,8 +776,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:851`
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:915`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:852`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:916`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -858,7 +858,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1481`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1493`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -1013,8 +1013,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1074`, `app/daily_agg.py:716`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
-- `libro_cobertura` — la escriben 2: `app/libro.py:1205`, `app/libro.py:1479`
-- `libro_foto` — la escriben 1: `app/libro.py:1201`
+- `libro_cobertura` — la escriben 2: `app/libro.py:1264`, `app/libro.py:1542`
+- `libro_foto` — la escriben 1: `app/libro.py:1260`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:195`
 - `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
 - `libro_reposicion` — la escriben 1: `app/libro_reposicion.py:30`
