@@ -177,9 +177,12 @@ ON CONFLICT DO NOTHING
 # L76-A: $8 es el metodo, y dice QUE falta: orderflow_sin_cobertura (segundos) u orderflow_tope (el minuto tiene sus 60 s y
 # lo que se perdio es cinta, por CINTA_TOPE o GRANDES_TOPE). Los dos caben en queue_full, y una fila no puede decir las dos
 # cosas: ahi solo se alarga la del mismo metodo. Lo ya declarado (`ya`) lo esta con cualquiera.
+# CIN2-N8: la fila guarda el motivo de su primer minuto. Un minuto al que le faltan operaciones con la conexion abierta
+# (CON_ELLA_ABIERTA, app/orderflow_cobertura.py) y uno sin operaciones que oir no comparten fila: la puerta de 72 h los distingue por el.
 HUECO_ORDERFLOW_SQL = """
 WITH suyas AS (
-  SELECT id, end_ts, start_ts, (evidence_type <> 'queue_full' OR recovery_metadata->>'method' = $8::text) AS suya
+  SELECT id, end_ts, start_ts, (evidence_type <> 'queue_full' OR recovery_metadata->>'method' = $8::text)
+         AND (strpos(detection_reason, 'con ella abierta faltan ') > 0) = (strpos($7::text, 'con ella abierta faltan ') > 0) AS suya
     FROM data_gap
    WHERE feed='orderflow' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
      AND evidence_type=$4 AND detection_source='app.orderflow' AND status='unrecoverable'

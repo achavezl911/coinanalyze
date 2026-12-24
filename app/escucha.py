@@ -21,6 +21,9 @@ EL TOTAL DE LOS DOS MERCADOS (COMB1). La fila «combined» exige que cada mercad
 durante toda ella: el callado cuenta como cero, y no tiene fila. Un corte, una duda o una conexion que no ha vuelto a hablar no son
 silencio: sin prueba no hay total. Tampoco lo es la moneda que lleva mas de CALLADA_MONEDA_S sin operar por su conexion. Lo lleva
 `Totales`, uno por tabla en los dos colectores.
+
+`Numeros` (CIN-2) dice que operaciones faltan con la conexion abierta, donde la bolsa las numera. Lo usan app/orderflow_cobertura.py
+y, para el contado, `Escucha`.
 """
 
 from __future__ import annotations
@@ -67,6 +70,13 @@ AVISO_CADA_S = 60.0
 # llego. Con el ping_timeout=20 de antes, entre 20 y 40.
 MUERTA_S = 14.5
 PARON_S = 10.0  # L73-S: dos miradas de sondea
+# CIN-2 · un salto en los numeros solo prueba una perdida si la bolsa los da de uno en uno. No se da por sabido: hasta que una racha
+# de estos haya llegado sin faltar uno, los saltos se guardan y no se declara nada.
+RACHA_MIN = 200
+SALTOS_TOPE = 1000  # saltos sin cerrar de una moneda en memoria: son ~4 minutos; lo normal es ninguno
+RENUMERA = 1_000_000  # mas de esto de golpe no son operaciones perdidas (en 60 s no cabe): la bolsa ha empezado otra cuenta
+MS = 0.001  # el paso del reloj de las bolsas
+DIA_S = 86_400.0
 SEGUIDOS = 128  # L73 y L73-S-R: los mensajes que ya esperaban en la cola que una conexion lee seguidos sin soltar el bucle
 # Pasado esto desde el final de la ventana ya no puede llegar una prueba que valga: la operacion que la da es, como mucho, de
 # CALLADA_S + CRUCE_S despues, y con mas de ATRASO_MAX_MS de retraso no se guarda. Los 10 s son del volcado.
@@ -97,6 +107,114 @@ class Corte:
     despues: dict[str, float] = field(default_factory=dict)  # moneda -> su primera en la nueva
 
 
+class Numeros:
+    """CIN-2 · los numeros que la bolsa da a las operaciones de UNA moneda, y los que no han llegado.
+
+    El 2026-12-15 a las 06:21Z okx_swap dejo de traer BTC de 24,5 a 27,5 s con la conexion abierta y el minuto salio con 60: nadie
+    miraba el numero de las operaciones. Aqui un numero que no sigue al anterior es un tramo sin oir, de la hora de la ultima que se
+    tenia a la de la primera que llega despues. Si las que faltan llegan mas tarde, el tramo se cierra.
+
+    No es un salto: la primera de una conexion (`nueva`), una repetida, una de antes, ni la cuenta que vuelve a empezar (dos seguidas,
+    mas tarde que todo lo oido y con numeros mas bajos). El camino caliente no entra aqui: quien lee compara `va + juntas == numero`
+    y solo si no cuadra llama a `sigue`. `juntas`: cuantas operaciones trae el mensaje (OKX junta varias y pone el numero de la
+    ultima); 0 si no lo dice o si la bolsa no numera."""
+
+    __slots__ = ("apagada", "duda", "faltan", "inicio", "larga", "nombre", "perdidas", "va")
+
+    def __init__(self, nombre: str = "?") -> None:
+        self.nombre = nombre
+        self.va = 0  # el numero de la ultima; 0: no se sabe
+        self.inicio = 0  # el primero de la racha de ahora
+        self.larga = 0  # la racha mas larga desde que arranco el proceso
+        self.duda = 0  # una mas baja y mas tarde que todas: ¿ha vuelto a empezar la cuenta?
+        self.apagada = False  # no van de uno en uno: no prueban nada
+        self.faltan: list[tuple[int, int, float, float, int]] = []  # [primero, ultimo] que faltan, desde, hasta, cuantas
+        self.perdidas: deque[tuple[float, float, int]] = deque()  # (desde, hasta, cuantas) de las que ya no se esperan, de un dia
+
+    def _racha(self) -> int:
+        return max(self.larga, self.va - self.inicio + 1 if self.va else 0)
+
+    def nueva(self, va: int = 0, inicio: int = 0) -> None:
+        """Empieza otra cuenta, o la misma en otra conexion: lo de en medio no se juzga."""
+        self.larga = self._racha()
+        self.va, self.inicio, self.duda = va, inicio, 0
+
+    def sigue(self, numero: int, juntas: int, antes: float, hora: float, guardada: bool = True) -> None:
+        """La operacion `numero`, de las `hora`. `antes`: la hora de lo ultimo que se oyo de esta moneda. `guardada`: False si llega
+        cuando ya no cabe en su minuto, y entonces no cierra ningun tramo."""
+        if self.apagada:
+            return
+        if not isinstance(numero, int) or numero <= 0 or juntas <= 0:
+            if self.va:
+                self.nueva()
+            return
+        va, primero = self.va, numero - juntas + 1
+        if not va or primero - va - 1 > RENUMERA:
+            self.nueva(numero, primero)
+        elif primero == va + 1:
+            self.va = numero
+        elif primero > va:
+            self.nueva(numero, primero)
+            self.faltan.append((va + 1, primero - 1, min(antes, hora), max(antes, hora), primero - va - 1))
+            if len(self.faltan) > SALTOS_TOPE:
+                self._aprieta()
+        elif numero > va:
+            self.va = numero
+        elif not (guardada and self._llega(primero, numero, hora)) and hora > antes:
+            if self.duda and primero == self.duda + 1:
+                self.faltan = [(-1, -1, *x[2:]) for x in self.faltan]  # ya no se sabe cuales eran: no se cierran
+                self.nueva(numero, primero)
+            else:
+                self.duda = numero
+
+    def _llega(self, primero: int, ultimo: int, hora: float) -> bool:
+        """Llegan tarde las de [primero, ultimo]: lo que queda sin oir es lo de antes y lo de despues de ellas."""
+        if not any(ultimo >= x[0] and primero <= x[1] for x in self.faltan):
+            return False
+        quedan = []
+        for a, b, desde, hasta, n in self.faltan:
+            if ultimo < a or primero > b:
+                quedan.append((a, b, desde, hasta, n))
+                continue
+            medio = min(max(hora, desde), hasta)
+            if primero > a:
+                quedan.append((a, primero - 1, desde, medio, primero - a))
+            if ultimo < b:
+                quedan.append((ultimo + 1, b, medio, hasta, b - ultimo))
+        self.faltan = quedan
+        return True
+
+    def _aprieta(self) -> None:
+        if self._racha() < RACHA_MIN:
+            self.apagada = True
+            self.faltan.clear()
+            LOGGER.warning("numeracion_sin_uso %s: salta sin que falte nada; sus huecos con la conexion abierta no se ven", self.nombre)
+            return
+        (_, _, desde, x, n), (_, _, y, hasta, m) = self.faltan[:2]
+        self.faltan[:2] = [(-1, -1, min(desde, y), max(x, hasta), n + m)]
+
+    def tramos(self) -> list[tuple[float, float]]:
+        """[desde, hasta) sin oir. El milisegundo de la que llega despues tambien cuenta: en el pudo haber otra."""
+        return [(x[2], x[3] + MS) for x in self.faltan] if self.faltan and self._racha() >= RACHA_MIN else []
+
+    def poda(self, antes_de: float) -> list[tuple[float, float, int]]:
+        """Las que acaban antes de `antes_de` ya no se esperan: se dan por perdidas y se devuelven, para decirlas."""
+        if not self.faltan:
+            return []
+        viejas = [x[2:] for x in self.faltan if x[3] < antes_de]
+        self.faltan = [x for x in self.faltan if x[3] >= antes_de]
+        if self._racha() < RACHA_MIN:
+            return []
+        self.perdidas.extend(viejas)
+        return viejas
+
+    def de_un_dia(self, ahora: float) -> int:
+        """Cuantos tramos se han dado por perdidos en las ultimas 24 h."""
+        while self.perdidas and self.perdidas[0][1] <= ahora - DIA_S:
+            self.perdidas.popleft()
+        return len(self.perdidas)
+
+
 class Escucha:
     """Lo oido a UN venue. Sin estrenar (nadie ha llamado a `corte`) no dice nada: `cortes()` sale vacio."""
 
@@ -111,6 +229,7 @@ class Escucha:
         self._solas: list[tuple[str, float, float]] = []  # (moneda, desde que paso de CALLADA_MONEDA_S, su vuelta), sin corte
         self._tirados: dict[str | None, deque[list[float]]] = {}  # moneda -> [primera, ultima] tiradas sin nada bueno en medio
         self._seguidas: set[str] = set()  # monedas cuya ultima operacion se tiro
+        self._numeros: dict[str, Numeros] = {}  # CIN-2: solo de las monedas que la bolsa numera de una en una
         self._mensaje: float | None = None  # reloj monotonico del ultimo mensaje, sea el que sea
         self.tiradas: Counter[str] = Counter()  # motivo -> cuantas, desde que arranco el proceso
         self._por_decir: Counter[str] = Counter()  # "BTC 06:27" -> cuantas, desde la ultima linea
@@ -128,21 +247,35 @@ class Escucha:
         self._todo_tarde = None
         self._dice(True)
 
-    def oye(self, moneda: str, ts_ms: int) -> bool:
-        """Una operacion que YA esta en su minuto. True si es la primera desde el arranque o desde el corte."""
+    def oye(self, moneda: str, ts_ms: int, numero: object = None) -> bool:
+        """Una operacion que YA esta en su minuto. True si es la primera desde el arranque o desde el corte. `numero`: el que le da la
+        bolsa, si los da de uno en uno (numera); lo que no sea un numero dice que esta vez no lo trajo.
+
+        Una bolsa puede repetir al volver operaciones de antes del corte. No prueban que se oiga nada de despues: el corte sigue abierto
+        hasta la primera mas nueva que todo lo oido, y cada moneda se da por oida en la conexion nueva con la suya."""
         if not self._viva:
             return False
+        if numero is not None:
+            cuenta = self._numeros.get(moneda)
+            if cuenta is None or cuenta.va + 1 != numero or cuenta.faltan:
+                self.numera(moneda, numero, ts_ms, True)
+            else:  # lo de siempre: sigue a la de antes
+                cuenta.va = numero  # type: ignore[assignment]
         hora = ts_ms / 1000
         vuelve = self._rota
         if vuelve:
+            if hora <= self._hasta:
+                return self._repite(moneda)
             self._cortes = [c for c in self._cortes if c.hasta > hora - PODA_SEGUNDOS]
-            self._cortes.append(Corte(self._hasta, max(self._hasta, hora), self._suyas))
+            self._cortes.append(Corte(self._hasta, hora, self._suyas))
             self._suyas, self._rota = {}, False
         elif hora - self._hasta > CALLADA_S:
             self._mudas = [m for m in self._mudas if m[1] > hora - PODA_SEGUNDOS]
             self._mudas.append((self._hasta, hora))
         suya = self._suyas.get(moneda)
         if suya is None:
+            if hora <= self._cortes[-1].desde:
+                return self._repite(moneda)
             self._cortes[-1].despues[moneda] = hora
         elif hora - suya > CALLADA_MONEDA_S:
             self._solas = [s for s in self._solas if s[2] > hora - PODA_SEGUNDOS]
@@ -158,6 +291,40 @@ class Escucha:
         if self._por_decir:
             self._dice()
         return vuelve
+
+    def _repite(self, moneda: str) -> bool:
+        """Una guardada de antes del corte: ni lo cierra ni es la primera de su moneda en la conexion nueva."""
+        if self._todo_tarde is not None or self._cortada:  # se guarda: esta conexion no trae solo lo que se tira (L73T-N2)
+            self._todo_tarde, self._cortada = None, False
+        self._seguidas.discard(moneda)
+        if self._por_decir:
+            self._dice()
+        return False
+
+    def numera(self, moneda: str, numero: object, ts_ms: object, guardada: bool) -> None:
+        """CIN-2 · el numero que la bolsa da a esta operacion; la que se tira tambien gasta el suyo. Si faltan las de en medio, sus
+        segundos no cuentan, y a los 2 min -cuando ya no se guardarian si llegaran- se dice con las tiradas, que es la linea que K52
+        lee. Solo para quien numera cada moneda de uno en uno: aggTrade de Binance (contado) y BTC en el contado de Bybit."""
+        if not self._viva:
+            return
+        ahora = time.time()
+        try:
+            n, hora = int(numero), int(ts_ms) / 1000  # type: ignore[call-overload]
+        except (TypeError, ValueError, OverflowError):
+            n, hora = 0, ahora
+        cuenta, antes = self._numeros.get(moneda), self._suyas.get(moneda)
+        if cuenta is None:
+            cuenta = self._numeros[moneda] = Numeros(f"venue={self.venue} moneda={moneda}")
+        if self._rota or antes is None:
+            cuenta.nueva()
+            antes = hora
+        cuenta.sigue(n, 1, antes, hora if abs(hora - ahora) < PODA_SEGUNDOS else ahora, guardada)
+        if cuenta.faltan:
+            cuenta.de_un_dia(ahora)
+            for desde, hasta, faltan in cuenta.poda(ahora - ATRASO_MAX_MS / 1000):
+                self.tiradas["saltada"] += faltan
+                for minuto in range(int(max(desde, hasta - PODA_SEGUNDOS)) // 60 * 60, int(hasta) + 1, 60):
+                    self._por_decir[f"{moneda} {datetime.fromtimestamp(minuto, UTC):%H:%M} saltada"] += faltan
 
     def tira(self, moneda: str | None, precio: object, cantidad: object, ts_ms: object) -> None:
         """Una operacion que no se guarda: se cuenta, se dice y su minuto deja de estar entero. `moneda` None: de cual era no se
@@ -239,6 +406,10 @@ class Escucha:
         for de, tirados in self._tirados.items():
             if moneda is None or de is None or de == moneda:
                 tramos += [(a, b) for a, b in tirados]
+        for de, cuenta in self._numeros.items():
+            if moneda is None or de == moneda:
+                tramos += cuenta.tramos()
+                tramos += [(a, b + MS) for a, b, _ in cuenta.perdidas if b > self._hasta - PODA_SEGUNDOS]
         return tuple(tramos)
 
     def dudas(self, moneda: str) -> tuple[tuple[float, float | None], ...]:

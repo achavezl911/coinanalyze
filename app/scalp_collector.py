@@ -1135,6 +1135,8 @@ async def handle_binance(message: dict[str, Any]) -> None:
         avg_price = precio_ejecutado(order.get("ap"))
         await safe_liq_put((datetime.fromtimestamp(event_ms / 1000, UTC), symbol, "binance", side, price * qty, price, qty, event_id,
                             avg_price))
+    elif stream.endswith("@trade"):  # por el canal de operaciones y sin decir que lo es: no es silencio de esa moneda (COMB1)
+        ESCUCHA["binance"].tira(symbol, data.get("p"), data.get("q"), data.get("T") or data.get("E"))
 
 
 async def binance_market_loop(
@@ -1298,6 +1300,8 @@ async def handle_bybit(message: dict[str, Any]) -> None:
     data = message.get("data") or []
     if topic.startswith("publicTrade"):
         trades = data if isinstance(data, list) else [data]
+        if not trades and message.get("data") != []:  # nada que leer, y tampoco dice que no hubiera nada (COMB1)
+            ESCUCHA["bybit"].tira(symbol, None, None, message.get("ts"))
         for trade in trades:
             parsed = valid_trade(trade.get("p"), trade.get("v"), trade.get("T") or message.get("ts"))
             if parsed is None:

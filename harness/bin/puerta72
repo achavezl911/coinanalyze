@@ -454,6 +454,7 @@ TARDE = re.compile(r"\blibro_fotografo_tarde retraso=([0-9.]+)s")
 LIBRO_MOTIVO = re.compile(r" con libro valido de \w+ \((.*)\)$", re.S)
 CINTA = re.compile(r"\b(\d+) operaciones sin cinta o grande")
 SEGUNDOS = re.compile(r"\bminuto con (\d+) s de 60\b")
+SALTO = "con ella abierta faltan "  # app/orderflow_cobertura.py, CON_ELLA_ABIERTA
 SANOS = ("ok", "la conexion se cerro", "sin sincronizar")  # motivos que no son un libro que se invalido
 
 
@@ -597,6 +598,12 @@ def es_venue(c: Corte, x: Contexto) -> str | None:
     return None
 
 
+def es_salto(c: Corte, x: Contexto) -> str | None:
+    """12-15 06:21Z: 337 operaciones de BTC en okx_swap con la conexion abierta. El hueco dice cuantas faltan (CIN-2): sea cual sea la
+    bolsa, y se cortara o no ademas en ese minuto, no es calma."""
+    return "faltan operaciones con la conexion abierta" if any(SALTO in h.motivo for h in x.filas(c)) else None
+
+
 def es_sin_operaciones(c: Corte, x: Contexto) -> str | None:
     """Deribit ETH, 60 s sin una operacion: 47 de esos 48 minutos tenian el libro entero (MED-5, 3). No falta nada. Solo
     Deribit, que es donde se midio, y solo si sus otros activos y su libro estan enteros."""
@@ -608,9 +615,9 @@ def es_sin_operaciones(c: Corte, x: Contexto) -> str | None:
 
 
 REGLAS = ((NUESTRO, es_parada), (NUESTRO, es_memoria_llena), (NUESTRO, es_proceso_tarde), (NUESTRO, es_todos_a_la_vez),
-          (NADIE, es_sin_operaciones), (NUESTRO, es_rafaga), (LINEA_RED, es_linea), (NUESTRO, es_libro_invalido),
-          (VENUE, es_venue))
-SIN_DIARIO = (es_parada, es_memoria_llena)  # las que no necesitan saber que NO hubo un suceso
+          (NUESTRO, es_salto), (NADIE, es_sin_operaciones), (NUESTRO, es_rafaga), (LINEA_RED, es_linea),
+          (NUESTRO, es_libro_invalido), (VENUE, es_venue))
+SIN_DIARIO = (es_parada, es_memoria_llena, es_salto)  # las que no necesitan saber que NO hubo un suceso
 
 
 def de_quien(c: Corte, x: Contexto) -> tuple[str, str]:
