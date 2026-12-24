@@ -125,8 +125,8 @@ LEE:
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:926`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:990`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:483`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:503`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:484`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:504`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
