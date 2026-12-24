@@ -14,6 +14,12 @@ from typing import Any
 import asyncpg
 
 # ------------------------------------------------------------------------------------------------ app/ingest.py
+# VEL-1: el proveedor vuelve a dar cada hora sus ultimos 3 dias de daily y 7 de 4hour, y cualquier relleno a mano pasa por
+# aqui. La marca es la fila cerrada de data_gap que deja la reposicion: de un dia como mucho, asi que se busca por la clave
+# unica en un tramo de 24 horas (un «1 day» depende de la zona de la sesion). La leen esta sentencia y quita(); las de rollup_5m no, porque la viva solo mira 40 min (el
+# fichero de un dia sale horas despues de acabar) y el barrido no toca lo que ya esta.
+# Y una vela no se cambia por otra con menos volumen: es una respuesta mas corta, no una correccion (4.534 de 1min quedaron asi). Si el
+# proveedor corrige a la baja de verdad, la nuestra se queda, K136 la dice al dia siguiente y la pone tools/archivo/repone_velas.py.
 UPSERT_SQL = """
         INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
@@ -21,6 +27,12 @@ UPSERT_SQL = """
           open=EXCLUDED.open, high=EXCLUDED.high, low=EXCLUDED.low, close=EXCLUDED.close,
           volume=EXCLUDED.volume, buy_volume=EXCLUDED.buy_volume,
           tx=EXCLUDED.tx, btx=EXCLUDED.btx
+          WHERE EXCLUDED.volume >= ohlcv.volume
+            AND NOT EXISTS (  -- lo que repuso tools/archivo/repone_velas.py desde el fichero de la bolsa se queda
+            SELECT 1 FROM data_gap g WHERE g.feed = 'ohlcv_' || EXCLUDED.interval AND g.exchange = 'binance' AND g.market = 'perpetual'
+               AND g.symbol = EXCLUDED.symbol AND g.granularity = EXCLUDED.interval AND g.start_ts > EXCLUDED.ts - interval '24 hours'
+               AND g.start_ts <= EXCLUDED.ts AND g.end_ts > EXCLUDED.ts AND g.status = 'recovered'
+               AND g.detection_source = 'tools.archivo.repone_velas')
         """
 
 # El unico eje que cambia entre la pasada viva y el barrido de recuperacion. Se elige de
@@ -235,8 +247,35 @@ async def rehechas(conn: asyncpg.Connection, symbol: str, interval: str, corte: 
 
 
 async def quita(conn: asyncpg.Connection, symbol: str, interval: str, ts: datetime) -> Any:
-    """Quita una vela que cerro sin que nadie la completara: ausente es verdad; a medias, no."""
-    return await conn.execute("DELETE FROM ohlcv WHERE symbol=$1 AND interval=$2 AND ts=$3", symbol, interval, ts)
+    """Quita una vela que cerro sin que nadie la completara: ausente es verdad; a medias, no. La repuesta esta entera."""
+    return await conn.execute("""
+        DELETE FROM ohlcv WHERE symbol=$1 AND interval=$2 AND ts=$3
+          AND NOT EXISTS (  -- lo que repuso tools/archivo/repone_velas.py desde el fichero de la bolsa se queda
+            SELECT 1 FROM data_gap g WHERE g.feed = 'ohlcv_' || $2 AND g.exchange = 'binance' AND g.market = 'perpetual'
+               AND g.symbol = $1 AND g.granularity = $2 AND g.start_ts > $3 - interval '24 hours'
+               AND g.start_ts <= $3 AND g.end_ts > $3 AND g.status = 'recovered'
+               AND g.detection_source = 'tools.archivo.repone_velas')""", symbol, interval, ts)
+
+
+# ------------------------------------------------------------------------------------- tools/archivo/repone_velas.py
+REPONE_SQL = """
+        INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+        ON CONFLICT(symbol,interval,ts) DO UPDATE SET
+          open=EXCLUDED.open, high=EXCLUDED.high, low=EXCLUDED.low, close=EXCLUDED.close,
+          volume=EXCLUDED.volume, buy_volume=EXCLUDED.buy_volume, tx=EXCLUDED.tx, btx=EXCLUDED.btx
+        """
+
+
+async def cerrojo(conn: asyncpg.Connection) -> None:
+    """Nadie mas escribe la tabla hasta que acabe la transaccion del llamador, que pone su lock_timeout. Con el, quien espere
+    ve la marca al entrar: su foto es de despues."""
+    await conn.execute("LOCK TABLE ohlcv IN SHARE ROW EXCLUSIVE MODE")
+
+
+async def repone(conn: asyncpg.Connection, records: list[tuple[object, ...]]) -> Any:
+    """La vela entera de la bolsa (o, al deshacer, la de antes), sea cual sea la que hay."""
+    return await conn.executemany(REPONE_SQL, records)
 
 
 async def upsert(conn: asyncpg.Connection, records: list[tuple[object, ...]]) -> Any:

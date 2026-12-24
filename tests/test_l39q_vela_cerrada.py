@@ -292,12 +292,13 @@ async def test_n3_daily_parado_mas_que_su_ventana(b, intervalo, minutos):
 @pytest.mark.parametrize("intervalo", IV)
 @pytest.mark.parametrize("le_falta", [M, 5 * M, 59 * M])
 async def test_n3_un_relleno_a_mano_pedido_antes_del_cierre_y_escrito_despues(b, intervalo, le_falta):
+    """VEL-1: el upsert ya no cambia una vela por otra con menos volumen; la mala se planta con repone(), como quedo guardada entonces."""
     cierre = DONDE[intervalo]
     ts = cierre - DUR[intervalo]
     await b.hasta_el(cierre + 2 * M)
     mala = p39._agrega(BTC, ts, cierre - le_falta)
     assert mala["c"] != _verdad(BTC, intervalo, ts)[3]
-    await datos.upsert(b.c, [_fila(BTC, intervalo, ts, mala)])
+    await datos.repone(b.c, [_fila(BTC, intervalo, ts, mala)])
     assert await b.guardada(BTC, intervalo, cierre) is not None  # detras ya hay otra
     assert (await b.servidas(BTC, intervalo))[ts] == _verdad(BTC, intervalo, ts)
     async with _deshace(b.c):  # con el minuto y sin su tramo de 5min se prueba igual; sin ninguno, vale si lo demas nuestro cabe
@@ -308,7 +309,7 @@ async def test_n3_un_relleno_a_mano_pedido_antes_del_cierre_y_escrito_despues(b,
         await b.c.execute("DELETE FROM ohlcv WHERE interval='1min' AND ts = $1", cierre - M)
         assert (await b.servidas(BTC, intervalo))[ts] == _verdad(BTC, intervalo, ts)  # la buena no falta porque nos falte a nosotros
         if intervalo == "4hour" and le_falta == 59 * M:  # a la de a medias le falta volumen: ni se sirve ni hay con que rehacerla
-            await datos.upsert(b.c, [_fila(BTC, intervalo, ts, mala)])
+            await datos.repone(b.c, [_fila(BTC, intervalo, ts, mala)])
             assert ts not in await b.servidas(BTC, intervalo)
     b.prov.modo = "callado"  # el proveedor callado: la pasada la arregla con nuestros minutos
     await b.hasta_el(cierre + H + 2 * M)
@@ -326,16 +327,16 @@ async def test_n3_a_medias_con_el_mismo_cierre_la_caza_la_pasada(b, intervalo):
     # si el maximo o el minimo del ultimo tramo no caben en ella, tambien lo ve la lectora
     alto, bajo = await b.c.fetchrow("SELECT high, low FROM ohlcv WHERE symbol=$1 AND interval='5min' AND ts=$2", BTC, cierre - 5 * M)
     for rara in ((cl, alto - 0.1, lo, cl, v, bv), (cl, h, bajo + 0.1, cl, v, bv)):
-        await datos.upsert(b.c, [(ts, BTC, intervalo, *rara, 10, 5)])
+        await datos.repone(b.c, [(ts, BTC, intervalo, *rara, 10, 5)])
         assert (await b.servidas(BTC, intervalo))[ts] == entera
     # el volumen del proveedor se aparta del nuestro hasta un 4,2 %: hasta el 5 % es suyo
     for parte, la_rehace in ((0.96, False), (0.9501, False), (0.9499, True)):
         rara = (o, h, lo, cl, v * parte, bv * parte)
-        await datos.upsert(b.c, [(ts, BTC, intervalo, *rara, 10, 5)])
+        await datos.repone(b.c, [(ts, BTC, intervalo, *rara, 10, 5)])
         await b.pasada()
         assert await b.guardada(BTC, intervalo, ts) == (entera if la_rehace else rara), parte
     for rara in ((o, h - 1, lo, cl, v, bv), (o, h, lo + 1, cl, v, bv)):
-        await datos.upsert(b.c, [(ts, BTC, intervalo, *rara, 10, 5)])
+        await datos.repone(b.c, [(ts, BTC, intervalo, *rara, 10, 5)])
         await b.pasada()
         assert await b.guardada(BTC, intervalo, ts) == entera
 

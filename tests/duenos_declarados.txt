@@ -17,6 +17,10 @@
 # ---- lineas declaradas, debajo de esta ----
 funcion app.daily_agg.asienta escribe ohlcv # L39P-N3: la cerrada que el proveedor no dio, con nuestros minutos
 funcion app.datos.ohlcv.quita escribe ohlcv # L39P-N3: la que se quedo a medias y no se puede rehacer
+funcion app.datos.ohlcv.repone escribe ohlcv # VEL-1: la vela del fichero de la bolsa, o al deshacer la de antes
+funcion app.datos.long_short_ratio.quita escribe long_short_ratio # VEL-1: al deshacer, la fila que puso el lote
+funcion app.datos.data_gap.marca_velas escribe data_gap # VEL-1: la marca de lo repuesto, ya cerrada
+funcion app.datos.data_gap.quita_marcas_velas escribe data_gap # VEL-1: al deshacer
 funcion app.orderflow._d pasa a app.orderflow_cobertura._d
 funcion app.orderflow._grupos pasa a app.orderflow_cobertura._grupos
 funcion app.orderflow._ms_iso pasa a app.orderflow_cobertura._ms_iso

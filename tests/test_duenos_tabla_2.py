@@ -63,6 +63,14 @@ CAMBIADOS_L30 = {
         " AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)"),
     "SPOT_TRADES_AGG_COMBINADA_SQL": lambda viejo: viejo.replace(
         "MIN(covered_seconds)", "CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END"),
+    # VEL-1: una vela no se cambia por otra con menos volumen, ni la repuesta desde el fichero de la bolsa por la del proveedor.
+    "OHLCV_UPSERT_SQL": lambda viejo: viejo + (
+        " WHERE EXCLUDED.volume >= ohlcv.volume AND NOT EXISTS ("
+        " -- lo que repuso tools/archivo/repone_velas.py desde el fichero de la bolsa se queda\n"
+        " SELECT 1 FROM data_gap g WHERE g.feed = 'ohlcv_' || EXCLUDED.interval AND g.exchange = 'binance' AND g.market = 'perpetual'"
+        " AND g.symbol = EXCLUDED.symbol AND g.granularity = EXCLUDED.interval AND g.start_ts > EXCLUDED.ts - interval '24 hours'"
+        " AND g.start_ts <= EXCLUDED.ts AND g.end_ts > EXCLUDED.ts AND g.status = 'recovered'"
+        " AND g.detection_source = 'tools.archivo.repone_velas')"),
 }
 
 
