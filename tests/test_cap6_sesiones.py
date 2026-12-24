@@ -212,6 +212,9 @@ CASOS = {
     "dice_60_y_es_corto": (Mundo(nuestro={("binance", 200): (SUYO[0], SUYO[1] * 0.5, 60)}), SUYO),
     "dice_60_y_le_falta_menos_del_limite": (Mundo(nuestro={("binance", 200): (SUYO[0], SUYO[1] - sum(SUYO) * CORTA * 0.999, 60)}),
                                             (SUYO[0], SUYO[1] - sum(SUYO) * CORTA * 0.999)),
+    "dice_60_y_le_falta_el_1_2_por_ciento": (Mundo(nuestro={("binance", 200): (SUYO[0], SUYO[1] - sum(SUYO) * 0.012, 60)}), SUYO),  # el limite, con cifras
+    "dice_60_y_le_falta_el_0_8_por_ciento": (Mundo(nuestro={("binance", 200): (SUYO[0], SUYO[1] - sum(SUYO) * 0.008, 60)}),
+                                              (SUYO[0], SUYO[1] - sum(SUYO) * 0.008)),
     "dice_60_y_le_sobra": (Mundo(nuestro={("binance", 200): (SUYO[0] * 2, SUYO[1], 60)}), (SUYO[0] * 2, SUYO[1])),
 }
 
