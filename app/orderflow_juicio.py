@@ -1,13 +1,15 @@
 """Los escalones de 2^(k/2) USD de los tamanos del order-flow y la forma de lo que le falta a un dia (L3b). Salio de
-app/orderflow.py tal cual (K132: aquel no puede pasar de 2000 lineas); no escribe ninguna tabla. juzga_dia se queda alli
-(K134 lista su sitio). FALTA_TAMANO_SQL y JUICIO_TAMANO_SQL vinieron despues (CIN-1), por lo mismo. Se importa tambien desde app.orderflow."""
+app/orderflow.py tal cual (K132: aquel no puede pasar de 2000 lineas); no escribe ninguna tabla. FALTA_TAMANO_SQL
+y JUICIO_TAMANO_SQL vinieron despues (CIN-1), y juzga_dia y PENDIENTES_TAMANO_SQL tambien (CIN1-R), por lo mismo. Se importa tambien desde app.orderflow."""
 
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
+from typing import Any
 
 from app.orderflow_cobertura import AJENOS
 
@@ -104,3 +106,65 @@ def _texto_falta(por: dict[str, Falta | None], fallan: list[str]) -> str:
     peores = [k for k in por if k not in ("perp", "spot")]
     venues = [k for k in peores if k in fallan] or peores[:1]
     return " ".join(f"{k}={por[k] or 'sin_volumen'}" for k in ("perp", "spot", *venues))
+
+# Dias UTC cerrados sin marca. Desde la primera marca se detectan tambien los huecos entre marcas.
+# Al arrancar, una hija creada de antemano no acredita que el activo ya se escuchara ese dia.
+PENDIENTES_TAMANO_SQL = """
+WITH activos AS (
+    SELECT a.symbol, min(d.dia) + 1 AS desde
+      FROM unnest($1::text[]) a(symbol)
+      LEFT JOIN orderflow_tamano_hecha d ON d.symbol = a.symbol AND d.dia < $3::date
+     GROUP BY a.symbol
+)
+SELECT a.symbol, h.ts
+  FROM activos a,
+       generate_series(least(a.desde, $2::date)::timestamp AT TIME ZONE 'UTC',
+                       ($3::date - 1)::timestamp AT TIME ZONE 'UTC', interval '24 hours') h(ts)
+ WHERE NOT EXISTS (SELECT 1 FROM orderflow_tamano_hecha d
+                    WHERE d.symbol = a.symbol AND d.dia = (h.ts AT TIME ZONE 'UTC')::date)
+   AND ((h.ts AT TIME ZONE 'UTC')::date >= a.desde
+        OR EXISTS (SELECT 1 FROM orderflow_cinta c
+                    WHERE c.symbol = a.symbol AND c.ts >= h.ts AND c.ts < h.ts + interval '24 hours')
+        OR EXISTS (SELECT 1 FROM orderflow_cobertura c
+                    WHERE c.symbol = a.symbol AND c.ts >= h.ts AND c.ts < h.ts + interval '24 hours')
+        OR EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.symbol = a.symbol
+                      AND g.status IN ('unresolved','unrecoverable')
+                      AND g.start_ts < h.ts + interval '24 hours' AND g.end_ts > h.ts))
+ ORDER BY h.ts DESC, a.symbol"""
+
+
+def juzga_dia(filas: Iterable[Mapping[str, Any]], cinta: Mapping[str, Decimal], max_tipo: Decimal,
+              max_venue: Decimal) -> tuple[dict[str, Falta | None], list[str]]:
+    """L3b · Lo que le falta a un dia por tipo y por venue, y quien pasa de su limite (vacio: el dia cuenta).
+
+    `filas` son las de JUICIO_TAMANO_SQL y `cinta`, los USD de la cinta por venue (el total del histograma). De cada venue:
+      s      parte de su volumen perdida en los segundos sin escucha, pesados con el volumen de cada minuto;
+      oido   el mayor de celdas y cinta: una cinta que pasa de las celdas no es una falta ni un credito;
+      real   oido / (1 - s), lo que se habria oido con el dia entero.
+    Le falta real * s + (celdas - cinta): asi lo que nadie oyo no se cuenta dos veces. Un tipo suma los USD de sus venues.
+    Un venue mudo el dia entero (s = 1) no dice cuanto habria movido: le falta todo y su tipo se da sin el. None: nadie de
+    ese tipo oyo una sola operacion, y entonces solo lo juzgan los segundos de sus venues."""
+    from app.orderflow import tipo_venue  # tarde: app.orderflow importa este modulo
+    por: dict[str, Falta | None] = {}
+    usd: dict[str, list[Fraction]] = {"perp": [Fraction(0)] * 3, "spot": [Fraction(0)] * 3}
+    mudos: dict[str, list[str]] = {"perp": [], "spot": []}
+    venues: dict[str, Falta] = {}
+    for f in filas:
+        venue, tipo, dia = f["venue"], tipo_venue(f["venue"]), Fraction(f["volumen"])
+        # Un minuto sin vela pesa la media de los que la tienen: dia / velas. El dia entero pesa entonces 1440 medias.
+        s = (f["velas"] * Fraction(f["con_vela"]) + dia * f["sin_vela"]) / (86400 * dia)
+        if s >= 1:
+            mudos[tipo].append(venue)
+            venues[venue] = Falta(Fraction(1), Fraction(0))
+            continue
+        celdas, en_cinta = Fraction(f["celdas"]), Fraction(cinta.get(venue, ZERO))
+        real = max(celdas, en_cinta) / (1 - s)
+        falta = max(celdas - en_cinta, Fraction(0))
+        venues[venue] = Falta(s, falta / real if real else Fraction(0))
+        usd[tipo] = [a + b for a, b in zip(usd[tipo], (real, real * s, falta), strict=True)]
+    for tipo, (real, sin_oir, falta) in usd.items():
+        por[tipo] = Falta(sin_oir / real, falta / real, tuple(sorted(mudos[tipo]))) if real else None
+    por.update(sorted(venues.items(), key=lambda v: (-v[1].total, v[0])))
+    fallan = [k for k, v in por.items()
+              if v is not None and v.total > Fraction(max_venue if k in venues else max_tipo)]
+    return por, fallan

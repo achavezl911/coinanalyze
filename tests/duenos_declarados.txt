@@ -30,3 +30,17 @@ funcion app.orderflow.rebaja_minuto escribe data_gap  # HAL-2 (LR6-N3): por tope
 funcion app.orderflow.declara_sin_fila escribe orderflow_cobertura # CIN-1: el minuto corto que no tenia ni fila ni hueco
 funcion app.orderflow.pon_grandes escribe orderflow_grande # CIN-1: las que faltan en un minuto con sus celdas enteras
 funcion app.orderflow.pon_ordenes escribe orderflow_orden # CIN-1: las de un minuto repuesto
+funcion app.orderflow._devuelve_marcas escribe orderflow_hora_hecha
+funcion app.orderflow._devuelve_marcas escribe orderflow_minuto_hecha
+funcion app.orderflow.deshace_podados escribe orderflow_celda_hora
+funcion app.orderflow.deshace_podados escribe orderflow_cobertura
+funcion app.orderflow.deshace_podados escribe orderflow_minuto
+funcion app.orderflow.deshace_podados escribe orderflow_minuto_hecha
+funcion app.orderflow.juzga_dia pasa a app.orderflow_juicio.juzga_dia
+funcion app.orderflow.repone_podado escribe orderflow_celda
+funcion app.orderflow.repone_podado escribe orderflow_celda_hora
+funcion app.orderflow.repone_podado escribe orderflow_cobertura
+funcion app.orderflow.repone_podado escribe orderflow_grande
+funcion app.orderflow.repone_podado escribe orderflow_hora_hecha
+funcion app.orderflow.repone_podado escribe orderflow_minuto
+funcion app.orderflow.repone_podado escribe orderflow_minuto_hecha

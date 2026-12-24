@@ -112,6 +112,12 @@ que creciera entre la cuenta y el cierre se cerraria con un minuto sin cubrir.
     Un minuto sin fila de cobertura (parcial suelto, o solo en una queue_full) deja una fila propia de 1 min, ya
     recovered. Sin cambio de esquema.
 
+UNA HORA PODADA (CIN1-R). Las celdas duran 30 dias; sus totales (orderflow_minuto y orderflow_celda_hora), 400. De un minuto de una hora cuya
+poda ya paso no se escribe ninguna celda: ni las tendria nadie que leer, ni su hora se puede volver a sumar sin borrar los minutos de los otros
+ocho venues. Se escriben su total, lo que le faltaba a la hora de su venue y su cobertura, y las marcas de la hora se quedan. En que niveles
+estaba lo que se oyo sale del trozo seguido que falta o, si no lo hay, de restar a la hora los otros 59 minutos de la fuente; si no sale de
+ninguno, el minuto no se repone y se dice. El contraste es el de siempre, con los mismos minutos: el que ya no tiene celdas, por su total.
+
 LA COPIA (LR2). Con --escribe, antes de tocar el primer minuto de un venue se guarda, por cada dia que se le va a reponer,
 CARPETA_COPIAS/repone-<hora de la corrida>-<venue>-<dia>.jsonl.gz: las celdas y la cobertura de cada minuto elegido y las
 filas de data_gap que lo cubren, tal como estan. A su lado, .sha256 (lo ultimo que se escribe: sin el la copia no vale) y
@@ -186,6 +192,7 @@ from typing import IO, Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import orderflow as OF  # noqa: E402
+from app import orderflow_poda as OP  # noqa: E402
 from app.datos import data_gap as DG  # noqa: E402
 
 FUENTE = "scripts.orderflow_repone"
@@ -292,16 +299,56 @@ ENTERO = f"""(EXISTS (SELECT 1 FROM orderflow_cobertura c WHERE c.symbol = {{act
                                                  AND c.segundos = 60 AND c.definitivo)
     OR EXISTS (SELECT 1 FROM orderflow_celda d WHERE d.symbol = {{activo}} AND d.ts = {{ts}} AND d.venue = {{venue}})
        AND {SIN_FILA})"""
+# CIN1-R: la poda se lleva a la vez las celdas y las filas de 60 s; el total de orderflow_minuto se queda, y vale de contraste contra el del fichero.
+ENTERO_O_PODADO = f"""({ENTERO}
+    OR EXISTS (SELECT 1 FROM orderflow_minuto t WHERE t.symbol = {{activo}} AND t.ts = {{ts}} AND t.venue = {{venue}})
+       AND {SIN_FILA})"""
 PREVIOS_SQL = f"""
 SELECT m.ts FROM generate_series($3::timestamptz - interval '6 hours', $3::timestamptz - interval '1 minute', interval '1 minute') AS m(ts)
- WHERE {ENTERO.format(venue="$1::text", activo="$2::text", ts="m.ts")}
+ WHERE {ENTERO_O_PODADO.format(venue="$1::text", activo="$2::text", ts="m.ts")}
  ORDER BY m.ts DESC LIMIT $4"""
 ENTEROS_SQL = f"""
 SELECT m.ts FROM generate_series($3::timestamptz, $4::timestamptz - interval '1 minute', interval '1 minute') AS m(ts)
  WHERE {ENTERO.format(venue="$1::text", activo="$2::text", ts="m.ts")} ORDER BY 1"""
+# El que sigue a un hueco de OKX se mira si se oyo entero. Sin fila, si ya esta podado: tiene total, y ni celdas ni hueco.
+PODADO_ENTERO_SQL = f"""
+SELECT EXISTS (SELECT 1 FROM orderflow_minuto t WHERE t.symbol = $2::text AND t.ts = $3::timestamptz AND t.venue = $1::text)
+   AND NOT EXISTS (SELECT 1 FROM orderflow_celda d WHERE d.symbol = $2::text AND d.ts = $3::timestamptz AND d.venue = $1::text)
+   AND {SIN_FILA.format(venue="$1::text", activo="$2::text", ts="$3::timestamptz")}"""
 CELDAS_LEE_SQL = """
 SELECT nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas FROM orderflow_celda
  WHERE symbol = $1 AND ts = $2 AND venue = $3"""
+# Lo guardado de un minuto, en UNA sentencia: una poda que pase en medio no puede quitarle las celdas a media lectura. `sumada`: su hora esta en
+# orderflow_minuto. `antes`: ninguna celda de su venue es de ese minuto ni de antes.
+GUARDADO_SQL = """
+SELECT d.nivel, d.compra_base, d.venta_base, d.compra_usd, d.venta_usd, d.compras, d.ventas,
+       m.compra_base AS t0, m.venta_base AS t1, m.compra_usd AS t2, m.venta_usd AS t3, m.compras AS t4, m.ventas AS t5,
+       EXISTS (SELECT 1 FROM orderflow_minuto_hecha h WHERE h.symbol = $1 AND h.ts = date_trunc('hour', $2::timestamptz, 'UTC')) AS sumada,
+       d.nivel IS NULL AND NOT EXISTS (SELECT 1 FROM orderflow_celda a WHERE a.symbol = $1 AND a.venue = $3 AND a.ts <= $2) AS antes
+  FROM (SELECT 1) x
+  LEFT JOIN orderflow_celda d ON d.symbol = $1 AND d.ts = $2 AND d.venue = $3
+  LEFT JOIN orderflow_minuto m ON m.symbol = $1 AND m.ts = $2 AND m.venue = $3"""
+CELDAS_HORA_SQL = """
+SELECT nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas FROM orderflow_celda_hora
+ WHERE symbol = $1 AND ts = date_trunc('hour', $2::timestamptz, 'UTC') AND venue = $3"""
+MARCA_HORA_SQL = "SELECT 1 FROM orderflow_hora_hecha WHERE symbol = $1 AND ts = date_trunc('hour', $2::timestamptz, 'UTC') AND venue = $3"
+# De un minuto en una hora podada, ademas: su total, la hora de su venue y las dos marcas (app.orderflow.repone_podado).
+COPIA_PODADO_SQL = """
+SELECT m.symbol, m.ts, (SELECT row_to_json(t)::text FROM orderflow_minuto t WHERE t.symbol = m.symbol AND t.ts = m.ts AND t.venue = $1) AS total,
+       (SELECT coalesce(json_agg(h ORDER BY h.nivel), '[]')::text FROM orderflow_celda_hora h
+         WHERE h.symbol = m.symbol AND h.ts = date_trunc('hour', m.ts, 'UTC') AND h.venue = $1) AS celdas_hora,
+       (SELECT row_to_json(h)::text FROM orderflow_hora_hecha h
+         WHERE h.symbol = m.symbol AND h.ts = date_trunc('hour', m.ts, 'UTC') AND h.venue = $1) AS marca_hora,
+       (SELECT row_to_json(h)::text FROM orderflow_minuto_hecha h
+         WHERE h.symbol = m.symbol AND h.ts = date_trunc('hour', m.ts, 'UTC')) AS marca_minuto
+  FROM unnest($2::text[], $3::timestamptz[]) AS m(symbol, ts)"""
+HUELLA_TOTAL_SQL = """
+SELECT m.symbol, m.ts, coalesce((SELECT encode(sha256(convert_to(t::text, 'UTF8')), 'hex') FROM orderflow_minuto t
+                                  WHERE t.symbol = m.symbol AND t.ts = m.ts AND t.venue = $1), 'sin') AS huella
+  FROM unnest($2::text[], $3::timestamptz[]) AS m(symbol, ts)"""
+HUELLA_HORA_SQL = """
+SELECT encode(sha256(convert_to(coalesce(string_agg(h::text, '|' ORDER BY h.nivel), ''), 'UTF8')), 'hex') FROM orderflow_celda_hora h
+ WHERE h.symbol = $1 AND h.ts = date_trunc('hour', $2::timestamptz, 'UTC') AND h.venue = $3"""
 GRANDES_LEE_SQL = """
 SELECT ts, precio, base, usd, compra, id FROM orderflow_grande
  WHERE venue = $1 AND symbol = $2 AND ts >= $3 AND ts < $3 + interval '1 minute'"""
@@ -740,13 +787,14 @@ def _bitget(red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[
             r = red.json(URL_BITGET, params, pausa)
             if r.get("code") != "00000":
                 raise RuntimeError(f"bitget {inst}: {str(r)[:200]}")
-            nuevas = {x["tradeId"] for x in r["data"]} - vistas
-            if not r["data"] or not nuevas and otra_vez:         # dos paginas seguidas sin nada nuevo: no da mas
+            datos = r.get("data") or []                          # lo que ya no sirve: una lista vacia, o null
+            nuevas = {x["tradeId"] for x in datos} - vistas
+            if not datos or not nuevas and otra_vez:             # dos paginas seguidas sin nada nuevo: no da mas
                 break
             otra_vez = not nuevas
             vistas |= nuevas
-            filas += [x for x in r["data"] if a <= int(x["ts"]) < b]
-            params = {**params, "idLessThan": r["data"][-1]["tradeId"]}
+            filas += [x for x in datos if a <= int(x["ts"]) < b]
+            params = {**params, "idLessThan": datos[-1]["tradeId"]}
         for x in sorted(filas, key=lambda x: (int(x["ts"]), int(x["tradeId"]))):
             yield from _vivo(venue, {"action": "update", "arg": {"instType": "USDT-FUTURES", "channel": "trade",
                                                                  "instId": inst},
@@ -1399,6 +1447,13 @@ class Acum:
     sin_probar: str = ""                      # por que no se sabe si esta entero: no se escribe, y no sirve de contraste
     por_vela: str = ""                        # por que lo prueba la vela publicada y no los numeros de la fuente
     origen: dict[str, str] = field(default_factory=dict)      # de OKX, el fichero del que sale y su suma
+    seguidas: list[OF.Op] = field(default_factory=list)       # sus operaciones, en el orden de la fuente
+
+
+def _mete(celdas: dict[Decimal, list[Any]], op: OF.Op, paso: Decimal) -> None:
+    c = celdas.setdefault(OF.nivel_de(op.precio, paso), [OF.ZERO, OF.ZERO, OF.ZERO, OF.ZERO, 0, 0])
+    k = 0 if op.compra else 1
+    c[k], c[k + 2], c[k + 4] = c[k] + op.base, c[k + 2] + op.usd, c[k + 4] + 1
 
 
 def por_minuto(ops: Iterable[OF.Op | Nota], ini: int, fin: int, paso: Decimal, umbral: Decimal,
@@ -1427,16 +1482,8 @@ def por_minuto(ops: Iterable[OF.Op | Nota], ini: int, fin: int, paso: Decimal, u
         if op.id in acc.ids:
             continue
         acc.ids.add(op.id)
-        nivel = OF.nivel_de(op.precio, paso)
-        c = acc.celdas.setdefault(nivel, [OF.ZERO, OF.ZERO, OF.ZERO, OF.ZERO, 0, 0])
-        if op.compra:
-            c[0] += op.base
-            c[2] += op.usd
-            c[4] += 1
-        else:
-            c[1] += op.base
-            c[3] += op.usd
-            c[5] += 1
+        _mete(acc.celdas, op, paso)
+        acc.seguidas.append(op)
         acc.ops += 1
         orden = acc.ordenes.setdefault((op.ts_ms, op.compra), [OF.ZERO, OF.ZERO, 0])
         orden[0] += op.usd
@@ -1567,11 +1614,146 @@ def _cuadra_volumen(acc: Acum, filas: list) -> bool:
         {n: x[:4] for n, x in acc.celdas.items()}
 
 
-def _cuenta_aparte(acc: Acum, filas: list, guardadas: list) -> tuple[list[int], str]:
+# CIN1-R · EL MINUTO SIN CELDAS. Las celdas duran 30 dias; orderflow_minuto, 400: de un minuto podado queda su total por lado, y se compara ese.
+SEIS = ("compra_base", "venta_base", "compra_usd", "venta_usd", "compras", "ventas")
+# Lo que se admite de diferencia en el total de un venue de SIN_CUENTA, en base y en USD (en base, lo de K136). En los demas, nada.
+REDONDEO = (Decimal("1e-8"), Decimal("1e-8"), Decimal("0.01"), Decimal("0.01"))
+
+
+@dataclass(frozen=True)
+class Guardado:
+    """Lo guardado de un minuto: sus celdas o, si ya no las tiene, su total: los seis valores de una celda, de orderflow_minuto."""
+    filas: list
+    total: list[Any] | None = None
+
+    def suma(self) -> list[Any]:
+        return _suma([f[k] for k in SEIS] for f in self.filas) if self.total is None else self.total
+
+    def operaciones(self) -> int:
+        return self.suma()[4] + self.suma()[5]
+
+
+def _suma(celdas: Iterable[Any]) -> list[Any]:
+    out = [OF.ZERO] * 4 + [0, 0]
+    for c in celdas:
+        out = [a + b for a, b in zip(out, c, strict=True)]
+    return out
+
+
+async def guardado_de(db: Any, venue: str, activo: str, m: datetime) -> Guardado:
+    """Decide UNA vez, con una sola lectura, si el minuto se juzga por sus celdas o por su total. Por su total: su hora esta sumada y no le queda
+    ninguna celda, o las que quedan no suman su total (una poda a medias). Sin fila tampoco en orderflow_minuto y antes de la primera celda de
+    su venue, no se guardo nada de el: su total es 0. De una hora sin sumar no se sabe el total."""
+    r = await db.fetch(GUARDADO_SQL, activo, m, venue)
+    filas, x = [f for f in r if f["nivel"] is not None], r[0]
+    if not x["sumada"]:
+        return Guardado(filas)
+    if x["t0"] is None:
+        return Guardado(filas, _suma([]) if x["antes"] else None)
+    total = [x[f"t{i}"] for i in range(6)]
+    return g if filas and (g := Guardado(filas)).suma() == total else Guardado([], total)
+
+
+def compara_total(acc: Acum, total: list[Any], venue: str) -> tuple[bool, bool, str]:
+    """(a la fuente le sobra algo en algun lado, a lo guardado le sobra algo en algun lado, las dos cifras). En SIN_CUENTA solo el volumen."""
+    fuente, k = _suma(acc.celdas.values()), 4 if venue in SIN_CUENTA else 6
+    margen = REDONDEO if venue in SIN_CUENTA else [0] * 6
+    dif = [f - h for f, h in zip(fuente[:k], total[:k], strict=True)]
+
+    def n(x: Decimal) -> str:
+        return f"{x.normalize():f}"
+
+    texto = (f"compra {n(total[0])} de {n(fuente[0])}, venta {n(total[1])} de {n(fuente[1])}"
+             + (f"; compras {total[4]} de {fuente[4]}, ventas {total[5]} de {fuente[5]}" if k == 6 else ""))
+    return any(d > x for d, x in zip(dif, margen, strict=True)), any(-d > x for d, x in zip(dif, margen, strict=True)), texto
+
+
+def _difiere(acc: Acum, g: Guardado, venue: str) -> str | None:
+    """En que no es lo mismo lo guardado y la fuente, celda a celda o, sin celdas, por su total. None: es lo mismo."""
+    if g.total is not None:
+        mas, menos, texto = compara_total(acc, g.total, venue)
+        return f"por su total, ya sin celdas: {texto}" if mas or menos else None
+    return None if venue in SIN_CUENTA and _cuadra_volumen(acc, g.filas) else _cuadra(acc, g.filas)
+
+
+def _sobra(acc: Acum, g: Guardado, venue: str) -> str | None:
+    """Lo guardado que la fuente no trae (_contiene) o, sin celdas, el lado en que lo guardado es mas."""
+    if g.total is None:
+        return _contiene(acc, g.filas, venue)
+    _, menos, texto = compara_total(acc, g.total, venue)
+    return f"por su total, ya sin celdas: {texto}" if menos else None
+
+
+def trozos_que_faltan(acc: Acum, total: list[Any], venue: str) -> list[tuple[int, int]]:
+    """Los trozos seguidos [i, j) de las operaciones de la fuente que suman EXACTAMENTE lo que le falta al total: lo que se deja un corte.
+    Ninguno: lo que falta no va seguido, o no se sabe."""
+    k = 4 if venue in SIN_CUENTA else 6
+    falta = [f - h for f, h in zip(_suma(acc.celdas.values()), total, strict=True)][:k]
+    suma, out = [OF.ZERO] * 4 + [0, 0], list[tuple[int, int]]()
+    visto = {tuple(falta): 0}
+    for j, op in enumerate(acc.seguidas, 1):
+        x = 0 if op.compra else 1
+        suma[x], suma[x + 2], suma[x + 4] = suma[x] + op.base, suma[x + 2] + op.usd, suma[x + 4] + 1
+        if (i := visto.get(tuple(suma[:k]))) is not None:
+            out.append((i, j))
+        visto[tuple(a + b for a, b in zip(suma[:k], falta, strict=True))] = j
+    return out
+
+
+def _resta(a: dict[Decimal, list], b: dict[Decimal, list]) -> dict[Decimal, list]:
+    nada = _suma([])
+    dif = {n: [x - y for x, y in zip(a.get(n, nada), b.get(n, nada), strict=True)] for n in a.keys() | b.keys()}
+    return {n: c for n, c in dif.items() if any(c)}
+
+
+def celdas_que_faltan(acc: Acum, g: Guardado, venue: str, paso: Decimal) -> dict[Decimal, list] | None:
+    """nivel -> lo que la fuente tiene de mas. Sin celdas se sabe si es un trozo seguido, o si no habia nada; si no, None."""
+    if g.total is None:
+        return _resta(acc.celdas, {Decimal(f["nivel"]): [f[k] for k in SEIS] for f in g.filas})
+    if not any(g.total):
+        return acc.celdas
+    salen: list[dict[Decimal, list]] = []
+    for i, j in trozos_que_faltan(acc, g.total, venue):
+        celdas: dict[Decimal, list] = {}
+        for op in acc.seguidas[i:j]:
+            _mete(celdas, op, paso)
+        if celdas not in salen:
+            salen.append(celdas)
+    return salen[0] if len(salen) == 1 else None
+
+
+async def _faltaban(db: Any, red: Any, venue: str, activo: str, m: datetime, acc: Acum, paso: Decimal,
+                    lee: Callable[..., Iterator[OF.Op]] | None) -> dict[Decimal, list] | None:
+    """Lo que hay que sumar a la hora de su venue (orderflow_celda_hora) para que tenga el minuto entero; {} si esa hora no esta sumada. Si no
+    sale del minuto solo, sale de su hora: lo que tiene, menos los otros 59 minutos de la fuente, es lo que habia de este, y vale si los
+    otros 59 son los guardados. None: no se sabe en que niveles estaba lo que se oyo."""
+    if not await db.fetch(MARCA_HORA_SQL, activo, m, venue):
+        return {}
+    g = await guardado_de(db, venue, activo, m)
+    faltan = celdas_que_faltan(acc, g, venue, paso)
+    if faltan is not None or g.total is None or venue in SIN_CUENTA:              # la hora de OKX lleva la cuenta del vivo: no se puede restar
+        return faltan
+    suyos = [m.replace(minute=0) + i * MINUTO for i in range(60)]
+    queda = {Decimal(f["nivel"]): [f[k] for k in SEIS] for f in await db.fetch(CELDAS_HORA_SQL, activo, m, venue)}
+    vistos = 0
+    try:
+        for x, otro in reconstruye(red, venue, activo, suyos, paso, Decimal("Infinity"), lee):
+            vistos += 1
+            if x != m:
+                if otro.sin_probar or _difiere(otro, await guardado_de(db, venue, activo, x), venue):
+                    return None
+                queda = _resta(queda, otro.celdas)
+    except (Pendiente, Invalido, RuntimeError):
+        return None
+    dentro = all(0 <= x <= y for n, c in queda.items() for x, y in zip(c, acc.celdas.get(n, _suma([])), strict=True))
+    return _resta(acc.celdas, queda) if vistos == 60 and dentro and _suma(queda.values()) == g.total else None
+
+
+def _cuenta_aparte(acc: Acum, g: Guardado, guardadas: list) -> tuple[list[int], str]:
     """Lo que depende de como se agrupen las ejecuciones: ([operaciones en vivo, en la fuente, grandes en vivo, en la fuente], y como
     se dice, con la mayor de cada lado). Las grandes en vivo son las guardadas: de la mayor, solo si paso de su umbral."""
     vivas, fuente = [f["usd"] for f in guardadas], [g[5] for g in acc.grandes]
-    cuenta = [sum(f["compras"] + f["ventas"] for f in filas), acc.ops, len(vivas), len(fuente)]
+    cuenta = [g.operaciones(), acc.ops, len(vivas), len(fuente)]
 
     def mayor(usd: list[Decimal]) -> str:
         return f" (la mayor, {max(usd):.0f} USD)" if usd else ""
@@ -1584,9 +1766,23 @@ def _cuenta_aparte(acc: Acum, filas: list, guardadas: list) -> tuple[list[int], 
 Clave = tuple[str, datetime]                 # (activo, minuto)
 
 
-async def _huellas(db: Any, venue: str, claves: Iterable[Clave]) -> dict[Clave, str]:
+async def _huellas(db: Any, venue: str, claves: Iterable[Clave], podadas: Iterable[Clave] = ()) -> dict[Clave, str]:
+    """`podadas`: las que se reponen en una hora podada; en su huella entra ademas su total de orderflow_minuto."""
     activos, ts = [c[0] for c in claves], [c[1] for c in claves]
-    return {(f["symbol"], f["ts"]): f["huella"] for f in await db.fetch(HUELLA_SQL, venue, activos, ts)}
+    out = {(f["symbol"], f["ts"]): f["huella"] for f in await db.fetch(HUELLA_SQL, venue, activos, ts)}
+    if suyas := [c for c in out if c in podadas]:
+        for f in await db.fetch(HUELLA_TOTAL_SQL, venue, [c[0] for c in suyas], [c[1] for c in suyas]):
+            out[f["symbol"], f["ts"]] += f" {f['huella']}"
+    return out
+
+
+def _sin_su_fila(huella: str) -> str:
+    """La huella de un minuto de una hora podada cuando la poda, que pasa cada hora, se lleva su fila de 60 s: lo demas sigue igual."""
+    return " ".join(["sin", *huella.split(" ")[-2:]])
+
+
+def _su_hora(c: Clave) -> Clave:
+    return c[0], c[1].replace(minute=0)
 
 
 @dataclass
@@ -1597,11 +1793,13 @@ class Copia:
     huecos: set[int]
     cadena: str                              # el eslabon de la ultima linea de .escrito; al empezar, el sha256 de la copia
     lineas: int = 0
+    podadas: frozenset[Clave] = frozenset()  # los minutos cuya hora estaba podada al hacerla
 
-    def apunta(self, activo: str, m: datetime, huella: str, grandes: list[str], ordenes: bool = False) -> None:
+    def apunta(self, activo: str, m: datetime, huella: str, grandes: list[str], ordenes: bool = False, hora: str = "") -> None:
         """Lo que deja un minuto, en disco ANTES de confirmarlo: si la corrida muere en medio, --deshace encuentra el
-        minuto como dice aqui o como estaba en la copia. `ordenes`: tambien se pusieron las suyas."""
-        self._linea(activo=activo, ts=m.isoformat(), huella=huella, grandes=grandes, **({"ordenes": True} if ordenes else {}))
+        minuto como dice aqui o como estaba en la copia. `ordenes`: tambien se pusieron las suyas. `hora`: en una hora podada, como la deja."""
+        self._linea(activo=activo, ts=m.isoformat(), huella=huella, grandes=grandes, **({"ordenes": True} if ordenes else {}),
+                    **({"hora": hora} if hora else {}))
 
     def cierra(self) -> None:
         """La ultima linea: la corrida acabo este venue y no falta ninguna."""
@@ -1667,6 +1865,7 @@ async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[s
     claves = [(a, m) for a, ms in sorted(minutos.items()) for m in ms]
     huellas: dict[Clave, str] = {}
     huecos: set[int] = set()
+    podadas: frozenset[Clave] = frozenset()
     cuerpo = io.BytesIO()
     with gzip.GzipFile(fileobj=cuerpo, mode="wb", mtime=0) as gz:
         def pon(**x: Any) -> None:
@@ -1675,12 +1874,19 @@ async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[s
         pon(que="copia", v=COPIA_V, venue=venue, dia=dia.isoformat(), minutos=len(claves), **({"baja": True} if baja else {}),
             **({"solo_grandes": True} if solo_grandes else {}))
         async with db.transaction(isolation="repeatable_read"):
+            if not (baja or solo_grandes):                       # esas dos no tocan ni el total ni la hora
+                horas = {h for h in sorted({_su_hora(c) for c in claves}) if await OP.hora_podada(db, *h)}
+                podadas = frozenset(c for c in claves if _su_hora(c) in horas)
             for i in range(0, len(claves), 60):
                 trozo = claves[i:i + 60]
-                huellas |= await _huellas(db, venue, trozo)
+                huellas |= await _huellas(db, venue, trozo, podadas)
+                suyas, mas = [c for c in trozo if c in podadas], dict[Clave, dict]()
+                for f in await db.fetch(COPIA_PODADO_SQL, venue, [c[0] for c in suyas], [c[1] for c in suyas]) if suyas else ():
+                    mas[f["symbol"], f["ts"]] = {"podado": {k: f[k] for k in ("total", "celdas_hora", "marca_hora", "marca_minuto")}}
                 for f in await db.fetch(COPIA_SQL, venue, [c[0] for c in trozo], [c[1] for c in trozo]):
-                    pon(que="minuto", activo=f["symbol"], ts=f["ts"].isoformat(), huella=huellas[f["symbol"], f["ts"]],
-                        cobertura=f["cobertura"], celdas=f["celdas"], ordenes=f["ordenes"])
+                    c = (f["symbol"], f["ts"])
+                    pon(que="minuto", activo=f["symbol"], ts=f["ts"].isoformat(), huella=huellas[c],
+                        cobertura=f["cobertura"], celdas=f["celdas"], ordenes=f["ordenes"], **mas.get(c, {}))
             for activo, ms in sorted(minutos.items()):
                 for f in await db.fetch(COPIA_GAPS_SQL, venue, activo, ms[0] - MINUTO * baja, ms[-1] + MINUTO, list(COBERTURA), FUENTE):
                     huecos.add(f["id"])
@@ -1691,7 +1897,7 @@ async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[s
     _a_disco(_escrito(ruta), b"")
     suma = hashlib.sha256(datos).hexdigest()
     _a_disco(_sha256(ruta), f"{suma}  {ruta.name}\n".encode())      # lo ultimo: la da por buena
-    return Copia(ruta, huellas, huecos, suma)
+    return Copia(ruta, huellas, huecos, suma, podadas=podadas)
 
 
 async def _copia(db: Any, carpeta: Path, corrida: str, venue: str, elegidos: dict[str, list[datetime]],
@@ -1816,14 +2022,19 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
     async with db.transaction():
         if escribe:
             await db.execute(OF.HORA_CERROJO)
-        ahora = await _huellas(db, venue, minutos)
+        podadas = {c for c, x in minutos.items() if "podado" in x}
+        ahora = await _huellas(db, venue, minutos, podadas)
         como_antes = {c for c, x in minutos.items() if ahora[c] == x["huella"]}
         if cabecera.get("solo_grandes"):                # ni celdas ni cobertura cambiaron: lo que hay que mirar son sus grandes
             for c, x in escritos.items():
                 if await db.fetchval(GRANDES_CUENTA_SQL, [c[0]] * len(x["grandes"]), x["grandes"], venue):
                     como_antes.discard(c)
         hechos = [c for c in sorted(escritos) if c not in como_antes]
-        ajenos = [c for c in hechos if ahora[c] != escritos[c]["huella"]]
+        ajenos = [c for c in hechos if ahora[c] != escritos[c]["huella"]
+                  and not (c in podadas and ahora[c] == _sin_su_fila(escritos[c]["huella"]))]
+        horas = {_su_hora(c): x["hora"] for c, x in escritos.items() if "hora" in x}                     # de cada hora, como la dejo el ultimo
+        ajenos += [c for c in hechos if c in podadas and c not in ajenos
+                   and await db.fetchval(HUELLA_HORA_SQL, *c, venue) != horas[_su_hora(c)]]
         if ajenos:
             raise NoDeshace(f"{venue} {cabecera['dia']}: {len(ajenos)} minutos ya no son los que esta corrida escribio "
                             f"({', '.join(f'{a} {m:%H:%M}' for a, m in ajenos[:10])}); no se deshace ninguno")
@@ -1831,7 +2042,10 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
         n = 0
         grandes = [(c[0], i) for c in hechos for i in escritos[c]["grandes"]]
         if escribe and hechos:
-            hay = await OF.deshace_minutos(db, venue, dia, [minutos[c] for c in hechos], grandes)
+            suyos = [minutos[c] for c in hechos]
+            hay = await (OF.deshace_rebaja(db, venue, dia, suyos) if cabecera.get("baja") else OF.deshace_minutos(db, venue, dia, suyos, grandes))
+            if suyas := [minutos[c] for c in hechos if c in podadas]:
+                await OF.deshace_podados(db, venue, suyas)
             for c in hechos:
                 if escritos[c].get("ordenes"):
                     await OF.pon_ordenes(db, *c, venue, minutos[c]["ordenes"])
@@ -1842,7 +2056,7 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
                             "apunto; no se deshace nada")
         if escribe and hechos and not cabecera.get("solo_grandes"):
             n = await (_devuelve_rebaja if cabecera.get("baja") else _devuelve_huecos)(db, venue, hechos, huecos)
-            if (await _huellas(db, venue, hechos)) != {c: minutos[c]["huella"] for c in hechos}:
+            if (await _huellas(db, venue, hechos, podadas)) != {c: minutos[c]["huella"] for c in hechos}:
                 raise NoDeshace(f"{venue} {cabecera['dia']}: lo devuelto no es lo de la copia; no se deshace nada")
     log(f"{venue} {cabecera['dia']}: {len(hechos)} minutos " + (f"deshechos, {n} huecos abiertos otra vez" if escribe else
         "por deshacer; sin --escribe no se toca nada") + f"; {len(escritos) - len(hechos)} ya estaban como en la copia")
@@ -1897,15 +2111,15 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
                             raise Pendiente(f"ninguno de sus {n} minutos se pudo probar: {acc.sin_probar}")
                         continue
                     inf["minutos"] += 1
-                    filas = await db.fetch(CELDAS_LEE_SQL, activo, m, venue)
-                    exacto = venue in SIN_CUENTA and _cuadra_volumen(acc, filas)
-                    dif = None if exacto else _cuadra(acc, filas)
+                    g = await guardado_de(db, venue, activo, m)
+                    dif = _difiere(acc, g, venue)
                     if venue in SIN_CUENTA:
-                        cuenta, dicha = _cuenta_aparte(acc, filas, await db.fetch(GRANDES_LEE_SQL, venue, activo, m))
-                        inf["volumen"] += exacto
+                        cuenta, dicha = _cuenta_aparte(acc, g, await db.fetch(GRANDES_LEE_SQL, venue, activo, m))
+                        inf["volumen"] += not dif
                         inf["cuenta"] = [a + b for a, b in zip(inf["cuenta"], cuenta, strict=True)]
                         inf["aparte"].append(f"{activo} {m.isoformat()}: volumen " + (
-                            f"exacto en los {len(filas)} niveles" if exacto else f"NO exacto, {dif}") + f"; {dicha}")
+                            f"NO exacto, {dif}" if dif else "exacto, por su total" if g.total is not None else
+                            f"exacto en los {len(g.filas)} niveles") + f"; {dicha}")
                     if dif:
                         inf["cuadra"] = False
                         inf["difieren"].append(f"{activo} {m.isoformat()}: {dif}")
@@ -2071,6 +2285,9 @@ async def repone_grandes(db: Any, red: Any, venues: Iterable[str], desde: dateti
                     copia = guardado.get(m.date())
                     hay = await db.fetch(GRANDES_LEE_SQL, venue, activo, m)
                     grandes, mal = _casa_grandes(suyos[m], [f for f in hay if f["id"] in {g[7] for g in suyos[m]}], umbral[activo])
+                    if await OP.hora_podada(db, activo, m):
+                        log(f"{venue} {activo} {m:%Y-%m-%dT%H:%MZ}: no se toca, a su hora ya le faltan celdas y no se puede volver a sumar")
+                        continue
                     if mal or not grandes or copia and (await _huellas(db, venue, [(activo, m)]))[activo, m] != copia.huellas[activo, m]:
                         log(f"{venue} {activo} {m:%Y-%m-%dT%H:%MZ}: no se toca, cambio entre tanto")
                         continue
@@ -2143,19 +2360,19 @@ class Tramo:
         m = self.minutos[0]
         return self.fichero and _dia_de(m - MINUTO, self.venue) != _dia_de(m, self.venue)
 
-    def prueba(self, m: datetime, acc: Acum, filas: list) -> None:
-        """Uno de sus minutos enteros: lo que se oyo (`filas`) contra lo que trae la fuente."""
+    def prueba(self, m: datetime, acc: Acum, g: Guardado) -> None:
+        """Uno de sus minutos enteros: lo que se oyo (`g`) contra lo que trae la fuente."""
         if acc.sin_probar:
             self.sin_probar = acc.sin_probar
             return
-        falta = _contiene(acc, filas, self.venue)
-        if self.venue in SIN_CUENTA and not _cuadra_volumen(acc, filas):
-            self.menos = self.menos or f"en {m:%Y-%m-%dT%H:%M} el volumen no es el del vivo ({_cuadra(acc, filas)})"
+        falta, dif = _sobra(acc, g, self.venue), _difiere(acc, g, self.venue)
+        if self.venue in SIN_CUENTA and dif:
+            self.menos = self.menos or f"en {m:%Y-%m-%dT%H:%M} el volumen no es el del vivo ({dif})"
         elif falta:
             self.menos = self.menos or f"en {m:%Y-%m-%dT%H:%M} la fuente trae MENOS que el vivo ({falta})"
-        elif not filas and not acc.ops:
+        elif not g.operaciones() and not acc.ops:
             self.vacios += 1
-        elif self.venue in SIN_CUENTA or _cuadra(acc, filas) is None:
+        elif dif is None:
             self.exactos += 1
 
     def motivo(self) -> str | None:
@@ -2351,19 +2568,30 @@ async def _rechaza(db: Any, venue: str, activo: str, minutos: list[datetime], e:
                     await DG.repone(db, g["id"], json.dumps(k), False, FUENTE, RAZON)
 
 
+@dataclass(frozen=True)
+class Podado:
+    """Lo que hace falta para reponer un minuto de una hora podada (app.orderflow_poda): lo que le faltaba a la hora de su venue. Se mira antes de
+    tomar los cerrojos, porque puede leer la fuente; `hora`: la huella de esa hora entonces."""
+    faltaban: dict[Decimal, list] | None
+    hora: str
+
+
 async def _juzga(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbral: Decimal,
-                 copia: Copia | None = None) -> tuple[list[tuple] | None, str | None]:
+                 copia: Copia | None = None, podado: Podado | None = None) -> tuple[list[tuple] | None, str | None]:
     """Si un minuto se puede escribir: (las grandes que faltan, None); (None, motivo) si la fuente no contiene lo oido en vivo;
     (None, None) si ya tiene 60 s. Lo mismo en el ensayo que, bajo el cerrojo, al escribir."""
     cob = next((f for f in await db.fetch(COB_SQL, [venue], m, m + MINUTO) if f["symbol"] == activo), None)
     if cob and cob["segundos"] >= 60:
         return None, None
-    if copia and (await _huellas(db, venue, [(activo, m)]))[activo, m] != copia.huellas[activo, m]:
+    if copia and (await _huellas(db, venue, [(activo, m)], copia.podadas))[activo, m] != copia.huellas[activo, m]:
         raise Cambio
-    if cob and cob["operaciones"]:
-        falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue), venue)
+    if podado or cob and cob["operaciones"]:
+        falta = _sobra(acc, await guardado_de(db, venue, activo, m), venue)
         if falta:
             return None, f"la fuente trae MENOS que el vivo ({falta})"
+    if podado and podado.faltaban is None:
+        return None, ("ya no tiene celdas y lo que le falta no va seguido: no se sabe en que niveles estaba lo que se oyo, y la hora de su venue "
+                      "(orderflow_celda_hora) se quedaria a medias")
     if venue in SIN_CUENTA:                    # ninguna grande nueva: las de la fuente no son las que el vivo habria visto
         return [], None
     grandes, falta = _casa_grandes(acc.grandes, await db.fetch(GRANDES_LEE_SQL, venue, activo, m), umbral)
@@ -2375,8 +2603,8 @@ async def _oido(db: Any, venue: str, activo: str, m: datetime) -> list[list]:
     cob = next((f for f in await db.fetch(COB_SQL, [venue], m, m + MINUTO) if f["symbol"] == activo), None)
     if not cob or not (cob["segundos"] or cob["operaciones"]):
         return _cuenta_ajena({m: []})
-    usd = sum((f["compra_usd"] + f["venta_usd"] for f in await db.fetch(CELDAS_LEE_SQL, activo, m, venue)), Decimal(0))
-    return _cuenta_ajena({m: [cob["segundos"], cob["operaciones"], str(usd)]})
+    oido = (await guardado_de(db, venue, activo, m)).suma()
+    return _cuenta_ajena({m: [cob["segundos"], cob["operaciones"], str(oido[2] + oido[3])]})
 
 
 async def _pon_ordenes(db: Any, venue: str, activo: str, m: datetime, acc: Acum) -> bool:
@@ -2399,20 +2627,32 @@ async def _pon_ordenes(db: Any, venue: str, activo: str, m: datetime, acc: Acum)
 
 
 async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbral: Decimal,
-                          copia: Copia | None = None, sin_ordenes: list[Clave] | None = None) -> tuple[int | None, str | None]:
+                          copia: Copia | None = None, sin_ordenes: list[Clave] | None = None,
+                          podado: Podado | None = None) -> tuple[int | None, str | None]:
     """UN minuto en su transaccion: el cerrojo PRIMERO y, con el tomado, lo que decide si se escribe y como quedan las
     filas de COBERTURA. Un minuto puede estar en varias (una desconexion dentro de una parada): se anotan todas y se
     cierran las que queden completas; si ademas esta en una de otro tipo, esa no se toca. Devuelve (grandes nuevas, None) si
     lo escribe; (None, motivo) si la fuente no contiene lo oido en vivo; (None, None) si otra corrida ya lo cubrio. En los
     dos ultimos no toca nada. Con `copia`, lo que va a cambiar tiene que estar en ella como esta ahora (si no: Cambio, y la
-    transaccion se deshace), y lo que deja se apunta justo antes de confirmar. `sin_ordenes`: donde se apunta si no se pusieron."""
+    transaccion se deshace), y lo que deja se apunta justo antes de confirmar. `sin_ordenes`: donde se apunta si no se pusieron.
+    `podado`: su hora ya no se puede volver a sumar. Si la poda paso entre tanto, o su hora no es la de entonces: Cambio."""
     async with db.transaction():
         await db.execute(OF.HORA_CERROJO)
-        grandes, falta = await _juzga(db, venue, activo, m, acc, umbral, copia)
+        await db.execute(OP.PODA_CELDA_CERROJO)
+        if await OP.hora_podada(db, activo, m) != (podado is not None) or copia and podado and (activo, m) not in copia.podadas:
+            raise Cambio
+        if podado and await db.fetchval(HUELLA_HORA_SQL, activo, m, venue) != podado.hora:
+            raise Cambio
+        grandes, falta = await _juzga(db, venue, activo, m, acc, umbral, copia, podado)
         if grandes is None:
             return None, falta
         ajena = await _oido(db, venue, activo, m) if venue in SIN_CUENTA else []
-        await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
+        if podado:
+            tenia = (await guardado_de(db, venue, activo, m)).filas
+            await OF.repone_podado(db, activo, m, venue, _suma(acc.celdas.values()), acc.ops, grandes, podado.faltaban or {},
+                                   acc.celdas if tenia else None)
+        else:
+            await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
         ordenes = await _pon_ordenes(db, venue, activo, m, acc)
         filas = await _filas(db, venue, activo, m, m + MINUTO)
         if copia and not {g["id"] for g in filas} <= copia.huecos:
@@ -2436,8 +2676,9 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
             await DG.repone_suelto(db, venue, OF.MERCADOS[venue].mercado, activo, m,
                                    f"orderflow: minuto parcial de {venue} repuesto", FUENTE, json.dumps(meta))
         if copia:
-            copia.apunta(activo, m, (await _huellas(db, venue, [(activo, m)]))[activo, m], [g[7] for g in grandes],
-                     **({"ordenes": True} if ordenes else {}))
+            copia.apunta(activo, m, (await _huellas(db, venue, [(activo, m)], copia.podadas))[activo, m], [g[7] for g in grandes],
+                     **({"ordenes": True} if ordenes else {}),
+                     **({"hora": await db.fetchval(HUELLA_HORA_SQL, activo, m, venue)} if podado else {}))
     if not ordenes and sin_ordenes is not None:
         sin_ordenes.append((activo, m))
     return len(grandes), None
@@ -2463,7 +2704,7 @@ async def _mira_el_siguiente(db: Any, red: Any, grupo: list[Tramo], paso: Decima
     for t in grupo:
         m = t.minutos[-1] + MINUTO
         cob = next((f for f in await db.fetch(COB_SQL, [t.venue], m, m + MINUTO) if f["symbol"] == t.activo), None)
-        if not (cob and cob["segundos"] == 60 and cob["definitivo"]):
+        if not (cob and cob["segundos"] == 60 and cob["definitivo"]) and not await db.fetchval(PODADO_ENTERO_SQL, t.venue, t.activo, m):
             continue
         try:
             acc = next(a for _, a in reconstruye(red, t.venue, t.activo, [m], paso, umbral, t.lee))
@@ -2473,9 +2714,8 @@ async def _mira_el_siguiente(db: Any, red: Any, grupo: list[Tramo], paso: Decima
         if motivo:
             sin[t.minutos[-1]] = f"el que le sigue, {m:%Y-%m-%dT%H:%M}, se oyo entero y no se puede mirar: {motivo}"
         else:
-            filas = await db.fetch(CELDAS_LEE_SQL, t.activo, m, t.venue)
-            if not _cuadra_volumen(acc, filas):
-                t.menos = f"en {m:%Y-%m-%dT%H:%M}, el que sigue al hueco, el volumen no es el del vivo ({_cuadra(acc, filas)})"
+            if dif := _difiere(acc, await guardado_de(db, t.venue, t.activo, m), t.venue):
+                t.menos = f"en {m:%Y-%m-%dT%H:%M}, el que sigue al hueco, el volumen no es el del vivo ({dif})"
     return sin
 
 
@@ -2494,9 +2734,9 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list
             sin_borde = await _mira_el_siguiente(db, red, grupo, paso, umbral) if venue in SIN_CUENTA else {}
             for m, acc in reconstruye(red, venue, activo, sorted(faltan.keys() | previos.keys()), paso, umbral, grupo[0].lee):
                 if m in previos:
-                    filas = await db.fetch(CELDAS_LEE_SQL, activo, m, venue)
+                    g = await guardado_de(db, venue, activo, m)
                     for t in previos[m]:
-                        t.prueba(m, acc, filas)
+                        t.prueba(m, acc, g)
                 if m not in faltan:
                     continue
                 t = faltan[m]
@@ -2511,14 +2751,19 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list
                     return
                 del faltan[m]
                 try:
-                    if sin := acc.sin_probar or sin_borde.get(m):
+                    sin = acc.sin_probar or sin_borde.get(m)
+                    podado = None
+                    if not sin and await OP.hora_podada(db, activo, m):
+                        hora = await db.fetchval(HUELLA_HORA_SQL, activo, m, venue)
+                        podado = Podado(await _faltaban(db, red, venue, activo, m, acc, paso, grupo[0].lee), hora)
+                    if sin:
                         _aplaza(inf, log, venue, activo, [m], f"sin probar que este entero: {sin}")
                         grandes, falta = None, None
                     elif escribe:
-                        grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral,
-                                                               copias[m.date()] if copias else None, inf["sin_ordenes"])
+                        grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral, copias[m.date()] if copias else None,
+                                                               inf["sin_ordenes"], **({"podado": podado} if podado else {}))
                     else:
-                        nuevas, falta = await _juzga(db, venue, activo, m, acc, umbral)
+                        nuevas, falta = await _juzga(db, venue, activo, m, acc, umbral, podado=podado)
                         grandes = None if nuevas is None else len(nuevas)
                 except Cambio:
                     _aplaza(inf, log, venue, activo, [m], "ha cambiado despues de la copia")

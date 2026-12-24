@@ -86,6 +86,11 @@ class Base:
             activo, ts, venue = a
             return [{"nivel": n, "compra_base": c[0], "venta_base": c[1], "compra_usd": c[2], "venta_usd": c[3],
                      "compras": c[4], "ventas": c[5]} for n, c in self.celdas.get((venue, activo, ts), {}).items()]
+        if sql is R.GUARDADO_SQL:                      # CIN1-R: las celdas, y que orderflow_minuto no tiene sumada esa hora
+            sin = {"sumada": False, "antes": False, **{f"t{i}": None for i in range(6)}}
+            return [{**f, **sin} for f in await self.fetch(R.CELDAS_LEE_SQL, *a)] or [{"nivel": None, **sin}]
+        if sql is R.OP.HORA_PODADA_SQL:
+            return [(False,)]
         if sql is R.GRANDES_LEE_SQL:
             venue, activo, ts = a
             return [{"ts": f[0], "precio": f[3], "base": f[4], "compra": f[6]} for k, f in self.grandes.items()
@@ -100,6 +105,8 @@ class Base:
         if sql is OF.DESMARCA_SQL:
             for s, t, v in zip(*a, strict=True):
                 self.hecha.discard((s, t.replace(minute=0, second=0), v))
+            return
+        if sql is R.OP.PODA_CELDA_CERROJO:             # CIN1-R
             return
         if sql is OF.REPONE_BORRA_SQL:
             activo, ts, venue = a

@@ -100,11 +100,10 @@ app/orderflow.py	<modulo>	coalesce(g.cu, 0)	1	0 es verdad	suma y cuenta de opera
 app/orderflow.py	<modulo>	coalesce(g.nc, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nv, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.vu, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
-app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where compra), 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
-app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where not compra), 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
+app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where compra), 0)	2	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
+app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where not compra), 0)	2	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	Almacen.reloj	self.retro.get(venue, 0)	1	0 es verdad	acumulador: el reloj no ha retrocedido
 app/orderflow.py	escribe_minutos	alm.rota.get((venue, activo, minuto), 0)	1	0 es verdad	cuenta
-app/orderflow.py	juzga_dia	cinta.get(venue, ZERO)	1	0 es verdad	la cinta no guardo nada de ese venue: le falta todo lo que tengan las celdas
 app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 2)::int, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 segundos
 app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 3)::bigint, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 operaciones
 app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 4)::numeric, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 USD
@@ -119,6 +118,7 @@ app/orderflow_juicio.py	<modulo>	coalesce(o.segundos, 0)	2	0 es verdad	juicio de
 app/orderflow_juicio.py	<modulo>	coalesce(sum((60 - coalesce(o.segundos, 0)) * w.usd), 0)	1	0 es verdad	suma de lo que hay: sin velas la da sin_vela, y un dia sin ninguna vela no se juzga (FALTA_TAMANO_SQL)
 app/orderflow_juicio.py	<modulo>	coalesce(sum(60 - coalesce(o.segundos, 0)) filter(where w.usd is null), 0)	1	0 es verdad	cuenta de segundos: sin minutos sin vela es 0
 app/orderflow_juicio.py	<modulo>	coalesce(sum(w.usd), 0)	1	0 es verdad	suma de lo que hay; un dia sin ninguna vela no se juzga (FALTA_TAMANO_SQL)
+app/orderflow_juicio.py	juzga_dia	cinta.get(venue, ZERO)	1	0 es verdad	la cinta no guardo nada de ese venue: le falta todo lo que tengan las celdas
 app/orderflow_lectura.py	<modulo>	coalesce(sum(o.usd) filter(where o.usd >= mg.usd), 0)	1	0 es verdad	suma de operaciones sobre el umbral; sin ninguna es 0
 app/orderflow_lectura.py	<modulo>	coalesce(sum(segundos), 0)	2	0 es verdad	suma de segundos de las filas que hay
 app/orderflow_lectura.py	cobertura	menos.get(venue, 0)	1	0 es verdad	cuenta: lo que se resta de ese venue por minutos repuestos con la cuenta ajena; sin ninguno, 0
