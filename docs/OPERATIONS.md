@@ -820,7 +820,8 @@ tiene corto, o no tiene, sale de orderflow si orderflow lo prueba entero. Lo de 
 
 Una cifra guardada solo se cambia si los minutos sin probar llevan como mucho el 1 % del volumen de la sesión. Donde no había cifra vale la
 regla de siempre, el 95 % de los segundos. Las sesiones que la pasada de cada hora aún rehace se dicen y no se escriben aquí: salen con la
-misma cuenta. K81 compara las siete últimas con la suma de orderflow. Antes de esto, los minutos de orderflow tienen que estar repuestos
+misma cuenta. K81 compara las siete últimas con la suma de orderflow.
+Las señales, las entradas y el veredicto del día que usaron esos minutos se quedan como se vieron: es lo que se supo entonces. Antes de esto, los minutos de orderflow tienen que estar repuestos
 (`bordes-cinta`, `repone-cinta`): si no, saldrán «sin probar».
 
 `coin-op repone-cinta --ordenes` busca las horas repuestas antes de que las órdenes vinieran con el minuto: dicen que están sumadas y casi no
