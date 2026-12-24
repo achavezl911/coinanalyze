@@ -1639,7 +1639,7 @@ REGLA_CAPA = (REGLA_GRANDE + ". Por (vela, nivel): vela = date_bin(marco) del mi
 FUENTE_CAPA = (FUENTE_ORDEN + ". Las horas sin marca dentro de la cinta (desde su primera hora entera) salen de "
                "agrupar la cinta igual, hasta ahora - margen_s; " + FUENTE_CINTA)
 SIN_U = "antes del primer U de orderflow_umbral"
-PERDIDA = "hora perdida: caduco en la cinta sin sumarse a orderflow_orden"
+PERDIDA = "hora perdida: la cinta no llego a dar todas sus ordenes a orderflow_orden"
 FUERA = "hora sin marca en orderflow_orden_hecha y fuera de la cinta"
 EN_CURSO = "despues de ahora - margen_s: la cinta aun puede recibir operaciones de ese tramo"
 MARCAS_CAPA_SQL = "SELECT ts, perdida FROM orderflow_orden_hecha WHERE symbol = $1 AND ts >= $2 AND ts < $3"

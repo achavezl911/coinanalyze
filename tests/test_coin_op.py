@@ -727,7 +727,7 @@ def _copia(m, nombre=COPIA):
     ("--desde 2026-12-19T23 --hasta 2026-12-20 --venue bybit_spot", 0),
     ("--desde 2026-12-31T23 --hasta 2027-01-01T00 --venue bybit_spot", 0),
     (f"--deshace {COPIA}", 0), (f"--deshace {COPIA} --escribe", 1),
-    ("--parte", 0), ("--parte --escribe", 0), ("--parte", 1),      # HUE1-S: sin venue ni fechas, y en seco si no se pide
+    ("--ordenes", 0), ("--ordenes --escribe", 0), ("--parte", 0), ("--parte --escribe", 0), ("--parte", 1),      # HUE1-S: sin venue ni fechas, y en seco si no se pide
 ])
 def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
     copia = _copia(m)
@@ -859,6 +859,8 @@ def test_repone_cinta_no_lista_una_carpeta_que_es_un_enlace(m):
     ("--deshace", COPIA[:-3]), ("--deshace", COPIA + ".sha256"), ("--deshace", COPIA.replace("bybit_spot", "otro")),
     ("--deshace", COPIA.replace("12-20.", "02-30.")), ("--deshace", COPIA, "--dsn"), ("--deshace", COPIA, "--escribe", "--escribe"),
     ("--deshace", COPIA, "--desde", "2026-12-20", "--hasta", "2026-12-21", "--escribe"), ("--escribe", "--deshace", COPIA),
+    ("--ordenes", "--ordenes"), ("--ordenes", "--venue", "bybit_spot"), ("--ordenes", "--parte"), ("--escribe", "--ordenes"),
+    ("--ordenes", "--deshace", COPIA), ("--ordenes", "--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot"),
     ("--parte", "--parte"), ("--parte", ""), ("--parte", "--escribe", "--escribe"), ("--escribe", "--parte"), ("--parte", "--deshace"),
     ("--parte", "--deshace", COPIA), ("--deshace", "--parte"), ("--parte", "--venue", "bybit_spot"), ("--parte", COPIA), ("--parte\n",),
     ("--parte", "--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot"), ("--partes",),
@@ -869,13 +871,22 @@ def test_repone_cinta_rechaza_sin_efectos(m, args):
     m.rechaza("repone-cinta", *args)
 
 
+def test_la_copia_de_ordenes_se_lista_y_se_deshace(m):
+    """CAP-6: su nombre dice «ordenes» donde las otras dicen el venue."""
+    nombre = COPIA.replace("bybit_spot", "ordenes")
+    _copia(m, nombre).with_name(nombre + ".sha256").write_text("x")
+    assert f"{nombre} día=2026-12-20 venue=ordenes bytes=6 sin deshacer" in m.llama("repone-cinta")
+    m.llama("repone-cinta", "--deshace", nombre, "--escribe")
+    assert m.llamadas[-2].endswith(f"scripts/orderflow_repone.py --deshace {m.raiz}/var/lib/coinalyze/repone-cinta/{nombre} --escribe")
+
+
 def test_deshace_sin_copia_lo_dice_y_no_revienta(m):
     """HUE1-S: con --parte entran dos argumentos, y «--deshace» solo llegaba a un $2 que no existe («unbound variable»)."""
     m.rechaza("repone-cinta", "--deshace")
     assert "nombre de copia inválido" in m.dicho and "unbound" not in m.dicho
 
 
-@pytest.mark.parametrize("args", [("--parte",), ("--parte", "--escribe"), ("--parte", "--escribe", "--escribe"), ("--parte", "--venue", "bybit_spot"),
+@pytest.mark.parametrize("args", [("--ordenes",), ("--ordenes", "--escribe"), ("--parte",), ("--parte", "--escribe"), ("--parte", "--escribe", "--escribe"), ("--parte", "--venue", "bybit_spot"),
                                   ("--parte", "--lista", "a" * 64), ("--lista", "a" * 64, "--parte"), ("--parte", "--lista", "a" * 64, "--escribe"),
                                   ("--parte", *"abcdef"), ("--parte", *"abcdefg")])
 def test_bordes_cinta_no_parte(m, args):
