@@ -295,6 +295,7 @@ class _Uno:
         self.lib, self.con = self.libros["BTC"], {"seq": None}
 
     def manda(self, texto: str, t: float) -> None:
+        texto = texto.replace(str(T * 1000), str(round(t * 1000)))  # leido a su hora: a mas de 10 s no cuenta (L73-T)
         lb.procesa(self.v, self.libros, texto, t, self.con)
 
     def minuto(self, m: int = T):
