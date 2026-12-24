@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_escritos`](#-escritos) | 666 | 0 | **0** | 19 ↑ | **0** |
-| [`_grupos`](#-grupos) | 646 | 0 | **0** | 19 ↑ | **0** |
+| [`_escritos`](#-escritos) | 667 | 0 | **0** | 19 ↑ | **0** |
+| [`_grupos`](#-grupos) | 647 | 0 | **0** | 19 ↑ | **0** |
 | [`_ts`](#-ts) | 129 | 0 | **0** | 19 ↑ | **0** |
 
 ## _escritos
 
-`app/orderflow_cobertura.py:666` · clave completa `app.orderflow_cobertura._escritos`
+`app/orderflow_cobertura.py:667` · clave completa `app.orderflow_cobertura._escritos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -91,7 +91,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _grupos
 
-`app/orderflow_cobertura.py:646` · clave completa `app.orderflow_cobertura._grupos`
+`app/orderflow_cobertura.py:647` · clave completa `app.orderflow_cobertura._grupos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
