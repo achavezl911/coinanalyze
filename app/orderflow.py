@@ -69,6 +69,7 @@ from app.logging_setup import configure_logging
 from app.orderflow_cobertura import (
     AJENOS,  # noqa: F401
     DESFASE_S,
+    ENTERAS,
     VENUES_CUENTA_AJENA,  # noqa: F401
     Cinta,
     Lectura,
@@ -742,7 +743,7 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
     hay que declarar como huecos: (venue, activo, minuto, segundos). Cada sentencia lleva como mucho LOTE_FILAS
     filas; el llamante pone la transaccion (un grupo de minutos enteros: cada minuto, con sus celdas y su cobertura).
     Un minuto tirado por MINUTOS_TOPE sale con 0 segundos, sin celdas y declarado queue_full; uno al que le falto
-    cinta o grandes por su tope conserva sus celdas (estan enteras) y se declara queue_full; con sus 60 s, el metodo es TOPE.
+    cinta o grandes por su tope conserva sus celdas y se declara queue_full (Lectura.motivo_rotas); con sus 60 s, el metodo es TOPE.
     La copia de cada minuto se hace entera antes de la primera espera y deja en `enviada` que revision lleva: lo que
     entre mientras la base escribe o confirma sube la revision, y _escritos no lo da por guardado (L32, Z2-09).
     `parcial`: el minuto en curso de una parada. Va sin cerrar, y lo que no cupo en la cinta se declara aqui porque el
@@ -777,8 +778,7 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
                     huecos.append((venue, activo, minuto, seg))
                 rotas = alm.rota.get((venue, activo, minuto), 0)
                 if (final or parcial) and rotas:
-                    llenos.append((venue, activo, minuto,
-                                   f"{rotas} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras",
+                    llenos.append((venue, activo, minuto, alm.motivo_rotas(venue, activo, minuto, seg, rotas, ahora),
                                    TOPE if seg == 60 else SIN_COBERTURA))
     if borrar:
         # OF-1b: reescribir un minuto deja vieja la suma de su hora; se le quita la marca en esta misma transaccion,
@@ -852,13 +852,13 @@ async def declara_sin_fila(conn: asyncpg.Connection, venue: str, activo: str, mi
 async def declara_dudosas(conn: asyncpg.Connection, dudosas: Mapping[tuple[str, str, int], int]) -> None:
     """L73-R · la cinta que se quedo en un COMMIT sin respuesta: puede estar en la base o no, y no se vuelve a mandar. Sus minutos,
     ya escritos, se declaran como los que no cupieron: queue_full, el unico tipo de evidencia que dice «falta cinta» sin negar
-    los 60 s, con su propio motivo."""
+    los 60 s, con su propio motivo. CER-1: de sus celdas solo afirma algo si el minuto de despues tambien dice 60."""
     for (venue, activo, minuto), n in dudosas.items():
-        entero = await conn.fetchval("SELECT segundos = 60 FROM orderflow_cobertura WHERE symbol=$1 AND ts=$2 AND venue=$3",
-                                     activo, _ts(minuto), venue)
+        entero, sigue = [await conn.fetchval("SELECT segundos = 60 FROM orderflow_cobertura WHERE symbol=$1 AND ts=$2 AND venue=$3",
+                                             activo, _ts(m), venue) for m in (minuto, minuto + 60)]
         await declara_hueco(conn, venue, activo, minuto, minuto + 60, "queue_full",
                             f"orderflow: {n} operaciones sin cinta o grande confirmada (COMMIT sin respuesta de la base: pueden "
-                            "estar o no); celdas enteras", TOPE if entero else SIN_COBERTURA)
+                            f"estar o no){ENTERAS if entero and sigue else ''}", TOPE if entero else SIN_COBERTURA)
 
 
 def _trozos(filas: list) -> list[list]:
@@ -922,6 +922,12 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                     await rebaja_minuto(conn, v, a, m, antes, seg, "collector_outage" if m < inicio else "disconnect",
                                         alm.motivo(v, a, m, seg, antes))
             alm.firmes |= {(v, a, m): seg for v, a, m, _antes, seg in menos}
+        if not apagando and (vistos := alm.por_resolver(ahora)):
+            async with _conexion(pool) as conn, fenced_transaction(conn, own):
+                for (v, a, m), motivo in vistos.items():
+                    if motivo and await rebaja_minuto(conn, v, a, m, 60, 59, "disconnect", motivo):
+                        alm.firmes[v, a, m] = 59
+            alm.por_confirmar -= vistos.keys()
         await _lotes(pool, own, alm.grandes, GRANDES_SQL, reintenta_ambiguo=True)
         await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)
         # L73-R: la que llega con su minuto ya cerrado no esta ni en sus celdas ni en su cinta: el minuto no esta entero. Las de uno

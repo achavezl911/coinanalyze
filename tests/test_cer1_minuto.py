@@ -1,0 +1,185 @@
+"""CER-1 · «celdas enteras» solo si se comprobo, el minuto de 60 s que se queda sin confirmar, la lista de los cortos y el nivel de la parada.
+
+Un minuto que perdio cinta por su tope decia siempre «celdas enteras». Del 2026-12-15 al 20 lo dijeron cuatro que no lo estaban: a los cortos
+que decian 60 s les seguia un minuto cortado (9 de 9, CAP4-N11). Contra Postgres: lo que decide es lo que queda escrito."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import subprocess
+from datetime import timedelta
+from decimal import Decimal as D
+from pathlib import Path
+
+import pytest
+from l76a_base import ayer, esquema, k04, nombre  # noqa: F401 -- las fixtures
+from test_l73r_rafagas import _Pool
+
+from app import orderflow as of
+from scripts import orderflow_repone as R
+
+V = "binance_usdm"
+RAIZ = Path(__file__).resolve().parents[1]
+ROTA = "orderflow: 5 operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE)"
+
+
+@pytest.fixture(autouse=True)
+def _instante() -> None:
+    global T0
+    T0 = ayer() + 7 * 3600
+
+
+def _alm(**antes) -> of.Almacen:
+    return of.Almacen(dict.fromkeys(of.ACTIVOS, D(1)), dict.fromkeys(of.ACTIVOS, D(10**12)), T0)
+
+
+def _oye(alm, desde: float, hasta: float) -> None:
+    if not alm.coberturas[V].abierta():
+        alm.coberturas[V].abre(desde)
+    for x in range(int(desde), int(hasta) + 1, 5):
+        for a in of.ACTIVOS:
+            alm._oye(V, a, x)
+
+
+def _pon(alm, minuto: int = 0, activo: str = "BTC", n: int = 5) -> None:
+    t = T0 + 60 * minuto + 30
+    alm.anade(V, [of.Op(activo, int(t * 1000), D(100), D(1), D(100), True, f"{activo}{minuto}")], t + 1)
+    alm.rota[V, activo, T0 + 60 * minuto] = n
+
+
+async def _filas(c, activo: str = "BTC") -> list[tuple]:
+    return [(int((f["start_ts"] - of._ts(T0)) / timedelta(minutes=1)), f["evidence_type"], json.loads(f["recovery_metadata"])["method"],
+             f["detection_reason"]) for f in await c.fetch(
+                 "SELECT * FROM data_gap WHERE exchange=$1 AND symbol=$2 ORDER BY start_ts, evidence_type", V, activo)]
+
+
+async def _seg(c, activo: str = "BTC") -> list[int]:
+    return [f[0] for f in await c.fetch("SELECT segundos FROM orderflow_cobertura WHERE venue=$1 AND symbol=$2 ORDER BY ts", V, activo)]
+
+
+async def _corre(c, alm, *ts, **k) -> None:
+    for t in ts:
+        assert await of.vuelca(_Pool(c), None, alm, T0 + t, T0, **k)
+
+
+async def test_el_corto_que_decia_60_se_queda_sin_confirmar_con_su_hueco(esquema, k04):  # noqa: F811
+    """Los de F6: perdio cinta, dice 60 s y en el minuto siguiente se corta la conexion."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 70)
+    _pon(alm)
+    alm.cierra(V, T0 + 70)
+    _oye(alm, T0 + 75, T0 + 200)
+    await _corre(c, alm, 131)
+    assert await _seg(c) == [60, 55]  # el siguiente aun no se ha cerrado
+    assert await _filas(c) == [(0, "queue_full", of.TOPE, ROTA)]  # y sus celdas ya no se dan por enteras
+    await _corre(c, alm, 191)
+    assert (await _seg(c))[:2] == [59, 55]
+    sin = "orderflow: minuto sin confirmar: perdio cinta por su tope y la conexion de binance_usdm se corto en el siguiente (55 s de 60)"
+    assert [x for x in await _filas(c) if x[0] == 0] == [(0, "disconnect", of.SIN_COBERTURA, sin), (0, "queue_full", of.SIN_COBERTURA, ROTA)]
+    # la reposicion lo toma: es corto y su hueco es de los que ella cierra
+    assert "disconnect" in R.COBERTURA and not alm.por_confirmar and alm.firmes[V, "BTC", T0] == 59
+    assert [x[1] for x in await _filas(c, "ETH")] == ["disconnect"] and await _seg(c, "ETH") == [60, 55, 60]  # ETH no perdio cinta: no se toca
+    antes = await _filas(c)
+    await _corre(c, alm, 192, 251)
+    assert await _filas(c) == antes and (await _seg(c))[:2] == [59, 55]  # repetido, nada cambia
+    rc, texto = k04()
+    assert rc == 0, texto
+
+
+@pytest.mark.parametrize(("corte", "marca"), [(59.9, False), (60.0, True), (60.1, True), (119.0, True), (120.0, False), (125.0, False)])
+async def test_solo_un_corte_en_el_minuto_siguiente_y_en_su_borde(esquema, corte, marca):  # noqa: F811
+    """Antes, el minuto ya sale corto por si mismo; despues, el siguiente se oyo entero."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + corte)
+    _pon(alm)
+    for a in of.ACTIVOS:
+        alm._oye(V, a, T0 + corte)
+    alm.cierra(V, T0 + corte)
+    _oye(alm, T0 + corte + 3, T0 + 260)
+    await _corre(c, alm, 131, 191, 251)
+    motivos = [x[3] for x in await _filas(c) if x[0] == 0]
+    assert any("sin confirmar" in x for x in motivos) == marca
+    assert (await _seg(c))[0] == (59 if corte <= 119 else 60)
+    assert any(of.ENTERAS in x for x in motivos) == (corte >= 120)
+
+
+@pytest.mark.parametrize(("cierre", "marca"), [(None, False), (59.9, False), (60.0, True), (119.9, True), (120.0, False)])
+def test_el_siguiente_corto_por_otra_cosa_no_marca(monkeypatch, cierre, marca):
+    """Le faltan segundos por un activo mudo o por un salto en los numeros, con la conexion abierta: eso no dice nada del de antes."""
+    alm = _alm()
+    alm.coberturas[V].tramos = [(T0, None if cierre is None else T0 + cierre)]
+    alm.proximo_final = T0 + 180
+    alm.por_confirmar = {(V, "BTC", T0)}
+    monkeypatch.setattr(alm, "segundos", lambda *_a: 55)
+    assert [bool(x) for x in alm.por_resolver(T0 + 200).values()] == [marca]
+
+
+async def test_entero_y_con_el_siguiente_entero_dice_lo_de_siempre(esquema):  # noqa: F811
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 260)
+    _pon(alm)
+    await _corre(c, alm, 131, 191)
+    assert await _filas(c) == [(0, "queue_full", of.TOPE, ROTA + of.ENTERAS)] and (await _seg(c))[:2] == [60, 60]
+
+
+async def test_corto_por_si_mismo_no_dice_que_sus_celdas_esten_enteras(esquema):  # noqa: F811
+    """El del 2026-12-10 13:30Z en la muestra: 51 s y «celdas enteras»."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0 + 9, T0 + 260)
+    _pon(alm)
+    await _corre(c, alm, 131, 191)
+    assert (await _seg(c))[0] == 51 and [x[3] for x in await _filas(c) if x[1] == "queue_full"] == [ROTA]
+
+
+async def test_una_parada_nuestra_no_es_un_corte(esquema):  # noqa: F811
+    """En la muestra, de cinco minutos seguidos de un arranque nuestro, los cinco estaban enteros. No se marca, y tampoco se afirma."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 90)
+    _pon(alm)
+    alm.cierra(V, T0 + 90)
+    await _corre(c, alm, 90, apagando=True)
+    assert (await _seg(c))[0] == 60 and [x for x in await _filas(c) if x[0] == 0] == [(0, "queue_full", of.TOPE, ROTA)]
+
+
+async def test_lo_repuesto_no_se_vuelve_a_bajar(esquema):  # noqa: F811
+    """Entre que se cierra y que se sabe del siguiente, una reposicion lo dejo entero: su hueco de cobertura ya lo dice (REBAJA_SQL)."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 70)
+    _pon(alm)
+    alm.cierra(V, T0 + 70)
+    _oye(alm, T0 + 75, T0 + 200)
+    await _corre(c, alm, 131)
+    await of.declara_hueco(c, V, "BTC", T0, T0 + 60, "disconnect", "repuesto")
+    await _corre(c, alm, 191)
+    assert (await _seg(c))[0] == 60 and not any("sin confirmar" in x[3] for x in await _filas(c)) and not alm.por_confirmar
+
+
+async def test_el_que_lo_comprobo_y_el_que_no_no_comparten_fila(esquema):  # noqa: F811
+    """Una fila guarda el motivo de su primer minuto: alargada, diria «celdas enteras» de uno del que no se sabe."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 145)
+    _pon(alm, 0), _pon(alm, 1)
+    alm.cierra(V, T0 + 145)
+    _oye(alm, T0 + 150, T0 + 260)
+    await _corre(c, alm, 131, 191)
+    assert [x for x in await _filas(c) if x[1] == "queue_full"] == [(0, "queue_full", of.TOPE, ROTA + of.ENTERAS), (1, "queue_full", of.TOPE, ROTA)]
+
+
+async def test_el_que_baja_despues_deja_de_decir_que_sus_celdas_estan_enteras(esquema):  # noqa: F811
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 260)
+    _pon(alm)
+    await _corre(c, alm, 131)
+    assert await of.rebaja_minuto(c, V, "BTC", T0, 60, 40, "disconnect", "orderflow: se supo despues")
+    assert [x[2:] for x in await _filas(c) if x[1] == "queue_full"] == [(of.SIN_COBERTURA, ROTA)]

@@ -321,6 +321,7 @@ class Lectura:
         self.numeros: dict[tuple[str, str], Numeros] = {}  # CIN-2: lo que falta con la conexion abierta
         self.dichos: set[tuple[str, str, float, float]] = set()  # los tramos cuyos minutos ya cerrados lo dicen en su hueco (por_decir)
         self.raros: dict[tuple[str, str], float] = {}  # (venue, clase de mensaje que no se entiende) -> cuando vino el ultimo
+        self.por_confirmar: set[tuple[str, str, int]] = set()  # con 60 s, cinta perdida y el de despues por saber (por_resolver)
         self.corto: dict[tuple[str, str, int], float] = {}  # minuto abierto -> hora de la primera que llego fuera de plazo
         # Los minutos ya cerrados que aun se pueden volver a juzgar, con los segundos que se les escribieron (rebajas).
         self.cierre: dict[tuple[str, str, int], int] = {}
@@ -421,6 +422,34 @@ class Lectura:
                  for t in (min(x[0] for x in suyos), max(x[1] for x in suyos)))
         tramos = f"{len(suyos)} tramos" if len(suyos) > 1 else "un tramo"
         return f"{texto}; {CON_ELLA_ABIERTA}{sum(x[2] for x in suyos)} operaciones de {activo} en {tramos}, de {de} a {a}"
+
+    def motivo_rotas(self, venue: str, activo: str, minuto: int, segundos: int, rotas: int, ahora: float) -> str:
+        """CER-1 · el minuto que perdio cinta o grandes por su tope. Sus celdas y las operaciones que declara salen de la misma memoria:
+        cuadran tambien si le faltan. Que esten enteras solo se dice si el minuto de despues tambien se oyo entero; el de despues de un
+        minuto corto que decia 60 s estaba cortado en 9 de 9 (CAP4-N11). Si aun no se sabe, no se afirma y lo mira por_resolver."""
+        texto = f"{rotas} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE)"
+        if segundos < 60:
+            return texto
+        if self.segundos(venue, activo, minuto + 60, ahora) == 60:  # type: ignore[attr-defined]
+            return texto + ENTERAS
+        self.por_confirmar.add((venue, activo, minuto))
+        return texto
+
+    def por_resolver(self, ahora: float) -> dict[tuple[str, str, int], str]:
+        """CER-1 · de los minutos de 60 s que perdieron cinta, los que ya tienen cerrado el siguiente: si en ese se corto la conexion, el
+        motivo por el que se quedan sin confirmar (59 s y su hueco, para que los tome la reposicion); si no, "". Medido en la muestra del
+        2026-12-07 al 14: de 60 con cinta perdida y sus 60 s, enteros contra la vela los 60, a ninguno le sigue un corte.
+        Una parada nuestra no es un corte: el proceso que sigue no sabe de estos minutos, y su texto tampoco afirmo nada."""
+        salen = {}
+        for venue, activo, minuto in sorted(self.por_confirmar):
+            sigue = minuto + 60
+            if sigue >= self.proximo_final:  # type: ignore[attr-defined]
+                continue
+            corte = any(h is not None and sigue <= h < sigue + 60 for _, h in self.coberturas[venue].tramos)
+            seg = self.segundos(venue, activo, sigue, ahora)  # type: ignore[attr-defined]
+            salen[venue, activo, minuto] = "" if seg == 60 or not corte else (
+                f"orderflow: minuto sin confirmar: perdio cinta por su tope y la conexion de {venue} se corto en el siguiente ({seg} s de 60)")
+        return salen
 
     def por_decir(self) -> tuple[list[tuple[str, str, int, int]], set[tuple[str, str, float, float]]]:
         """CIN2-N10 · un minuto que se cerro corto antes de llegar la operacion de despues del salto lleva el motivo corriente. De cada
@@ -550,6 +579,7 @@ class Lectura:
                     del tramos[clave]
 
 
+ENTERAS = "; celdas enteras"  # solo si se comprobo: Lectura.motivo_rotas
 SEP = "\x1f"  # entre campos de una fila de cinta; CINTA_SQL (app/orderflow.py) parte por el mismo
 
 
