@@ -190,6 +190,47 @@ async def test_n4_una_conexion_nueva_que_empieza_por_otro_numero_no_es_un_salto(
     assert not [x for x in caplog.messages if "saltada" in x] and not c.modulo.ESCUCHA["binance"]._numeros[BTC].faltan
 
 
+# ------------------------------------------------------------------------------------------- CIN2-N5 · el silencio lo prueba la siguiente
+@pytest.mark.parametrize("que,bolsa", [("spot", "binance"), ("spot", "bybit"), ("futuros", "binance")])
+@pytest.mark.parametrize("salta", [True, False])
+async def test_n5_el_total_espera_a_la_siguiente_de_la_moneda_numerada(que, bolsa, salta, conn, monkeypatch):  # noqa: F811
+    """BTC de una bolsa calla de 0 a 20 s, y ETH habla por la misma conexion. Si faltaban cinco, el numero de la siguiente lo dice y no
+    hay total; si no, los cuatro ceros son buenos y salen cuando llega."""
+    faltan = _por("BTC", 0.5, 1.5, 2.5, 3.5, 4.5) if salta else []
+    suya = _latido("BTC", -110, 0, 0.5) + _latido("BTC", 20.5, 90, 0.5)
+    otras = _latido("ETH", -110, 90, 0.5)
+    enfrente = _latido("BTC", -110, 90, 0.5) + otras
+    numera(monkeypatch, {bolsa: [*suya, *faltan, *otras], OTRA[bolsa]: enfrente})
+    escritos = []
+
+    def al_escribir(sql, registros):
+        if "_realtime" in sql and "'combined'" in sql:
+            escritos.extend((sc.time.time(), int(r[1].timestamp()), bool(r[2])) for r in registros if r[0].startswith("BTC"))
+
+    c, hay = await corre(monkeypatch, conn, que, {bolsa: Mercado([*suya, *otras], [Conexion(M - 111)]),
+                                                 OTRA[bolsa]: Mercado(enfrente, [Conexion(M - 111)])}, M + 260, al_escribir=al_escribir)
+    con_total = [t for t in range(M, M + 20, 5) if "combined" in hay[5, "BTC", t]]
+    ceros = {t: x for x, t, cero in reversed(escritos) if cero}
+    assert con_total == ([] if salta else [M, M + 5, M + 10, M + 15]) and set(ceros) == set(con_total)
+    assert all(M + 20.5 <= x <= M + 23 for x in ceros.values())
+    assert not juzga(c, hay, "ETH")["cero falso"]
+
+
+@pytest.mark.parametrize(("seguidas", "espera"), [(0, False), (1, False), (oido.RACHA_MIN - 1, False), (oido.RACHA_MIN, True)])
+def test_n5_solo_espera_a_la_que_ha_probado_que_va_de_una_en_una(seguidas, espera, monkeypatch):
+    """Con menos de RACHA_MIN seguidas, un salto no probaria nada: vale la regla de siempre, 180 s, y el total no espera."""
+    monkeypatch.setattr(oido, "time", SimpleNamespace(time=lambda: M + 10.0, monotonic=lambda: 0.0))
+    e = oido.Escucha("binance")
+    e.corte()
+    e.oye("ETH", (M - 21) * 1000, "")
+    for i in range(seguidas):
+        e.oye("ETH", (M - 20) * 1000 + 90 * i, 7_000 + i)
+    e.oye("BTC", (M + 9) * 1000, "")
+    assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH")) is not espera
+    e.oye("ETH", (M + 9) * 1000, 7_000 + seguidas)
+    assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH"))
+
+
 # ------------------------------------------------------------------------------------------- CIN2-N7 · varias en un mensaje, revueltas
 @pytest.mark.parametrize("venue", VARIAS)
 @pytest.mark.parametrize("orden", [(0, 1, 2), (1, 2, 0), (2, 1, 0), (1, 1, 2, 0)])
