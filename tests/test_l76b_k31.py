@@ -12,7 +12,7 @@ def test_las_rutas_sin_consumidor_en_el_panel_viejo_tienen_su_linea():
     assert len(rutas) == len(set(rutas))
     fuentes = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "app").rglob("*.py"))
     for ruta, cita in (("/api/libro/mapa", "static/terminal/terminal-libro.js:38"),
-                       ("/api/ai/context/liq-burst", "app/bot/estructura.py:38")):
+                       ("/api/ai/context/liq-burst", "app/bot/estructura.py:39")):
         suyas = [x for x in lineas if x[0] == ruta]
         assert len(suyas) == 1, f"{ruta} tiene {len(suyas)} lineas"
         fichero, n = cita.split(":")

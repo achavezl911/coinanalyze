@@ -310,6 +310,45 @@ async def test_la_ruta_dice_el_reparto_de_3d_y_de_9d(monkeypatch):
     assert "Reparto" not in r["state_method"], "el bot distingue la regla por ese texto: no puede cambiar de un dia a otro"
 
 
+# ------------------------------------------------------------ auditoria · el bot no llama giro a un cambio de regla (PAN1-N8)
+def lectura(metodo, **sesgos):
+    hz = {h.removeprefix("m"): {"group": "long", "bias": b, "structure": "HH_HL" if b == "alcista" else "LH_LL", "close": 1.0}
+          for h, b in sesgos.items()}
+    return [{"symbol": BTC, "structure_horizons": hz, "structure_detail": {"state_method": metodo}}]
+
+
+def test_la_primera_lectura_con_otra_regla_se_apunta_y_no_se_compara():
+    from app.bot import estructura as est
+
+    u = est.Umbrales()
+
+    def lee(estado, filas):
+        texto = est.construye("t", filas, estado, u, 0.0)
+        est.registra(filas, estado)
+        return texto
+
+    # lo que hay guardado en produccion: los sesgos de la regla de antes, sin decir cual era
+    estado = est.nuevo() | {"kv": {f"struct:{BTC}:{h}": b for h, b in (("1d", "alcista"), ("3d", "alcista"), ("9d", "alcista"))}}
+    assert lee(estado, lectura("nueva", m1d="bajista", m3d=None, m9d="alcista")) is None, "cambio la regla, no el mercado"
+    assert lee(estado, lectura("nueva", m1d="bajista", m3d="bajista", m9d="alcista")) is None, "el 3d alcista era de la otra regla"
+    giro = lee(estado, lectura("nueva", m1d="alcista", m3d="bajista", m9d="alcista"))
+    assert giro and "estructura 1d" in giro and giro.count("estructura") == 1, "el giro siguiente es de verdad y se avisa"
+    estado = est.restaura(estado)
+    assert estado and "estructura 3d" in lee(estado, lectura("nueva", m3d="alcista")), "la regla se guarda con el estado"
+    assert lee(estado, lectura("otra", m3d="bajista")) is None
+
+
+def test_sin_decir_la_regla_se_compara_como_siempre():
+    from app.bot import estructura as est
+
+    for metodo in (None, "", 5):
+        estado = est.nuevo() | {"kv": {f"struct:{BTC}:1d": "alcista"}}
+        filas = lectura(metodo, m1d="bajista")
+        assert "estructura 1d" in est.construye("t", filas, estado, est.Umbrales(), 0.0)
+        est.registra(filas, estado)
+        assert estado["kv"] == {f"struct:{BTC}:1d": "bajista"}
+
+
 # ------------------------------------------------------------------- auditoria · el texto del funding en las zonas (PAN1-N3)
 def test_las_zonas_no_llaman_negativo_ni_amontonado_a_un_percentil():
     from app.zones import _narrative
