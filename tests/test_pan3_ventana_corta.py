@@ -20,6 +20,7 @@ from tests.test_cap3_suma_con_huecos import planta_reloj
 
 CORTAS = {"15s": 15, "30s": 30, "1m": 60}
 C_FUT, V_FUT, C_SPOT, V_SPOT = 100, 40, 10, 3  # cada tramo de 5 s
+ETH = {"futures": ("futures", "ETHUSDT_PERP.A", "large"), "spot": ("spot", "ETH", "inst")}
 
 
 async def lee(conn, monkeypatch, lectura) -> dict[str, dict]:
@@ -126,14 +127,20 @@ async def test_colector_parado_ninguna_corta_es_completa(monkeypatch):
     assert mudo["15s"]["futures_end_gap_seconds"] == 605
 
 
-async def test_los_dos_mercados_a_ratos_distintos_no_dan_una_completa(monkeypatch):
-    """Cada uno tiene su tramo reciente, pero ninguno a la vez: no hay fin comun, y la corta no se da por entera."""
+@pytest.mark.parametrize("otra", [False, True], ids=["nadie-mas-habla", "otra-moneda-habla"])
+async def test_los_dos_mercados_a_ratos_distintos_no_dan_una_completa(monkeypatch, otra):
+    """Cada uno tiene su tramo reciente, pero ninguno a la vez: no hay fin comun, y la corta no se da por entera ni lleva cifra. Con otra moneda
+    oyendose, los huecos de los dos se prueban como silencio y CAP-3 daria cada pata por entera: lo que falta aqui es donde acabarla."""
     async with mercado() as c:
         await llena(c, CORTE - 40 * SEG)
         for k in range(8):
             pata = (FUTUROS, CONTADO)[k % 2]
             await cubo(c, CORTE - (40 - 5 * k) * SEG, 5, 1, pata=pata)
+        for pata in ETH.values() if otra else ():
+            await cubos(c, CORTE - 10 * MIN, CORTE, 1, 1, pata=pata)
         filas = await lee(c, monkeypatch, CORTE + SEG)
+        sin_anclar = await scalp_logic.delta_matrix(c, S, list(CORTAS.items()), CORTE + SEG)
+    assert {f["coverage_status"] for f in sin_anclar} == ({"complete"} if otra else {"partial"})
     for nombre in CORTAS:
         assert filas[nombre]["coverage_status"] == "partial"
         assert {filas[nombre]["spot_coverage_reason"], filas[nombre]["futures_coverage_reason"]} & {"span_incomplete", "internal_gap"}
@@ -164,8 +171,6 @@ async def test_las_largas_siguen_acabando_en_la_lectura(monkeypatch):
         largas = [(n, s) for n, s in (("3m", 180), ("5m", 300), ("15m", 900), ("18m", 1080), ("30m", 1800))]
         assert [filas[n] for n, _ in largas] == await rutas_scalp.delta_matrix(c, S, largas, lectura)
 
-
-ETH = {"futures": ("futures", "ETHUSDT_PERP.A", "large"), "spot": ("spot", "ETH", "inst")}
 
 
 @pytest.mark.parametrize("semilla", range(6))
