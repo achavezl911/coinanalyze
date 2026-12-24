@@ -244,7 +244,7 @@ async def _cubos(conn: asyncpg.Connection, juicio: Juicio, bolsas: Sequence[str]
                bool_or(s.symbol=$1 AND s.exchange='combined') AS total  -- las tres en falso: la fila es de otra moneda
         FROM unnest($2::timestamptz[]) AS m(minuto) CROSS JOIN unnest($3::text[],$4::text[]) AS s(symbol,exchange) CROSS JOIN LATERAL (
           SELECT r.ts FROM {juicio.tabla} r WHERE r.symbol=s.symbol AND r.exchange=s.exchange AND (s.exchange <> 'combined' OR r.venue_count=2)
-            AND r.ts >= m.minuto AND r.ts < m.minuto+interval '1 minute'  -- y los de detras del corte: solo dicen si callaba (`_callan`)
+            AND r.ts >= m.minuto AND r.ts < m.minuto+interval '1 minute'  -- y los de detras del corte: solo dicen si callaba (_callan)
           ORDER BY r.ts LIMIT 12  -- las que caben; y sin el, el plan generico recorre los cubos de todas las monedas: 80 ms en vez de 1
         ) t GROUP BY t.ts
         """,

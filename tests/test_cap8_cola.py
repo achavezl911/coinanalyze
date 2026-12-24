@@ -160,3 +160,15 @@ async def test_en_vivo_lo_que_aun_puede_llegar_no_es_un_hueco(pata):
     async with mercado() as c:
         await escena(c, pata, corte)
         assert all(v.entera for v in (await juicio(c, pata, corte)).values())
+
+
+@PATAS
+async def test_en_vivo_un_tramo_sin_nadie_con_filas_detras_es_un_hueco_y_no_un_silencio(pata):
+    """Dentro de los ultimos 30 s y con operaciones suyas detras: lo que ya esta escrito a los dos lados dice que ahi se perdio algo."""
+    ahora = datetime.now(UTC)
+    corte = ahora - timedelta(seconds=ahora.second % 5, microseconds=ahora.microsecond)
+    async with mercado() as c:
+        await escena(c, pata, corte, mudos=0)
+        for p in (pata, otra(pata)):
+            await quita(c, p, corte - 3 * CUBO, corte - 2 * CUBO)
+        assert {(v.entera, v.razon) for v in (await juicio(c, pata, corte)).values()} == {(False, "internal_gap")}
