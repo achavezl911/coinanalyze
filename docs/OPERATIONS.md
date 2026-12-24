@@ -788,3 +788,19 @@ medición acumulada, entera.
   reescribir el archivo sin BOM.
 - **El clasificador de auto-mode** bloquea acciones salientes/mutaciones (git push, gh api,
   deploy): ejecútalas tú en `ssh coin-cicd` o añade una regla de permiso.
+
+## El minuto rehecho con lo que oyó orderflow (CAP-4)
+
+Dos procesos oyen las mismas operaciones de Binance y Bybit: el colector de cada tabla (`coinalyze-scalp`, `futures_trades_agg`;
+`coinalyze-ws`, `spot_trades_agg`) y `coinalyze-orderflow`. Un minuto que el colector dejó con menos de 60 s, o sin fila, lo rehace él
+mismo entre 190 y 215 s después de empezar si orderflow lo oyó entero: `app/minuto_entero.py`. La fila pasa a decir 60 y la combinada se
+vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y sigue diciendo que es corta.
+
+- En el journal: `minuto_rehecho tabla=… 48 s, compra y venta …; orderflow, entero, …` por cada fila, y `minuto_sin_rehacer` una vez por la
+  que no se puede (oímos más que orderflow, o en el contado su cinta no trae todas las operaciones).
+- Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros aún no tienen verbo (CAP4-N3).
+- En los futuros de Binance, `trade_count` y `large_*` de un minuto rehecho son cotas por abajo: aquí se cuentan operaciones y orderflow las recibe juntas (aggTrade). La cuenta es la de las oídas más las que
+  faltan según la numeración de la bolsa, y al menos una más si falta volumen. Las grandes son las que se oyeron. El volumen es exacto.
+- Una operación junta de Binance a caballo de dos minutos cae entera en uno donde quien las cuenta una a una la parte:
+  el volumen de un minuto suelto puede separarse varios puntos entre las dos capturas sin que falte nada, y lo que sobra en uno es lo que
+  falta en el de al lado. K108 no la cuenta; lo demás, si pasa de 3 minutos en 24 h por mercado y moneda, sale en rojo.
