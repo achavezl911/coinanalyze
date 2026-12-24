@@ -45,7 +45,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import UTC as ZONA
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import ROUND_FLOOR, Decimal
 
 AQUI = pathlib.Path(__file__).resolve().parent
@@ -477,16 +477,18 @@ def juzga_vista(vista: str, vio: dict, rojos: list, nomed: list, info: list) -> 
 # AQUI, con su propia aritmetica (no se lee nada de static/). Lo servido contra las celdas lo juzga K108 (d).
 RUTAS_OF3 = {"sesiones": "/api" + "/orderflow/sesiones", "vwap": "/api" + "/orderflow/vwap",
              "perfil": "/api" + "/orderflow/perfil", "tpo": "/api" + "/orderflow/tpo"}
-PLANTILLAS = {"dia": ("00:00", "24:00"), "asia": ("00:00", "08:00"), "europa": ("07:00", "16:00"),
-              "eeuu": ("13:30", "20:00")}
+# PAN-3: a que hora y con que reloj abre cada sesion sale de la tabla del servidor; donde empieza cada una se cuenta aqui
+sys.path.insert(0, str(AQUI.parents[1]))
+from app.orderflow_lectura import SESIONES as PLANTILLAS  # noqa: E402
+
 DIA_S, SESIONES_MAXIMO = 86400, 7
 
 
 def inicio_n(hasta: int, nombre: str, n: int) -> int:
     """El inicio (epoch) de la n-esima sesion hacia atras de las que empiezan ANTES de `hasta`."""
-    i = PLANTILLAS.get(nombre, tuple(nombre.split("-")))[0]
-    ini = int(i[:2]) * 3600 + int(i[3:]) * 60
-    return (hasta - 1 - ini) // DIA_S * DIA_S + ini - (n - 1) * DIA_S
+    i, _, zona = PLANTILLAS.get(nombre) or (*nombre.split("-"), ZONA)
+    hoy = datetime.fromtimestamp(hasta, tz=zona).replace(hour=int(i[:2]), minute=int(i[3:]), second=0)
+    return [t for k in range(n + 1) if (t := int((hoy - timedelta(days=k)).timestamp())) < hasta][n - 1]
 
 
 def iso_s(t: int) -> str:

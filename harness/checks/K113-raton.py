@@ -2,7 +2,7 @@
 dispatchKeyEvent por CDP) y juzga, tras cada uno, el RATON y el ASPECTO contra la especificacion que la campana 148
 toma de entregas/20261018-2130-INVESTIGACION-plataformas.md. No importa nada de app/ ni de static/: la geometria, las
 cifras (E-04), la regla del texto (F-09), los pasos de color (F-04), los desequilibrios (los de K109), los POC, el CVD de
-sesion y la vela y el nivel bajo el cursor se recalculan aqui. De otros checks toma lo puro: el Chromium y el CDP de
+sesion y la vela y el nivel bajo el cursor se recalculan aqui. Menos una cosa: las horas de cada sesion (SESIONES). De otros checks toma lo puro: el Chromium y el CDP de
 K102-mesa.py; casa(), desequilibrios(), estado_sesion() y juzga_tpo() de K109-footprint.py; modelo() de
 K112-indicadores.py (las velas que la pagina tiene tras aplicar la historia y cada latido).
 
@@ -87,8 +87,10 @@ FAMILIAS = {"perp": ["binance_usdm", "bybit_linear", "okx_swap", "bitget_usdt"],
             "spot": ["binance_spot", "bybit_spot", "okx_spot"], "coinbase": ["coinbase_spot"],
             "deribit": ["deribit_perp"]}
 MARCOS = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}
-PLANTILLAS = {"dia": ("00:00", "24:00"), "asia": ("00:00", "08:00"), "europa": ("07:00", "16:00"),
-              "eeuu": ("13:30", "20:00")}
+# PAN-3: a que hora y con que reloj abre cada sesion sale de la tabla del servidor; donde empieza cada una se cuenta aqui
+sys.path.insert(0, str(AQUI.parents[1]))
+from app.orderflow_lectura import SESIONES as PLANTILLAS  # noqa: E402
+
 PASO_ARRANQUE = 100000
 TOL = 1.01
 MOD = {"": 0, "shift": 8, "ctrl": 2}
@@ -223,15 +225,16 @@ def paso_color(v: float, ref: float) -> int:
     return min(PASOS - 1, math.floor(PASOS * min(1.0, a / ref)))
 
 
-def sesion(nombre: str) -> tuple[int, int]:
-    """(inicio en minutos del dia, duracion en minutos) de una plantilla o de HH:MM-HH:MM."""
-    i, f = PLANTILLAS.get(nombre, tuple(nombre.split("-")))
+def sesion(nombre: str) -> tuple:
+    """(inicio en minutos del dia, duracion en minutos, reloj) de una plantilla o de HH:MM-HH:MM."""
+    i, f, zona = PLANTILLAS.get(nombre) or (*nombre.split("-"), UTC)
     a, b = int(i[:2]) * 60 + int(i[3:]), int(f[:2]) * 60 + int(f[3:])
-    return a, ((b - a) % 1440) or 1440
+    return a, ((b - a) % 1440) or 1440, zona
 
 
-def sesion_de(ts_ms: int, ses: tuple[int, int]) -> int | None:
-    ini = (ts_ms - ses[0] * 60000) // 86400000 * 86400000 + ses[0] * 60000
+def sesion_de(ts_ms: int, ses: tuple) -> int | None:
+    hoy = datetime.fromtimestamp(ts_ms // 1000, tz=ses[2]).replace(hour=ses[0] // 60, minute=ses[0] % 60, second=0)
+    ini = max(t for k in (0, 1) if (t := int((hoy - timedelta(days=k)).timestamp()) * 1000) <= ts_ms)
     return ini if ts_ms < ini + ses[1] * 60000 else None
 
 

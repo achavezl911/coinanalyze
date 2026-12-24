@@ -304,8 +304,9 @@ def compara_perfil(servido: dict, rec: dict) -> list[str]:
 # sigma con Decimal a 60 cifras por OTRA formula (dos pasadas: sum q_n (p_n - vwap)^2 / Q, con p_n = u_n / q_n), y el
 # TPO con su propio «toca», su propio paso y sus propias letras.
 LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv"
-PLANTILLAS = {"dia": ("00:00", "24:00"), "asia": ("00:00", "08:00"), "europa": ("07:00", "16:00"),
-              "eeuu": ("13:30", "20:00")}
+# PAN-3: a que hora y con que reloj abre cada sesion sale de la tabla del servidor; donde empieza cada una se cuenta aqui
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from app.orderflow_lectura import SESIONES as PLANTILLAS  # noqa: E402
 
 
 def _dt(iso: str) -> datetime:
@@ -322,12 +323,12 @@ def plantilla_cruzada(fin: datetime) -> str:
 
 
 def sesiones_aqui(plantilla: str, a: datetime, b: datetime) -> list[tuple[datetime, datetime]]:
-    i, f = PLANTILLAS.get(plantilla, tuple(plantilla.split("-")))
+    i, f, zona = PLANTILLAS.get(plantilla) or (*plantilla.split("-"), UTC)
     ini = int(i[:2]) * 60 + int(i[3:])
     largo = (int(f[:2]) * 60 + int(f[3:]) - ini) % 1440 or 1440
     out, dia = [], datetime(a.year, a.month, a.day, tzinfo=UTC) - timedelta(days=2)
     while dia <= b:
-        s = dia + timedelta(minutes=ini)
+        s = (dia.replace(tzinfo=zona) + timedelta(minutes=ini)).astimezone(UTC)
         if s < b and s + timedelta(minutes=largo) > a:
             out.append((s, s + timedelta(minutes=largo)))
         dia += timedelta(days=1)
