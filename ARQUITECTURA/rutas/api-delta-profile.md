@@ -41,10 +41,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:239`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:251`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:252`
 
 ## Funciones que la componen
 
@@ -65,8 +66,8 @@ Llamadas directas del handler:
 - `app.data_gaps._validated_window` — `app/data_gaps.py:71`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
 - `app.delta_profile._floor_log10` — `app/delta_profile.py:80`
 - `app.delta_profile.bucket_index` — `app/delta_profile.py:70`
 - `app.delta_profile.bucket_size` — `app/delta_profile.py:57`
@@ -143,11 +144,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
-| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

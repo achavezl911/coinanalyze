@@ -28,13 +28,13 @@ Tipo declarado en la firma: `StreamingResponse`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:753`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:827`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:891`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:429`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:449`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
 
 ## Funciones que la componen
 
@@ -73,8 +73,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K20-cincoxx.sh:142`, `harness/checks/K31-eslabon5.sh:65`, `harness/checks/K43-foto-unica.sh:170` | `harness/checks/K31-eslabon5.sh:57` |
 | **herramientas** | `tools/compara_rutas.py:78` | — |
-| **panel** | `static/js/08-arranque.js:8` | — |
-| **tests** | `tests/nginx_casos.py:349`, `tests/test_posicion.py:263`, `tests/test_rutas_mercado.py:52`, `tests/test_rutas_operacion.py:74` _(+1)_ | `tests/test_rutas_operacion.py:3`, `tests/test_rutas_operacion.py:70` |
+| **panel** | `static/js/08-arranque.js:27` | `static/js/05-mercado-y-precio.js:451`, `static/js/08-arranque.js:8` |
+| **tests** | `tests/js/vivo1_conexion.test.js:43`, `tests/nginx_casos.py:350`, `tests/test_nginx_instala_real.py:292`, `tests/test_nginx_instala_real.py:302` _(+6)_ | `tests/js/vivo1_conexion.test.js:2`, `tests/test_ngxt_rutas_largas.py:103`, `tests/test_rutas_operacion.py:3`, `tests/test_rutas_operacion.py:70` |
 
 **La llama el panel: es superficie de producto.**
 

@@ -1372,10 +1372,10 @@ SELECT date_bin(interval '1 hour', o.ts, timestamptz '2000-01-01 00:00:00+00') A
  WHERE o.symbol = $1 AND o.tipo = 'spot' AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
  GROUP BY 1, 2, 3
 """
-# `ultima` es la ultima hora con marca que empieza en la ventana pedida [$2, $3) y acaba en ella; null si no hay ninguna.
+# `ultima` es la ultima hora con marca que acaba en el corte $2 o antes, este o no en la ventana; null si nunca hubo ninguna.
 MARCAS_ORDEN_SQL = """
 SELECT min(ts) FILTER (WHERE NOT perdida) AS primera,
-       max(ts) FILTER (WHERE NOT perdida AND ts >= $2 AND ts <= $3::timestamptz - interval '1 hour') AS ultima,
+       max(ts) FILTER (WHERE NOT perdida AND ts <= $2::timestamptz - interval '1 hour') AS ultima,
        (SELECT max(d) FROM (SELECT min(desde) AS d FROM orderflow_umbral WHERE symbol = $1 AND nivel = 'grande'
                              GROUP BY tipo) x) AS umbral_desde
   FROM orderflow_orden_hecha WHERE symbol = $1
@@ -1508,7 +1508,7 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     base = (await pasos(conn))[activo]
     p = paso_de(paso, base)
     async with _instantanea(conn):
-        marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo, a, b)
+        marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo, b)
         primera, umbral_desde = marcas["primera"], marcas["umbral_desde"]
         dato_desde = max(primera, umbral_desde) if primera and umbral_desde else None
         falta = []
@@ -1531,14 +1531,14 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             nivel[t][lado] = _n_usd(f[f"n_{t}"], f[f"usd_{t}"] or Decimal(0))
     if len(niveles) > TOPE_NIVELES or len(filas) > 2 * TOPE_NIVELES:
         raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
-    ultima = marcas["ultima"]
+    ultima = marcas["ultima"]  # SLCR-N3: aunque sea de antes de la ventana, su edad se dice (y crece); la hora, solo la de dentro
     return {"que": "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado",
             "regla_desglose": REGLA_DESGLOSE,
             "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "paso": texto(p), "paso_base": texto(base),
             "precio": "precio_medio de la orden (usd / base)",
             "dato_desde": iso(dato_desde) if dato_desde else None, "falta_dato": falta, "horas_sin_dato": huecos,
-            "ultima_hora": iso(ultima) if ultima else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
+            "ultima_hora": iso(ultima) if ultima and ultima >= a else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": [{"tipo": f["tipo"], **_umbral_json(f, b)} for f in usados], "tope_niveles": TOPE_NIVELES,
             "niveles": [{"nivel": texto(n), **lados} for n, lados in sorted(niveles.items())]}
@@ -1735,7 +1735,7 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     async with _instantanea(conn):
         p, auto, _, _ = await _paso_resuelto(conn, activo, vs, a, b, minutos, paso, p, base)
         await conn.execute(f"SET LOCAL work_mem = '{TRABAJO_HORAS}'")  # el agrupado de la cinta, en memoria
-        marcas_activo = await conn.fetchrow(MARCAS_ORDEN_SQL, activo, a, b)
+        marcas_activo = await conn.fetchrow(MARCAS_ORDEN_SQL, activo, b)
         marcas = {f["ts"]: f["perdida"] for f in await conn.fetch(MARCAS_CAPA_SQL, activo, a - (a - ORIGEN) % HORA, b)}
         cinta_desde = await conn.fetchval(CINTA_DESDE_SQL, activo)
         trozos = _fuentes(a, b, marcas, cinta_desde, cerrado, marcas_activo["umbral_desde"])

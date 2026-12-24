@@ -886,6 +886,25 @@ def test_repone_spot_y_su_diario_incluso_si_falla(m, opciones, rc):
     assert diario.startswith("journalctl ") and f"-u {unidad}" in diario and "salida del diario" in texto
 
 
+@pytest.mark.parametrize("escribe", ["", " --escribe"])
+def test_repone_spot_enteros_va_delante_de_escribe(m, escribe):
+    opciones = "--desde 2026-08-18 --hasta 2026-08-19 --enteros" + escribe
+    m.llama("repone-spot", *opciones.split())
+    assert m.llamadas[0].endswith(f"/.venv/bin/python scripts/spot_repone.py {opciones}")
+
+
+@pytest.mark.parametrize("args", [
+    ("--enteros",), ("--enteros", "--desde", "2026-12-20", "--hasta", "2026-12-21"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--escribe", "--enteros"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--enteros", "--enteros"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--enteros", "--escribe", "--escribe"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--enteros "), ("--desde", "2026-12-20", "--hasta", "2026-12-21", ""),
+    ("--deshace", LOTE, "--enteros"), ("--deshace", LOTE, "--enteros", "--escribe")])
+def test_repone_spot_enteros_fuera_de_su_sitio_se_rechaza(m, args):
+    _lote(m)
+    m.rechaza("repone-spot", *args)
+
+
 def test_repone_spot_la_carpeta_y_el_nombre_son_los_de_la_herramienta():
     herramienta = (DEPLOY.parents[1] / "scripts/spot_repone.py").read_text()
     assert 'f"repone-spot-{corrida}-{dia}"' in herramienta and '%Y%m%dT%H%M%S%f}Z' in herramienta
@@ -913,3 +932,62 @@ def test_repone_spot_solo_deshace_lotes_de_su_carpeta(m):
 def test_repone_spot_rechaza_sin_efectos(m, args):
     _lote(m)
     m.rechaza("repone-spot", *args)
+
+
+# --- DSYNC: un corte de luz mientras se instala un programa ---------------------------------------------------------------
+SYNC = r"""#!/bin/bash
+# Apunta, al sincronizar cada ruta, que hay en ella; y con SYNC_FALLA, el disco no lo acepta.
+[ "$1" != -- ] || shift
+for f; do
+  printf 'sync %s\n' "$f" >> "$TRAZA"
+  case "$f" in ${SYNC_FALLA:-nada}) echo "sync: $f: error de E/S" >&2; exit 1 ;; esac
+done
+exec /usr/bin/sync -- "$@"
+"""
+PROGRAMAS = [("puerta-instala", "coin-op"), ("desplegador-instala", "deploy-coinalyze")]
+
+
+def _con_sync(m, falla=""):
+    (m.bin / "sync").write_text(SYNC.replace("${SYNC_FALLA:-nada}", falla or "nada"))
+    (m.bin / "sync").chmod(0o755)
+
+
+def _nombres(m):
+    """La traza sin rutas ni sufijos al azar: que se hace, con que y en que orden."""
+    limpia = [re.sub(r"\.\d{8}T\d{6}Z|(?<=antes)-\d{8}T\d{6}Z", "", re.sub(r"\S*/(?=\S)", "", x)) for x in m.llamadas]
+    return [re.sub(r"\.(coin-op|deploy-coinalyze)\.\w{8}", "TEMPORAL", x) for x in limpia]
+
+
+@pytest.mark.parametrize("verbo,nombre", PROGRAMAS)
+def test_dsync_un_programa_esta_en_el_disco_antes_de_tener_su_nombre(tmp_path, verbo, nombre):
+    m = Maquina(tmp_path)
+    _con_sync(m)
+    m.llama(verbo)
+    pasos = [x for x in _nombres(m) if x.split()[0] in ("sync", "mv")]
+    copia = f"{nombre}.antes"
+    assert pasos == [f"sync {copia}.nuevo", f"mv -fT -- {copia}.nuevo {copia}", "sync sbin",
+                     "sync TEMPORAL", f"mv -fT -- TEMPORAL {nombre}", "sync sbin"]
+    assert (m.sbin / nombre).read_bytes() == b"nuevo"
+    assert [f.read_bytes() for f in m.sbin.glob(f"{nombre}.antes-*")] == [b"anterior"]
+
+
+@pytest.mark.parametrize("casa", ["*.antes-*.nuevo", "*/.*"], ids=["la-copia", "el-nuevo"])
+@pytest.mark.parametrize("verbo,nombre", PROGRAMAS)
+def test_dsync_si_el_disco_no_lo_acepta_sigue_el_de_antes(tmp_path, verbo, nombre, casa):
+    m = Maquina(tmp_path)
+    _con_sync(m, casa)
+    m.llama(verbo, rc=1)
+    assert (m.sbin / nombre).read_bytes() == b"anterior"
+    assert not [x for x in _nombres(m) if x.startswith("mv ") and x.endswith(f" {nombre}")]
+
+
+def test_dsync_la_configuracion_de_postgres_y_lo_recibido_por_la_misma_funcion(tmp_path):
+    m = Maquina(tmp_path)
+    _con_sync(m)
+    m.llama("pg-conf-instala")
+    pasos = _nombres(m)
+    for f in (CONF, NUEVA):
+        i = pasos.index(f"mv -fT -- nuevo {f}")
+        assert pasos[i - 1] == "sync nuevo" and pasos[i + 1] == "sync conf.d", pasos
+    guion = (DEPLOY / "coin-op").read_text()
+    assert guion.count('    pon "$listo" "$fichero"\n') == 1

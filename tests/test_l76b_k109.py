@@ -118,7 +118,9 @@ async def test_sin_ningun_corte_todas_son_no_medido_con_su_motivo(tmp_path, monk
 
 async def test_un_corte_de_tres_minutos_da_para_1m_y_no_para_5m(tmp_path, monkeypatch):
     async with esquema(*TABLAS) as (con, dsn):
-        await _planta(con, (_hace(hours=20).replace(minute=33), 3))
+        # A las 23:33 no: la sesion del dia siguiente ya no trae ese corte, y la vista del TPO por dia se quedaba sin el (una hora al dia).
+        h = 21 if _hace(hours=20).hour == 23 else 20
+        await _planta(con, (_hace(hours=h).replace(minute=33), 3))
         m, nomed = _carga(tmp_path, monkeypatch, dsn), []
         vistas = m.vistas_de_la_base(nomed, [])
         for vista in vistas:

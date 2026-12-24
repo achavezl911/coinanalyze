@@ -1125,6 +1125,49 @@ async def refresh_baselines(conn: asyncpg.Connection, symbols: tuple[str, ...]) 
     return total
 
 
+def _basal_1min(expression: str) -> str:
+    """La medida de _store_baseline sobre velas de 1 min, sin temporales en disco (NV-1): mismos parametros y mismas filas.
+
+    De dia en dia: ninguna ventana pasa de 24 h ni cruza el borde (mismo origen), asi que salen los mismos cubos. Agrupar
+    el historico de golpe escribia hasta 339 MB por llamada con un ano de velas. Y activo a activo, con las desviaciones
+    sacadas de una lista de numeros: la tabla de cocientes, leida dos veces, tambien se guardaba en disco.
+    """
+    return f"""
+        SELECT s.activo AS symbol, agg.n, agg.p50, agg.p75, agg.p90, agg.p95, agg.lo, agg.hi,
+               (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(x.ratio-agg.p50))
+                FROM (SELECT unnest(agg.ratios) AS ratio) x) AS mad
+        FROM (SELECT DISTINCT unnest($1::text[]) AS activo) s
+        CROSS JOIN LATERAL (
+          SELECT count(*)::int AS n,
+                 percentile_cont(0.50) WITHIN GROUP (ORDER BY ratio) AS p50,
+                 percentile_cont(0.75) WITHIN GROUP (ORDER BY ratio) AS p75,
+                 percentile_cont(0.90) WITHIN GROUP (ORDER BY ratio) AS p90,
+                 percentile_cont(0.95) WITHIN GROUP (ORDER BY ratio) AS p95,
+                 min(bucket) AS lo, max(bucket) AS hi, array_agg(ratio) AS ratios
+          FROM (
+            SELECT ({expression}) AS ratio, bucket
+            FROM (SELECT min(ts) AS ts FROM ohlcv WHERE symbol=s.activo AND interval=$3) primera
+            CROSS JOIN LATERAL generate_series(date_bin('24 hours', primera.ts, '1970-01-01'::timestamptz), $5,
+                                               interval '24 hours') d(dia)
+            CROSS JOIN LATERAL (
+              SELECT date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS bucket,
+                     SUM(delta) AS delta, SUM(volume) AS volume, COUNT(*) AS parts,
+                     (array_agg(open ORDER BY ts))[1] AS px_open,
+                     (array_agg(close ORDER BY ts DESC))[1] AS px_close
+              FROM ohlcv
+              WHERE symbol=s.activo AND interval=$3 AND ts >= d.dia AND ts < d.dia + interval '24 hours'
+                AND ts + CASE WHEN $3='4hour' THEN interval '4 hours' ELSE interval '1 minute' END <= $5
+              GROUP BY 1
+            ) b
+            WHERE volume > 0 AND parts = $4::int
+              AND bucket + make_interval(secs => $2::int) <= $5
+          ) r
+          WHERE ratio IS NOT NULL
+          HAVING count(*) > 0
+        ) agg
+        """
+
+
 async def _store_baseline(
     conn: asyncpg.Connection,
     symbols: tuple[str, ...],
@@ -1138,10 +1181,8 @@ async def _store_baseline(
 ) -> int:
     total = 0
     # L39-P: en 4hour, la vela cerrada que aun no tiene su ultima hora (la pasada en que el proveedor fallo) se rehace o falta.
-    origen = (f"unnest($1::text[]) s(activo) CROSS JOIN LATERAL (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {ohlcv.finales('s.activo', '4hour', '$5')}) ohlcv"
-              if source == "4hour" else "ohlcv")
-    rows = await conn.fetch(
-        f"""
+    origen = f"unnest($1::text[]) s(activo) CROSS JOIN LATERAL (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {ohlcv.finales('s.activo', '4hour', '$5')}) ohlcv"
+    sql = f"""
         WITH b AS (
           SELECT symbol,
                  date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS bucket,
@@ -1173,9 +1214,8 @@ async def _store_baseline(
                (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(r.ratio-agg.p50))
                 FROM r WHERE r.symbol=agg.symbol AND r.ratio IS NOT NULL) AS mad
         FROM agg
-        """,
-        list(symbols), seconds, source, expected, as_of,
-    )
+        """ if source == "4hour" else _basal_1min(expression)
+    rows = await conn.fetch(sql, list(symbols), seconds, source, expected, as_of)
     for row in rows:
         if not row["n"] or row["n"] < 30:
             continue
@@ -1198,6 +1238,32 @@ async def _store_baseline(
         )
         total += 1
     return total
+
+
+async def asienta(conn: asyncpg.Connection, intervalo: str, corte: datetime,
+                  propias: dict[str, tuple[datetime | None, list[Any]]], recibidas: dict[str, set[datetime]]) -> int:
+    """L39P-N3: ninguna vela cerrada se queda a medias detras de otra. `propias` se leyo ANTES de escribir lo del proveedor y
+    `recibidas` es lo que el dio bien en esta pasada, que empezo despues de esos cierres: su vela manda. Las demas cerradas
+    -la dio mal, no la dio, o `daily` estuvo parado mas que su ventana- se guardan rehechas con nuestros minutos; y la que
+    era la ultima, si tampoco los tenemos todos, se quita, porque con otra detras pasaria por definitiva."""
+    puestas = 0
+    for symbol, (ultima, filas) in propias.items():
+        if ultima is None:
+            continue
+        dadas = recibidas.get(symbol, set())
+        nueva = max(dadas, default=ultima)
+        pon = [f for f in filas if f[0] not in dadas and (f[0] < ultima or f[0] < nueva)]
+        if pon:
+            await ohlcv.upsert(conn, pon)
+            puestas += len(pon)
+        for f in pon:
+            LOGGER.warning("vela_rehecha_con_nuestros_minutos interval=%s symbol=%s ts=%s", intervalo, symbol, f[0].isoformat())
+        cerrada = ultima + ohlcv.DURACION[intervalo] <= corte
+        if cerrada and ultima < nueva and ultima not in dadas and all(f[0] != ultima for f in pon):
+            await ohlcv.quita(conn, symbol, intervalo, ultima)
+            LOGGER.warning("vela_a_medias_quitada_sin_nuestros_minutos interval=%s symbol=%s ts=%s", intervalo, symbol,
+                           ultima.isoformat())
+    return puestas
 
 
 async def cycle(
@@ -1245,17 +1311,25 @@ async def cycle(
         LOGGER.exception("daily_ohlcv_refresh_failed")
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
+            corte = datetime.fromtimestamp(end_ts, UTC)
+            simbolos = (*settings.SYMBOLS, *spot_symbols)
+            propias = {iv: {s: await ohlcv.rehechas(conn, s, iv, corte) for s in simbolos} for iv in ohlcv.DURACION}
+            recibidas: dict[str, dict[str, set[datetime]]] = {iv: {} for iv in ohlcv.DURACION}
             identity = {symbol: symbol for symbol in settings.SYMBOLS}
             spot_identity = {symbol: symbol for symbol in spot_symbols}
             daily_candles = await upsert_ohlcv(
-                conn, daily_payload, identity, start_ts, end_ts, "daily"
+                conn, daily_payload, identity, start_ts, end_ts, "daily", recibidas["daily"]
             )
-            h4_candles = await upsert_ohlcv(conn, h4_payload, identity, start_4h, end_ts, "4hour")
+            h4_candles = await upsert_ohlcv(
+                conn, h4_payload, identity, start_4h, end_ts, "4hour", recibidas["4hour"]
+            )
             spot_candles = await upsert_ohlcv(
-                conn, spot_daily_payload, spot_identity, start_ts, end_ts, "daily"
+                conn, spot_daily_payload, spot_identity, start_ts, end_ts, "daily", recibidas["daily"]
             ) + await upsert_ohlcv(
-                conn, spot_h4_payload, spot_identity, start_4h, end_ts, "4hour"
+                conn, spot_h4_payload, spot_identity, start_4h, end_ts, "4hour", recibidas["4hour"]
             )
+            for iv in ohlcv.DURACION:
+                await asienta(conn, iv, corte, propias[iv], recibidas[iv])
             inserted = await backfill(conn, settings.SYMBOLS, settings.DAILY_LOOKBACK_DAYS)
             verdicts = await persist_verdicts(conn, settings.SYMBOLS)
             await fotos_distintas_del_cierre(conn, settings.SYMBOLS, settings.DAILY_LOOKBACK_DAYS)

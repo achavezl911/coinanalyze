@@ -19,13 +19,13 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:326` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3512 |
-| `compression_score` | literal en app/scalp_logic.py:3515 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3514 |
-| `note` | literal en app/scalp_logic.py:3517 |
-| `range_expansion` | literal en app/scalp_logic.py:3516 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3513 |
-| `symbol` | literal en app/scalp_logic.py:3511 |
+| `atr` | literal en app/scalp_logic.py:3510 |
+| `compression_score` | literal en app/scalp_logic.py:3513 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3512 |
+| `note` | literal en app/scalp_logic.py:3515 |
+| `range_expansion` | literal en app/scalp_logic.py:3514 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3511 |
+| `symbol` | literal en app/scalp_logic.py:3509 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -40,10 +40,11 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:239`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:251`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:252`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -58,18 +59,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3475`
+- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3473`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3256`
-- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3235`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3254`
+- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3233`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1874`
-- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3264`
+- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3262`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1251`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3245`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3243`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
 
 </details>
@@ -133,9 +134,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._atr` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._tr_series` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |

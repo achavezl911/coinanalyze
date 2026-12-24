@@ -3,11 +3,12 @@
 Cada funcion recibe el conn del llamador (no abre conexion ni transaccion) y lanza UNA sentencia con el mismo metodo
 y los mismos parametros, en el mismo orden, que tenia su llamador. Los textos son los de antes: conservan su queryid
 (salvo los dos de rollup_5m: el barrido historico lee por indice y los dos cuentan solo marcas en punto, _VELAS_5M).
-La logica, las validaciones y los registros siguen en los llamadores. finales() no lee: compone texto SQL.
+La logica, las validaciones y los registros siguen en los llamadores. finales() no lee: compone texto SQL; rehechas() lee.
 """
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any
 
 import asyncpg
@@ -108,65 +109,134 @@ RETENCION_SQL = (
 
 
 # ------------------------------------------------------------------------- las lectoras de velas de 4hour y daily
+DURACION = {"4hour": timedelta(hours=4), "daily": timedelta(days=1)}
+
 # {s} simbolo, {t} corte, {iv} intervalo, {d} su duracion y {hasta} el ultimo limite cerrado en el corte. Entera y sin
-# trocear: ARQUITECTURA/ lee las constantes literales, y de un trozo tomaria los CTE por tablas.
+# trocear: ARQUITECTURA/ lee las constantes literales, y de un trozo tomaria los CTE por tablas. Los minutos se leen por
+# un tramo de la clave primaria con LIMIT o por sus marcas (= ANY): con «ts >= a AND ts < b» iba por ohlcv_ts_idx (todos
+# los simbolos) y, con la estimacion inflada, saltaba el JIT (+120 ms por lectura).
 _FINALES = """WHERE symbol={s} AND interval='{iv}'
-        AND ts <> (SELECT CASE WHEN ts + {d} <= {t} THEN ts ELSE 'infinity' END
-                   FROM (SELECT ts FROM ohlcv WHERE symbol={s} AND interval='{iv}' ORDER BY ts DESC LIMIT 1) u)
+        AND (ts + {d} > {t}
+             OR ts < (SELECT least(ts, {hasta}) - {d} FROM ohlcv WHERE symbol={s} AND interval='{iv}' ORDER BY ts DESC LIMIT 1))
       UNION ALL (
-        WITH dudosa AS MATERIALIZED (  -- sin filas si la ultima guardada sigue en curso: entonces no se lee nada mas
-          SELECT ts AS desde FROM (SELECT ts FROM ohlcv WHERE symbol={s} AND interval='{iv}' ORDER BY ts DESC LIMIT 1) u
-          WHERE ts + {d} <= {t}
+        WITH ultima AS MATERIALIZED (
+          SELECT ts, least(ts, {hasta}) - {d} AS desde FROM ohlcv WHERE symbol={s} AND interval='{iv}' ORDER BY ts DESC LIMIT 1
+        ), firmes AS MATERIALIZED (  -- la que se comprueba, si tiene lo de nuestros minutos; la ultima guardada, cerrada, nunca
+          SELECT v.* FROM (  -- OFFSET 0: primero ESA fila y despues la prueba; sin el, segun las estadisticas, se probaban todas
+            SELECT o.ts, o.open, o.high, o.low, o.close, o.volume, o.buy_volume, o.delta
+            FROM ultima u JOIN ohlcv o ON o.symbol={s} AND o.interval='{iv}' AND o.ts = u.desde AND o.ts < u.ts OFFSET 0) v
+          WHERE coalesce({prueba}, true)  -- sin ningun minuto nuestro (el spot) no hay con que comparar
+        ), faltan AS MATERIALIZED (  -- las cerradas desde ahi que no son firmes: a medias, mal o sin fila
+          SELECT g AS ts FROM ultima u, generate_series(u.desde, {hasta} - {d}, {d}) g
+          WHERE g >= u.desde AND g < {hasta} AND g NOT IN (SELECT ts FROM firmes)
         ), de_5min AS MATERIALIZED (
-          SELECT date_bin({d}, ts, 'epoch') AS ts, (array_agg(open ORDER BY ts))[1] AS open, max(high) AS high,
-                 min(low) AS low, (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume ORDER BY ts) AS volume,
-                 sum(buy_volume ORDER BY ts) AS buy_volume
-          FROM ohlcv
-          WHERE symbol={s} AND interval='5min' AND ts >= (SELECT desde FROM dudosa) AND ts < {hasta}
-            AND ts = date_bin('5 minutes', ts, 'epoch')
-          GROUP BY 1 HAVING count(*) = {n5}
-        ), de_1min AS MATERIALIZED (  -- solo se leen si a alguna le faltan las de 5min
-          SELECT date_bin({d}, ts, 'epoch') AS ts, (array_agg(open ORDER BY ts))[1] AS open, max(high) AS high,
-                 min(low) AS low, (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume ORDER BY ts) AS volume,
-                 sum(buy_volume ORDER BY ts) AS buy_volume
-          FROM ohlcv
-          WHERE symbol={s} AND interval='1min' AND ts >= (SELECT desde FROM dudosa) AND ts < {hasta}
-            AND ts = date_bin('1 minute', ts, 'epoch')
-            AND (SELECT count(de_5min.ts) * {d} + desde < {hasta} FROM dudosa LEFT JOIN de_5min ON true GROUP BY desde)
-          GROUP BY 1 HAVING count(*) = {n1}
+          SELECT f.ts, n.* FROM faltan f CROSS JOIN LATERAL (
+            SELECT (array_agg(open ORDER BY ts))[1] AS open, max(high) AS high, min(low) AS low,
+                   (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume ORDER BY ts) AS volume,
+                   sum(buy_volume ORDER BY ts) AS buy_volume
+            FROM ohlcv WHERE symbol={s} AND interval='5min' AND ts = ANY(ARRAY(
+              SELECT generate_series(f.ts, f.ts + {d} - interval '5 minutes', interval '5 minutes')))
+            HAVING count(*) = {n5}) n
+        ), de_1min AS MATERIALIZED (  -- solo de las que no tienen todas las de 5min
+          SELECT f.ts, n.* FROM (SELECT ts FROM faltan WHERE ts NOT IN (SELECT ts FROM de_5min) OFFSET 0) f CROSS JOIN LATERAL (
+            SELECT (array_agg(open ORDER BY ts))[1] AS open, max(high) AS high, min(low) AS low,
+                   (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume ORDER BY ts) AS volume,
+                   sum(buy_volume ORDER BY ts) AS buy_volume
+            FROM ohlcv WHERE symbol={s} AND interval='1min' AND ts = ANY(ARRAY(
+              SELECT generate_series(f.ts, f.ts + {d} - interval '1 minute', interval '1 minute')))
+            HAVING count(*) = {n1}) n
         )
-        SELECT {s},'{iv}',ts,open,high,low,close,volume,buy_volume,2*buy_volume-volume FROM (
-          SELECT * FROM de_5min UNION ALL SELECT * FROM de_1min WHERE ts NOT IN (SELECT ts FROM de_5min)) v
+        SELECT {s},'{iv}',ts,open,high,low,close,volume,buy_volume,delta FROM (
+          SELECT * FROM firmes
+          UNION ALL SELECT ts,open,high,low,close,volume,buy_volume,2*buy_volume-volume FROM de_5min
+          UNION ALL SELECT ts,open,high,low,close,volume,buy_volume,2*buy_volume-volume FROM de_1min) v
       )"""
 
 
-def finales(simbolo: str, intervalo: str, corte: str) -> str:
-    """L39-P: lo que sigue a «SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv» para leer
-    las velas de 4hour o daily de un simbolo sin tomar por cerrada una a la que le falta su ultima hora.
+# La prueba de que la vela v es definitiva: nuestro ultimo tramo de 5min -o, si falta, nuestro ultimo minuto- tiene su mismo
+# cierre y cabe en su maximo y su minimo. NULL si no tenemos ninguno de los dos.
+_PRUEBA = """(SELECT m.close = v.close AND m.high <= v.high AND m.low >= v.low FROM ohlcv m
+              WHERE m.symbol={s} AND m.interval='5min' AND m.ts = v.ts + {d} - interval '5 minutes'),
+            (SELECT m.close = v.close AND m.high <= v.high AND m.low >= v.low FROM ohlcv m
+              WHERE m.symbol={s} AND m.interval='1min' AND m.ts = v.ts + {d} - interval '1 minute')"""
+# Contra TODOS nuestros tramos de 5min, volumen incluido (el del proveedor se aparta del nuestro hasta un 4,2 %: de ahi el 0,95):
+# false si no caben en ella; NULL si caben o no hay. Cuesta de 0,5 a 1,1 ms por vela. La pasada de `daily` la mira siempre; una
+# lectora, solo si nos faltan el ultimo tramo y el ultimo minuto: entonces vale la del proveedor si lo que si tenemos cabe.
+_CABEN = """(SELECT false FROM (SELECT * FROM ohlcv WHERE (symbol, interval, ts) >= ({s}, '5min', v.ts)
+                                               AND (symbol, interval, ts) < ({s}, '5min', v.ts + {d})
+                                  ORDER BY symbol, interval, ts LIMIT 2 * {n5}) m
+              WHERE m.ts = date_bin('5 minutes', m.ts, 'epoch')
+              HAVING max(m.high) > v.high OR min(m.low) < v.low OR 0.95 * sum(m.volume) > v.volume)"""
+
+
+def finales(simbolo: str, intervalo: str, corte: str, *, entera: bool = False) -> str:
+    """L39-P y L39-Q: lo que sigue a «SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv» para
+    leer las velas de 4hour o daily de un simbolo sin tomar por cerrada una a la que le falta su final.
 
     `daily_agg` reescribe la vela en curso una vez por hora, a los 45 s: a las 04:00:31 la de 00:00-04:00 ya ha cerrado y
-    guarda lo de las 03:01. Es DEFINITIVA cuando la pasada que la escribio EMPEZO despues de su cierre, y el testigo es
-    la fila siguiente: `valid_ts` rechaza la vela con ts > inicio de la pasada, asi que una fila con ts >= cierre solo la
-    escribe una pasada empezada despues, con respuesta del proveedor para ESE simbolo y ESE intervalo, y en la misma
-    transaccion que las anteriores. El latido de `daily` no sirve: dice ok aunque el proveedor falle
-    (daily_ohlcv_refresh_failed solo se registra), su hora es la del final de la pasada y no distingue simbolos.
+    guarda lo de las 03:01. La ULTIMA fila guardada, si ya cerro, esta a medias: una pasada empezada despues de su cierre
+    habria escrito la siguiente (`valid_ts` rechaza una vela posterior al inicio de la pasada). El latido de `daily` no
+    sirve: dice ok aunque el proveedor falle.
 
-    Solo la ULTIMA fila guardada puede, pues, estar cerrada en `corte` sin ser definitiva. Si lo esta, ella y las
-    cerradas que falten detras se rehacen con nuestras velas de 5min (48 de 48; 288 de 288 la diaria) o, si no estan
-    todas, con las de 1min (240; 1440); sin ninguna de las dos completas no hay fila: vela ausente. Lo demas, incluida la
-    vela en curso, sale tal cual, y el que llama sigue filtrando por su corte. Una sola sentencia, una sola foto.
+    Que detras haya otra NO la hace definitiva (L39P-N3): el proveedor pudo dar esa mal y la siguiente bien, o un relleno
+    a mano pedido antes del cierre pudo escribirla despues. La prueba sale de la vela, contra nuestros minutos (_PRUEBA);
+    sin el ultimo vale si lo demas nuestro cabe en ella (_CABEN): lo que el proveedor dejo a medias ya lo quito `asienta`.
 
-    `simbolo` y `corte` son texto SQL del codigo ($1, $4...), nunca un dato de fuera; `intervalo`, '4hour' o 'daily'."""
-    segundos = {"4hour": 14400, "daily": 86400}[intervalo]
-    t, d = f"{corte}::timestamptz", f"interval '{segundos} seconds'"
-    return _FINALES.format(s=f"{simbolo}::text", t=t, iv=intervalo, d=d, hasta=f"date_bin({d}, {t}, 'epoch')",
-                           n5=segundos // 300, n1=segundos // 60)
+    Se comprueba la que acaba de cerrar en `corte` -o, si lo guardado se queda antes, la anterior a la ultima-, y basta: un
+    relleno a mano solo puede estropear la que estaba en curso al pedirlo, y lo que el proveedor deje a medias al entrar una
+    posterior lo arregla `daily_agg.asienta` en la misma transaccion. Va por el corte y no por lo ultimo guardado para que la
+    respuesta de un corte pasado no dependa de lo que llego despues. Comprobar la serie entera costaba +16 ms por lectura
+    (300 dias de 4hour).
+
+    Las cerradas desde esa que no son definitivas, o que no tienen fila, se rehacen con nuestras velas de 5min (48 de 48; 288
+    de 288 la diaria) o, si no estan todas, con las de 1min (240; 1440); sin ninguna de las dos completas no hay fila: vela
+    ausente. Lo demas, incluida la vela en curso, sale tal cual, y el que llama sigue filtrando por su corte. Una sola
+    sentencia, una sola foto.
+
+    `simbolo` y `corte` son texto SQL del codigo ($1, $4...), nunca un dato de fuera; `intervalo`, '4hour' o 'daily'.
+    `entera`: _CABEN siempre, y primero; solo la pasada de `daily`."""
+    segundos = int(DURACION[intervalo].total_seconds())
+    c = {"s": f"{simbolo}::text", "t": f"{corte}::timestamptz", "iv": intervalo, "d": f"interval '{segundos} seconds'",
+         "n5": segundos // 300, "n1": segundos // 60}
+    c["hasta"] = f"date_bin({c['d']}, {c['t']}, 'epoch')"
+    return _FINALES.format(prueba=", ".join((_CABEN, _PRUEBA) if entera else (_PRUEBA, _CABEN)).format(**c), **c)
 
 
-def tabla_finales(simbolo: str, intervalo: str, corte: str) -> str:
+def tabla_finales(simbolo: str, intervalo: str, corte: str, *, entera: bool = False) -> str:
     """finales() entera, para una consulta que elige su origen: va donde iria «ohlcv», con su mismo nombre."""
     return ("(SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv"
-            f" {finales(simbolo, intervalo, corte)}) ohlcv")
+            f" {finales(simbolo, intervalo, corte, entera=entera)}) ohlcv")
+
+
+async def rehechas(conn: asyncpg.Connection, symbol: str, interval: str, corte: datetime) -> tuple[Any, list[Any]]:
+    """(marca de la ultima vela guardada o None, filas para upsert() de las cerradas en `corte`, desde la anterior a esa, que
+    no son definitivas o faltan y nuestros minutos completan). Lee; no escribe."""
+    ultima = await conn.fetchval("SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval=$2", symbol, interval)
+    if ultima is None:
+        return None, []
+    filas = await conn.fetch(
+        f"""
+        SELECT ts, symbol, interval, open, high, low, close, volume, buy_volume, n.tx, n.btx
+        FROM {tabla_finales('$1', interval, '$3', entera=True)}
+        CROSS JOIN LATERAL (
+          SELECT sum(m.tx)::bigint AS tx, sum(m.btx)::bigint AS btx FROM ohlcv m
+          WHERE m.symbol=$1 AND m.interval IN ('5min', '1min') AND m.ts >= ohlcv.ts AND m.ts < ohlcv.ts + $5::interval
+            AND m.ts = date_bin(CASE m.interval WHEN '5min' THEN interval '5 minutes' ELSE interval '1 minute' END, m.ts, 'epoch')
+          GROUP BY m.interval HAVING count(*) = extract(epoch FROM $5::interval) / CASE m.interval WHEN '5min' THEN 300 ELSE 60 END
+          ORDER BY m.interval DESC LIMIT 1) n
+        WHERE ts >= $4 AND ts + $5::interval <= $3
+          AND NOT EXISTS (SELECT 1 FROM ohlcv o WHERE o.symbol=$1 AND o.interval=$2 AND o.ts = ohlcv.ts AND o.ts = $4
+                             AND (o.high, o.low, o.close, o.volume) = (ohlcv.high, ohlcv.low, ohlcv.close, ohlcv.volume))
+        ORDER BY ts
+        """,
+        symbol, interval, corte, ultima - DURACION[interval], DURACION[interval],
+    )
+    return ultima, [tuple(f) for f in filas]
+
+
+async def quita(conn: asyncpg.Connection, symbol: str, interval: str, ts: datetime) -> Any:
+    """Quita una vela que cerro sin que nadie la completara: ausente es verdad; a medias, no."""
+    return await conn.execute("DELETE FROM ohlcv WHERE symbol=$1 AND interval=$2 AND ts=$3", symbol, interval, ts)
 
 
 async def upsert(conn: asyncpg.Connection, records: list[tuple[object, ...]]) -> Any:

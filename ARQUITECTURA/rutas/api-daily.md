@@ -48,14 +48,17 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:239`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:251`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:252`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
-  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:102`
-  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:104`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:107`
+  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:104`
+  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:118`
+  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:125`
+  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:127`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:130`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
   - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:45`
@@ -68,7 +71,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1829`
+- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1834`
 - `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
 - `app.metrics.cobertura_para_leer` — `app/metrics.py:994`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
@@ -77,11 +80,11 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
-- `app.data_gaps._anula_diario` — `app/data_gaps.py:1787`
+- `app.data_gaps._anula_diario` — `app/data_gaps.py:1792`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1771`
+- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1776`
 - `app.data_gaps.align_down` — `app/data_gaps.py:240`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1808`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1813`
 - `app.interpretation._minutos` — `app/interpretation.py:772`
 - `app.interpretation._since` — `app/interpretation.py:890`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:279`

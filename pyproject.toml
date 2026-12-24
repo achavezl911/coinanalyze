@@ -38,6 +38,10 @@ include = ["app*"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
+# Las carpetas de tmp_path de una prueba que pasa se borran al acabar ella: con miles de pruebas, cada corrida
+# dejaba 8 GB en /tmp (que en el servidor de la CI es memoria) y el 23-dic lo colgo entero.
+tmp_path_retention_policy = "failed"
+tmp_path_retention_count = 1
 
 [tool.ruff]
 target-version = "py311"

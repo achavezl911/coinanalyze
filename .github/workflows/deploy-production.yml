@@ -1,11 +1,12 @@
 name: Deploy production
 
-# Manual, gated production deploy. Builds an artifact from the current main
+# Manual, gated production deploy. Builds a `git archive` tar of the current main
 # commit, transfers it to the prod LXC (10.151.1.6) as the low-privilege
 # coinalyze-deploy user, and invokes the root-owned trust-boundary wrapper
-# (/usr/local/sbin/deploy-coinalyze), which verifies the checksum, backs up the
-# DB, applies schema, switches the release symlink, restarts, smoke-tests and
-# rolls back on failure. Nothing here runs a repo script as root.
+# (/usr/local/sbin/deploy-coinalyze), which asks GitHub itself which commit main
+# is and which tree it has, and refuses a tar that is anything else. Then it backs
+# up the DB, applies schema, switches the release symlink, restarts, smoke-tests
+# and rolls back on failure. The checks below are an early warning, not the guard.
 
 on:
   workflow_dispatch:
@@ -74,12 +75,16 @@ jobs:
         run: |
           set -euo pipefail
           SHA="$(git rev-parse HEAD)"
-          ART="coinalyze-${SHA}.tgz"
-          tar czf "/tmp/${ART}" \
-            --exclude='./.git' --exclude='./.github' --exclude='./.venv' \
-            --exclude='*/__pycache__' --exclude='./.pytest_cache' --exclude='./.ruff_cache' \
-            --exclude='./graphify-out' \
-            -C "${GITHUB_WORKSPACE}" .
+          # Aviso temprano, tambien al repetir una corrida vieja. Quien decide es 140, que se lo pregunta a GitHub.
+          git fetch -q --depth=1 origin main
+          if [ "$(git rev-parse FETCH_HEAD)" != "${SHA}" ]; then
+            echo "::error::${SHA} ya no es main; lanza un despliegue nuevo."; exit 1
+          fi
+          ART="coinalyze-${SHA}.tar"
+          git archive --format=tar --prefix="coinalyze-${SHA}/" -o "/tmp/${ART}" "${SHA}"
+          if [ "$(git get-tar-commit-id < "/tmp/${ART}")" != "${SHA}" ]; then
+            echo "::error::el paquete no dice que sea de ${SHA}."; exit 1
+          fi
           SUM="$(sha256sum "/tmp/${ART}" | awk '{print $1}')"
           echo "sha=${SHA}"  >> "$GITHUB_OUTPUT"
           echo "art=${ART}"  >> "$GITHUB_OUTPUT"
@@ -112,6 +117,8 @@ jobs:
               ${PROD_USER}@${PROD_HOST} \
               "rm -f /home/${PROD_USER}/incoming/${{ steps.build.outputs.art }}" || true
 
-      - name: Cleanup local key
+      - name: Cleanup local key and artifact
         if: ${{ always() }}
-        run: rm -f ~/.ssh/deploy_key
+        run: |
+          rm -f ~/.ssh/deploy_key
+          if [ -n "${{ steps.build.outputs.art }}" ]; then rm -f "/tmp/${{ steps.build.outputs.art }}"; fi

@@ -219,6 +219,7 @@ def _arbol(commit: str, destino: Path) -> Path:
 
 
 POOL1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
+L73S = {"app/escucha.py"}  # L73-S: lo importa app/orderflow.py (si una conexion callada sigue viva); no toca la base
 
 
 def test_d_cierre_de_imports(tmp_path):
@@ -234,10 +235,10 @@ def test_d_cierre_de_imports(tmp_path):
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
             ganados -= l61
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)
@@ -247,7 +248,7 @@ def test_e_arquitectura_controles():
     c = derivada["controles"]
     spot = c["spot_trades_agg"]
     assert spot["cuadra"] is True
-    assert len(set(spot["escritores"])) == 6  # 3 + las tres de LR10 (reponer un minuto y devolver lo que habia), en el mismo modulo
+    assert len(set(spot["escritores"])) == 8  # 3 + las tres de LR10 (reponer un minuto y devolver lo que habia) + las dos de LR10-R
     assert all(" app/datos/spot_trades_agg.py:" in e for e in spot["escritores"]), spot
     k0 = c["write_minute_k0"]
     assert k0["cuadra"] is True and "/api/cvd/spot" in k0["por_tabla_k0"]

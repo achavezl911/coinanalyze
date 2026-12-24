@@ -19,7 +19,7 @@ Referencia operativa del entorno DEV/CI-CD (LXC 143) y del deploy a producción 
 | `devops` | LXC 143 | desarrollo, asistentes de código, git/gh | login por clave; en grupo sudo (sin NOPASSWD) |
 | `github-runner` | LXC 143 | CI runner | sin sudo, solo su grupo |
 | `coinalyze` | LXC 140 | runtime de la app | dueño de servicios; sin sudo |
-| `coinalyze-deploy` | LXC 140 | recibe artefacto (el wrapper lo ignora y baja el commit de GitHub) y llama al wrapper | sudo SOLO a `/usr/local/sbin/deploy-coinalyze` |
+| `coinalyze-deploy` | LXC 140 | recibe el paquete del release (`git archive`, hecho en 143) y se lo da al wrapper con su sha256 y su commit | sudo SOLO a `/usr/local/sbin/deploy-coinalyze` |
 
 Claves SSH:
 - `~/.ssh/coin-cicd_ed25519` (Windows) → `devops@<IP_DEV>`.
@@ -48,6 +48,50 @@ sudo -n /usr/local/sbin/deploy-coinalyze status
 cat /var/lib/coinalyze/deployment.json
 ```
 
+## Qué código entra en 140, y quién lo decide
+
+En 140 solo entra lo que GitHub dice que es `main`, y lo comprueba 140, no quien se lo entrega.
+
+El workflow hace el paquete en 143 (`git archive`) y se lo pasa a 140 con su sha256 y su commit. 140 lo copia y lo abre en una carpeta de root, y entonces:
+
+1. le pregunta a GitHub qué commit es `main`;
+2. le pregunta qué **árbol** tiene ese commit: un número que sale de los nombres, los bytes y el permiso de ejecución de todos sus ficheros, y que cambia si
+   cambia cualquiera de ellos;
+3. calcula ese número con lo que ha abierto, y compara.
+
+Solo si son iguales se instala. Quien tenga la clave de `coinalyze-deploy` puede pedir un despliegue, pero no elegir el código.
+
+| sale | qué pasa | qué hacer |
+|---|---|---|
+| rc 3, `su arbol no es el de <commit>: ...` | lo que llegó no es ese commit. Dice la primera ruta distinta. No se ha tocado nada | repetir el workflow. Si se repite, **alguien o algo cambió el paquete por el camino**: mirar 143 antes de volver a intentarlo |
+| rc 3, otra cosa (`cortada`, `su sha256 no es...`) | el paquete llegó mal | repetir el workflow |
+| rc 16, `main=unreachable` o `no dice que arbol tiene` | GitHub no contesta, falla, o se le ha preguntado demasiado desde esta IP | esperar y repetir. Lo que corre sigue corriendo |
+| rc 16, `main=<otro>` | `main` ya es otro commit | lanzar un despliegue nuevo |
+| rc 16, `repositorio privado o commit inexistente` | GitHub no se lo enseña a 140 | lo que sigue |
+
+### El día que el repositorio sea privado
+
+GitHub deja de contestar a quien pregunta sin credencial, y 140 deja de desplegar: rc 16, y lo que corre sigue corriendo. `rollback` no pregunta a
+GitHub y funciona igual. Para volver a desplegar, 140 necesita una credencial **solo de lectura**. La crea y la pone el dueño, si decide hacerlo:
+
+1. Antes de hacerlo privado, tener ya instalado en 140 este desplegador (`coin-op desplegador-instala`, [DEPLOYMENT.md](DEPLOYMENT.md)).
+2. En GitHub, un *fine-grained personal access token* para **este repositorio y ninguno más**, con un solo permiso: *Contents: Read-only*. Apuntar cuándo caduca.
+3. En 140, como root: `(umask 077; cat > /etc/coinalyze/github-lectura)`, pegarla, Intro y Ctrl-D. Así no queda en el historial de la consola.
+4. El fichero tiene que ser de root, con permisos 0600, no ser un enlace, y tener dentro la credencial y nada más, en una línea. Si algo de eso falla, 140 no
+   la usa, y el mensaje dice qué.
+
+140 solo la usa cuando GitHub le niega la respuesta sin ella, se la da a GitHub y a nadie más, y no la escribe en ningún sitio. Si caduca o se retira, el mensaje
+dice que GitHub contesta lo mismo `tambien con la credencial`: se crea otra y se repite el paso 3.
+
+### Entregar un release a mano, desde 143
+
+Hace falta cuando a un release que **ya está en 140** se le estropeó una unidad en un corte de luz y en 140 no queda otra copia entera. El desplegador lo dice y
+da la línea entera que se pega en 143, como `devops`: hace el `git archive`, lo copia a `incoming/` y lanza el deploy con él.
+
+- Para eso no hace falta que GitHub conteste: al aceptar un release, 140 guarda su árbol al lado (`releases/.<sha>.arbol`), y la entrega se compara con ese.
+- De los releases que puso un desplegador de antes no se guardó. Con ellos sí hace falta que GitHub conteste, y el mensaje lo dice.
+- Un release que 140 no ha aceptado nunca no entra por aquí: se le pide lo mismo que a cualquier despliegue.
+
 ## Estado y logs de producción
 
 | Qué | Dónde |
@@ -59,6 +103,14 @@ cat /var/lib/coinalyze/deployment.json
 | Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — **viven 4 días** (`BACKUP_RETENTION_DAYS`): los borra la pasada diaria (03:15 hora de 140, hasta 10 min después) que los encuentra con 5 cumplidos. Fuera del nodo quedan las 7 últimas verificadas (`tools/copia_fuera.py`); la historia larga vive en el disco del nodo |
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
 | Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |
+
+**`certificacion de señales sin una pasada entera desde hace N min`** en el latido de `scalp:0/1` (y
+`certificacion_atrasada` en el log de `coinalyze-scalp`): lleva 15 minutos o más sin acabar de mirar qué señales faltan
+por certificar, y `healthz` sale `degraded` hasta que acabe una. Las capturas siguen y la fila `scalp` no se degrada por
+esto, así que DECIDE y la confianza de datos no cambian; lo que no tenga su certificado no cuenta como evidencia. El
+motivo está en el mismo log, en `research_visibility_certification_failed`. Reiniciar no pierde nada: el arranque lee de
+los certificados ya escritos por dónde iba (`certificacion_arranque`; con `=0` recorre toda la historia por tramos, unos
+minutos).
 
 **Reponer minutos del order-flow** (140, como root). `coin-op repone-cinta --desde D --hasta D --venue V` dice
 qué haría y lo contrasta con minutos oídos enteros; con `--escribe` guarda una copia de lo que quita y repone.
@@ -146,6 +198,12 @@ Con cualquier rc 2 el fichero se queda como está: se dice su modo y, si alguien
 Lo que no sabe hacer. Volver dos versiones atrás: tras un rc 3, `--deshace` dice «ya es el de antes»; se activa el release de
 entonces y se instala el suyo. Un release que cambia de nombre la cabecera del token: rc 2.
 
+**Lo que no acaba, en nginx.** Un websocket o un stream necesita su bloque en `deploy/nginx/coinalyze.conf`: detrás de
+`location /` el websocket no abre y un stream se junta y se corta a los 30 s. Hoy son dos, `/api/stream` (el panel viejo, `/panel`) y
+`/api/libro/vivo` (`/libro`), y `tests/test_ngxt_rutas_largas.py` falla si el programa tiene otro sin bloque. Los dos gastan de la
+misma cuenta: cuatro conexiones a la vez por dirección, sumadas. La quinta recibe un 503 de nginx: `/libro` pasa a pedir el libro
+cada segundo y reintenta el websocket cada 30; `/panel` se queda sin sus cifras en vivo hasta recargarlo.
+
 **El token en nginx.** `scripts/configure_secrets.sh` lo lleva de `/etc/coinalyze/coinalyze.env` al fichero vivo, que deja
 `0640` de `root:root`, lo prueba y recarga; ningún secreto va en los argumentos de una orden. No vuelve atrás si `nginx -t`
 falla, porque el entorno ya lleva el token nuevo: dice el sitio del error y que no está en vigor. Solo dice «Hecho» después
@@ -176,6 +234,53 @@ y su sentencia, sin la fila rechazada. No toca otra cosa del rol y se puede repe
 conectar de nuevo: `systemctl restart coinalyze-bot`. Los valores de las sentencias lentas los calla
 `coin-op pg-conf-instala`. `K127` sale en rojo mientras falte uno de los dos y dice la orden.
 
+### Lo que la base escribe en el disco del nodo (NV-1)
+
+Postgres escribe varias veces lo que guarda: el registro de cambios (WAL), las páginas en cada punto de control y los ficheros
+temporales de las sentencias que no caben en `work_mem`. `10-coinalyze-recarga.conf` comprime las páginas enteras del WAL
+(`wal_compression = lz4`) y separa los puntos de control 10 minutos (`checkpoint_timeout`). `fsync`, `synchronous_commit` y
+`full_page_writes` siguen como vienen: lo confirmado no se pierde en un corte.
+
+Se instala en 140, como root, con `coin-op pg-conf-instala`, sin reiniciar. Enseña en `cambios:` los dos ajustes y debajo de
+`pending_restart:` no tiene que salir nada; si el `coin-op` instalado es anterior no enseña los cambios (antes,
+`coin-op puerta-instala`). Si el servidor no acepta el fichero, el verbo devuelve solo el de antes. Para volver más tarde se
+activa el release anterior y se repite el verbo. `pg-conf-retira 10-coinalyze-recarga.conf` no vale para esto: quita los
+catorce ajustes. Hasta instalarlo, `K127` sale en rojo.
+
+Para medir, esta consulta, que solo lee (`harness/bin/prodsql` desde 143), dos veces con 24 horas entre medias; lo escrito es la
+resta. Si `desde` cambia entre las dos, las cuentas empezaron de cero y hay que repetir:
+
+```sql
+SELECT now() AS ahora, stats_reset AS desde, 'wal' AS que, round(wal_bytes / 1e9, 2) AS gb, wal_fpi AS veces FROM pg_stat_wal
+UNION ALL
+SELECT now(), max(stats_reset), 'tablas: ' || backend_type, round(sum((coalesce(writes, 0) + coalesce(extends, 0)) * op_bytes) / 1e9, 2),
+       sum(coalesce(writes, 0) + coalesce(extends, 0))::bigint
+  FROM pg_stat_io GROUP BY backend_type HAVING sum(coalesce(writes, 0) + coalesce(extends, 0)) > 0
+UNION ALL
+SELECT now(), stats_reset, 'puntos de control', round(buffers_written * 8192 / 1e9, 2), num_timed + num_requested FROM pg_stat_checkpointer
+UNION ALL
+SELECT now(), stats_reset, 'temporales', round(temp_bytes / 1e9, 2), temp_files FROM pg_stat_database WHERE datname = current_database()
+ORDER BY que;
+```
+
+En `wal`, `veces` son las páginas enteras; en `tablas`, los bloques; en `puntos de control`, los puntos (sus GB ya están en
+`tablas: checkpointer`); en `temporales`, los ficheros. Antes de NV-1, el 2026-12-23, en las 21,7 h desde que arrancó la base:
+
+| Qué | GB | Veces |
+|---|---|---|
+| WAL | 15,8 | 901.233 páginas enteras |
+| Puntos de control | 14,0 | 260 |
+| Tablas que crecen | 5,4 | |
+| Autovacuum y escritor de fondo | 3,8 | |
+| Temporales | 7,5 | 312 ficheros |
+| Todo lo que recibió el disco de 140 | 89 | |
+
+Tras un corte de luz la base repasa el WAL desde el último punto de control antes de atender. En el servidor
+de pruebas, compartido, muy cargado y leyendo todo del disco: 230 MB de WAL (lo peor de una hora normal con 10 minutos entre
+puntos), de 16 a 45 s; 350 MB (lo mismo con 15), de 22 a 35 s; 730 MB (una hora normal entera, o una con el doble de actividad y
+15 minutos), de 48 a más de 64 s. Por eso son 10 y no 15.
+Lo que tardó de verdad queda en el log de Postgres: `redo done at ... elapsed: N s`.
+
 ### Una fuente que calla (VIG-1)
 
 `/api/healthz` publica `orderflow`, `libro` y `derivados*` como informativos: una bolsa callada no pone `degraded` ni deshace un
@@ -195,6 +300,96 @@ sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso»
 journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
 ```
 
+### Una fecha pasada del calendario que su fuente ya no da (MAC-1)
+
+Cada hora la ingesta lee la página de la Fed, el `.ics` de BLS y sus páginas anuales. Una fecha **ya pasada** de `macro_event`
+que la fuente que la escribió, leída entera, ya no lista, se retira sola, como mucho tres por lectura (con más no sale
+ninguna, y `external_macro_partial` lo repite en cada lectura). Una de BLS sale solo si además está a una hora de Nueva
+York que no es la de su publicación en el propio fichero: un nombre retocado no se lleva una publicación de verdad. Lo dice el diario:
+
+```bash
+journalctl -u coinalyze-ingest --since "-35 days" --no-pager -o cat | grep macro_event_pasada_
+```
+
+- `macro_event_pasada_retirada fila={…}`: ha salido de la tabla. Lo que va tras `fila=` es la fila entera.
+- `macro_event_pasada_se_queda motivo=… fila={…}`: su fuente ya no la da y sigue en la tabla, porque no hay prueba de que sobre
+  o porque eran más de tres. Suele ser un cambio de nombre o de fecha: mirarlo en la fuente. Sale una vez por fila y por arranque
+  del servicio, no en cada lectura.
+
+**Para volver a poner una que salió**, en 140, con lo que va tras `fila=` en lugar de `FILA`:
+
+```sql
+INSERT INTO macro_event(event_key, event_at, title, importance, source, fetched_at)
+SELECT event_key, event_at, title, importance, 'manual', fetched_at
+  FROM json_populate_record(NULL::macro_event, $fila$FILA$fila$);
+```
+
+Tiene que ser `source = 'manual'`: así el refresco no la juzga y se queda (hasta los 800 días, como todas); con su fuente de
+antes volvería a salir en la lectura siguiente. Las entradas y el contexto la leen igual. Si la fuente la vuelve a dar, la fila
+pasa a ser otra vez de ella. **El diario guarda unas 5 semanas** (tope de 1 GB; el 2026-12-23 lo más antiguo era del 15 de
+noviembre): después la fila solo está en las copias de la base.
+
+### Una fecha por venir de BLS que su fuente ya no da (MAC-2)
+
+Una publicación **futura** de BLS sale de `macro_event` solo si se movió: su fichero, leído entero, da ese mismo nombre en otra
+fecha entre la publicación anterior y la siguiente. Si no hay esa otra fecha, puede ser un nombre retocado: la fila se queda y el
+diario lo dice una vez por fila y por arranque del servicio. Las de la Fed siguen su propia regla.
+
+```bash
+journalctl -u coinalyze-ingest --since "-35 days" --no-pager -o cat | grep -E "macro_event_futura_|bls_fecha"
+```
+
+- `macro_event_futura_se_queda motivo=… fila={…}`: su fuente ya no la da y sigue en la tabla. Mirarla en la página de BLS:
+  - **Sigue en esa fecha con otro nombre:** dejarla. Las siguientes con el nombre nuevo no entrarán solas: hay que añadirlo al
+    código (`EVENTOS_BLS`).
+  - **Se anuló, o pasó más allá de la publicación siguiente:** sobra, y se quita con la orden de abajo.
+- `bls_fecha_retirada evento=… fecha=… ahora=…`: se movió. `ahora=` es la fecha nueva, que entra en la misma lectura.
+- `bls_fechas_distintas … vale=las_dos`: el `.ics` y la página dan dos fechas a 15 días o menos. Están las dos hasta que ningún
+  fichero leído entero dé la vieja. Si el servicio arranca en medio, la vieja se queda hasta su hora, y se dice.
+
+Mientras una que sobra siga ahí, el calendario tiene **un evento de más, nunca uno de menos**: el filtro de eventos manda a sombra
+las entradas con esa hora en su ventana, y el contexto macro da riesgo de evento `elevado` a 72 horas y `alto` a 24. Si es la
+última guardada de BLS, el calendario parece llegar hasta ella. Pasada su hora deja de contar.
+
+**Para quitarla a mano**, en 140, con lo que va tras `fila=` en lugar de `FILA`:
+
+```sql
+DELETE FROM macro_event m
+ USING json_populate_record(NULL::macro_event, $fila$FILA$fila$) f
+ WHERE (m.event_key, m.event_at, m.source) = (f.event_key, f.event_at, f.source)
+RETURNING m.*;
+```
+
+Tiene que devolver una fila. No vuelve sola: solo si su fuente la vuelve a dar. Si se quitó por error, la misma línea la repone
+con la orden del apartado anterior.
+
+### Las dos copias del disco externo del nodo
+
+El nodo tiene un segundo disco físico (USB, `/mnt/externo`) con la copia cifrada diaria (`coinalyze/copias`) y la del archivo de
+mercado (`archivo-nodo`). `deploy/nodo/nodo-json.sh` lo mira cada hora y lo pone en `nodo.json`, y `coinalyze-bot-vigia` avisa por
+Telegram, una vez al caer y otra al volver, si:
+
+- el disco no está montado, o lleva más de 3 h sin contestar;
+- la cifrada más nueva tiene más de 36 h menos que la del archivo del nodo, o no mide lo mismo, o su `.sha256` no es el mismo;
+- algo del archivo de mercado lleva más de 36 h escrito y sin copiar;
+- quedan menos de 20 GB.
+
+Son tres claves: `externo` (el disco: sin montar, sin contestar o sin sitio), `externo:cifrada` y `externo:mercado`. Cada una tiene su
+aviso y su «resuelto», con la hora de CDMX. Sin montar sale un solo aviso, el del disco; al volver, una copia que siga atrasada da el suyo.
+
+Volver a un release anterior con uno de estos avisos abierto da un «resuelto» falso (en L50-S, solo de las copias, y repite su ALERTA).
+
+El aviso dice cuál de las dos copias es y desde cuándo. No se lee el contenido de ninguna copia. Del archivo de mercado se comparan
+los dos `MANIFIESTO.tsv` y los ficheros de los dos últimos días cerrados: uno más viejo que se borre de la copia no se ve aquí.
+
+El guion no llega con el despliegue: lo pone el operador en el nodo, en `/root/coinalyze-nodo/nodo-json.sh`. Hasta entonces las
+tres claves salen «sin juzgar». Comprobar en el nodo, como root:
+
+```bash
+sha256sum /root/coinalyze-nodo/nodo-json.sh   # el de deploy/nodo/nodo-json.sh del release
+systemctl start coinalyze-nodo-json.service && pct exec 140 -- cat /var/lib/coinalyze-bot/nodo.json
+```
+
 ### La puerta de las 72 horas
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
@@ -209,7 +404,13 @@ serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están e
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si
 `harness/checks/rojos-explicados.tsv` trae su nombre entero, su tarea, hasta qué noche vale y la razón; la lista la
 lleva el operador y una línea caducada no explica nada. Una noche en la que más de la quinta parte de los controles no
-pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
+pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Un corte de luz puede
+dejar roto un fichero del journal de 140. Al arrancar, journald lo aparta con la hora en el nombre (`…@HORA-….journal~`) y no
+escribe más en él: si lo apartó antes de lo que se pide, no puede faltar nada de ese tramo y la puerta contesta igual. Mientras
+el corte esté dentro de las 72 h, o si el fichero roto no lleva esa hora, las condiciones 1, 2, 3, 4 y 7 no se pueden contestar.
+La condición 4 (las unidades) mira además los 35 días de antes de la ventana, para saber cómo estaba cada una: con un fichero
+del journal perdido en esos 35 días no se puede contestar (rc 2), y no se da por buena. La respuesta trae el nombre del fichero;
+borrarlo lo decide el dueño. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
 
 ## Reparar filas viejas de los resúmenes diarios
@@ -241,13 +442,12 @@ muestras de las esperadas. Cualquier otra para el fichero entero con su línea, 
 2. `python tools/archivo/prepara_reparacion.py ENTRADAS SALIDA --publico CARPETA` escribe el fichero, y dice qué columnas y
    filas lleva, qué queda fuera con su motivo y el sha256. Las mismas entradas dan los mismos bytes.
 
-**Llevarlo a 140.** `harness/bin/prod` no sirve: corre `ssh -n`, sin entrada estándar. Desde 143, con sus mismas variables:
+**Llevarlo a 140.** Desde 143; `prod` pasa la entrada estándar solo a esta orden, letra a letra, y a la misma de `repone-oi` y
+`repone-oi-historia`:
 
 ```bash
-. /srv/coinanalyze/harness/env
 H=$(sha256sum < filas.tsv | cut -d' ' -f1)
-ssh -o BatchMode=yes -o ConnectTimeout=8 -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
-  "$PROD_SSH_USER@$PROD_HOST" "sudo -n /usr/local/sbin/coin-op repara-diario --recibe --sha256 $H" < filas.tsv
+harness/bin/prod coin-op repara-diario --recibe --sha256 $H < filas.tsv
 ```
 
 `--recibe` no corre nada ni admite una ruta: lee como mucho 4 MiB, exige la cabecera de la herramienta y la huella, y deja
@@ -269,7 +469,9 @@ cualquier hueco de días UTC ya cerrados que siga en su histórico. El tramo se 
    ```
 
    Dice cuánto difiere lo guardado de lo público. Si una bolsa pasa del 0,5 % (p99) en una moneda, o casa otro campo, no sale
-   ninguna fila suya (rc 3) y dice por qué.
+   ninguna fila suya (rc 3) y dice por qué. Una página de Bybit con menos lecturas de las suyas (144 de interés abierto, 288
+   velas) se pide hasta cinco veces y no se guarda; si sigue corta, o ya estaba así en CARPETA y se corre sin `--baja`, sale con
+   rc 2, la nombra y no escribe `filas.tsv`. La misma orden, con `--baja`, la vuelve a pedir.
 3. **Llevarlo a 140** como el de `repara-diario`, con `coin-op repone-oi --recibe --sha256 $H`; queda en
    `/var/tmp/repone-oi/filas.tsv`.
 4. `coin-op repone-oi --sha256 <huella>` solo mira; con `--escribe` inserta las que faltan en una transacción, rehace

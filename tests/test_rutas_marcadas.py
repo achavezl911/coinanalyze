@@ -39,7 +39,8 @@ from contrato_rutas import rutas_montadas  # noqa: E402
 VENTANA = {"desde": "2026-12-10T12:00:00Z", "hasta": "2026-12-10T12:15:00Z"}  # 15 min: no cae en bordes de 60
 UA = {"sonda": "curl/8.5.0", "navegador": "Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101",
       "otro": "python-requests/2.32"}
-SELLOS = ("as_of", "generated_at", "updated_at", "lag_seconds")  # lo unico que cambia entre dos corridas
+# lo unico que cambia entre dos corridas; la edad, solo si otra prueba dejo en la base una liquidacion que la tenga
+SELLOS = ("as_of", "generated_at", "updated_at", "lag_seconds", "last_record_age_seconds")
 NO_MARCADA = "/api/healthz"  # tiene consumidores de sobra (smoke, capta-healthz): no es de las 9
 
 
@@ -137,10 +138,12 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
         c1, cy, c2 = _campos(x1[1]), _campos(y[1]), _campos(x2[1])
         assert c1.keys() == cy.keys() == c2.keys(), camino
         inestables = {k for k in c1 if c1[k] != c2[k]}
-        assert inestables <= {k for k in c1 if k.endswith(SELLOS)}
-        assert {k: v for k, v in cy.items() if k not in inestables} == {
-            k: v for k, v in c1.items() if k not in inestables}, camino
-        if not inestables:
+        sellos = {k for k in c1 if k.endswith(SELLOS)}  # todos: dos corridas pueden dar por azar la misma decima
+        assert inestables <= sellos
+        assert {k: v for k, v in cy.items() if k not in sellos} == {k: v for k, v in c1.items() if k not in sellos}, camino
+        # de un sello cambia la cifra, no que lo haya: sin ninguna fila, la edad es null y no 0
+        assert {k: type(cy[k]) for k in sellos} == {k: type(c1[k]) for k in sellos}, camino
+        if not sellos:
             assert y[1] == x1[1], camino
         cab_main, cab_rama = dict(x1[2]), dict(y[2])
         assert "x-coinalyze-ruta" not in cab_main
@@ -149,7 +152,7 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
             assert marca is None
         else:
             assert marca == f"marcada-{rm.MARCADAS[camino]}", camino
-        if inestables:  # el largo cambia con la cifra de un sello
+        if sellos:  # el largo cambia con la cifra de un sello
             cab_main.pop("content-length"), cab_rama.pop("content-length")
         assert cab_rama == cab_main, camino
         comparados += 1

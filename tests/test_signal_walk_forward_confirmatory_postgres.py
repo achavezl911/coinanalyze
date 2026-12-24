@@ -8,7 +8,6 @@ test, TEST_DATABASE_URL required (tests skip cleanly without it).
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import math
@@ -707,7 +706,7 @@ async def _matured_v3_schedule(
     conn: asyncpg.Connection,
     *,
     options: WalkForwardManifestOptions,
-    margin: timedelta = timedelta(seconds=2),
+    margin: timedelta = timedelta(minutes=10),
 ) -> tuple[datetime, datetime]:
     """(discovery_start, cutoff_at) for a v3 manifest whose LAST fold's
     ``test_maturity_at`` -- i.e. ``confirmatory_knowledge_cutoff`` -- lands
@@ -722,9 +721,11 @@ async def _matured_v3_schedule(
     performed *today*, no matter how "matured" the fold's own clock_state
     otherwise looks -- that would be testing the exact adversarial late-
     certificate scenario, not a normal matured-and-certified-on-time one.
-    Callers must insert and certify their data, then await real wall-clock
-    time past the returned schedule's maturity (see ``_wait_past``) before
-    evaluating.
+    Callers must insert and certify their data, then move the DB clock past
+    the returned schedule's maturity (see ``_wait_past``) before evaluating.
+
+    El margen era de 2 s de reloj de verdad: segun el segundo en que empezaba y la carga, el certificado llegaba
+    despues de la madurez y la prueba daba «inconclusive». Con 10 min, y el reloj de la base adelantado, no se espera.
     """
 
     now = await conn.fetchval("SELECT clock_timestamp()")
@@ -771,15 +772,18 @@ def _align_forward(moment: datetime, *, minutes: int) -> datetime:
 
 
 async def _wait_past(conn: asyncpg.Connection, target: datetime) -> None:
-    """Block (real wall-clock sleep, polling the DB clock) until the DB's
-    own clock has passed ``target``."""
+    """Adelanta el reloj de la base, en esta conexion, hasta pasar ``target``: sus funciones de hora, tapadas en el
+    esquema de la prueba por otras que suman lo que falta. Sigue corriendo; no se espera."""
 
-    while True:
-        now = await conn.fetchval("SELECT clock_timestamp()")
-        remaining = (target - now).total_seconds()
-        if remaining <= 0:
-            return
-        await asyncio.sleep(min(remaining + 0.05, 1.0))
+    esquema, camino, falta = await conn.fetchrow(
+        "SELECT current_schema(), current_setting('search_path'), $1::timestamptz - pg_catalog.clock_timestamp() + interval '1 second'", target)
+    assert esquema != "public"
+    if falta <= timedelta(0):
+        return
+    for funcion in ("now", "clock_timestamp", "statement_timestamp", "transaction_timestamp"):
+        await conn.execute(f'CREATE FUNCTION "{esquema}".{funcion}() RETURNS timestamptz LANGUAGE sql VOLATILE AS '
+                           f"$$ SELECT pg_catalog.{funcion}() + interval '{falta.total_seconds()} seconds' $$")
+    await conn.execute("SELECT set_config('search_path', $1, false)", f'"{esquema}", pg_catalog, {camino}')
 
 
 # ---------------------------------------------------------------------------

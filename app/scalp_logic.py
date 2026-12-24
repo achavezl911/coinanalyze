@@ -826,7 +826,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     if measured_weight > 0:
         long_score *= expected_weight / measured_weight
         short_score *= expected_weight / measured_weight
-    coverage_pct = round(measured_weight / expected_weight * 100, 1)
+    coverage_pct = measured_weight / expected_weight * 100  # exacta: 49,96 no llega a 50 (SLA-N5); se redondea al servirla
     book_status = str(ctx.get("book_status") or "missing")
     state, confidence = scalp_bias_label(long_score, short_score)
     if book_status != "ok":
@@ -866,7 +866,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         "spot_fut_divergence_norm": spot_fut_divergence_norm,
         "measured_weight": round(measured_weight, 1),
         "expected_weight": expected_weight,
-        "evidence_coverage_pct": coverage_pct,
+        "evidence_coverage_pct": round(coverage_pct, 1),
         "missing_components": missing,
         "fut_price": as_float(ctx.get("fut_price")) if realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms) else None,  # Z3-06: vieja = None
         "spot_price": as_float(ctx.get("spot_price")),
@@ -2651,6 +2651,13 @@ def _flow_coverage_reason(item: dict[str, Any]) -> str:
 _AGG_CUBIERTOS = segundos_cubiertos_sql("t.covered_seconds")
 
 
+def _ultimo_cubo(tabla: str, corte: str) -> str:
+    """SLA-N7: el inicio del ultimo cubo de 5 s que cuenta en `corte`, UNO para las tres series. El que contiene el corte solo
+    entra si entra su fila combinada; juzgado venue a venue, el que ya no opero despues lo contaba y la combinada no."""
+    return (f"SELECT COALESCE(MAX(ts),{corte}::timestamptz-interval '5 seconds') AS ts FROM {tabla}"
+            f" WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND ts > {corte}::timestamptz-interval '5 seconds' AND ts <= {corte}::timestamptz AND {_evento_hasta(corte)}")
+
+
 async def _flow_windows(
     conn: asyncpg.Connection,
     symbol: str,
@@ -2685,6 +2692,8 @@ async def _flow_windows(
         -- JOIN + GROUP BY el planificador no sabe que el rango sale de choice y recorria la
         -- historia ENTERA del simbolo (90 dias de spot_trades_agg en 140) tres veces por
         -- llamada: /api/hypothesis pasaba de los 20 s del canal. Mismas filas, mismas sumas.
+        ), cerrado AS (
+          {_ultimo_cubo(realtime_table, "$4")}
         ), rt_span AS (
           SELECT e.exchange,s.lo,s.hi
           FROM exchanges e CROSS JOIN LATERAL (
@@ -2692,7 +2701,7 @@ async def _flow_windows(
             FROM {realtime_table}
             WHERE symbol=$1 AND exchange=e.exchange
               AND (exchange <> 'combined' OR venue_count=2)
-              AND ts <= $4::timestamptz AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
+              AND ts <= (SELECT ts FROM cerrado)
           ) s
           WHERE s.lo IS NOT NULL
         ), agg_span AS (
@@ -2754,8 +2763,7 @@ async def _flow_windows(
             FROM {realtime_table} t
             WHERE t.symbol=$1 AND t.exchange=c.exchange
               AND (c.exchange <> 'combined' OR t.venue_count=2)
-              AND t.ts >= c.window_start
-              AND t.ts <= $4 AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
+              AND t.ts >= c.window_start AND t.ts <= (SELECT ts FROM cerrado)
           ) x
           WHERE c.realtime_complete AND x.rows > 0
           UNION ALL
@@ -2784,10 +2792,8 @@ async def _flow_windows(
             FROM {realtime_table} t
             WHERE t.symbol=$1 AND t.exchange=c.exchange
               AND (c.exchange <> 'combined' OR t.venue_count=2)
-              AND t.ts >= GREATEST(
-                c.window_start,COALESCE(c.agg_hi+interval '1 minute',c.window_start)
-              )
-              AND t.ts <= $4 AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
+              AND t.ts >= GREATEST(c.window_start,COALESCE(c.agg_hi+interval '1 minute',c.window_start))
+              AND t.ts <= (SELECT ts FROM cerrado)
           ) x
           WHERE NOT c.realtime_complete AND x.rows > 0
         )
@@ -2959,23 +2965,15 @@ async def _cvd_src(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     parts = []
     for lab, sec in _CVD_WINDOWS:
-        parts.append(
-            f"SUM(d) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' "
-            f"AND ts <= $2) "
-            f"AS w_{lab}"
-        )
-        parts.append(
-            f"SUM(gross) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' "
-            f"AND ts <= $2) "
-            f"AS v_{lab}"
-        )
+        parts.append(f"SUM(d) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' AND ts <= $2) AS w_{lab}")
+        parts.append(f"SUM(gross) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' AND ts <= $2) AS v_{lab}")
         parts.append(
             f"COUNT(*) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' "
             f"AND ts <= $2) "
             f"AS n_{lab}"
         )
     cols = ", ".join(parts)
-    iv = "AND interval='1min' " if is_agg else f"AND {_evento_hasta('$2')} "
+    iv = "AND interval='1min' " if is_agg else f"AND ts <= ({_ultimo_cubo(table, '$2')}) "
     rows = await conn.fetch(
         f"SELECT exchange, {cols} FROM ("
         f"  SELECT exchange, ts, buy_vol_usd - sell_vol_usd AS d, "
@@ -3080,6 +3078,10 @@ async def cvd_matrix(
             peor, base, muestras = fut_huecos.get(lab, (None, None, 0))
             if _gap_too_large(peor, base, muestras):
                 return None, None, "internal_gap"
+            # SLA-N6: y la cola con la regla de delta_matrix y del spot (_realtime_flow, _flow_windows): sin un cubo en los
+            # ultimos 30 s la ventana no llega al corte. Hasta aqui publicaba la suma sin su final y la otra matriz, null.
+            if (cutoff - rtf_hi).total_seconds() > REALTIME_STALE_SECONDS:
+                return None, None, "data_gap" if f"{lab}:combined" in blocked_futures else "missing_recent_bucket"
             return gap(rtf_hi), "realtime", None
         spliced = (fut_flows.get(lab) or {}).get("combined") or {}
         if spliced.get("complete"):
@@ -3131,11 +3133,7 @@ async def cvd_matrix(
         if fsource is not None:
             fd, futures_gross, fn = get("combined", lab, from_agg)
             f = fd if fn > 0 and f"{lab}:combined" not in blocked_futures else None
-            freason = (
-                "data_gap"
-                if f"{lab}:combined" in blocked_futures
-                else ("missing_recent_bucket" if fn == 0 else None)
-            )
+            freason = "data_gap" if f"{lab}:combined" in blocked_futures else ("missing_recent_bucket" if fn == 0 else None)
         if spot_complete and spot_combined.get("source_rows"):
             s = as_float(spot_combined.get("delta"))
             spot_gross = as_float(spot_combined.get("volume"))
@@ -3638,9 +3636,7 @@ def _pearson(x: list, y: list):
 
 
 def _beta(asset_ret: list, base_ret: list):
-    pairs = [
-        (a, b) for a, b in zip(asset_ret, base_ret, strict=False) if a is not None and b is not None
-    ]
+    pairs = [(a, b) for a, b in zip(asset_ret, base_ret, strict=False) if a is not None and b is not None]
     if len(pairs) < 10:
         return None
     n = len(pairs)
@@ -3685,10 +3681,13 @@ async def cross_asset(
     if not all(data.values()):
         return {"symbol": symbol, "as_of": cutoff.isoformat(), "available": False}
     fin = align_down(cutoff, timedelta(minutes=5)) - timedelta(minutes=5)  # la ultima vela de 5 min CERRADA al corte; la abierta acortaria el horizonte
+    # SLB-N1: su ultimo minuto llega unos segundos despues del cierre. En ese primer minuto, si aun falta en algun activo, va
+    # la vela cerrada anterior y la nota dice su hora; pasado el minuto ya no esta llegando: es un hueco y va null.
+    llega = cutoff - fin - timedelta(minutes=5) < PRICE_CADENCE and any(data[s].get(fin) is None for s in assets)
+    fin -= timedelta(minutes=5) * llega
 
     def short(s):
         return s.split("USDT")[0].lower()
-
     corr, beta, rs = {}, {}, {}
     for lab, k in (("1h", 12), ("4h", 48), ("24h", 288)):
         # k retornos piden k+1 cierres, uno en CADA fecha de la rejilla; si falta uno, ese horizonte va null.
@@ -3710,7 +3709,8 @@ async def cross_asset(
         "beta_vs_base": beta,
         "relative_strength_vs_base_pct": rs,
         "note": "correlacion Pearson de retornos 5min; RS>0 = el activo supera a BTC en la ventana. "
-        "Velas de 5min cerradas; si a la ventana le falta alguna, su valor es null",
+        "Velas de 5min cerradas; si a la ventana le falta alguna, su valor es null"
+        + (f". La de {fin + timedelta(minutes=10):%H:%M}Z esta llegando: cifras al cierre de {fin + timedelta(minutes=5):%H:%M}Z" if llega else ""),
     }
 
 
@@ -5029,7 +5029,7 @@ def profile_view(
         for name, layer in layers.items()
         if layer["measurable_timeframes"] < layer["expected_timeframes"]
     ]
-    coverage = round(total_weight / sum(c["weight"] for c in spec["layers"].values()) * 100, 1)
+    coverage = total_weight / sum(c["weight"] for c in spec["layers"].values()) * 100  # exacta (SLA-N5)
     if coverage >= 90 and not contradictions:
         confidence = "alta"
     elif coverage >= 60:
@@ -5045,7 +5045,7 @@ def profile_view(
         "bias": bias,
         "net_score": None if net is None else round(net, 3),
         "confidence": confidence,
-        "coverage_pct": coverage,
+        "coverage_pct": round(coverage, 1),
         "layers": layers,
         "reference_only": list(spec["reference_only"]),
         "contradictions": contradictions,
@@ -6628,7 +6628,7 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
     # mudos, que se pintaba como consenso unanime en el medidor del panel.
     long_share = round(lp / total_weight * 100, 1) if total_weight else 0.0
     short_share = round(sp / total_weight * 100, 1) if total_weight else 0.0
-    coverage = round(measured / total_weight * 100, 1) if total_weight else 0.0
+    coverage = measured / total_weight * 100 if total_weight else 0.0  # exacta (SLA-N5)
     if measured == 0:
         bias, conviction, total, long_share, short_share = "SIN_DATOS", "sin datos", None, None, None
     else:
@@ -6643,7 +6643,7 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "long_share_pct": long_share,
         "short_share_pct": short_share,
         "neutral_share_pct": None if measured == 0 else round(100 - long_share - short_share, 1),
-        "evidence_coverage_pct": coverage,
+        "evidence_coverage_pct": round(coverage, 1),
         "measured_weight": measured,
         "total_weight": total_weight,
         "conflicts": conflicts,

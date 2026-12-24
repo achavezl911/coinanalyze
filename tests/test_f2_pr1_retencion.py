@@ -134,10 +134,7 @@ async def test_c5_una_excepcion_en_la_tarea_de_liquidaciones_deja_el_latido_degr
         async def __aexit__(self, *a: object) -> None:
             return None
 
-        def __aiter__(self):
-            return self
-
-        async def __anext__(self) -> str:
+        async def recv(self) -> str:
             return json.dumps({"stream": "btcusdt@forceOrder", "data": {"e": "forceOrder"}})
 
     async def _persist(pool: object, exchange: str, status: str, *a: object, **k: object) -> bool:

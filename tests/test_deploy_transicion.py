@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 from test_deploy_reinicio import PARTOF, SERVICIOS, _arbol, _banco_r1, _efectos
-from test_deploy_wrapper import VIEJO, _current, _log, _resultado, _tar, _x
+from test_deploy_wrapper import VIEJO, _current, _entrega, _log, _resultado, _tar, _x
 
 A, B, C, E = VIEJO, "c" * 40, "d" * 40, "e" * 40
 OF, LI, QU, EX = (f"coinalyze-{x}.service" for x in ("orderflow", "libro", "quitada", "extra"))
@@ -30,8 +30,10 @@ MANIF = {
     C: {OF: "orderflow de C\n", LI: "libro de B\n", EX: "extra de B\n", NT: "timer de C\n", DI: "drop-in de C\n"},
 }
 MANIF[E] = {**MANIF[A], LI: "libro de E\n"}  # sin extra, como A
+# DSYNC-R: una unidad sin su seccion es, en un release sin lista, un fichero cortado. Estas la llevan, como las de verdad.
+MANIF = {r: {d: ("[Timer]\n" if d == NT else "[Service]\n") + texto for d, texto in m.items()} for r, m in MANIF.items()}
 # Lo instalado con cada release activo: lo que un manifiesto deja de nombrar se queda como estaba.
-PUESTO = {A: MANIF[A], B: MANIF[B], E: MANIF[E], C: {QU: "quitada\n", **MANIF[C]}}
+PUESTO = {A: MANIF[A], B: MANIF[B], E: MANIF[E], C: {QU: MANIF[B][QU], **MANIF[C]}}
 NOMBRES = sorted({d for m in MANIF.values() for d in m})
 INYECTADAS = ("cp", "mv", "ln", "rm", "cmp", "mkdir", "chmod", "systemctl", "psql", "awk", "readlink", "base64")
 
@@ -132,7 +134,8 @@ def _orden(b: dict, *args: str, **env: str) -> subprocess.CompletedProcess:
     return subprocess.CompletedProcess(r.args, r.returncode, texto, texto)
 
 
-def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "", **env: str):
+def _pon_fuente(b: dict, sha: str, *, completo: bool = False, repetida: str = "") -> None:
+    """La fuente de <sha>, la que GitHub tiene de ese commit; siempre la misma."""
     fuente = b["sb"] / "fuente"
     shutil.rmtree(fuente)
     _arbol(fuente, {"app/api.py": f"# {sha}\n", **({"sql/schema.sql": f"SELECT '{sha}';\n"} if completo else {})})
@@ -145,7 +148,25 @@ def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "",
         lineas.append(f"deploy/140/u{i} {dst}\n")
     (fuente / "deploy/140/unidades.txt").write_text("".join(lineas) + repetida, encoding="utf-8")
     _tar(fuente, b["sb"] / "github.tgz", "achavezl911-coinanalyze-aaaaaaa")
-    return _orden(b, "deploy", sha, GH_MAIN=sha, NUEVO_SHA=sha, **env)
+
+
+def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "", entrega: bool = False, **env: str):
+    _pon_fuente(b, sha, completo=completo, repetida=repetida)
+    # Con entrega, como el workflow: el paquete delante.
+    args = [*_entrega(b, sha), sha] if entrega else [sha]
+    return _orden(b, "deploy", *args, **{"GH_MAIN": sha, "NUEVO_SHA": sha, **env})
+
+
+def _sin_lista(b: dict, *shas: str) -> None:
+    """Como los puso un envoltorio de antes: ni lo que miden, ni el paquete del que salieron, ni su arbol."""
+    for s in shas:
+        for f in ("en-disco", "origen.tgz", "sin-comprobar", "arbol"):
+            (b["app"] / "releases" / f".{s}.{f}").unlink(missing_ok=True)
+
+
+def _sin_comprobar(sha: str) -> str:
+    """Lo que el desenlace dice del que sigue puesto si lo puso un envoltorio de antes, como los del molde (DSYNC-T, decision 5)."""
+    return f"; el release {sha} esta sin comprobar: no hay con que compararlo"
 
 
 _MOLDE: dict = {}
@@ -184,6 +205,8 @@ def _con_b(tmp_path: Path, humo: str = "", *, smoke_max: int = 30) -> dict:
     if humo:
         b["humo"] = humo
         (tmp_path / "opt/releases" / B / "scripts/smoke_test.sh").write_text(humo, encoding="utf-8")
+        # DSYNC: este mide menos que el que puso el envoltorio, y para el seria un release cortado.
+        _sin_lista(b, B)
     _coherente(b, B, A)
     return b
 
@@ -238,7 +261,7 @@ def _pasos(b: dict) -> list[str]:
 # --- cada paso, uno a uno -------------------------------------------------------------------------------------------
 TODOS = bool(os.environ.get("L24_TODOS"))  # todos los pasos (50 + 65), y el kill tambien antes de cada uno
 # Lo que el camino completo tiene de suyo, o en otro orden que el parcial (cambia el enlace ANTES que las unidades).
-DEL_COMPLETO = re.compile(r"systemctl (stop|start|is-active|is-enabled|daemon-reload)|psql|mv -Tf|mv -f U.new U$|mv .* deployment.json$")
+DEL_COMPLETO = re.compile(r"systemctl (stop|start|is-active|is-enabled|daemon-reload)|psql|mv -Tf|mv -fT -- U.new U$|mv .* deployment.json$")
 
 
 def _clase(paso: str) -> str:
@@ -573,7 +596,7 @@ def test_sin_copia_previa_no_se_cambia_nada_y_se_dice_por_que(tmp_path, unidad, 
     assert _efectos(b) == efectos, "nada se reinicia: ningun proceso llego a cambiar"
     res = _resultado(b)
     assert res["resultado"] == "revertido"
-    assert res["motivo"] == f"unidades: no se pudo respaldar {unidad}: la instalada sigue como estaba"
+    assert res["motivo"] == f"unidades: no se pudo respaldar {unidad}: la instalada sigue como estaba" + _sin_comprobar(_current(b))
     if sha == C:
         _coherente(b, B, A, fuera=(C,))
 
@@ -721,7 +744,9 @@ def test_una_que_esta_entre_dos_reintentos_cuenta_como_en_marcha(tmp_path, tipo,
     _x(doble, doble.read_text(encoding="utf-8").replace("\n", f"""
 [ "$*" != "is-active {EX}" ] || {{ echo activating; exit 3; }}
 """, 1))
-    (b["sb"] / "units" / EX).write_text(f"[Service]\nType={tipo}\n", encoding="utf-8")
+    # DSYNC: instalada y en su release (extra es la cuarta de B); solo instalada, la orden la repondria antes de nada.
+    for f in (b["sb"] / "units" / EX, b["app"] / "releases" / B / "deploy/140/u3"):
+        f.write_text(f"[Service]\nType={tipo}\n", encoding="utf-8")
     assert _orden(b, "rollback").returncode == 0
     assert _retiradas(b) == [f"{EX} retirada-habilitada" + "-activa" * cuenta]
 

@@ -67,8 +67,8 @@ chmod +x "$DIR/bin/prodsql-roto"
 # LA VENTANA, no el instante. Se necesitan los DOS marcadores: `Stopping` abre y `Started`
 # cierra. Es la correccion del 2026-09-05: el criterio viejo miraba el minuto de la parada y
 # el SIGUIENTE, y el minuto que miente es el ANTERIOR -el que contiene el `Stopping`-.
-JOURNAL_OK='2026-09-05T17:16:55+00:00 systemd[1]: Stopping coinalyze-ws.service...
-2026-09-05T17:17:14+00:00 systemd[1]: Started coinalyze-ws.service.'
+JOURNAL_OK='2026-09-05T17:16:55.000000+00:00 systemd[1]: Stopping coinalyze-ws.service...
+2026-09-05T17:17:14.000000+00:00 systemd[1]: Started coinalyze-ws.service.'
 
 # formato de la consulta, ahora CUATRO columnas: minuto|caido|filas|cov
 #   caido > 0  -> SUJETO   (minuto que la ventana toca)
@@ -93,8 +93,8 @@ $CTRL"
 # Sin estos fixtures el check no tendria ningun camino a verde y el brazo positivo estaria
 # muerto: un check que solo sabe decir rojo y nomed no mide, veta.
 JOURNAL_7=$(for h in 01 02 03 04 05 06 07; do
-  printf '2026-09-05T%s:16:55+00:00 systemd[1]: Stopping coinalyze-ws.service...\n' "$h"
-  printf '2026-09-05T%s:17:14+00:00 systemd[1]: Started coinalyze-ws.service.\n' "$h"
+  printf '2026-09-05T%s:16:55.000000+00:00 systemd[1]: Stopping coinalyze-ws.service...\n' "$h"
+  printf '2026-09-05T%s:17:14.000000+00:00 systemd[1]: Started coinalyze-ws.service.\n' "$h"
 done)
 FILAS_7=$(for h in 01 02 03 04 05 06 07; do
   printf ' 2026-09-05T%s:16|  5|  6| 55\n' "$h"
@@ -108,8 +108,8 @@ FILAS_6=$(printf '%s\n' "$FILAS_7" | head -18)
 # Y el que prueba que el CONTADOR no es el sujeto: siete ventanas que NO cruzan el borde.
 # Tienen minutos tocados y filas, pero ninguna pudo exhibir el defecto: no son ocasiones.
 JOURNAL_7NC=$(for h in 01 02 03 04 05 06 07; do
-  printf '2026-09-05T%s:16:20+00:00 systemd[1]: Stopping coinalyze-ws.service...\n' "$h"
-  printf '2026-09-05T%s:16:39+00:00 systemd[1]: Started coinalyze-ws.service.\n' "$h"
+  printf '2026-09-05T%s:16:20.000000+00:00 systemd[1]: Stopping coinalyze-ws.service...\n' "$h"
+  printf '2026-09-05T%s:16:39.000000+00:00 systemd[1]: Started coinalyze-ws.service.\n' "$h"
 done)
 FILAS_7NC=$(for h in 01 02 03 04 05 06 07; do
   printf ' 2026-09-05T%s:16| 19|  6| 41\n' "$h"
@@ -153,8 +153,8 @@ caso "P1 cov=60 con 5s de ventana dentro del minuto" 1 "declaran MAS cobertura" 
 # P2 · dos ventanas, una miente y otra no: tiene que nombrar solo la que miente.
 caso "P2 dos ventanas, solo una miente" 1 "17:16" \
      "$JOURNAL_OK
-2026-09-04T09:30:20+00:00 systemd[1]: Stopping coinalyze-ws.service...
-2026-09-04T09:30:40+00:00 systemd[1]: Started coinalyze-ws.service." \
+2026-09-04T09:30:20.000000+00:00 systemd[1]: Stopping coinalyze-ws.service...
+2026-09-04T09:30:40.000000+00:00 systemd[1]: Started coinalyze-ws.service." \
      " 2026-09-05T17:16|  5|  6| 60
  2026-09-04T09:30| 20|  6| 40
 $CTRL"
@@ -179,13 +179,30 @@ echo "LA DESIGUALDAD · declarar de MENOS no es este defecto"
 # arranque. La RESTA EXACTA -exigir cov = 60-19 = 41- daria ROJO aqui, y seria un ROJO
 # FALSO: declarar de menos no es mentir que estas completo. La DESIGUALDAD lo deja pasar.
 caso "D1 cov=1 con 19s de ventana: corto de mas, no miente" 2 "CALLADO SIN PROBAR" \
-     "2026-09-03T05:20:39+00:00 systemd[1]: Stopping coinalyze-ws.service...
-2026-09-03T05:20:58+00:00 systemd[1]: Started coinalyze-ws.service." \
+     "2026-09-03T05:20:39.000000+00:00 systemd[1]: Stopping coinalyze-ws.service...
+2026-09-03T05:20:58.000000+00:00 systemd[1]: Started coinalyze-ws.service." \
      " 2026-09-03T05:20| 19|  3|  1
  2026-09-03T05:17|  0|  6| 60"
 # D2 · y un solo segundo por encima del limite SI es ROJO: la desigualdad no es un colador.
 caso "D2 cov=56 con 5s de ventana: un segundo de mas ya miente" 1 "permite<=55 dice=56" \
      "$JOURNAL_OK" " 2026-09-05T17:16|  5|  6| 56
+$CTRL"
+
+echo
+echo "EL REDONDEO DEL COLECTOR (HAL1-R) · una parada en el 55,801 escribe 56 y no miente"
+FR() { printf '2026-09-05T17:16:%s+00:00 systemd[1]: Stopping coinalyze-ws.service...\n2026-09-05T17:17:14.200000+00:00 systemd[1]: Started coinalyze-ws.service.' "$1"; }
+UNA() { printf ' 2026-09-05T17:16|  5|  6| %s\n%s' "$1" "$CTRL"; }
+caso "R1 parada en 55.801, dice 56: no miente"              2 "CALLADO SIN PROBAR" "$(FR 55.801000)" "$(UNA 56)"
+caso "R2 parada en 55.801, dice 57: miente"                 1 "permite<=56 dice=57" "$(FR 55.801000)" "$(UNA 57)"
+caso "R3 parada en 55.399, dice 56: miente"                 1 "permite<=55 dice=56" "$(FR 55.399000)" "$(UNA 56)"
+caso "R4 en 55.450 el colector la apunta hasta 0,1 s tarde" 2 "CALLADO SIN PROBAR" "$(FR 55.450000)" "$(UNA 56)"
+caso "R5 marca sin fraccion: 56 cabe en ese segundo"        2 "CALLADO SIN PROBAR" "$(FR 55)" "$(UNA 56)"
+caso "R6 marca sin fraccion: 57 no cabe de ninguna forma"   1 "permite<=56 dice=57" "$(FR 55)" "$(UNA 57)"
+# R7 · siete paradas en el 59,997: escriben 60 con razon, asi que no podian exhibir el defecto y no ganan un verde.
+caso "R7 siete en el 59.997 no son ocasiones"               2 "solo hubo 0 ocasion" \
+     "$(printf '%s\n' "$JOURNAL_7" | sed 's/:16:55.000000/:16:59.997000/')" "$(printf '%s\n' "$FILAS_7" | sed 's/:16|  5|  6| 55/:16|  1|  6| 60/')"
+caso "R8 un minuto tocado que ninguna parada toca: NOMED"   2 "ninguna parada del journal lo toca" \
+     "$JOURNAL_OK" " 2026-09-05T18:40|  5|  6| 55
 $CTRL"
 
 echo
@@ -198,7 +215,7 @@ caso "V1 una ventana, dos minutos, limites distintos" 1 "permite<=55" \
 # V2 · un `Stopping` sin su `Started` es una ventana abierta: no se juzga. Si se juzgara,
 # habria que inventarle un final.
 caso "V2 Stopping sin Started: ventana abierta, no se juzga" 2 "sin sujeto que medir" \
-     "2026-09-05T17:16:55+00:00 systemd[1]: Stopping coinalyze-ws.service..." \
+     "2026-09-05T17:16:55.000000+00:00 systemd[1]: Stopping coinalyze-ws.service..." \
      "$FILA_MIENTE"
 
 echo

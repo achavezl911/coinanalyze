@@ -447,7 +447,34 @@ function renderWhaleActivity(bars) {
   const detail = last ? ` La última fue ${money(last.value)} el ${new Date(last.time * 1000).toLocaleString('es-MX', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })} UTC.` : '';
   note.textContent = `${active.length} de ${bars.length} ventanas de 15 min con órdenes de tamaño whale.${detail}`;
 }
-function setConnection(status, text) { $('connection-dot').className = `dot ${status}`; $('connection-text').textContent = text; }
+// EL ESTADO DE LA CONEXION SON DOS HECHOS, y ninguno tapa al otro: `salud` (lo que dice /api/healthz: null si aun no
+// contesto, 'ok' o 'bad') y `directo` (/api/stream: 'esperando' su primer mensaje, 'vivo' o 'muerto'). Cada uno llega por su
+// lado, y el punto y el texto los decide SOLO esta funcion. `fallo` es el del arranque: con el no hay ni sondeo que contar.
+// El texto es corto porque comparte fila con los enlaces de arriba; la frase entera va en el title.
+function setConnection(hecho) {
+  const c = { salud: null, directo: 'esperando', fallo: null, ...state.conexion, ...hecho };
+  state.conexion = c;
+  let punto = '';
+  let texto = 'Inicializando';
+  let frase = '';
+  if (c.directo === 'muerto' && c.salud && !c.fallo) {
+    frase = 'Las cifras de la pantalla se refrescan por sondeo; las del directo (precio, delta y libro) no llegan.';
+  }
+  if (c.fallo) {
+    punto = 'bad'; texto = c.fallo;
+  } else if (c.salud === 'bad') {
+    punto = 'bad'; texto = c.directo === 'muerto' ? 'Pipeline degradado, sin directo' : 'Pipeline degradado';
+  } else if (c.directo === 'vivo') {
+    punto = 'ok'; texto = c.salud === 'ok' ? 'En línea' : 'Streaming activo';
+  } else if (c.directo === 'muerto') {
+    punto = 'bad'; texto = c.salud === 'ok' ? 'Por sondeo, sin directo' : 'Sin directo';
+  } else if (c.salud === 'ok') {
+    texto = 'Esperando el directo';
+  }
+  $('connection-dot').className = `dot ${punto}`;
+  $('connection-text').textContent = texto;
+  $('connection-text').title = frase;
+}
 function renderDataConfidence(conf) {
   const row = safeArray(conf.rows)[0];
   const pill = $('data-confidence');

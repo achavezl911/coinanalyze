@@ -103,6 +103,15 @@ printf '%s' "$sql" | psql -X -A -t -q -v ON_ERROR_STOP=1 "$FALSO_PG" -f -
 """
 
 
+# «Hace 10 min» se cuenta desde INSTANTE en todas las pasadas de la prueba: si no, entre dos que caen a los lados de las HH:10 se
+# cierra una hora mas y sobran lineas. El resto de la hora corre: la de cada linea se compara con la de lo que se escribe.
+DATE = r"""#!/bin/bash
+a=("$@")
+for i in "${!a[@]}"; do [[ ${a[i]} == -d && ${a[i+1]} =~ ^[-+][0-9] ]] && a[i+1]+=' INSTANTE'; done
+exec /usr/bin/date "${a[@]}"
+"""
+
+
 def archivador(tmp: Path, schema: str, texto: str | None = None):
     """archiva.sh (o `texto`) contra un disco de prueba y la base de prueba por un pct de mentira."""
     raiz = tmp / "disco"
@@ -114,6 +123,8 @@ def archivador(tmp: Path, schema: str, texto: str | None = None):
     falsos.mkdir()
     (falsos / "pct").write_text(PCT)
     (falsos / "pct").chmod(0o755)
+    (falsos / "date").write_text(DATE.replace("INSTANTE", f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S}Z"))
+    (falsos / "date").chmod(0o755)
     sync = DobleSync(falsos, raiz / "coinalyze" / "MANIFIESTO.tsv")
     env = {**os.environ, **sync.env, "PATH": f"{falsos}:{os.environ['PATH']}", "FALSO_PG": os.environ["TEST_DATABASE_URL"],
            # las opciones que sql140 pone dentro de 140 (el sh -c no corre aqui): la sesion en UTC, como alli
@@ -289,8 +300,8 @@ def escenario(k) -> tuple[str, list[str]]:
     pase, h1 = ahora.replace(minute=13), timedelta(hours=1)
     sql, man = [], [CABECERA]
     for t in k.TABLAS:
-        sql.append(f"CREATE TABLE {t} (symbol text NOT NULL, ts timestamptz NOT NULL);")
-        h, vals = (k.lee(k.NACE[t]) if k.NACE[t] else k.techo(ahora - timedelta(hours=ret[t]))), []
+        sql.append(f"CREATE TABLE {t} (symbol text NOT NULL, {k.TIEMPO.get(t, 'ts')} timestamptz NOT NULL);")
+        h, vals = (k.lee(k.NACE[t]) if k.NACE[t] else k.techo(ahora - timedelta(hours=min(ret[t], 72)))), []  # las de 400 dias, nacidas hace 3
         while h < ahora:
             n = 1 + (int(h.timestamp()) // 3600 + len(t)) % 4
             for i in range(n):
@@ -336,7 +347,7 @@ async def test_e_k115_cuenta_libro_honda(base_k115, tmp_path):
     honda = [li for li in man if li.startswith("libro_honda\t")]
     assert len(honda) == 71  # 72 h de retencion menos la hora de las 21:00Z, que aun no ha cerrado
     r = juzga(tmp_path, schema, man)
-    assert r.returncode == 0 and r.stdout.startswith("VERDE  K115 · el archivo: 9 tablas"), r.stdout[:600]
+    assert r.returncode == 0 and r.stdout.startswith("VERDE  K115 · el archivo: 11 tablas"), r.stdout[:600]
     m = re.search(r"libro_honda: 71 lineas desde 2026-10-16T22:00:00Z \(sin NACE\), (\d+) horas contadas contra la "
                   r"base \(retencion 72 h, borde 2026-10-16T22:00:00Z\)", r.stdout)
     assert m and int(m[1]) == 70, r.stdout  # de 10-16T23:00Z (tras el borde) a 10-19T20:00Z

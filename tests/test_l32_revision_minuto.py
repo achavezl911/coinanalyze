@@ -117,8 +117,8 @@ async def test_una_operacion_antes_durante_o_despues_del_primer_volcado_acaba_en
     if cuando == "esperando la conexion":
         e.pool.al_pedir = lambda: e.compra(59, 70.05) if e.alm.minutos else None
 
-    async def mientras(_conn, _minutos, final):
-        if cuando == "escribiendo" and not final:
+    async def mientras(_conn, minutos, final):
+        if cuando == "escribiendo" and not final and minutos == [e.t]:  # y no otra vez con t ya cerrado (L73-R: lo declara)
             e.compra(59, 70.1)
 
     e.mientras = mientras
@@ -158,8 +158,9 @@ async def test_una_repetida_mientras_se_escribe_no_cambia_el_minuto_ni_lo_reescr
     e = _Escena(esquema, monkeypatch)
     e.compra(55, 55, "unica")
 
-    async def mientras(_conn, _minutos, _final):
-        e.compra(55, 70.1, "unica")
+    async def mientras(_conn, minutos, _final):
+        if minutos == [e.t]:  # con t ya cerrado no quedan sus ids: no se sabria que es repetida
+            e.compra(55, 70.1, "unica")
 
     e.mientras = mientras
     assert await e.vuelca(70)
@@ -202,7 +203,7 @@ async def test_un_commit_fallido_no_marca_nada_y_el_reintento_lleva_lo_que_entro
 
 async def test_dos_minutos_a_la_vez_y_solo_cambia_uno_en_vuelo(esquema, monkeypatch):
     """Tras un atasco tocan juntos el cierre de t y la primera de t+1. Durante cada escritura entra una de t+1, y una
-    de t que llega justo en el plazo (t+130) solo se cuenta."""
+    de t que llega justo en el plazo (t+130) no entra: se cuenta y el minuto lo dice (L73-R: 59 s)."""
     e = _Escena(esquema, monkeypatch, 4)
     e.compra(55, 55)
     e.compra(100, 100)
@@ -219,7 +220,7 @@ async def test_dos_minutos_a_la_vez_y_solo_cambia_uno_en_vuelo(esquema, monkeypa
     e.mientras = mientras
     assert await e.vuelca(130)
     e.mientras = None
-    assert await e.cobertura(0) == (60, 1, 0, True) and await e.celda(0) == 100
+    assert await e.cobertura(0) == (59, 1, 0, True) and await e.celda(0) == 100
     assert await e.cobertura(1) == (60, 2, 0, False) and await e.celda(1) == 200
     assert await e.c.fetchval("SELECT sum(fuera) FROM orderflow_cobertura") == 1
     assert await e.vuelca(190)

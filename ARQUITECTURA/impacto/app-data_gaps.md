@@ -9,46 +9,46 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`reconcile_cadence_coverage`](#reconcile-cadence-coverage) | 490 | 0 | **19** | 54 ↑ | **19** |
-| [`sin_pisar_captura`](#sin-pisar-captura) | 1677 | 0 | **0** | 33 ↑ | **0** |
+| [`sin_pisar_captura`](#sin-pisar-captura) | 1682 | 0 | **0** | 33 ↑ | **0** |
 | [`blocking_requirement_keys`](#blocking-requirement-keys) | 116 | 17 | **0** | 15 ↑ | **17** |
 | [`_aware_utc`](#-aware-utc) | 65 | 19 | **0** | 19 ↑ | **19** |
-| [`_candado_captura`](#-candado-captura) | 1485 | 0 | **0** | 29 ↑ | **0** |
-| [`buckets_de_captura`](#buckets-de-captura) | 1658 | 0 | **0** | 29 ↑ | **0** |
+| [`_candado_captura`](#-candado-captura) | 1490 | 0 | **0** | 29 ↑ | **0** |
+| [`buckets_de_captura`](#buckets-de-captura) | 1663 | 0 | **0** | 29 ↑ | **0** |
 | [`_validated_window`](#-validated-window) | 71 | 15 | **0** | 19 ↑ | **15** |
 | [`record_event_stream_loss`](#record-event-stream-loss) | 346 | 0 | **0** | 26 ↑ | **0** |
-| [`_guardadas`](#-guardadas) | 1411 | 0 | **0** | 24 ↑ | **0** |
+| [`_guardadas`](#-guardadas) | 1416 | 0 | **0** | 24 ↑ | **0** |
 | [`expected_buckets`](#expected-buckets) | 253 | 12 | **0** | 19 ↑ | **12** |
-| [`from_record`](#from-record) | 1156 | 0 | **0** | 19 ↑ | **0** |
+| [`from_record`](#from-record) | 1161 | 0 | **0** | 19 ↑ | **0** |
 | [`_apunta_y_reabre`](#-apunta-y-reabre) | 475 | 0 | **19** | 19 | **19** |
-| [`_buckets`](#-buckets) | 1478 | 0 | **0** | 19 ↑ | **0** |
-| [`_candidatas_captura`](#-candidatas-captura) | 1554 | 0 | **0** | 19 ↑ | **0** |
+| [`_buckets`](#-buckets) | 1483 | 0 | **0** | 19 ↑ | **0** |
+| [`_candidatas_captura`](#-candidatas-captura) | 1559 | 0 | **0** | 19 ↑ | **0** |
 | [`_cubierto_por_otro_detector`](#-cubierto-por-otro-detector) | 437 | 0 | **0** | 19 ↑ | **0** |
-| [`_filas`](#-filas) | 791 | 0 | **0** | 19 ↑ | **0** |
-| [`_load_gap`](#-load-gap) | 1236 | 0 | **0** | 19 ↑ | **0** |
-| [`_mark_unrecoverable`](#-mark-unrecoverable) | 1246 | 0 | **19** | 19 | **19** |
-| [`_meta_captura`](#-meta-captura) | 1562 | 0 | **0** | 19 ↑ | **0** |
-| [`_record_recovery_failure`](#-record-recovery-failure) | 1261 | 0 | **19** | 19 | **19** |
-| [`_rellena_tramo`](#-rellena-tramo) | 1583 | 0 | **19** | 19 | **19** |
-| [`_tramos`](#-tramos) | 1467 | 0 | **0** | 19 ↑ | **0** |
-| [`archive_beyond_source_horizon`](#archive-beyond-source-horizon) | 797 | 0 | **19** | 19 | **19** |
-| [`archive_source_response_absence`](#archive-source-response-absence) | 845 | 0 | **19** | 19 | **19** |
-| [`close_partitioned_gap`](#close-partitioned-gap) | 1075 | 0 | **19** | 19 | **19** |
-| [`concilia_contra_tabla`](#concilia-contra-tabla) | 724 | 0 | **19** | 19 | **19** |
+| [`_filas`](#-filas) | 796 | 0 | **0** | 19 ↑ | **0** |
+| [`_load_gap`](#-load-gap) | 1241 | 0 | **0** | 19 ↑ | **0** |
+| [`_mark_unrecoverable`](#-mark-unrecoverable) | 1251 | 0 | **19** | 19 | **19** |
+| [`_meta_captura`](#-meta-captura) | 1567 | 0 | **0** | 19 ↑ | **0** |
+| [`_record_recovery_failure`](#-record-recovery-failure) | 1266 | 0 | **19** | 19 | **19** |
+| [`_rellena_tramo`](#-rellena-tramo) | 1588 | 0 | **19** | 19 | **19** |
+| [`_tramos`](#-tramos) | 1472 | 0 | **0** | 19 ↑ | **0** |
+| [`archive_beyond_source_horizon`](#archive-beyond-source-horizon) | 802 | 0 | **19** | 19 | **19** |
+| [`archive_source_response_absence`](#archive-source-response-absence) | 850 | 0 | **19** | 19 | **19** |
+| [`close_partitioned_gap`](#close-partitioned-gap) | 1080 | 0 | **19** | 19 | **19** |
+| [`concilia_contra_tabla`](#concilia-contra-tabla) | 726 | 0 | **19** | 19 | **19** |
 | [`missing_cadence_windows`](#missing-cadence-windows) | 376 | 0 | **0** | 19 ↑ | **0** |
-| [`partition_gap_by_source_coverage`](#partition-gap-by-source-coverage) | 997 | 0 | **0** | 19 ↑ | **0** |
-| [`partition_runs`](#partition-runs) | 952 | 0 | **0** | 19 ↑ | **0** |
+| [`partition_gap_by_source_coverage`](#partition-gap-by-source-coverage) | 1002 | 0 | **0** | 19 ↑ | **0** |
+| [`partition_runs`](#partition-runs) | 957 | 0 | **0** | 19 ↑ | **0** |
 | [`record_data_gap`](#record-data-gap) | 295 | 0 | **19** | 19 | **19** |
-| [`recover_gap`](#recover-gap) | 1269 | 0 | **19** | 19 | **19** |
-| [`recover_unresolved_gaps`](#recover-unresolved-gaps) | 1329 | 0 | **0** | 19 ↑ | **0** |
-| [`rellena_de_captura`](#rellena-de-captura) | 1624 | 0 | **0** | 19 ↑ | **0** |
-| [`validate_recovery`](#validate-recovery) | 1192 | 0 | **0** | 19 ↑ | **0** |
+| [`recover_gap`](#recover-gap) | 1274 | 0 | **19** | 19 | **19** |
+| [`recover_unresolved_gaps`](#recover-unresolved-gaps) | 1334 | 0 | **0** | 19 ↑ | **0** |
+| [`rellena_de_captura`](#rellena-de-captura) | 1629 | 0 | **0** | 19 ↑ | **0** |
+| [`validate_recovery`](#validate-recovery) | 1197 | 0 | **0** | 19 ↑ | **0** |
 | [`align_down`](#align-down) | 240 | 15 | **0** | 0 | **15** |
 | [`coverage_entry`](#coverage-entry) | 261 | 14 | **0** | 0 | **14** |
 | [`declared_gap_windows`](#declared-gap-windows) | 205 | 10 | **0** | 0 | **10** |
-| [`ventana_de_sesion`](#ventana-de-sesion) | 1808 | 4 | **0** | 0 | **4** |
-| [`_anula_diario`](#-anula-diario) | 1787 | 3 | **0** | 0 | **3** |
-| [`_huecos_diarios`](#-huecos-diarios) | 1771 | 3 | **0** | 0 | **3** |
-| [`enmascara_diario`](#enmascara-diario) | 1829 | 3 | **0** | 0 | **3** |
+| [`ventana_de_sesion`](#ventana-de-sesion) | 1813 | 4 | **0** | 0 | **4** |
+| [`_anula_diario`](#-anula-diario) | 1792 | 3 | **0** | 0 | **3** |
+| [`_huecos_diarios`](#-huecos-diarios) | 1776 | 3 | **0** | 0 | **3** |
+| [`enmascara_diario`](#enmascara-diario) | 1834 | 3 | **0** | 0 | **3** |
 
 ## reconcile_cadence_coverage
 
@@ -227,7 +227,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sin_pisar_captura
 
-`app/data_gaps.py:1677` · clave completa `app.data_gaps.sin_pisar_captura`
+`app/data_gaps.py:1682` · clave completa `app.data_gaps.sin_pisar_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
 
@@ -503,7 +503,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _candado_captura
 
-`app/data_gaps.py:1485` · clave completa `app.data_gaps._candado_captura`
+`app/data_gaps.py:1490` · clave completa `app.data_gaps._candado_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 29** (mas ancha)
 
@@ -601,7 +601,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## buckets_de_captura
 
-`app/data_gaps.py:1658` · clave completa `app.data_gaps.buckets_de_captura`
+`app/data_gaps.py:1663` · clave completa `app.data_gaps.buckets_de_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 29** (mas ancha)
 
@@ -870,7 +870,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _guardadas
 
-`app/data_gaps.py:1411` · clave completa `app.data_gaps._guardadas`
+`app/data_gaps.py:1416` · clave completa `app.data_gaps._guardadas`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 24** (mas ancha)
 
@@ -1035,7 +1035,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## from_record
 
-`app/data_gaps.py:1156` · clave completa `app.data_gaps.DataGap.from_record`
+`app/data_gaps.py:1161` · clave completa `app.data_gaps.DataGap.from_record`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -1200,7 +1200,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _buckets
 
-`app/data_gaps.py:1478` · clave completa `app.data_gaps._buckets`
+`app/data_gaps.py:1483` · clave completa `app.data_gaps._buckets`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -1274,7 +1274,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _candidatas_captura
 
-`app/data_gaps.py:1554` · clave completa `app.data_gaps._candidatas_captura`
+`app/data_gaps.py:1559` · clave completa `app.data_gaps._candidatas_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -1422,7 +1422,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _filas
 
-`app/data_gaps.py:791` · clave completa `app.data_gaps._filas`
+`app/data_gaps.py:796` · clave completa `app.data_gaps._filas`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -1496,7 +1496,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _load_gap
 
-`app/data_gaps.py:1236` · clave completa `app.data_gaps._load_gap`
+`app/data_gaps.py:1241` · clave completa `app.data_gaps._load_gap`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -1570,7 +1570,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_unrecoverable
 
-`app/data_gaps.py:1246` · clave completa `app.data_gaps._mark_unrecoverable`
+`app/data_gaps.py:1251` · clave completa `app.data_gaps._mark_unrecoverable`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1661,7 +1661,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _meta_captura
 
-`app/data_gaps.py:1562` · clave completa `app.data_gaps._meta_captura`
+`app/data_gaps.py:1567` · clave completa `app.data_gaps._meta_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -1735,7 +1735,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _record_recovery_failure
 
-`app/data_gaps.py:1261` · clave completa `app.data_gaps._record_recovery_failure`
+`app/data_gaps.py:1266` · clave completa `app.data_gaps._record_recovery_failure`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1826,7 +1826,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _rellena_tramo
 
-`app/data_gaps.py:1583` · clave completa `app.data_gaps._rellena_tramo`
+`app/data_gaps.py:1588` · clave completa `app.data_gaps._rellena_tramo`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1917,7 +1917,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _tramos
 
-`app/data_gaps.py:1467` · clave completa `app.data_gaps._tramos`
+`app/data_gaps.py:1472` · clave completa `app.data_gaps._tramos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -1991,7 +1991,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## archive_beyond_source_horizon
 
-`app/data_gaps.py:797` · clave completa `app.data_gaps.archive_beyond_source_horizon`
+`app/data_gaps.py:802` · clave completa `app.data_gaps.archive_beyond_source_horizon`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2082,7 +2082,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## archive_source_response_absence
 
-`app/data_gaps.py:845` · clave completa `app.data_gaps.archive_source_response_absence`
+`app/data_gaps.py:850` · clave completa `app.data_gaps.archive_source_response_absence`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2173,7 +2173,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## close_partitioned_gap
 
-`app/data_gaps.py:1075` · clave completa `app.data_gaps.close_partitioned_gap`
+`app/data_gaps.py:1080` · clave completa `app.data_gaps.close_partitioned_gap`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2264,7 +2264,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## concilia_contra_tabla
 
-`app/data_gaps.py:724` · clave completa `app.data_gaps.concilia_contra_tabla`
+`app/data_gaps.py:726` · clave completa `app.data_gaps.concilia_contra_tabla`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2429,7 +2429,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## partition_gap_by_source_coverage
 
-`app/data_gaps.py:997` · clave completa `app.data_gaps.partition_gap_by_source_coverage`
+`app/data_gaps.py:1002` · clave completa `app.data_gaps.partition_gap_by_source_coverage`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -2503,7 +2503,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## partition_runs
 
-`app/data_gaps.py:952` · clave completa `app.data_gaps.partition_runs`
+`app/data_gaps.py:957` · clave completa `app.data_gaps.partition_runs`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -2668,7 +2668,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recover_gap
 
-`app/data_gaps.py:1269` · clave completa `app.data_gaps.recover_gap`
+`app/data_gaps.py:1274` · clave completa `app.data_gaps.recover_gap`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2759,7 +2759,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recover_unresolved_gaps
 
-`app/data_gaps.py:1329` · clave completa `app.data_gaps.recover_unresolved_gaps`
+`app/data_gaps.py:1334` · clave completa `app.data_gaps.recover_unresolved_gaps`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -2833,7 +2833,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rellena_de_captura
 
-`app/data_gaps.py:1624` · clave completa `app.data_gaps.rellena_de_captura`
+`app/data_gaps.py:1629` · clave completa `app.data_gaps.rellena_de_captura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -2907,7 +2907,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## validate_recovery
 
-`app/data_gaps.py:1192` · clave completa `app.data_gaps.validate_recovery`
+`app/data_gaps.py:1197` · clave completa `app.data_gaps.validate_recovery`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -3086,7 +3086,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ventana_de_sesion
 
-`app/data_gaps.py:1808` · clave completa `app.data_gaps.ventana_de_sesion`
+`app/data_gaps.py:1813` · clave completa `app.data_gaps.ventana_de_sesion`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -3112,7 +3112,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _anula_diario
 
-`app/data_gaps.py:1787` · clave completa `app.data_gaps._anula_diario`
+`app/data_gaps.py:1792` · clave completa `app.data_gaps._anula_diario`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3137,7 +3137,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _huecos_diarios
 
-`app/data_gaps.py:1771` · clave completa `app.data_gaps._huecos_diarios`
+`app/data_gaps.py:1776` · clave completa `app.data_gaps._huecos_diarios`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3162,7 +3162,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## enmascara_diario
 
-`app/data_gaps.py:1829` · clave completa `app.data_gaps.enmascara_diario`
+`app/data_gaps.py:1834` · clave completa `app.data_gaps.enmascara_diario`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 

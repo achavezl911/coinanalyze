@@ -19,7 +19,9 @@ EL TECHO, Y ES REAL. La fuente sirve long_short_ratio 5min hasta 200 h atras y o
 SE ABSTIENE, que es lo correcto: no contestar no es lo mismo que no tenerlo. Para esa
 parte esta --archive-exhausted, que exige la otra prueba: ventana vacia MAS un control
 reciente de la misma identidad que SI devuelve serie. Sin control positivo no archiva
-nada, y eso es lo que impide que una caida del proveedor barra el atraso entero.
+nada, y eso es lo que impide que una caida del proveedor barra el atraso entero. Las dos
+respuestas se leen con `marcas_de` (scripts/archive_beyond_horizon.py, L76A-N7): la que nombra
+otro simbolo o trae filas ilegibles no prueba que falte nada, ni sirve de control.
 
     scripts/resweep_cadence_gaps.py --feed long_short_ratio --dry-run
     scripts/resweep_cadence_gaps.py --feed ohlcv_1min --archive-exhausted
@@ -50,6 +52,7 @@ from app.ingest import (  # noqa: E402
     upsert_long_short,
     upsert_ohlcv,
 )
+from scripts.archive_beyond_horizon import SinRespuesta, marcas_de  # noqa: E402
 
 RESWEEP_DETECTION_SOURCE = "historical_resweep_cadence_v1"
 CONTROL_HOURS = 6
@@ -247,14 +250,17 @@ async def reconcilia_hueco_entero(
 
 async def _control(client, plan: FeedPlan, symbol: str) -> tuple[int, datetime, datetime]:
     """Una ventana RECIENTE de la misma identidad. Si esta vacia, la fuente esta muda
-    y no se puede archivar nada: no sabriamos distinguir 'ya no lo sirve' de 'caida'."""
+    y no se puede archivar nada: no sabriamos distinguir 'ya no lo sirve' de 'caida'.
+    Una respuesta que no habla de lo pedido cuenta como muda: 0 filas (L76A-N7)."""
     fin = datetime.now(UTC)
     inicio = fin - timedelta(hours=CONTROL_HOURS)
-    payload = await client.history(
-        plan.endpoint, [symbol], interval=plan.interval,
-        start_ts=int(inicio.timestamp()), end_ts=int(fin.timestamp()),
-    )
-    return len(payload.get(symbol, [])), inicio, fin
+    start_ts, end_ts = int(inicio.timestamp()), int(fin.timestamp())
+    payload = await client.history(plan.endpoint, [symbol], interval=plan.interval, start_ts=start_ts, end_ts=end_ts)
+    try:
+        return len(marcas_de(payload, symbol, start_ts, end_ts)), inicio, fin
+    except SinRespuesta as exc:
+        print(f"control de {symbol}: {exc}", file=sys.stderr)
+        return 0, inicio, fin
 
 
 async def run(feed: str | None, limit: int, dry_run: bool, archive_exhausted: bool) -> dict:
@@ -302,6 +308,12 @@ async def run(feed: str | None, limit: int, dry_run: bool, archive_exhausted: bo
                         if not devueltos:
                             resumen["ventanas_vacias"] += 1
                             if not archive_exhausted or dry_run:
+                                continue
+                            try:
+                                marcas_de(payload, ident["symbol"], int(inicio.timestamp()), int(fin.timestamp()))
+                            except SinRespuesta as exc:  # no habla de lo pedido: no es una ventana vacia
+                                print(f"{ident['feed']} {ident['symbol']} {inicio.isoformat()}: no se archiva, {exc}",
+                                      file=sys.stderr)
                                 continue
                             filas, c_ini, c_fin = await _control(client, plan, ident["symbol"])
                             if filas <= 0:

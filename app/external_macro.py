@@ -5,8 +5,8 @@ import csv
 import json
 import logging
 import re
-from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from html import unescape
 from io import StringIO
@@ -51,6 +51,8 @@ MAX_AGE_DAYS = {
 # calendario», y lo que publique una no cubre a la otra. Un `source` que no este aqui no cubre a ninguna.
 FUENTES_CALENDARIO = {"BLS calendar": "BLS", "BLS schedule": "BLS", "Federal Reserve": "FOMC"}
 VENTANA_EVENTO = timedelta(hours=72)
+# MAC-1: las fechas pasadas que una pasada puede retirar. Con mas, lo que falla es la lectura y no la tabla: no se toca ninguna.
+TOPE_PASADAS = 3
 CALENDARIO_POR_ACABAR = timedelta(days=14)
 # Los nombres de BLS que se guardan, ENTEROS. Buscando el nombre dentro del titulo, «Employment Situation of Veterans» entraba como NFP.
 EVENTOS_BLS = {
@@ -58,6 +60,14 @@ EVENTOS_BLS = {
     "consumer price index": "CPI EE.UU.",
     "producer price index": "PPI EE.UU.",
     "job openings and labor turnover survey": "JOLTS EE.UU.",
+}
+# MAC-1: la hora de Nueva York a la que sale cada una y su nombre tal cual lo escribe BLS. Es una segunda guarda: a otra hora solo
+# se guarda con ese nombre letra por letra.
+PUBLICACION_BLS = {
+    "NFP / Empleo EE.UU.": (time(8, 30), "Employment Situation"),
+    "CPI EE.UU.": (time(8, 30), "Consumer Price Index"),
+    "PPI EE.UU.": (time(8, 30), "Producer Price Index"),
+    "JOLTS EE.UU.": (time(10, 0), "Job Openings and Labor Turnover Survey"),
 }
 EASTERN = ZoneInfo("America/New_York")
 # El .ics de BLS declara su zona con un nombre propio que no es de la base IANA; US/Eastern es un
@@ -84,6 +94,10 @@ MONTHS = {
     )
     if name
 }
+# MAC-1: lo que la Fed anota tras los dias de una fila, y si la fila es una reunion. Los recortes de tipos de marzo de 2020
+# salieron de reuniones «(unscheduled)»; un «(notation vote)» aprueba un documento sin reunirse. Una nota que no este aqui no
+# se guarda y se dice.
+NOTAS_FOMC = {"unscheduled": True, "notation vote": False, "cancelled": False, "canceled": False}
 
 
 def parse_fred_csv(text: str, series_id: str, target: str) -> list[tuple[str, date, float, str]]:
@@ -165,34 +179,60 @@ def _nombre_bls(summary: str) -> str | None:
     return EVENTOS_BLS.get(" ".join(unescape(summary).replace("\\,", ",").split()).lower())
 
 
-def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
-    events: list[tuple[str, datetime, str, int, str]] = []
+def _es_la_publicacion(label: str, nombre: str, event_at: datetime) -> bool:
+    hora, exacto = PUBLICACION_BLS[label]
+    return event_at.astimezone(EASTERN).time() == hora or nombre.strip() == exacto
+
+
+def _bloques_ics(text: str) -> Iterator[dict[str, str]]:
     block: dict[str, str] | None = None
     for line in _unfold_ics(text):
         if line == "BEGIN:VEVENT":
             block = {}
         elif line == "END:VEVENT" and block is not None:
-            label = _nombre_bls(block.get("SUMMARY", ""))
-            raw = block.get("DTSTART")
-            if label and raw:
-                try:
-                    event_at = _instante_ics(block["DTSTART_PARAMS"], raw)
-                    key = f"bls-{label.split()[0].lower()}-{event_at:%Y%m%d%H%M}"
-                    events.append((key, event_at, label, 3, "BLS calendar"))
-                except ZonaDesconocida as exc:
-                    LOGGER.warning(
-                        "bls_calendar_evento_descartado motivo=tzid_desconocido tzid=%r evento=%r dtstart=%s",
-                        str(exc), label, raw,
-                    )
-                except ValueError:
-                    pass
+            yield block
             block = None
         elif block is not None and ":" in line:
             key, value = line.split(":", 1)
             name, _, parametros = key.partition(";")
             block[name] = value
             block[f"{name}_PARAMS"] = parametros
+
+
+def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
+    events: list[tuple[str, datetime, str, int, str]] = []
+    for block in _bloques_ics(text):
+        label = _nombre_bls(block.get("SUMMARY", ""))
+        raw = block.get("DTSTART")
+        if not label or not raw:
+            continue
+        try:
+            event_at = _instante_ics(block["DTSTART_PARAMS"], raw)
+        except ZonaDesconocida as exc:
+            LOGGER.warning(
+                "bls_calendar_evento_descartado motivo=tzid_desconocido tzid=%r evento=%r dtstart=%s",
+                str(exc), label, raw,
+            )
+            continue
+        except ValueError:
+            continue
+        if not _es_la_publicacion(label, block["SUMMARY"], event_at):
+            LOGGER.warning(
+                "bls_calendar_evento_descartado motivo=otra_hora nombre=%r evento=%r dtstart=%s", block["SUMMARY"], label, raw
+            )
+            continue
+        events.append((f"bls-{label.split()[0].lower()}-{event_at:%Y%m%d%H%M}", event_at, label, 3, "BLS calendar"))
     return events
+
+
+def _es_ajeno(block: Mapping[str, str]) -> bool:
+    """Un evento con hora legible que parse_bls_calendar descarta por su hora: no es nuestro, y no le falta al .ics."""
+    label = _nombre_bls(block.get("SUMMARY", ""))
+    try:
+        return bool(label) and not _es_la_publicacion(
+            label, block["SUMMARY"], _instante_ics(block["DTSTART_PARAMS"], block["DTSTART"]))
+    except (KeyError, ValueError):
+        return False
 
 
 def falta_en_el_ics(text: str, events: Sequence[EventoMacro]) -> str | None:
@@ -202,16 +242,17 @@ def falta_en_el_ics(text: str, events: Sequence[EventoMacro]) -> str | None:
     if not events:
         faltan.append("ningun evento")
     suyos = [line for line in lines if line.startswith(("SUMMARY:", "SUMMARY;")) and _nombre_bls(line.partition(":")[2])]
-    if len(suyos) != len(events):
-        faltan.append(f"{len(suyos) - len(events)} eventos sin hora legible")
+    if sin_hora := len(suyos) - len(events) - sum(map(_es_ajeno, _bloques_ics(text))):
+        faltan.append(f"{sin_hora} eventos sin hora legible")
     return ", ".join(faltan) or None
 
 
 # L43-B · el .ics de BLS acaba en diciembre del año en curso; el año siguiente solo esta en su pagina anual.
 FUENTE_BLS, FUENTE_BLS_PAGINA, FUENTE_FOMC = "BLS calendar", "BLS schedule", "Federal Reserve"
 BLS_NOMBRES = EVENTOS_BLS  # una sola lista: los nombres enteros que busca parse_bls_calendar
-# Dos fechas del mismo nombre a esta distancia o menos son la misma publicacion movida. Entre dos de verdad, lo minimo
-# en las paginas de 2026 y 2027 son 16 dias (PPI, 14 y 30 de enero de 2026).
+# Dos fechas del mismo nombre a esta distancia o menos son la misma publicacion dada dos veces: por el .ics y por la pagina
+# anual, o por la Fed antes y despues de moverla. Entre dos de verdad, lo minimo en las paginas de 2026 y 2027 son 16 dias (PPI,
+# 14 y 30 de enero de 2026). MAC-2: con esto no se retira ninguna de BLS; para eso esta su sitio en la serie (_en_su_sitio).
 MISMA_PUBLICACION = timedelta(days=15)
 _FILA_BLS = re.compile(
     r'<td class="date-cell"><p>([^<]*)</p></td>\s*<td class="time-cell"><p>([^<]*)</p></td>\s*'
@@ -241,7 +282,7 @@ def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | Non
     filas = _FILA_BLS.findall(text)
     meses = {" ".join(_plain_html(h).lower().split()) for h in re.findall(r"<h1[^>]*>(.*?)</h1>", text, re.S)}
     events: list[EventoMacro] = []
-    ilegibles = 0
+    ilegibles = ajenos = 0
     for fecha, hora, nombre in filas:
         label = BLS_NOMBRES.get(" ".join(unescape(nombre).lower().split()))
         if label is None:
@@ -255,6 +296,10 @@ def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | Non
             ilegibles += 1
             continue
         event_at = local.replace(tzinfo=EASTERN).astimezone(UTC)
+        if not _es_la_publicacion(label, unescape(nombre), event_at):
+            LOGGER.warning("bls_pagina_evento_descartado motivo=otra_hora nombre=%r evento=%r fecha=%s", nombre, label, event_at.isoformat())
+            ajenos += 1
+            continue
         key = f"bls-{label.split()[0].lower()}-{event_at:%Y%m%d%H%M}"
         events.append((key, event_at, label, 3, FUENTE_BLS_PAGINA))
     if not events:
@@ -273,7 +318,7 @@ def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | Non
     nombrados = sum(
         " ".join(unescape(n).lower().split()) in BLS_NOMBRES for n in re.findall(r"<strong[^>]*>([^<]*)</strong>", text)
     )
-    if text.count('class="desc-cell"') != len(filas) or nombrados != len(events) + ilegibles:
+    if text.count('class="desc-cell"') != len(filas) or nombrados != len(events) + ilegibles + ajenos:
         faltan.append("filas con otra forma")
     return events, ", ".join(faltan) or None
 
@@ -308,47 +353,121 @@ def _avisa_retiradas(fuente: str, sobran: Sequence[EventoMacro], movidos: Mappin
         )
 
 
+def _ics_alcanza(g: EventoMacro, ics: Sequence[EventoMacro]) -> bool:
+    """El .ics, entero, tendria que dar `g`: trae ese nombre antes y despues de ella, o algun evento de los nuestros en cada
+    mes de su año (asi alcanza tambien a la ultima del año)."""
+    suyas = [e[1] for e in ics if e[2] == g[2]]
+    meses = {e[1].astimezone(EASTERN).month for e in ics if _anio_ny(e[1]) == _anio_ny(g[1])}
+    return len(meses) == 12 or (bool(suyas) and min(suyas) < g[1] < max(suyas))
+
+
+def _casa(faltan: Sequence[EventoMacro], caben: Mapping[str, Sequence[EventoMacro]]) -> dict[str, EventoMacro]:
+    """A cada una que falta, por orden de fecha, la primera nueva de su sitio que quede libre: asi casan todas las que pueden."""
+    casadas: dict[str, EventoMacro] = {}
+    usadas: set[str] = set()
+    for g in faltan:
+        nueva = next((e for e in caben[g[0]] if e[0] not in usadas), None)
+        if nueva:
+            usadas.add(nueva[0])
+            casadas[g[0]] = nueva
+    return casadas
+
+
+def _en_su_sitio(
+    guardados: Sequence[EventoMacro], faltan: Iterable[EventoMacro], nuevas: Sequence[EventoMacro]
+) -> dict[str, EventoMacro]:
+    """MAC-2 · {clave de una guardada que ya no se da: la fecha nueva de ese nombre que ocupa su sitio}. Es la prueba de que se movio.
+
+    El sitio de una publicacion es lo que hay entre la guardada anterior y la siguiente de su nombre, sin contarlas; no son
+    unos dias fijos: en 2025, 2026 y 2027 entre dos seguidas hay de 16 dias (PPI, enero de 2026) a 76 (el cierre del gobierno
+    de 2025), y JOLTS sale dos veces en un mismo mes dos o tres veces al año. A la primera y a la ultima guardadas las limita su
+    año, y ahi una nueva puede ser la que sigue y no la que falta: solo prueban algo si en ese año no hay mas nuevas que faltas.
+
+    Cada nueva prueba una sola mudanza. Con menos nuevas que faltas en el mismo sitio no se sabe cual se movio y cual es un nombre
+    retocado: no sale ninguna. Por eso solo se da la que casa se repartan como se repartan (sin ella casaria una menos).
+    """
+    faltan, sitios = sorted(faltan, key=lambda g: g[1]), {}
+    for nombre in {g[2] for g in faltan}:
+        suyas, libres = ([e for e in x if e[2] == nombre] for x in (faltan, sorted(nuevas, key=lambda e: e[1])))
+        serie = [g[1] for g in guardados if g[2] == nombre]
+        por_anio = Counter(_anio_ny(e[1]) for e in libres)
+        por_anio.subtract(_anio_ny(g[1]) for g in suyas)
+        caben: dict[str, list[EventoMacro]] = {}
+        for g in suyas:
+            antes, despues = max((t for t in serie if t < g[1]), default=None), min((t for t in serie if t > g[1]), default=None)
+            anio = _anio_ny(g[1])
+            caben[g[0]] = [] if (antes is None or despues is None) and por_anio[anio] > 0 else [
+                e for e in libres
+                if (_anio_ny(e[1]) >= anio if antes is None else e[1] > antes) and (_anio_ny(e[1]) <= anio if despues is None else e[1] < despues)
+            ]
+        casadas = _casa(suyas, caben)
+        sitios |= {k: e for k, e in casadas.items() if len(_casa([g for g in suyas if g[0] != k], caben)) < len(casadas)}
+    return sitios
+
+
 def une_bls(
     ics: Sequence[EventoMacro],
     ics_entero: bool,
     paginas: Mapping[int, list[EventoMacro]],
     guardados: Sequence[EventoMacro],
     ahora: datetime,
+    por_probar: dict[str, str] | None = None,
 ) -> tuple[list[EventoMacro], list[EventoMacro]]:
     """(lo que se escribe, lo guardado que sobra). `ics` vacio: esta vez no se leyo. `paginas`: solo las que se leyeron
     ENTERAS, por su año.
 
-    Si el .ics y la pagina dan dos fechas para la misma publicacion, vale la del .ics; si no se leyo entero, valen ademas
-    las que tenia guardadas y esta lectura no mueve. Sobra una fecha guardada y aun futura que no da ninguna fuente, y
-    solo en tres casos: se leyo la pagina de su año (dos publicaciones de verdad estan las dos en ella), era del .ics y el
-    .ics, entero, la cubre -da ese nombre antes y despues de ella-, o una fecha recien leida es la misma publicacion movida.
-    En lo demas se queda.
+    Si el .ics y la pagina dan dos fechas para la misma publicacion, valen las dos (si ya paso, la del .ics); si no se leyo entero, valen ademas
+    las que tenia guardadas. Una fecha guardada y aun futura que un fichero leido entero tendria que dar y no da SOBRA solo si
+    otra nueva ocupa su sitio (MAC-2, _en_su_sitio). Sin esa prueba se queda: puede ser un nombre retocado, y que falte
+    una publicacion de verdad es peor que que sobre una (bls_futuras_sin_prueba las dice).
+
+    `por_probar` {la vieja: la nueva} es lo que se recuerda de una lectura a otra: una fecha nueva que entro cuando la vieja aun
+    no se podia retirar, por un .ics cortado o porque el otro fichero seguia dando la vieja. En la lectura en que ya se puede, la
+    nueva no lo parece: esta guardada.
     """
+    por_probar = {} if por_probar is None else por_probar
     claves = {g[0] for g in guardados}
     del_ics = {e[0]: e for e in ics}
-    futuras = [g for g in guardados if g[1] >= ahora and g[0] not in del_ics]
     if not ics_entero:
-        movidas = {g[0] for g, _ in _misma_publicacion(futuras, [e for e in ics if e[0] not in claves])}
-        del_ics = {g[0]: g for g in guardados if g[4] == FUENTE_BLS and g[0] not in movidas} | del_ics
+        del_ics = {g[0]: g for g in guardados if g[4] == FUENTE_BLS} | del_ics
     de_pagina = {e[0]: e for eventos in paginas.values() for e in eventos}
+    ficheros = (list(ics), list(de_pagina.values()))
+    # Dos fechas distintas solo si el .ics tendria que dar la de la pagina. Si no llega hasta ella no la niega: el JOLTS del 1 de
+    # diciembre movido al 21 no es el del 5 de enero, que todavia no trae.
+    suyas_ics = list(del_ics.values())
     for uno, otro in _misma_publicacion(
-        [e for e in del_ics.values() if e[0] not in de_pagina],
-        [e for e in de_pagina.values() if e[0] not in del_ics],
+        [e for e in suyas_ics if e[0] not in de_pagina],
+        [e for e in de_pagina.values() if e[0] not in del_ics and _ics_alcanza(e, suyas_ics)],
     ):
         LOGGER.warning(
-            "bls_fechas_distintas evento=%r ics=%s pagina=%s vale=ics", uno[2], uno[1].isoformat(), otro[1].isoformat()
+            "bls_fechas_distintas evento=%r ics=%s pagina=%s vale=%s",
+            uno[2], uno[1].isoformat(), otro[1].isoformat(), "las_dos" if otro[1] >= ahora else "ics",
         )
-        del de_pagina[otro[0]]
+        if otro[1] < ahora:
+            del de_pagina[otro[0]]
     leidos = {k: del_ics.get(k, e) for k, e in de_pagina.items()} | {e[0]: e for e in ics}
+    enteras = leidos if ics_entero else {k: leidos[k] for k in de_pagina}  # lo que da un fichero leido entero
 
-    def cubre_el_ics(g: EventoMacro) -> bool:  # a medias no llega aqui ninguna suya: siguen en del_ics
-        suyas = [e[1] for e in ics if e[2] == g[2]]
-        return g[4] == FUENTE_BLS and bool(suyas) and min(suyas) < g[1] < max(suyas)
-
-    sin_fuente = [g for g in futuras if g[0] not in leidos and g[0] not in del_ics]
-    movidos = {g[0]: e for g, e in _misma_publicacion(sin_fuente, [e for e in leidos.values() if e[0] not in claves])}
-    sobran = [g for g in sin_fuente if g[0] in movidos or _anio_ny(g[1]) in paginas or cubre_el_ics(g)]
+    # Si solo uno de los dos ha dejado de dar una, no sale, pero cuenta: la nueva puede ser la suya y no la de al lado.
+    da_ics, da_pagina = ({e[0] for e in fichero} for fichero in ficheros)
+    sin_una = [
+        g for g in guardados
+        if (_anio_ny(g[1]) in paginas and g[0] not in da_pagina) or (ics_entero and g[0] not in da_ics and _ics_alcanza(g, ics))
+    ]
+    faltan = [g for g in sin_una if g[0] not in leidos and g[0] not in del_ics]
+    nuevas, serie = [e for k, e in enteras.items() if k in por_probar.values()], [g for g in guardados if g[0] not in por_probar.values()]
+    movidos = {k: e for k, e in _en_su_sitio(serie, [g for g in sin_una if g in serie], nuevas).items() if por_probar.get(k) == e[0]}
+    movidos |= _en_su_sitio(guardados, sin_una, [e for k, e in enteras.items() if k not in claves])
+    sobran = [g for g in faltan if g[1] >= ahora and g[0] in movidos]
     _avisa_retiradas("bls", sobran, movidos)
+
+    for fichero in filter(None, ficheros):
+        suyas, hasta = {e[0] for e in fichero}, max(e[1] for e in fichero)
+        for vieja in [k for k, nueva in por_probar.items() if {k, nueva} <= suyas]:
+            del por_probar[vieja]  # da las dos: son dos publicaciones
+        siguen = [g for g in guardados if g[0] not in suyas and g[1] <= hasta and g not in sobran]
+        nuevas = [e for e in fichero if e[0] in leidos and e[0] not in claves]
+        por_probar |= {k: e[0] for k, e in _en_su_sitio(guardados, siguen, nuevas).items()}
     return list(leidos.values()), sobran
 
 
@@ -357,12 +476,43 @@ def _plain_html(value: str) -> str:
 
 
 def parse_fomc_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
-    return [evento for _, _, eventos in _anios_fomc(text) for evento in eventos]
+    return [evento for _, _, eventos, _ in _anios_fomc(text) for evento in eventos]
 
 
-def _anios_fomc(text: str) -> list[tuple[int, int, list[EventoMacro]]]:
-    """(año, reuniones que lista, las que se leen) de cada encabezado de la pagina."""
-    anios: list[tuple[int, int, list[EventoMacro]]] = []
+_DIAS_FOMC = re.compile(r"(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*\**\s*(?:\(([^()]*)\)\s*\**)?")
+
+
+def _mes(texto: str) -> int | None:
+    """El numero de un mes escrito entero o abreviado con tres letras o mas («Apr», «Sept.»)."""
+    texto = texto.strip().rstrip(".").lower()
+    return next((n for nombre, n in MONTHS.items() if len(texto) >= 3 and nombre.startswith(texto)), None)
+
+
+def _decision_fomc(meses: str, uno: int, dos: int | None, year: int, *, primera: bool, sola: bool) -> date | None:
+    """El dia de la decision, que es el ultimo de la reunion. None: no se lee, y no se inventa.
+
+    «Apr/May 30-1» acaba en el segundo mes. «Dec/Jan 31-1» acaba en enero del año siguiente al de su encabezado, salvo que
+    abra la lista de su año: entonces empezo en diciembre del anterior. Si es la unica fila no se sabe cual de las dos.
+    """
+    numeros = [_mes(m) for m in re.split(r"[/–-]", meses)]
+    try:
+        if len(numeros) == 1 and numeros[0] and (dos is None or uno < dos):
+            return date(year, numeros[0], dos or uno)
+        if len(numeros) != 2 or None in numeros or dos is None or numeros[1] != numeros[0] % 12 + 1:
+            return None
+        cruza = numeros[0] == 12
+        if cruza and sola:
+            return None
+        year -= cruza and primera
+        empieza, acaba = date(year, numeros[0], uno), date(year + cruza, numeros[1], dos)
+    except ValueError:
+        return None
+    return acaba if (acaba - empieza).days <= 7 else None
+
+
+def _anios_fomc(text: str) -> list[tuple[int, int, list[EventoMacro], list[str]]]:
+    """(año, reuniones que lista, las que se leen, las que llevan una nota desconocida) de cada encabezado de la pagina."""
+    anios: list[tuple[int, int, list[EventoMacro], list[str]]] = []
     headings = list(
         re.finditer(
             r"<h4[^>]*>.*?(?P<year>20\d{2})\s+FOMC Meetings.*?</h4>",
@@ -370,32 +520,54 @@ def _anios_fomc(text: str) -> list[tuple[int, int, list[EventoMacro]]]:
             re.I | re.S,
         )
     )
+    # Cada mes con la fecha de SU fila: si le falta, no se coge la de la siguiente.
     entry_pattern = re.compile(
-        r'fomc-meeting__month[^>]*>(?P<month>.*?)</div>.*?'
-        r'fomc-meeting__date[^>]*>(?P<days>.*?)</div>',
+        r'fomc-meeting__month[^>]*>(?P<month>(?:(?!</div>).)*)</div>(?:(?!fomc-meeting__month).)*?'
+        r'fomc-meeting__date[^>]*>(?P<days>(?:(?!</div>).)*)</div>',
         re.I | re.S,
     )
     for index, heading in enumerate(headings):
         year = int(heading.group("year"))
         end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
         bloque = text[heading.end() : end]
+        filas = max(len(re.findall(f"fomc-meeting__{x}", bloque, re.I)) for x in ("month", "date"))
+        sola = filas == 1
         events: list[EventoMacro] = []
-        for match in entry_pattern.finditer(bloque):
-            month_name = _plain_html(match.group("month")).lower()
-            day_numbers = re.findall(r"\d{1,2}", _plain_html(match.group("days")))
-            if month_name not in MONTHS or not day_numbers:
+        raras: list[str] = []
+        for numero, match in enumerate(entry_pattern.finditer(bloque)):
+            meses, dias = (" ".join(_plain_html(match.group(x)).split()) for x in ("month", "days"))
+            leido = _DIAS_FOMC.fullmatch(dias)
+            if leido is None:
                 continue
-            decision_day = int(day_numbers[-1])
-            try:
-                local = datetime.combine(
-                    date(year, MONTHS[month_name], decision_day), time(14, 0), EASTERN
-                )
-            except ValueError:
+            uno, dos, nota = leido.groups()
+            if nota is not None:
+                es_reunion = NOTAS_FOMC.get(nota.strip().lower())
+                if es_reunion is None:
+                    raras.append(f"{meses} {dias}"[:60])
+                    continue
+                if not es_reunion:
+                    filas -= 1
+                    continue
+            dia = _decision_fomc(meses, int(uno), dos and int(dos), year, primera=numero == 0, sola=sola)
+            if dia is None:
                 continue
-            event_at = local.astimezone(UTC)
+            event_at = datetime.combine(dia, time(14, 0), EASTERN).astimezone(UTC)
             events.append((f"fomc-{event_at:%Y%m%d}", event_at, "Decisión FOMC", 3, FUENTE_FOMC))
-        anios.append((year, max(len(re.findall(f"fomc-meeting__{x}", bloque, re.I)) for x in ("month", "date")), events))
+        anios.append((year, filas, events, raras))
     return anios
+
+
+def _huecos_fomc(year: int, filas: int, events: Sequence[EventoMacro], raras: Sequence[str]) -> list[str]:
+    """Lo que le falta a un año de la pagina de la Fed para estar entero."""
+    huecos = []
+    if raras:
+        huecos.append(f"{len(raras)} reuniones de {year} con una nota desconocida ({'; '.join(raras)})")
+    if ilegibles := filas - len(events) - len(raras):
+        huecos.append(f"{ilegibles} reuniones de {year} sin fecha legible")
+    suyos = {(e[1].astimezone(EASTERN).month - 1) // 3 for e in events if _anio_ny(e[1]) == year}
+    if not huecos and len(suyos) < 4:
+        huecos.append(f"un trimestre de {year} sin reuniones")
+    return huecos
 
 
 def anios_enteros_fomc(text: str, anio: int) -> tuple[set[int], str | None]:
@@ -408,15 +580,32 @@ def anios_enteros_fomc(text: str, anio: int) -> tuple[set[int], str | None]:
     """
     faltan = [] if "</html>" in text.lower() else ["cortada antes de su final"]
     anios = [x for x in _anios_fomc(text) if x[0] >= anio]
-    cubre = {year for year, _, _ in anios}
+    cubre = {x[0] for x in anios}
     if anio not in cubre:
         faltan.append(f"sin {anio}")
-    for year, filas, events in anios:
-        if len(events) != filas:
-            faltan.append(f"{filas - len(events)} reuniones de {year} sin fecha legible")
-        elif len({(e[1].astimezone(EASTERN).month - 1) // 3 for e in events}) < 4:
-            faltan.append(f"un trimestre de {year} sin reuniones")
+    for x in anios:
+        faltan += _huecos_fomc(*x)
     return (set(), ", ".join(faltan)) if faltan else (cubre, None)
+
+
+def pasados_enteros_fomc(text: str, anio: int) -> tuple[set[int], str | None]:
+    """(los años hasta `anio`, el que corre, que la pagina trae enteros, lo que le falta a los de antes).
+
+    De un año ya publicado la Fed no quita reuniones: con menos de ocho leidas, o con un año sin encabezado en medio, a la
+    pagina le falta un trozo y de lo pasado no cubre nada. Lo que le falte a `anio` o a su final lo dice anios_enteros_fomc.
+    """
+    anios = [x for x in _anios_fomc(text) if x[0] <= anio]
+    if "</html>" not in text.lower() or not anios:
+        return set(), None
+    hay = {x[0] for x in anios}
+    faltan = [f"sin {year}" for year in range(min(hay), anio) if year not in hay]
+    for x in anios:
+        huecos = _huecos_fomc(*x)
+        if x[0] < anio:
+            faltan += huecos
+        if not huecos and len(x[2]) < 8:
+            faltan.append(f"{len(x[2])} reuniones de {x[0]} y son ocho al año")
+    return (set(), ", ".join(faltan)) if faltan else (hay, None)
 
 
 def retira_fomc(
@@ -428,6 +617,124 @@ def retira_fomc(
     movidos = _misma_publicacion(sobran, [e for e in leidos if e[0] not in claves])
     _avisa_retiradas("fomc", sobran, {g[0]: e for g, e in movidos})
     return sobran
+
+
+def _ics_cubre(g: EventoMacro, ics: Sequence[EventoMacro]) -> bool:
+    """El .ics cubre una fecha pasada si trae ENTERO su año (algun evento de los nuestros en cada uno de los doce meses) y ese
+    nombre antes y despues de ella. Sin leer, o a medias, `ics` llega vacio y no cubre nada."""
+    suyas = [e[1] for e in ics if e[2] == g[2]]
+    meses = {e[1].astimezone(EASTERN).month for e in ics if _anio_ny(e[1]) == _anio_ny(g[1])}
+    return len(meses) == 12 and bool(suyas) and min(suyas) < g[1] < max(suyas)
+
+
+def _a_otra_hora(g: EventoMacro, eventos: Iterable[EventoMacro]) -> bool:
+    """MAC1-R: `g` no esta a ninguna hora de Nueva York que su publicacion REPITA en el fichero de su fuente. Una sola vez no
+    es costumbre: es una movida. Si el fichero no repite ninguna, no se sabe la suya y no esta a otra."""
+    veces = Counter(e[1].astimezone(EASTERN).time() for e in eventos if e[2] == g[2])
+    habituales = {hora for hora, n in veces.items() if n > 1}
+    return bool(habituales) and g[1].astimezone(EASTERN).time() not in habituales
+
+
+def _pasadas_sin_listar(
+    guardados: Sequence[EventoMacro],
+    leidos: Sequence[EventoMacro],
+    ics: Sequence[EventoMacro],
+    paginas: Mapping[int, Sequence[EventoMacro]],
+    ahora: datetime,
+) -> list[EventoMacro]:
+    """Lo guardado y ya PASADO que no esta en nada de lo leido.
+
+    `ics` y `paginas` son solo lecturas enteras; `leidos`, todo lo que se escribe. Una fecha que la pagina anual da y
+    une_bls cambia por la del .ics sigue estando en la pagina: no es de estas.
+    """
+    leidas = {e[:2] for e in (*leidos, *ics, *(e for eventos in paginas.values() for e in eventos))}
+    return [g for g in guardados if g[1] < ahora and g[:2] not in leidas]
+
+
+def pasadas_sin_fuente(
+    guardados: Sequence[EventoMacro],
+    leidos: Sequence[EventoMacro],
+    fomc_enteros: set[int],
+    ics: Sequence[EventoMacro],
+    paginas: Mapping[int, Sequence[EventoMacro]],
+    ahora: datetime,
+) -> list[EventoMacro]:
+    """MAC-1: lo guardado y ya PASADO que no trae la fuente que lo escribio, si esta vez dio entero ese año.
+
+    Cada fuente juzga solo lo suyo. A la Fed le basta con no listarla: a un año suyo con una fila de menos se le nota. A BLS
+    no (MAC1-R): un nombre retocado o un hueco de un evento dejan el fichero igual de entero, asi que ademas la fila tiene
+    que estar a una hora que no es la de su publicacion. Lo demas se queda y se dice (bls_ya_no_da).
+    """
+    def cubierta(g: EventoMacro) -> bool:
+        if g[4] == FUENTE_FOMC:
+            return _anio_ny(g[1]) in fomc_enteros
+        if g[4] == FUENTE_BLS:
+            return _ics_cubre(g, ics) and _a_otra_hora(g, ics)
+        return _a_otra_hora(g, paginas.get(_anio_ny(g[1]), ()))
+
+    return [g for g in _pasadas_sin_listar(guardados, leidos, ics, paginas, ahora) if cubierta(g)]
+
+
+def bls_ya_no_da(
+    guardados: Sequence[EventoMacro],
+    leidos: Sequence[EventoMacro],
+    ics: Sequence[EventoMacro],
+    paginas: Mapping[int, Sequence[EventoMacro]],
+    ahora: datetime,
+) -> list[EventoMacro]:
+    """MAC1-R: lo pasado de BLS que su fichero, leido entero, alcanza y no da, salga o no. El .ics alcanza desde el mes en
+    que empieza: si deja de traer un año, de ese año no dice nada."""
+    desde = min((e[1] for e in ics), default=ahora).astimezone(EASTERN).replace(day=1, hour=0, minute=0)
+
+    def alcanza(g: EventoMacro) -> bool:
+        if g[4] == FUENTE_BLS:
+            return bool(ics) and g[1] >= desde
+        return g[4] == FUENTE_BLS_PAGINA and _anio_ny(g[1]) in paginas
+
+    return [g for g in _pasadas_sin_listar(guardados, leidos, ics, paginas, ahora) if alcanza(g)]
+
+
+def bls_futuras_sin_prueba(
+    guardados: Sequence[EventoMacro],
+    leidos: Sequence[EventoMacro],
+    ics: Sequence[EventoMacro],
+    paginas: Mapping[int, Sequence[EventoMacro]],
+    ahora: datetime,
+) -> list[EventoMacro]:
+    """MAC-2: lo aun futuro de BLS que su fichero, leido entero, tendria que dar y no da, lo retire une_bls o no. Como en
+    pasadas_sin_fuente, `ics` y `paginas` son solo lecturas enteras: sin el .ics, de lo suyo no se dice nada."""
+    leidas = {e[:2] for e in (*leidos, *ics, *(e for eventos in paginas.values() for e in eventos))}
+    return [
+        g for g in guardados
+        if g[1] >= ahora and g[:2] not in leidas and (
+            _anio_ny(g[1]) in paginas if g[4] == FUENTE_BLS_PAGINA
+            else g[4] == FUENTE_BLS and bool(ics) and (_anio_ny(g[1]) in paginas or _ics_alcanza(g, ics)))
+    ]
+
+
+# Las filas que este proceso ya ha dicho que se quedan, y el pool con el que lo dijo (otro pool, otra base): el calendario se lee
+# cada hora y seguirian saliendo. Va la fila entera: si su fuente la vuelve a dar cambia su fetched_at, y si la pierde otra vez se
+# dice otra vez. Un arranque del servicio empieza de cero.
+_dichas: tuple[object, set[tuple[Any, ...]]] = (None, set())
+# MAC-2: lo que une_bls recuerda de una lectura a otra, con la misma regla: es de un pool y un arranque empieza de cero. Si se
+# pierde, la vieja y la nueva se quedan las dos y se dice.
+_por_probar: tuple[object, dict[str, str]] = (None, {})
+
+
+def _sin_decir(pool: object, filas: Iterable[tuple[Any, ...]]) -> set[tuple[Any, ...]]:
+    global _dichas
+    if _dichas[0] is not pool:
+        _dichas = (pool, set())
+    nuevas = set(filas) - _dichas[1]
+    _dichas[1].update(nuevas)
+    return nuevas
+
+
+def _recuerda(pool: object) -> dict[str, str]:
+    global _por_probar
+    if _por_probar[0] is not pool:
+        _por_probar = (pool, {})
+    return _por_probar[1]
 
 
 def _calendario_hasta(events: Sequence[Mapping[str, Any]]) -> dict[str, datetime | None]:
@@ -920,6 +1227,7 @@ async def refresh_external_macro(
     bls_ics: list[EventoMacro] = []
     bls_ics_entero = False
     fomc_enteros: set[int] = set()
+    fomc_pasados: set[int] = set()
     bls_paginas: dict[int, list[EventoMacro]] = {}
     errors: list[str] = []
     for (name, _request), result in zip(requests, results, strict=True):
@@ -949,8 +1257,9 @@ async def refresh_external_macro(
             elif name == "fomc":
                 calendar_events.extend(parse_fomc_calendar(result))
                 fomc_enteros, falta = anios_enteros_fomc(result, _anio_ny(ahora))
-                if falta:
-                    errors.append(f"{name}: incompleta, {falta}")
+                fomc_pasados, falta_pasados = pasados_enteros_fomc(result, _anio_ny(ahora))
+                if falta or falta_pasados:
+                    errors.append(f"{name}: incompleta, {', '.join(x for x in (falta, falta_pasados) if x)}")
             elif name == "etf":
                 observations.extend(parse_coinglass_etf(result))
         except PaginaBlsNoLeida as exc:
@@ -961,14 +1270,34 @@ async def refresh_external_macro(
     observations = list({(row[0], row[1]): row for row in observations}.values())
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
-            guardados = [tuple(fila) for fila in await conn.fetch(
-                "SELECT event_key, event_at, title, importance::int, source FROM macro_event WHERE source = ANY($1::text[])",
+            filas = await conn.fetch(
+                "SELECT event_key, event_at, title, importance::int, source, fetched_at FROM macro_event WHERE source = ANY($1::text[])",
                 [FUENTE_BLS, FUENTE_BLS_PAGINA, FUENTE_FOMC],
-            )]
+            )
+            guardados = [tuple(fila)[:5] for fila in filas]
             sobran = retira_fomc(calendar_events, fomc_enteros, [g for g in guardados if g[4] == FUENTE_FOMC], ahora)
             de_bls, sobran_bls = une_bls(
-                bls_ics, bls_ics_entero, bls_paginas, [g for g in guardados if g[4] != FUENTE_FOMC], ahora)
+                bls_ics, bls_ics_entero, bls_paginas, [g for g in guardados if g[4] != FUENTE_FOMC], ahora, _recuerda(pool))
             sobran += sobran_bls
+            leidos, ics_entero = [*calendar_events, *de_bls], bls_ics if bls_ics_entero else []
+            pasadas = pasadas_sin_fuente(
+                guardados, leidos, fomc_pasados if fomc_enteros else set(), ics_entero, bls_paginas, ahora)
+            sin_fuente = {*bls_ya_no_da(guardados, leidos, ics_entero, bls_paginas, ahora), *pasadas}
+            if len(pasadas) > TOPE_PASADAS:
+                errors.append(
+                    f"macro_event: {len(pasadas)} fechas pasadas no estan en su fuente y el tope es {TOPE_PASADAS}, no se retira ninguna")
+                pasadas = []
+            sobran += pasadas
+            futuras = set(bls_futuras_sin_prueba(guardados, leidos, ics_entero, bls_paginas, ahora))
+            se_quedan = _sin_decir(pool, (tuple(fila) for fila in filas if tuple(fila)[:5] in (sin_fuente | futuras).difference(sobran)))
+            for fila in filas:
+                entera = json.dumps(dict(fila), ensure_ascii=False, default=lambda v: v.isoformat())
+                if tuple(fila)[:5] in pasadas:  # la fila entera: con esto se vuelve a poner
+                    LOGGER.warning("macro_event_pasada_retirada fila=%s", entera)
+                elif tuple(fila) in se_quedan:
+                    LOGGER.warning(
+                        "macro_event_%s_se_queda motivo='su fuente ya no la da: otro nombre, otra fecha o un hueco' fila=%s",
+                        "futura" if tuple(fila)[:5] in futuras else "pasada", entera)
             calendar_events = list({(row[0], row[1]): row for row in (*de_bls, *calendar_events)}.values())
             if observations:
                 await conn.executemany(

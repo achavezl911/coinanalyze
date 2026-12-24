@@ -58,10 +58,7 @@ async def _copia(dsn: str, origen: str, destino: str) -> None:
 async def _borra(dsn: str, base: str) -> None:
     adm = await asyncpg.connect(_con_base(dsn, "postgres"))
     try:
-        try:
-            await adm.execute(f'DROP DATABASE IF EXISTS "{base}" WITH (FORCE)')
-        except asyncpg.InsufficientPrivilegeError:  # FORCE no puede echar a un autovacuum sin rol; el DROP a secas lo cancela solo
-            await adm.execute(f'DROP DATABASE IF EXISTS "{base}"')
+        await borra_base(adm, base)
     finally:
         await adm.close()
 
@@ -87,6 +84,16 @@ def _nada_buscado():
     las mismas fechas. Sin importar nada: test_l18_saltadas copia este fichero sin app/."""
     if metrics := sys.modules.get("app.metrics"):
         metrics._BUSCADO.clear()
+
+
+@pytest.fixture(autouse=True)
+def _nada_oido():
+    """Lo que cada colector ha oido a cada bolsa (app/escucha.py) es del proceso: sin esto, la prueba que mueve un consumidor deja a
+    la siguiente con el canal cortado y sus minutos en 0 segundos (LR10-S). Sin importar nada, como arriba."""
+    for modulo in ("app.ws_collector", "app.scalp_collector"):
+        for venue, escucha in getattr(sys.modules.get(modulo), "ESCUCHA", {}).items():
+            escucha.__init__()
+            escucha.venue = venue
 
 
 @pytest.fixture
@@ -141,3 +148,13 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         asyncio.run(_borra(_CLONADA["origen"], _CLONADA["destino"]))
         os.environ["TEST_DATABASE_URL"] = _CLONADA.pop("origen")
         _CLONADA.clear()
+
+
+@pytest.fixture(autouse=True)
+def _sin_la_conexion_de_otra_prueba():
+    """29 pruebas acaban binance_loop a mitad y dejan su conexion falsa en BINANCE_WS (en marcha, solo queda asi al apagar). Mas de
+    BINANCE_MUDO_S despues, el monitor() de otra prueba del mismo proceso la daba por callada y lo decia en el log (CI de PR 387)."""
+    yield
+    if colector := sys.modules.get("app.scalp_collector"):
+        colector.BINANCE_WS.clear()
+        colector.BINANCE_OIDO.clear()

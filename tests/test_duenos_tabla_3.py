@@ -37,6 +37,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from borra_base import borra_base
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "tests/fixtures"))
@@ -266,12 +267,13 @@ def test_d_cierre_de_imports(tmp_path):
     # con app.scalp_logic, que el colector ya importaba; solo lee
     # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
     ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py", "app/liq_escucha.py",
-                                      "app/datos/ohlcv.py"},
+                                      "app/datos/ohlcv.py", "app/libro_local.py"},  # tren 11 (K132): el libro en memoria salio de el
              "app.orderflow": {mfh},
              "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
              "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
+        ganan[modulo] |= {"app/escucha.py"}  # L73-S: si una conexion callada sigue viva; no toca la base
     for modulo in ("app.bot", "app.bot.vigia"):  # L67: lo importa app.libro; escribe solo libro_reposicion
         ganan[modulo] |= {"app/libro_reposicion.py"}
         ganan[modulo] |= {"app/bot/errores.py"}  # LOG-1-R: el texto de un error; no toca la base
@@ -320,7 +322,7 @@ def _dos_bases(prefijo: str):
         adm = await asyncpg.connect(os.environ["TEST_DATABASE_URL"])
         try:
             for b in (una, otra):
-                await adm.execute(f"DROP DATABASE IF EXISTS {b} WITH (FORCE)")
+                await borra_base(adm, b)
         finally:
             await adm.close()
 

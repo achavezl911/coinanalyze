@@ -32,6 +32,7 @@
 # Y el check: sus tres invocaciones (A56) y los dos modos de SIGPIPE (A89) sobre el escenario bueno, y uno
 # plantado. No usa produccion ni el espejo. Al salir: 0 bases k107_ctl_<pid>*, el arbol intacto.
 set -u
+export PGTZ=UTC  # las horas de los plantados van en UTC, este donde este el servidor de pruebas
 AQUI=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || { echo "control: no resuelvo mi directorio"; exit 2; }
 REPO=$(cd -- "$AQUI/../.." && pwd -P)
 CHK="$AQUI/K107-el-resultado-que-sale-de-su-plan.sh"
@@ -131,7 +132,7 @@ planta guardado_que_no_sale 1 "^   - A 3945: lo guardado dice objetivo" "una fil
 
 # B · lo que sirve la ruta plantada en la misma copia y a la misma hora
 mkdir -p "$T/malo"; cp -a "$REPO/app" "$REPO/config" "$T/malo/"
-sed -i 's|^             or (resultados.get(f\["registro_id"\]) or {}).get("estado") == RES.ABIERTO\]$|             or True]|' "$T/malo/app/entradas/ruta.py"
+sed -i 's|^    abiertos = \[rid for rid, r in resultados.items() if r.get("estado") == RES.ABIERTO\]$|    abiertos = list(resultados)|' "$T/malo/app/entradas/ruta.py"
 [ "$(diff "$REPO/app/entradas/ruta.py" "$T/malo/app/entradas/ruta.py" | grep -c '^>')" = 1 ] || { echo "control: el plantado de la ruta (B) no mordio una linea"; exit 2; }
 b=$(copia ruta base)
 sirve "$T/malo" "$b" "$RELOJ" "$T/s-ruta.json"

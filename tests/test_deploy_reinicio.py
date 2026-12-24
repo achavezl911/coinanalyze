@@ -39,17 +39,39 @@ COLECTORES = ("coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-
 
 SYSTEMCTL = r"""#!/usr/bin/env bash
 echo "$*" >> "$SB/systemctl.log"
-modo=normal; args=()
+modo=normal; args=(); callado=""
 for a in "$@"; do
   case "$a" in
     --job-mode=ignore-requirements|--job-mode=ignore-dependencies) modo=ignora ;;
-    --quiet|--job-mode=*) ;;
+    --quiet) callado=1 ;;
+    --job-mode=*) ;;
     *) args+=("$a") ;;
   esac
 done
 set -- "${args[@]}"
 cmd=$1; shift
 desde=""
+# De una unidad cuyo fichero no vale, lo que contesta systemd 257: vacia o enlazada a /dev/null, «masked»; perdida, «not-found»; con algo
+# dentro y sin su seccion, no la carga. Parar una que no esta cargada ni corre da 5, y las demas se paran igual.
+carga=""
+mira(){
+  local f="$SB/units/${1%.service}.service" t=""
+  case "$1" in *.timer) f="$SB/units/$1" ;; esac
+  carga=""
+  if [ ! -e "$f" ]; then carga=not-found
+  elif [ ! -s "$f" ]; then carga=masked
+  else
+    IFS= read -r -d '' t < "$f"
+    case "$t" in *'[Service]'*|*'[Timer]'*|*WorkingDirectory=*|*PartOf=*) ;; *) carga=bad-setting ;; esac
+  fi
+}
+case "$cmd" in is-enabled|is-active) mira "$1" ;; esac
+case "$cmd $carga" in
+  'is-enabled masked') [ -n "$callado" ] || echo masked; exit 1 ;;
+  'is-enabled not-found') [ -n "$callado" ] || echo not-found; exit 4 ;;
+  'is-active not-found') [ ! -e "$SB/parado-${1%.service}" ] || { [ -n "$callado" ] || echo inactive; exit 4; } ;;
+esac
+mal=0
 efecto(){  # con lo menos posible fuera de bash: lo llama cada orden, por cada unidad
   echo "$1 $2" >> "$SB/efecto.log"
   if [ "$1" = stop ]; then
@@ -66,6 +88,14 @@ case "$cmd" in
     for u in "$@"; do
       u=${u%.service}
       [ "$cmd" = try-restart ] && [ -e "$SB/parado-$u" ] && continue
+      mira "$u"
+      case "$cmd $carga" in
+        'stop not-found'|'stop bad-setting')
+          [ ! -e "$SB/parado-$u" ] || { echo "Failed to stop $u.service: Unit $u.service not loaded." >&2; mal=5; continue; } ;;
+        *' '|'stop masked') ;;
+        *' not-found') echo "Failed to $cmd $u.service: Unit $u.service not found." >&2; mal=5; continue ;;
+        *) echo "Failed to $cmd $u.service: Unit $u.service is $carga." >&2; mal=1; continue ;;
+      esac
       efecto "$cmd" "$u"
       [ "$u" = coinalyze-api ] && [ "$modo" = normal ] || continue
       for p in coinalyze-orderflow coinalyze-libro coinalyze-bot; do
@@ -77,7 +107,7 @@ case "$cmd" in
           *) [ -e "$SB/parado-$p" ] || efecto restart "$p" ;;
         esac
       done
-    done ;;
+    done; exit "$mal" ;;
   show) n=0; [ ! -f "$SB/pid-${!#}" ] || read -r n < "$SB/pid-${!#}"; echo "$n" ;;
   is-enabled) [ "${DISABLED_UNIT:-}" != "${1%.service}" ] ;;
   is-failed) [ "${FAILED_UNIT:-}" = "$1" ] ;;

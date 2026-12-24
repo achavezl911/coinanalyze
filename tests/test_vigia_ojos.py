@@ -111,14 +111,15 @@ def con_proveedor(cortas: str | None) -> dict:
 def test_a_proveedor():
     """L5b-R2: una respuesta corta sostenida se avisa con su texto, y healthz no: el dato esta."""
     mal, bien = con_proveedor(CORTA), con_proveedor(None)
-    p, _ = juzga([(AHORA, mal), (AHORA + timedelta(minutes=16), mal)])
+    p, _ = juzga([(AHORA, mal), (AHORA + timedelta(minutes=8), mal), (AHORA + timedelta(minutes=16), mal)])
     assert list(p) == ["proveedor"] and p["proveedor"].endswith(CORTA) and "desde hace 16 min (06:02Z)" in p["proveedor"]
     assert juzga([(AHORA, mal), (AHORA + timedelta(minutes=15), mal)])[0] == {}  # «mas de» 15 min
     # Un ok en medio corta la racha; no poder leer healthz ni la corta ni resuelve.
     m16, m8 = AHORA + timedelta(minutes=16), AHORA + timedelta(minutes=8)
     assert juzga([(AHORA, mal), (m8, bien), (m16, mal)])[0] == {}
     ciego = con(sano(), api=False, healthz=None, causa_api="HTTP 502")
-    assert "proveedor" in juzga([(AHORA, mal), (m8, ciego), (m16, mal)])[0]
+    m5 = AHORA + timedelta(minutes=5)  # HAL-2 (L5B3-N1): entre dos cortas de la misma racha no pasan mas de 15 min
+    assert "proveedor" in juzga([(AHORA, mal), (m5, mal), (m8, ciego), (m16, mal)])[0]
     p, s = juzga([(AHORA, mal), (m16, ciego)])
     assert "proveedor" not in p and "proveedor" in s
 
@@ -156,7 +157,7 @@ def test_a_proveedor_los_dos_ciclos_a_la_vez():
     metricas = "|".join(f"liquidations@binance {a} 100/888 de lo guardado desde 12-17 07:05Z" for a in activos) + "|y 15 mas"
     ohlcv = "|".join(f"ohlcv_1min@binance {a} 35/40 desde 12-18 05:56Z" for a in activos)
     h = ingesta(ciclo("metrics_5m", metricas), ciclo("ohlcv_1m", ohlcv))
-    p, _ = juzga([(AHORA, h), (AHORA + timedelta(minutes=16), h)])
+    p, _ = juzga([(AHORA + timedelta(minutes=m), h) for m in (0, 8, 16)])
     assert p["proveedor"].endswith(f": {metricas}; {ohlcv}")
 
 
@@ -212,7 +213,7 @@ def test_el_reloj_hacia_atras_no_retrasa_los_avisos():
     atras = AHORA - timedelta(hours=3)
     p, _ = juzga([(AHORA, mal), (atras, mal), (atras + timedelta(minutes=15), mal)])
     assert set(p) == {"unidad:coinalyze-ws"}
-    p, _ = juzga([(AHORA, mal), (atras, mal), (atras + timedelta(minutes=16), mal)])
+    p, _ = juzga([(AHORA, mal), *((atras + timedelta(minutes=m), mal) for m in (0, 8, 16))])
     assert set(p) == {"healthz", "proveedor", "unidad:coinalyze-ws"} and "desde hace 16 min (03:02Z)" in p["proveedor"]
     # Y si al volver atras no se sabe como vino la respuesta, no queda nada de antes.
     m = vigia.recuerda(atras, ingesta(ERROR), vigia.recuerda(AHORA, mal, None))

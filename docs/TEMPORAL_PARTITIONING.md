@@ -29,6 +29,10 @@ Las tablas que se sumaron después usan el mismo mecanismo; la lista viva es
 Un minuto sin fila en `libro_reposicion` no es un cero: o no hubo libro válido (`libro_cobertura` y `data_gap`
 lo dicen) o la cuenta falló (`libro_cobertura` tiene segundos y aquí no hay fila).
 
+El minuto de `libro_reposicion` y de `libro_cobertura` es el de la hora en que se leyó cada mensaje, no la de la bolsa. Una ráfaga
+de 10 s a 20 veces el ritmo normal deja al colector del libro entre 15 y 56 s por detrás (simulado con mensajes reales, 2026-12-22):
+lo que pasó en la bolsa en un minuto así puede estar contado en el siguiente. Es un proceso de un solo hilo.
+
 ## Unicidad de liquidaciones
 
 PostgreSQL exige que una clave única de una tabla particionada incluya la clave

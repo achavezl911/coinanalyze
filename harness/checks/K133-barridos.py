@@ -18,8 +18,11 @@ FICHEROS = (f"{LOG}.2.gz", f"{LOG}.1", LOG)
 # Cada salida trae su prueba de lectura: tail -v pone la cabecera de cada fichero y la de cancelaciones ACABA con la
 # primera línea con fecha de cada fichero (-n la distingue), en la misma llamada.
 ULTIMAS = f"tail -v -n 50 {FICHEROS[1]} {FICHEROS[2]}"
-CANCELACIONES = (f"find {' '.join(FICHEROS)} -exec zgrep -H -e canceling.statement.due.to.statement.timeout"
-                 " -e canceling.statement.due.to.lock.timeout {} + -exec zgrep -H -n -m 1 -e ^20 {} +")
+# zgrep -a: el log de 140 trae bytes que no son texto, y sin -a grep contesta «binary file matches» en vez de las lineas:
+# la noche del 2026-12-23 la medida se perdio (HAL-3), porque el corte de luz del 12-22 dejo 2 738 bytes a cero en el log.
+# Las del 12-18 al 12-22 si midio, y salio ROJO. Tambien pueden ser los de un nombre de usuario ajeno.
+CANCELACIONES = (f"find {' '.join(FICHEROS)} -exec zgrep -a -H -e canceling.statement.due.to.statement.timeout"
+                 " -e canceling.statement.due.to.lock.timeout {} + -exec zgrep -a -H -n -m 1 -e ^20 {} +")
 FECHA = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?) (\S+) ")
 CANCELA = re.compile(r"ERROR:  canceling statement due to (statement|lock) timeout")
 # QUIEN la sufrio (log_line_prefix de 140: «%m [%p] %q%u@%d »). Solo se aparta al rol de lectura del arnes, porque sus
@@ -34,13 +37,17 @@ class NoMedido(Exception):
     pass
 
 
+def _texto(crudo):
+    """Los bytes que no son UTF-8 salen como el caracter de sustitucion: ni paran la lectura ni parten la linea."""
+    return crudo.decode("utf-8", "replace")
+
+
 def corre(variable, argumento, **entorno):
-    r = subprocess.run([os.environ[variable], argumento], capture_output=True, text=True,
-                       env=dict(os.environ, **entorno))
+    r = subprocess.run([os.environ[variable], argumento], capture_output=True, env=dict(os.environ, **entorno))
     if r.returncode:
-        motivo = (r.stderr.strip().splitlines() or ["sin stderr"])[-1][:160]
+        motivo = (_texto(r.stderr).strip().splitlines() or ["sin stderr"])[-1][:160]
         raise NoMedido(f"NO MEDIDO (CANAL): {os.path.basename(os.environ[variable])} rc={r.returncode}: {motivo}")
-    return r.stdout
+    return _texto(r.stdout)
 
 
 def lee_estado(fichero):
@@ -109,7 +116,14 @@ def lee_prod(clave, sentencia):
     texto = corre("K133_PROD", sentencia, TODO="1")
     if "[CORTADO" in texto:
         raise NoMedido(f"NO MEDIDO: la salida de prod vino cortada ({clave})")
-    return [linea for linea in texto.splitlines() if linea.strip()]
+    # Solo «\n» acaba una linea del log: splitlines() la parte tambien en un \r, un \f o un \x85 de dentro.
+    return [linea for linea in texto.split("\n") if linea.strip()]
+
+
+def trozos(linea):
+    """Un corte de luz deja un tramo de ceros en el log, y lo que Postgres escribe al volver sigue en la MISMA linea:
+    cada trozo entre ceros es una linea suya."""
+    return [t for t in linea.split("\0") if t]
 
 
 def raro(clave, linea):
@@ -157,16 +171,16 @@ def cancelaciones(hoy):
             fichero = c.group(1)
         elif fichero is None or linea.startswith("tail: "):
             raise raro("ultimas", linea)
-        elif FECHA.match(linea):
-            ultima[fichero] = linea
+        elif con_fecha := [t for t in trozos(linea) if FECHA.match(t)]:
+            ultima[fichero] = con_fecha[-1]
     primera, lineas = {}, []
     for linea in lee_prod("cancelaciones", CANCELACIONES):
         f = next((f for f in FICHEROS if linea.startswith(f + ":")), None)
         resto = linea[len(f) + 1:] if f else ""
         if (n := re.match(r"\d+:", resto)) and FECHA.match(resto[n.end():]) and f not in primera:
             primera[f] = resto[n.end():]
-        elif FECHA.match(resto) and not primera:
-            lineas.append(resto)
+        elif not primera and (suyas := [t for t in trozos(resto) if "canceling" in t]) and all(map(FECHA.match, suyas)):
+            lineas += suyas
         else:
             raise raro("cancelaciones", linea)
     faltan = [f for f in FICHEROS if f not in primera] + [f for f in FICHEROS[1:] if f not in ultima]
@@ -186,7 +200,7 @@ def cancelaciones(hoy):
         else:  # .gz: sin tail, se busca una línea suya en las 24 h antes de la primera del siguiente
             local = datetime.fromisoformat(FECHA.match(primera[nuevo]).group(1))
             horas = sorted({f"-e ^{local - timedelta(hours=h):%Y-%m-%d.%H}" for h in range(24)})
-            sonda = lee_prod("enlace", f"zgrep -H -m 1 {' '.join(horas)} {viejo}")
+            sonda = lee_prod("enlace", f"zgrep -a -H -m 1 {' '.join(horas)} {viejo}")
             if any(not (x.startswith(viejo + ":") and FECHA.match(x[len(viejo) + 1:])) for x in sonda):
                 raise raro("enlace", next(x for x in sonda if not x.startswith(viejo + ":")) if sonda else "")
             fin_viejo = reloj.utc(sonda[0][len(viejo) + 1:]) if sonda else None

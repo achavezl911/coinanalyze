@@ -108,12 +108,13 @@ app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where compra), 0)	1	0 es verd
 app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where not compra), 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(sum(w.usd), 0)	1	0 es verdad	suma de lo que hay; un dia sin ninguna vela no se juzga (FALTA_TAMANO_SQL)
 app/orderflow.py	Almacen.reloj	self.retro.get(venue, 0)	1	0 es verdad	acumulador: el reloj no ha retrocedido
-app/orderflow.py	_grupos	celdas.get(m, 0)	1	0 es verdad	cuenta
 app/orderflow.py	escribe_minutos	alm.rota.get((venue, activo, minuto), 0)	1	0 es verdad	cuenta
 app/orderflow.py	juzga_dia	cinta.get(venue, ZERO)	1	0 es verdad	la cinta no guardo nada de ese venue: le falta todo lo que tengan las celdas
 app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 2)::int, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 segundos
 app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 3)::bigint, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 operaciones
 app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 4)::numeric, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 USD
+app/orderflow_cobertura.py	Cinta.duda	self.dudosas.get(clave, 0)	1	0 es verdad	cuenta: las filas de un COMMIT sin respuesta, por minuto
+app/orderflow_cobertura.py	_grupos	celdas.get(m, 0)	1	0 es verdad	cuenta
 app/orderflow_cobertura.py	estado	salud.get('cinta_vencida', 0)	1	0 es verdad	cuenta
 app/orderflow_cobertura.py	estado	salud.get('escrito', 0.0)	1	0 es verdad	nunca escrito: el reloj empieza en 0
 app/orderflow_cobertura.py	sobran	por.get(m, 0)	1	0 es verdad	cuenta: un minuto sin operaciones suyas en la pasada suma 0

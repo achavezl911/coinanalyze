@@ -215,7 +215,7 @@ async def _okx(db: Any, red: Any, venue: str, pasos: dict[str, Decimal], desde: 
                     guardada[m.date()].apunta(activo, m, (await R._huellas(db, venue, [(activo, m)]))[activo, m], [])
             cuenta["bajados"] += hecho
             log(f"{venue} {activo} {m:%Y-%m-%dT%H:%MZ}: "
-                + ("bajado y declarado" if hecho else "no se toca: cambio entre tanto, o ya esta declarado por su cinta"))
+                + ("bajado y declarado" if hecho else "no se toca: cambio entre tanto"))
     for c in guardada.values():
         c.cierra()
 
@@ -353,7 +353,7 @@ async def _dice(db: Any, venue: str, activo: str, borde: datetime, cadena: list[
                     db, venue, activo, int(m.timestamp()), 60, j.segundos, "disconnect",
                     f"orderflow: minuto con {j.segundos} s de 60 cubiertos por la conexion de {venue}, y no 60: tiene {j.texto}")
             cuenta["bajados"] += hecho
-            log(f"{texto}. {'Bajado y declarado' if hecho else 'No se toca: cambio entre tanto, o ya esta declarado por su cinta'}")
+            log(f"{texto}. {'Bajado y declarado' if hecho else 'No se toca: cambio entre tanto'}")
 
 
 def _por_que(j: Juicio) -> str:

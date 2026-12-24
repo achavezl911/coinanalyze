@@ -5,7 +5,111 @@
 // El orden de los <script defer> de index.html ES el orden de este fichero: no se
 // reordena nada, porque en scripts clasicos un `const` de primer nivel solo existe a
 // partir del script que lo declara.
-function connectStream() { if (state.source) state.source.close(); const source = new EventSource('/api/stream'); state.source = source; source.onopen = () => setConnection('ok', 'Streaming activo'); source.onerror = () => setConnection('bad', 'Reconectando stream'); source.onmessage = event => { try { const payload = JSON.parse(event.data); const asset = state.symbol.split('USDT')[0]; const full = state.symbol; const row = (payload.rows || []).find(item => item.symbol === asset); const scalp = (payload.scalp || []).find(item => item.symbol === full); const book = (payload.books || []).find(item => item.symbol === full); if (row && row.last_px) { $('live-price').textContent = `Px ${money(row.last_px, 2)}`; } if (scalp) { $('live-delta').textContent = `Fut Δ5s ${money(scalp.fut_delta_5s)}`; $('live-delta').className = `live-pill ${signClass(scalp.fut_delta_5s)}`; } else if (row) { $('live-delta').textContent = `Spot Δ5s ${money(row.delta_5s)}`; $('live-delta').className = `live-pill ${signClass(row.delta_5s)}`; } if (book) { $('live-book').textContent = `Book ${number(book.imbalance_l5, 2)} · ${number(book.spread_bps, 2)}bps`; $('live-book').className = `live-pill ${signClass((asNumber(book.imbalance_l5) || .5) - .5)}`; } state.streamAt = state.streamAt || {}; for (const [id, hay] of [['live-price', row && row.last_px], ['live-delta', scalp || row], ['live-book', book]]) { if (hay) { state.streamAt[id] = Date.now(); continue; } const s = Math.round((Date.now() - (state.streamAt[id] || Date.now())) / 1000); const n = $(id); if (s > 30 && n.textContent !== '—') { n.textContent = n.textContent.replace(/ · hace \d+ s$/, '') + ` · hace ${s} s`; n.className = 'live-pill neutral'; } } } catch (error) { console.error(error); } }; }
+// EL DIRECTO (/api/stream). El servidor manda un mensaje cada 3 s aunque no haya nada nuevo: vivo es que LLEGO un mensaje,
+// no que la conexion abriera, y DIRECTO_MUDO_S son diez seguidos sin llegar (el mismo limite que la edad de las pastillas).
+// Un EventSource cuya respuesta no es 200 se queda en readyState 2 y el navegador no lo intenta mas: se abre otro aqui tras
+// una espera de 30 s que se dobla hasta 5 min, con hasta un cuarto mas al azar para que cuatro pestañas no vayan a la vez.
+const DIRECTO_MUDO_S = 30;
+const DIRECTO_ESPERA_S = 30;
+const DIRECTO_ESPERA_TOPE_S = 240; // con el cuarto al azar, 300
+// oidoAt: ultimo mensaje (o desde cuando se espera el primero); senalAt: ultima señal de ESTA conexion, sea o no un mensaje
+state.directo = { oidoAt: null, senalAt: null, fallos: 0, reintento: null };
+const segundosDesde = t => Math.round((Date.now() - t) / 1000);
+function sueltaDirecto() {
+  if (state.directo.reintento !== null) clearTimeout(state.directo.reintento);
+  state.directo.reintento = null;
+  if (state.source) state.source.close();
+  state.source = null;
+}
+function connectStream() {
+  sueltaDirecto();
+  const d = state.directo;
+  const source = new EventSource('/api/stream');
+  state.source = source;
+  d.senalAt = Date.now();
+  if (d.oidoAt === null) d.oidoAt = d.senalAt;
+  const señal = () => { if (state.source === source) d.senalAt = Date.now(); };
+  source.onopen = señal;
+  // El servidor sigue ahi pero no pudo leer la base: no hay cifras (no cuenta como vivo) y abrir otra no lo arregla.
+  source.addEventListener?.('status', señal);
+  source.onerror = () => {
+    if (state.source !== source) return;
+    setConnection({ directo: 'muerto' });
+    if (source.readyState === 2) reintentaDirecto(); // en 0 lo reintenta el navegador
+  };
+  source.onmessage = event => {
+    if (state.source !== source) return;
+    señal();
+    try {
+      const payload = JSON.parse(event.data);
+      d.oidoAt = Date.now();
+      d.fallos = 0;
+      setConnection({ directo: 'vivo' });
+      pintaDirecto(payload);
+    } catch (error) { console.error(error); }
+  };
+}
+function reintentaDirecto() {
+  sueltaDirecto();
+  const d = state.directo;
+  const espera = Math.min(DIRECTO_ESPERA_S * 2 ** d.fallos, DIRECTO_ESPERA_TOPE_S) * (1 + Math.random() / 4);
+  d.fallos += 1;
+  d.reintento = setTimeout(() => {
+    d.reintento = null;
+    if (!document.hidden) connectStream(); // oculta no lo intenta: lo hara al volver a verse
+  }, espera * 1000);
+}
+// Cada segundo, con el reloj y no con los mensajes: la edad de las pastillas y si el directo se ha callado.
+function vigilaDirecto() {
+  pintaEdades();
+  const d = state.directo;
+  if (segundosDesde(d.oidoAt) > DIRECTO_MUDO_S) setConnection({ directo: 'muerto' });
+  // Abierta y muda: puede ser una conexion cortada de la que el navegador no se entera. Se cambia por otra.
+  if (state.source && state.source.readyState === 1 && segundosDesde(d.senalAt) > DIRECTO_MUDO_S) reintentaDirecto();
+}
+function arrancaDirecto() {
+  connectStream();
+  setInterval(vigilaDirecto, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    vigilaDirecto();
+    if (!state.source) connectStream();
+  });
+}
+function pintaDirecto(payload) {
+  const asset = state.symbol.split('USDT')[0];
+  const full = state.symbol;
+  const row = (payload.rows || []).find(item => item.symbol === asset);
+  const scalp = (payload.scalp || []).find(item => item.symbol === full);
+  const book = (payload.books || []).find(item => item.symbol === full);
+  if (row && row.last_px) { $('live-price').textContent = `Px ${money(row.last_px, 2)}`; }
+  if (scalp) {
+    $('live-delta').textContent = `Fut Δ5s ${money(scalp.fut_delta_5s)}`;
+    $('live-delta').className = `live-pill ${signClass(scalp.fut_delta_5s)}`;
+  } else if (row) {
+    $('live-delta').textContent = `Spot Δ5s ${money(row.delta_5s)}`;
+    $('live-delta').className = `live-pill ${signClass(row.delta_5s)}`;
+  }
+  if (book) {
+    $('live-book').textContent = `Book ${number(book.imbalance_l5, 2)} · ${number(book.spread_bps, 2)}bps`;
+    $('live-book').className = `live-pill ${signClass((asNumber(book.imbalance_l5) || .5) - .5)}`;
+  }
+  state.streamAt = state.streamAt || {};
+  for (const [id, hay] of [['live-price', row && row.last_px], ['live-delta', scalp || row], ['live-book', book]]) {
+    if (hay) state.streamAt[id] = Date.now();
+  }
+  pintaEdades();
+}
+// Una cifra que nunca llego no tiene hora: se queda en «—», sin edad.
+function pintaEdades() {
+  for (const [id, at] of Object.entries(state.streamAt || {})) {
+    const s = segundosDesde(at);
+    const n = $(id);
+    if (s <= 30 || n.textContent === '—') continue;
+    n.textContent = n.textContent.replace(/ · hace \d+ s$/, '') + ` · hace ${s} s`;
+    n.className = 'live-pill neutral';
+  }
+}
 async function selectSymbol(symbol) {
   if (symbol === state.symbol) return;
   state.symbol = symbol;
@@ -160,7 +264,7 @@ async function boot() {
     state.symbols = await api('/api/symbols');
     if (state.symbols.length && !state.symbols.some(s => s.symbol === state.symbol)) state.symbol = state.symbols[0].symbol;
     renderTabs();
-    connectStream();
+    arrancaDirecto();
     await refreshOverview(true);
     await loadSection(state.activeSection, true);
     state.refreshTimer = window.setInterval(() => {
@@ -169,7 +273,7 @@ async function boot() {
     }, 15000);
   } catch (error) {
     console.error(error);
-    setConnection('bad', 'Error de inicialización');
+    setConnection({ fallo: 'Error de inicialización' });
   };
 }
 document.addEventListener('DOMContentLoaded', boot);

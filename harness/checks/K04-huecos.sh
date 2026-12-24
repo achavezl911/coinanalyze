@@ -132,7 +132,7 @@
 # dia que alguien archive con dos buckets, esto es lo que hay que volver a mirar.
 #
 # Se cuentan tres cosas y cualquiera lo pone ROJO:
-#   1. huecos 'unresolved' de mas de 24 h
+#   1. huecos 'unresolved' de mas de 24 h, menos los que esperan al proveedor (v11: aparte, siempre dichos y con su tope)
 #   2. huecos archivados SIN resolution_reason escrito
 #   3. huecos archivados cuya prueba no se sostiene al re-derivarla
 set -uo pipefail
@@ -287,8 +287,46 @@ if [ "$deriv_tabla" -eq 1 ]; then
                                                               ELSE interval '5 seconds' END)"
 fi
 
-viejos=$(leer viejos "SELECT count(*) FROM data_gap
-          WHERE status='unresolved' AND start_ts < now()-interval '24 hours'") || exit 2
+# v11, 2026-12-23 (L62-N3): LA ESPERA. Una fila nula del proveedor deja abierto su cubo de 5 min hasta que el proveedor lo de o
+# hasta que scripts/recupera_huecos.py lo cierre: su horizonte (HORIZONTE: 200 h long_short_ratio, 192 h las demas) y la pasada
+# diaria (PASADA_CADA), 24 h mas. Con eso K04 no podia volver a verde nunca, y un rojo fijo no avisa de nada. Esas filas van
+# APARTE, dichas siempre, con la cuenta y la edad de cada serie. Vuelven al ROJO:
+#   - la fila que pasa de su tope (224 h y 216 h): nadie la cerro cuando tocaba;
+#   - la de mas de una hora: eso es una caida, no una fila nula;
+#   - la serie ENTERA si espera mas de 48 cubos distintos, el 2 % de los 2.400 que caben en 200 h (medido en 140 en 16 noches:
+#     SOL, 14 de mediana y 38 de maximo; BTC y ETH, 3): un proveedor que falla a ratos no se esconde aqui.
+# v12, 2026-12-23 (HAL1-S): Y SOLO SI EL DATO FALTA. Un hueco con todos sus cubos ya en su tabla no espera a nadie: el dato llego y
+# lo que fallo es nuestro cierre. ROJO. Que un cubo «esta» lo dice el criterio con que cierra scripts/recupera_huecos.py, que es
+# FeedPlan._almacenado_en: hay fila de ese symbol, interval 5min y ts exacto en la tabla que su plan declara para ese feed y esa
+# bolsa. Sin mirar nulos: las columnas de dato de las seis tablas son NOT NULL. De un hueco con parte de sus cubos se cuentan y se
+# fechan solo los que faltan, y sigue aparte: reconcile_cadence_coverage no cierra una fila hasta tenerlos todos. Un feed y bolsa sin
+# plan no se le piden a nadie: el CASE da NULL, no cuenta como espera, y es ROJO.
+# Todo sale de UNA consulta: entre dos, una fila que se cierra cambiaria la resta.
+ESPERA_CUBOS=48
+esta() { echo "EXISTS (SELECT 1 FROM $1 t WHERE t.symbol = e.symbol AND t.interval = '5min' AND t.ts = b)"; }
+espera=$("$B/bin/prodsql" "WITH v AS (
+    SELECT id, feed, feed_class, exchange, symbol, granularity, start_ts, end_ts FROM data_gap
+     WHERE status='unresolved' AND start_ts < now()-interval '24 hours'),
+  e AS (SELECT * FROM v WHERE feed_class='cadence' AND granularity='5min'
+           AND feed IN ('ohlcv_5min', 'open_interest_5min', 'funding_rate', 'predicted_funding_rate', 'long_short_ratio')
+           AND end_ts - start_ts <= interval '1 hour'
+           AND end_ts > now() - CASE feed WHEN 'long_short_ratio' THEN interval '224 hours' ELSE interval '216 hours' END),
+  s AS (SELECT feed, exchange, symbol, count(DISTINCT id) AS filas, count(DISTINCT b) AS cubos, min(b) AS primero
+          FROM e, generate_series(start_ts, end_ts - interval '1 second', interval '5 minutes') b
+         WHERE NOT CASE WHEN feed = 'ohlcv_5min' THEN $(esta ohlcv)
+                        WHEN feed = 'long_short_ratio' THEN $(esta long_short_ratio)
+                        WHEN feed = 'open_interest_5min' AND exchange = 'binance' THEN $(esta open_interest)
+                        WHEN feed = 'open_interest_5min' AND exchange = 'bybit' THEN $(esta oi_bybit)
+                        WHEN feed = 'funding_rate' AND exchange = 'binance' THEN $(esta funding_rate)
+                        WHEN feed = 'predicted_funding_rate' AND exchange = 'binance' THEN $(esta predicted_funding_rate) END
+         GROUP BY 1, 2, 3 HAVING count(DISTINCT b) <= $ESPERA_CUBOS)
+  SELECT (SELECT count(*) FROM v) || '|' || coalesce(sum(filas), 0) || '|' || coalesce(string_agg(
+           feed || ' ' || exchange || ' ' || symbol || ': ' || cubos || ' cubo(s), el mas viejo de '
+             || floor(extract(epoch FROM now() - primero) / 3600) || ' h', '; ' ORDER BY cubos DESC, feed, exchange, symbol), '')
+    FROM s" 2>/dev/null | grep -E '^[0-9]+[|][0-9]+[|]' | head -1)
+[ -n "$espera" ] || { echo "NO MEDIDO: la consulta 'viejos' no devolvio sus dos numeros" >&2; exit 2; }
+viejos=${espera%%|*}; espera=${espera#*|}; esperan=${espera%%|*}; espera=${espera#*|}
+viejos=$((viejos - esperan))
 mudos=$(leer mudos "SELECT count(*) FROM data_gap
          WHERE status IN ('unrecoverable','recovered')
            AND (resolution_reason IS NULL OR btrim(resolution_reason)='')") || exit 2
@@ -388,6 +426,9 @@ if [ "$of_tabla" -eq 1 ]; then
     aparte=" · aparte: $podadas fila(s) queue_full con la cobertura ya podada, juzgadas solo por la cuenta que guardan ($perdidas operaciones sin cinta, como poco)"
   fi
 fi
+
+[ "$esperan" -eq 0 ] ||
+  aparte="$aparte · aparte: $esperan fila(s) de 5 min que el proveedor dio nulas y aun puede dar ($espera)"
 
 fallos=""
 [ "$viejos" -eq 0 ] || fallos="$viejos sin resolver de mas de 24 h"

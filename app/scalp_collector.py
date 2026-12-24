@@ -16,6 +16,7 @@ import websockets
 from websockets.exceptions import ConnectionClosed
 
 from app import conexiones, relevo
+from app import escucha as oido
 from app.config import FUTURES_PAIR_MAP, LARGE_TRADE_THRESHOLD_MAP, PAIR_SYMBOL_MAP, get_settings
 from app.data_gaps import record_event_stream_loss
 from app.datos import data_gap as DG
@@ -27,21 +28,23 @@ from app.db import (
     acquire_service_lock,
     create_pool,
     fenced_transaction,
+    heartbeat,
     heartbeat_shard,
     mark_feed_shard_connected,
     mark_feed_shard_degraded,
     mark_feed_shard_error,
     monitor_service_lock,
 )
-from app.escucha import Escucha, segundos_sin_oir
+from app.escucha import Escucha, mensajes
 from app.guardian import Guardian, base_contesta
+from app.libro_local import BookStats, BookStore, now_ms
 from app.logging_setup import configure_logging
 from app.partitioning import apply_temporal_retention
 from app.scalp_logic import compute_scalp_summary, scalp_context
 from app.sharding import assigned_symbols, symbol_shard
 from app.signal_ledger import persist_signal_observations
 from app.signal_outcomes import materialize_due_signal_outcomes
-from app.signal_visibility import CertificationCursor, run_certification_cycle
+from app.signal_visibility import CertificationCursor, aviso_de_atraso, run_certification_cycle
 
 LOGGER = logging.getLogger(__name__)
 SETTINGS = get_settings()
@@ -80,10 +83,6 @@ class BookResyncRequired(RuntimeError):
     pass
 
 
-def now_ms() -> int:
-    return int(time.time() * 1000)
-
-
 def floor_ts_seconds(event_ms: int, bucket_seconds: int) -> int:
     return (event_ms // (bucket_seconds * 1000)) * bucket_seconds
 
@@ -110,7 +109,7 @@ def valid_trade(price_raw: object, qty_raw: object, ts_raw: object) -> tuple[flo
     if price > 10_000_000 or qty > 100_000_000 or price * qty > MAX_NOTIONAL_USD:
         return None
     current = now_ms()
-    if ts_ms < current - 120_000 or ts_ms > current:
+    if not oido.a_tiempo(ts_ms, current):
         return None
     return price, qty, ts_ms
 
@@ -285,225 +284,6 @@ class TradeStore:
             return len(self.realtime), len(self.minute)
 
 
-@dataclass
-class BookStats:
-    ts_ms: int
-    symbol: str
-    exchange: str
-    bid_px: float | None
-    ask_px: float | None
-    mid_px: float | None
-    spread_bps: float | None
-    bid_notional_l1: float
-    ask_notional_l1: float
-    bid_notional_l5: float
-    ask_notional_l5: float
-    bid_notional_l10: float
-    ask_notional_l10: float
-    imbalance_l1: float | None
-    imbalance_l5: float | None
-    imbalance_l10: float | None
-    wall_up_pct: float | None
-    wall_down_pct: float | None
-
-
-class LocalBook:
-    def __init__(self, symbol: str, exchange: str) -> None:
-        self.symbol = symbol
-        self.exchange = exchange
-        self.bids: dict[float, float] = {}
-        self.asks: dict[float, float] = {}
-        self.ts_ms = 0
-        self.update_id: int | None = None
-        self.cross_seq: int | None = None
-
-    def reset(
-        self,
-        bids: list[list[str]],
-        asks: list[list[str]],
-        ts_ms: int,
-        update_id: int | None = None,
-        cross_seq: int | None = None,
-    ) -> None:
-        self.bids = self._levels(bids)
-        self.asks = self._levels(asks)
-        self.ts_ms = ts_ms
-        self.update_id = update_id
-        self.cross_seq = cross_seq
-
-    def apply_delta(
-        self,
-        bids: list[list[str]],
-        asks: list[list[str]],
-        ts_ms: int,
-        update_id: int | None = None,
-        cross_seq: int | None = None,
-    ) -> bool:
-        if update_id is None:
-            return False
-        if self.update_id is not None and update_id != self.update_id + 1:
-            return False
-        for book, levels in ((self.bids, bids), (self.asks, asks)):
-            for price_raw, qty_raw in levels:
-                try:
-                    price = float(price_raw)
-                    qty = float(qty_raw)
-                except (TypeError, ValueError):
-                    continue
-                if price <= 0:
-                    continue
-                if qty <= 0:
-                    book.pop(price, None)
-                else:
-                    book[price] = qty
-        self.ts_ms = ts_ms
-        if update_id is not None:
-            self.update_id = update_id
-        self.cross_seq = cross_seq
-        return True
-
-    @staticmethod
-    def _levels(levels: list[list[str]]) -> dict[float, float]:
-        result: dict[float, float] = {}
-        for price_raw, qty_raw in levels:
-            try:
-                price = float(price_raw)
-                qty = float(qty_raw)
-            except (TypeError, ValueError):
-                continue
-            if price > 0 and qty > 0:
-                result[price] = qty
-        return result
-
-    def stats(self) -> BookStats | None:
-        if not self.bids or not self.asks:
-            return None
-        bids = sorted(self.bids.items(), reverse=True)[:10]
-        asks = sorted(self.asks.items())[:10]
-        bid_px = bids[0][0]
-        ask_px = asks[0][0]
-        if bid_px <= 0 or ask_px <= 0 or ask_px < bid_px:
-            return None
-        mid = (bid_px + ask_px) / 2
-        spread_bps = ((ask_px - bid_px) / mid) * 10_000 if mid > 0 else None
-
-        def notional(levels: list[tuple[float, float]], n: int) -> float:
-            return sum(price * qty for price, qty in levels[:n])
-
-        b1, a1 = notional(bids, 1), notional(asks, 1)
-        b5, a5 = notional(bids, 5), notional(asks, 5)
-        b10, a10 = notional(bids, 10), notional(asks, 10)
-
-        def imb(b: float, a: float) -> float | None:
-            return b / (b + a) if b + a > 0 else None
-
-        max_ask = max(asks, key=lambda x: x[0] * x[1])[0] if asks else None
-        max_bid = max(bids, key=lambda x: x[0] * x[1])[0] if bids else None
-        wall_up_pct = ((max_ask - mid) / mid) * 100 if max_ask and mid > 0 else None
-        wall_down_pct = ((mid - max_bid) / mid) * 100 if max_bid and mid > 0 else None
-        return BookStats(
-            ts_ms=self.ts_ms,
-            symbol=self.symbol,
-            exchange=self.exchange,
-            bid_px=bid_px,
-            ask_px=ask_px,
-            mid_px=mid,
-            spread_bps=spread_bps,
-            bid_notional_l1=b1,
-            ask_notional_l1=a1,
-            bid_notional_l5=b5,
-            ask_notional_l5=a5,
-            bid_notional_l10=b10,
-            ask_notional_l10=a10,
-            imbalance_l1=imb(b1, a1),
-            imbalance_l5=imb(b5, a5),
-            imbalance_l10=imb(b10, a10),
-            wall_up_pct=wall_up_pct,
-            wall_down_pct=wall_down_pct,
-        )
-
-
-class BookStore:
-    def __init__(self) -> None:
-        self.books: dict[tuple[str, str], LocalBook] = {}
-        self.lock = asyncio.Lock()
-
-    async def set_snapshot(
-        self,
-        symbol: str,
-        exchange: str,
-        bids: list[list[str]],
-        asks: list[list[str]],
-        ts_ms: int,
-        update_id: int | None = None,
-        cross_seq: int | None = None,
-    ) -> None:
-        async with self.lock:
-            self.books.setdefault((symbol, exchange), LocalBook(symbol, exchange)).reset(
-                bids,
-                asks,
-                ts_ms,
-                update_id,
-                cross_seq,
-            )
-
-    async def apply_delta(
-        self,
-        symbol: str,
-        exchange: str,
-        bids: list[list[str]],
-        asks: list[list[str]],
-        ts_ms: int,
-        update_id: int | None = None,
-        cross_seq: int | None = None,
-    ) -> bool:
-        async with self.lock:
-            key = (symbol, exchange)
-            book = self.books.get(key)
-            if book is None:
-                return False
-            ok = book.apply_delta(bids, asks, ts_ms, update_id, cross_seq)
-            if not ok:
-                self.books.pop(key, None)
-            return ok
-
-    async def drop_exchange(self, exchange: str) -> None:
-        async with self.lock:
-            for key in list(self.books):
-                if key[1] == exchange:
-                    self.books.pop(key, None)
-
-    async def symbol_exchange_lags(self) -> dict[tuple[str, str], int]:
-        now = now_ms()
-        async with self.lock:
-            return {
-                key: int((now - book.ts_ms) / 1000) if book.ts_ms else -1
-                for key, book in self.books.items()
-            }
-
-    async def snapshot(self) -> list[BookStats]:
-        async with self.lock:
-            stats = [book.stats() for book in self.books.values()]
-        return [item for item in stats if item is not None]
-
-    async def ladders(self) -> list[tuple[str, str, int, list[list[float]], list[list[float]]]]:
-        """Escalera completa por venue, para calcular slippage de cualquier tamanio.
-
-        `stats()` trunca a 10 niveles, pero Bybit entrega 50 (`orderbook.50`) y se estaban
-        tirando. Se guarda la escalera cruda, no un slippage precalculado, para que el tamanio
-        de la posicion sea un parametro de consulta y no una constante del esquema.
-        """
-        async with self.lock:
-            out = []
-            for (symbol, exchange), book in self.books.items():
-                if not book.bids or not book.asks:
-                    continue
-                bids = [[p, q] for p, q in sorted(book.bids.items(), reverse=True)]
-                asks = [[p, q] for p, q in sorted(book.asks.items())]
-                out.append((symbol, exchange, book.ts_ms, bids, asks))
-        return out
-
-
 TRADE_STORE = TradeStore()
 BOOK_STORE = BookStore()
 LIQ_QUEUE: asyncio.Queue[tuple[datetime, str, str, str, float, float, float, str, float | None]] = asyncio.Queue(maxsize=5000)
@@ -533,6 +313,10 @@ LIQ_HEALTH_LOCK = asyncio.Lock()
 # Fase 2 PR 1 (C2): el websocket que trae las liquidaciones de cada venue, para cerrarlo si el canal esta mudo (el
 # bucle reconecta solo). Cada 10 min: la hora recien cerrada se juzga en cuanto la ingesta certifica su agregado.
 LIQ_WS: dict[str, Any] = {}
+# La conexion de operaciones y libro de Binance y, por moneda y canal, cuando trajo algo por ultima vez (corta_binance_mudo).
+BINANCE_WS: dict[str, Any] = {}
+BINANCE_OIDO: dict[tuple[str, str], float] = {}
+BINANCE_MUDO_S = 300
 CANAL_MUDO_CADA_S = 600.0
 CANAL_MUDO = {"ultima": 0.0}
 
@@ -836,7 +620,7 @@ async def flush_trades(
 # los mismos arranques. Se marca con los segundos realmente escuchados.
 PROCESO_INICIADO = time.time()
 # A2 · los cortes de cada venue a mitad de minuto (app/escucha.py)
-ESCUCHA: dict[str, Escucha] = {"binance": Escucha(), "bybit": Escucha()}
+ESCUCHA: dict[str, Escucha] = {"binance": Escucha("binance"), "bybit": Escucha("bybit")}
 
 
 def segundos_cubiertos(
@@ -852,14 +636,11 @@ def segundos_cubiertos(
 
     Con `fin=None` el resultado es identico al de antes: es una extension, no un cambio.
 
-    `cortes` son los intervalos [corte, vuelta) en que el venue no se oia por una reconexion
-    (app/escucha.py, DATOS A A2): caer del segundo 20 al 56 deja 24 s, no 60.
+    `cortes` son los tramos en que el venue no se oia (app/escucha.py, que es quien cuenta): caer del
+    segundo 20 al 56 deja 24 s, no 60. En la hora de la bolsa, y siempre por debajo (LR10-S).
     """
 
-    arranque = PROCESO_INICIADO if inicio is None else inicio
-    desde = ts if ts >= arranque else arranque
-    hasta = ts + 60 if fin is None else min(ts + 60, fin)
-    return max(0, min(60, int(round(hasta - desde - segundos_sin_oir(desde, hasta, cortes)))))
+    return oido.segundos_cubiertos(ts, PROCESO_INICIADO if inicio is None else inicio, fin, cortes)
 
 
 async def drenar_minutos(
@@ -938,7 +719,7 @@ async def _write_trade_rows(
             (
                 datetime.fromtimestamp(ts, UTC), symbol, exchange, 1, "1min",
                 b.buy_vol_usd, b.sell_vol_usd, b.large_buy_usd, b.large_sell_usd, b.trade_count,
-                segundos_cubiertos(ts, fin=fin, cortes=ESCUCHA[exchange].cortes() if exchange in ESCUCHA else ()),
+                segundos_cubiertos(ts, fin=fin, cortes=ESCUCHA[exchange].cortes(symbol) if exchange in ESCUCHA else ()),
             )
             for (symbol, exchange, ts), b in snapshots
         ]
@@ -1206,6 +987,7 @@ async def binance_loop() -> None:
         streams.extend([f"{pair}@trade", f"{pair}@depth10@100ms", f"{pair}@forceOrder"])
     url = BINANCE_STREAM_BASE + "/".join(streams)
     backoff = WS_RECONNECT_INITIAL_SECONDS
+    ESCUCHA["binance"].corte()  # hasta la primera operacion no se ha oido nada
     while True:
         started = time.monotonic()
         try:
@@ -1214,39 +996,39 @@ async def binance_loop() -> None:
             # kernel retransmite el SYN a 1, 3, 7, 15 y 31 s: con 10 s la reconexion se rinde
             # ANTES que el kernel. Una conexion medida desde el host Proxmox entro a los 4.2 s,
             # o sea que la retransmision SI recupera. El coste es que un intento sin esperanza
-            # tarda 30 s en soltar, y con el reciclado en 3600 s los intentos son raros.
+            # tarda 30 s en soltar, y con el reciclado en 23 h los intentos son raros.
             async with websockets.connect(
-                url, open_timeout=30, ping_interval=20, ping_timeout=20, max_size=2_000_000
+                url, open_timeout=30, ping_interval=20, ping_timeout=None, max_size=2_000_000
             ) as ws:
                 LOGGER.info("binance_futures_connected streams=%d", len(streams))
-                ESCUCHA["binance"].vuelta()
-                async for raw in ws:
-                    ESCUCHA["binance"].oido()
+                BINANCE_WS["ws"] = ws
+                BINANCE_OIDO.update({(s, canal): time.monotonic() for s in ACTIVE_SYMBOLS for canal in ("operaciones", "libro")})
+                async for raw in mensajes(ws):
+                    ESCUCHA["binance"].mensaje()
                     if time.monotonic() - started > SETTINGS.BINANCE_BOOK_FORCE_RECONNECT_SECONDS:
                         BINANCE_BOOK_RECONNECT_TOTAL += 1
                         await BOOK_STORE.drop_exchange("binance")
                         raise BookResyncRequired("scheduled Binance book reconnect/resync")
                     backoff = WS_RECONNECT_INITIAL_SECONDS
                     await handle_binance(json.loads(raw))
+                LOGGER.warning("binance_futures_disconnected error=- code=%s retry=%.1fs", ESCUCHA["binance"].cierre(ws=ws), backoff)
         except asyncio.CancelledError:
+            ESCUCHA["binance"].corte()
             raise
         except BookResyncRequired as exc:
-            LOGGER.warning("binance_futures_resync reason=%s retry=%.1fs", exc, backoff)
+            LOGGER.warning("binance_futures_resync reason=%s code=%s retry=%.1fs", exc, ESCUCHA["binance"].cierre(exc), backoff)
         except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
             # Sin el codigo no se puede saber si nos cerro Binance -1008 policy, 1013 try
             # again- o si se cayo la red -1006 sin trama de cierre-, y una prediccion sobre
-            # cinco ConnectionClosedError quedo INMEDIBLE por eso. ConnectionClosed.code
-            # existe en websockets 16.0 y devuelve 1006 cuando no hubo trama; TimeoutError y
-            # OSError no lo tienen y traen errno.
-            code = getattr(exc, "code", None)
-            if code is None:
-                code = getattr(exc, "errno", None)
+            # cinco ConnectionClosedError quedo INMEDIBLE por eso. Lo dice Escucha.cierre, con
+            # quien cerro y lo que llevaba callado (LR10-S).
             LOGGER.warning(
                 "binance_futures_disconnected error=%s code=%s retry=%.1fs",
-                type(exc).__name__, code, backoff,
+                type(exc).__name__, ESCUCHA["binance"].cierre(exc), backoff,
             )
         except Exception:
             LOGGER.exception("binance_futures_ws_error retry=%.1fs", backoff)
+        BINANCE_WS.clear()
         await BOOK_STORE.drop_exchange("binance")
         ESCUCHA["binance"].corte()
         mark_exchange_disconnected("binance")
@@ -1263,16 +1045,20 @@ async def handle_binance(message: dict[str, Any]) -> None:
     if not symbol or symbol not in ACTIVE_SYMBOL_SET:
         return
     if event_type in {"aggTrade", "trade"}:
+        BINANCE_OIDO[(symbol, "operaciones")] = time.monotonic()
         parsed = valid_trade(data.get("p"), data.get("q"), data.get("T") or data.get("E"))
         if parsed is None:
+            ESCUCHA["binance"].tira(symbol, data.get("p"), data.get("q"), data.get("T") or data.get("E"))
             return
         price, qty, event_ms = parsed
         # Binance m=True means buyer is maker, so taker aggressor is sell.
         is_buy = not bool(data.get("m"))
         await TRADE_STORE.add(symbol, "binance", event_ms, price, qty, is_buy)
+        ESCUCHA["binance"].oye(symbol, event_ms)
         LAST_TRADE_EVENT[(symbol, "binance")] = time.monotonic()
     elif "depth" in stream:
         global BINANCE_BOOK_STALE_TOTAL
+        BINANCE_OIDO[(symbol, "libro")] = time.monotonic()
         bids = data.get("b") or []
         asks = data.get("a") or []
         reception_ms = now_ms()
@@ -1326,7 +1112,7 @@ async def binance_market_loop(
     backoff = WS_RECONNECT_INITIAL_SECONDS
     while True:
         try:
-            async with websockets.connect(url, ping_interval=20, ping_timeout=20, max_size=2_000_000) as ws:
+            async with websockets.connect(url, ping_interval=20, ping_timeout=None, max_size=2_000_000) as ws:
                 LIQ_WS["binance"] = ws
                 LIQ_FEED_CONNECTED["binance"] = True
                 await persist_liquidation_feed_state(
@@ -1337,7 +1123,7 @@ async def binance_market_loop(
                     ownership=ownership,
                 )
                 LOGGER.info("binance_market_connected streams=%d", len(pairs))
-                async for raw in ws:
+                async for raw in mensajes(ws):
                     backoff = WS_RECONNECT_INITIAL_SECONDS
                     await handle_binance(json.loads(raw))
         except asyncio.CancelledError:
@@ -1378,15 +1164,15 @@ async def bybit_loop(
     for pair in pairs:
         args.extend([f"publicTrade.{pair}", f"orderbook.50.{pair}", f"allLiquidation.{pair}"])
     backoff = WS_RECONNECT_INITIAL_SECONDS
+    ESCUCHA["bybit"].corte()  # hasta la primera operacion no se ha oido nada
     while True:
         try:
-            async with websockets.connect(BYBIT_LINEAR_WS, ping_interval=20, ping_timeout=20, max_size=2_000_000) as ws:
+            async with websockets.connect(BYBIT_LINEAR_WS, ping_interval=20, ping_timeout=None, max_size=2_000_000) as ws:
                 LIQ_WS["bybit"] = ws
                 await ws.send(json.dumps({"op": "subscribe", "args": args}))
                 LOGGER.info("bybit_linear_connected topics=%d", len(args))
-                ESCUCHA["bybit"].vuelta()
-                async for raw in ws:
-                    ESCUCHA["bybit"].oido()
+                async for raw in mensajes(ws):
+                    ESCUCHA["bybit"].mensaje()
                     backoff = WS_RECONNECT_INITIAL_SECONDS
                     message = json.loads(raw)
                     if message.get("op") == "subscribe":
@@ -1410,7 +1196,9 @@ async def bybit_loop(
                             )
                         continue
                     await handle_bybit(message)
+                LOGGER.warning("bybit_linear_disconnected error=- code=%s retry=%.1fs", ESCUCHA["bybit"].cierre(ws=ws), backoff)
         except asyncio.CancelledError:
+            ESCUCHA["bybit"].corte()
             LIQ_FEED_CONNECTED["bybit"] = False
             await persist_liquidation_feed_state(
                 pool,
@@ -1423,9 +1211,11 @@ async def bybit_loop(
         except ServiceOwnershipLost:
             raise
         except BookResyncRequired as exc:
-            LOGGER.warning("bybit_linear_resync reason=%s retry=%.1fs", exc, backoff)
+            LOGGER.warning("bybit_linear_resync reason=%s code=%s retry=%.1fs", exc, ESCUCHA["bybit"].cierre(exc), backoff)
         except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
-            LOGGER.warning("bybit_linear_disconnected error=%s retry=%.1fs", type(exc).__name__, backoff)
+            LOGGER.warning(
+                "bybit_linear_disconnected error=%s code=%s retry=%.1fs", type(exc).__name__, ESCUCHA["bybit"].cierre(exc), backoff
+            )
         except Exception:
             LOGGER.exception("bybit_linear_ws_error retry=%.1fs", backoff)
         LIQ_WS.pop("bybit", None)
@@ -1475,10 +1265,12 @@ async def handle_bybit(message: dict[str, Any]) -> None:
         for trade in trades:
             parsed = valid_trade(trade.get("p"), trade.get("v"), trade.get("T") or message.get("ts"))
             if parsed is None:
+                ESCUCHA["bybit"].tira(symbol, trade.get("p"), trade.get("v"), trade.get("T") or message.get("ts"))
                 continue
             price, qty, event_ms = parsed
             is_buy = str(trade.get("S", "")).lower() == "buy"
             await TRADE_STORE.add(symbol, "bybit", event_ms, price, qty, is_buy)
+            ESCUCHA["bybit"].oye(symbol, event_ms)
             LAST_TRADE_EVENT[(symbol, "bybit")] = time.monotonic()
     elif topic.startswith("orderbook"):
         if not isinstance(data, dict):
@@ -1576,11 +1368,33 @@ async def safe_liq_put(item: tuple[datetime, str, str, str, float, float, float,
 
 
 
+# CERT1 · el cursor del bucle que certifica, para que monitor() diga si se atrasa. Vacio si este proceso no certifica.
+CERTIFICACION: dict[str, CertificationCursor] = {}
+CERTIFICACION_DICHA = {"en": 0.0}  # el log lo repite cada CERTIFICACION_REPITE_S; el latido, en cada vuelta
+CERTIFICACION_REPITE_S = 900.0
+
+
+def aviso_certificacion(ahora: float) -> str | None:
+    """Lo que monitor() pone en el latido de scalp si la certificacion lleva demasiado sin acabar una pasada entera."""
+    cursor = CERTIFICACION.get("cursor")
+    aviso = aviso_de_atraso(cursor, ahora) if cursor is not None else None
+    if aviso is None:
+        if CERTIFICACION_DICHA["en"]:
+            LOGGER.warning("certificacion_al_dia: ya acaba pasadas enteras")
+        CERTIFICACION_DICHA["en"] = 0.0
+    elif not CERTIFICACION_DICHA["en"] or ahora - CERTIFICACION_DICHA["en"] >= CERTIFICACION_REPITE_S:
+        CERTIFICACION_DICHA["en"] = ahora
+        LOGGER.error("certificacion_atrasada: %s; sin certificado una señal no cuenta como evidencia", aviso)
+    return aviso
+
+
 async def persist_scalp_signals(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
 ) -> None:
     certification_cursor = CertificationCursor()  # PR 17: la certificacion no vuelve a leer lo ya resuelto
+    if owns_global_cleanup(SETTINGS.COLLECTOR_SHARD_INDEX):
+        CERTIFICACION["cursor"] = certification_cursor
     while True:
         await asyncio.sleep(SETTINGS.SCALP_SIGNAL_INTERVAL_SECONDS)
         try:
@@ -1694,6 +1508,7 @@ async def monitor(
 ) -> None:
     while True:
         await asyncio.sleep(30)
+        await corta_binance_mudo()
         now = time.monotonic()
         feed_lags = {key: (int(now - value) if value else -1) for key, value in LAST_TRADE_EVENT.items()}
         flush_lags = {k: (int(now - v) if v else -1) for k, v in LAST_FLUSH.items()}
@@ -1736,22 +1551,31 @@ async def monitor(
         queue_ok = LIQ_QUEUE.qsize() < int(LIQ_QUEUE.maxsize * 0.8)
         book_ok = all_expected_fresh(book_lags, expected, SETTINGS.BINANCE_BOOK_STALE_SECONDS)
         store_ok = rt_buckets <= SETTINGS.TRADESTORE_MAX_BUCKETS_PER_KEY * len(ACTIVE_SYMBOLS) * 3
+        atrasada = aviso_certificacion(now)  # va lo primero del detalle: los lectores lo cortan (K05, a 110)
         status = (
             "ok"
-            if not ACTIVE_SYMBOLS or (feed_ok and flush_ok and queue_ok and book_ok and store_ok)
+            if not ACTIVE_SYMBOLS
+            or (feed_ok and flush_ok and queue_ok and book_ok and store_ok)
             else "degraded"
         )
+        detalle = f"{atrasada + ';' if atrasada else ''}symbols={','.join(ACTIVE_SYMBOLS) or 'none'};{detail}"[:500]
         try:
             async with pool.acquire() as conn:
-                await heartbeat_shard(
-                    conn,
-                    "scalp",
-                    SETTINGS.COLLECTOR_SHARD_INDEX,
-                    SETTINGS.COLLECTOR_SHARD_COUNT,
-                    status=status,
-                    detail=(f"symbols={','.join(ACTIVE_SYMBOLS) or 'none'};{detail}")[:500],
-                    ownership=ownership,
-                )
+                # Certificacion atrasada: «degraded» solo la fila de ESTE proceso (scalp:0/1), que ven healthz, el vigia y K05. La
+                # de «scalp» la leen data_confidence y los feeds: con ella, DECIDE decia NO EVALUABLE con las capturas buenas.
+                async with conn.transaction() if atrasada else contextlib.nullcontext():
+                    await heartbeat_shard(
+                        conn,
+                        "scalp",
+                        SETTINGS.COLLECTOR_SHARD_INDEX,
+                        SETTINGS.COLLECTOR_SHARD_COUNT,
+                        status=status,
+                        detail=detalle,
+                        ownership=ownership,
+                    )
+                    if atrasada:
+                        fila = f"scalp:{SETTINGS.COLLECTOR_SHARD_INDEX}/{SETTINGS.COLLECTOR_SHARD_COUNT}"
+                        await heartbeat(conn, fila, status="degraded", detail=detalle)
                 if ACTIVE_SYMBOLS:
                     await persist_liquidation_health_snapshot(conn, ownership)
         except ServiceOwnershipLost:
@@ -1761,6 +1585,23 @@ async def monitor(
         if ACTIVE_SYMBOLS and time.monotonic() - CANAL_MUDO["ultima"] >= CANAL_MUDO_CADA_S:
             CANAL_MUDO["ultima"] = time.monotonic()
             await vigila_canal_mudo(pool, ownership)
+
+
+async def corta_binance_mudo() -> bool:
+    """Cierra la conexion de futuros de Binance si uno de sus canales lleva BINANCE_MUDO_S callado; su bucle reconecta solo.
+
+    El plazo del pong solo ve una conexion muerta. Con ella viva, las operaciones o el libro de una moneda podian callar, y lo curaba de
+    paso el corte de cada hora. Lo normal son cientos de mensajes por minuto en cada uno."""
+    ws = BINANCE_WS.get("ws")
+    callados = sorted(f"{s}:{canal}" for (s, canal), t in BINANCE_OIDO.items() if time.monotonic() - t > BINANCE_MUDO_S)
+    if ws is None or not callados:
+        return False
+    LOGGER.warning("binance_futures_canal_mudo canales=%s", ",".join(callados))
+    try:
+        await asyncio.wait_for(ws.close(), timeout=15)
+    except Exception:
+        LOGGER.exception("binance_futures_canal_mudo_no_cierra")
+    return True
 
 
 async def vigila_canal_mudo(

@@ -1,6 +1,7 @@
 """puerta72 (LG2): las nueve condiciones, una a una (falla sola, en el tope justo y una unidad por encima), de quien es cada
 hueco con los ejemplos reales de MED-5, y lo que no se puede contestar. El banco, en tests/puerta72_banco.py."""
 
+import dataclasses
 import json
 import math
 import os
@@ -1077,7 +1078,7 @@ def test_9_los_que_no_pudieron_medir_se_dicen_y_no_son_rojos(corre, banco):
 def test_9_la_lista_del_repo_se_entiende_y_solo_trae_lo_probado():
     """La lleva el operador a mano: aqui, su forma (una linea por control, con su tarea y su fecha) y que el control exista."""
     explicados, malas = p72.lee_explicados(p72.LISTA.read_text(encoding="utf-8"))
-    assert malas == [] and explicados["K126-la-copia-fuera-del-nodo"] == [(date(2026, 12, 25), "L72")]
+    assert malas == [] and explicados["K126-la-copia-fuera-del-nodo"] == [(date(2026, 12, 27), "L72")]
     assert all(len(x) == 1 and re.fullmatch(r"[A-Z]+\d+", x[0][1]) for x in explicados.values())
     assert all((ROOT / f"harness/checks/{c}.sh").is_file() for c in explicados)
 
@@ -1201,17 +1202,55 @@ def test_f3_regla_rafaga_de_todos_los_venues(corre, banco, casa, ops, dueno):
     assert {k[0] for k in causas(corre()[1])} == {dueno}
 
 
-@pytest.mark.parametrize("segundo,dueno", [(99.9, "nuestro"), (100, "venue")])
+@pytest.mark.parametrize("segundo,dueno", [(99.9, "nuestro"), (100, "nuestro"), (159.9, "nuestro"), (160, "venue")])
 def test_f3_la_caida_que_llega_justo_detras_de_la_rafaga(corre, banco, segundo, dueno):
-    """Un lector que ya no lee cae por su ping: hasta 40 s despues (P6 de aud-alg2-test.py)."""
+    """Un lector nuestro puede ir hasta REZAGO_S = 100 s tarde (P6 de aud-alg2-test.py; con 40 el borde eran 99,9 y 100)."""
     t = A + 7200
     banco.ops[t] = 400_000
-    banco.falta("orderflow", "bitget_usdt", "BTC", t + 60, 20)
+    banco.falta("orderflow", "bitget_usdt", "BTC", int(t + segundo) // 60 * 60, 20)
     banco.cae("orderflow", "bitget_usdt", t + segundo)
     assert {k[0] for k in causas(corre()[1])} == {dueno}
     banco.caidas.clear()  # lo mismo, pero lo que paso no fue un corte sino que el venue se callo
     banco.silencios = [(t + segundo, app(t + segundo, "orderflow", "orderflow_silencio venue=bitget_usdt sin una operacion en 60 s"))]
     assert {k[0] for k in causas(corre()[1])} == {"venue"}
+
+
+@pytest.mark.parametrize("tarde", [0, 30, 40, 45, 70, 99])
+@pytest.mark.parametrize("ops,dueno", [(400_000, "nuestro"), (92_000, "venue")])
+def test_l73sr_un_lector_nuestro_que_iba_tarde_no_es_culpa_del_venue(corre, banco, tarde, ops, dueno):
+    """La rafaga dura un minuto y el venue corta cuando leiamos su ultimo segundo, `tarde` s despues. Faltan segundos en cada minuto
+    desde ese hasta la caida: todos nuestros. Sin rafaga, la misma caida es del venue."""
+    t = A + 7200
+    cae = t + 59 + tarde
+    banco.ops[t] = ops
+    minutos = range(int(cae) // 60 * 60, int(cae) + 1, 60) if dueno == "venue" else range(t, int(cae) + 1, 60)
+    for m in minutos:
+        banco.falta("orderflow", "binance_spot", "BTC", m, 20)
+    banco.cae("orderflow", "binance_spot", cae)
+    dicho = causas(corre()[1])
+    assert {quien for quien, _ in dicho} == {dueno} and sum(dicho.values()) == 20 * len(minutos), dicho
+
+
+def test_l73sr_mirar_mas_minutos_no_le_quita_a_nadie_lo_que_era_nuestro(monkeypatch):
+    """Dos mil casos al azar con la regla de antes (la caida y 40 s antes) y la de ahora: lo que cambia, cambia a nuestro."""
+    azar, cambian = random.Random(73), 0
+
+    def antes(c, x):
+        minutos = {c.t, *(int(t - d) // 60 * 60 for t, tipo in x.suyos(c) if tipo == "1006" for d in (0, 40))}
+        ops = {m: n if m in minutos else 0 for m, n in x.operaciones.items()}
+        return p72.de_quien(c, dataclasses.replace(x, operaciones=ops))[0]
+    for _ in range(2_000):
+        c = p72.Corte("orderflow", "okx_swap", "BTC", A, 30)
+        cae = A + azar.uniform(-90, 180)
+        sucesos = {("orderflow", v): [(cae + azar.uniform(0, 80) * (v != "okx_swap"), azar.choice(["1006", "1006", "silencio", "limpia"]))]
+                   for v in ["okx_swap", *azar.sample([v for v in p72.VENUES if v != "okx_swap"], azar.randrange(5))]}
+        x = p72.Contexto(cortes={("orderflow", A): {("okx_swap", "BTC"): c}}, sucesos=sucesos, de_linea=p72.marca_linea(sucesos),
+                         operaciones={A + 60 * k: azar.choice([1_000, 400_000]) for k in range(-3, 4)})
+        ahora = p72.de_quien(c, x)[0]
+        if ahora != antes(c, x):
+            cambian += 1
+            assert ahora == "nuestro"
+    assert cambian > 30
 
 
 @pytest.mark.parametrize("libro_pierde,dueno", [(False, "nuestro"), (True, "linea")])
@@ -1599,6 +1638,42 @@ def test_6_el_journal_que_se_queja_no_esta_entero(corre, banco, fuente, queja):
         assert d["sin_leer"] == [f"{fuente}: {queja}"]
     banco.cambia[doble] = lambda t: t.replace(NADA, "") + dos + sigue  # con sangria, es del mensaje de arriba
     solo_falla(corre()[1], 0)
+
+
+def _apartado(t0: float | None) -> str:
+    """La queja de journalctl por un fichero que journald aparto a esa hora (None: roto sin que lo apartara, con una hora vieja y sin «~»)."""
+    nombre = "system@0005000000000000-e42a5296eef87bc9.journal" if t0 is None else f"system@{int(t0 * 1e6):016x}-e42a5296eef87bc9.journal~"
+    return f"Journal file /var/log/journal/0a1b/{nombre} is truncated, ignoring file."
+
+
+@pytest.mark.parametrize("fuente", [f for f in p72.FUENTES if f.startswith(("alcance_", "diario_"))])
+def test_lg2rc_n2_un_fichero_apartado_antes_de_lo_que_se_pide_no_quita_nada(corre, banco, fuente):
+    """El nombre trae la hora en que journald lo aparto: lo de dentro es de antes. Dentro de lo que se pide, o sin esa hora, si falta."""
+    doble, suyas = CASOS[fuente]
+    dos = linea(A + 60, "x[1]", "un mensaje") + linea(A + 61, "x[1]", "y otro")
+    for t0, calla in ((A - 40 * 86400, True), (A - p72.VUELTA_S - 1, True), (B - 60, False), (None, False)):
+        queja = _apartado(t0)
+        banco.cambia[doble] = lambda t, q=queja: t.replace(NADA, "") + dos + q + "\n"
+        rc, d = corre()
+        if calla:
+            solo_falla(d, 0)
+        else:
+            assert rc == 2 and {n for n, x in v(d).items() if x == "no se puede contestar"} == suyas
+            assert d["sin_leer"] == [f"{fuente}: {queja}"[:len(fuente) + 122]]
+
+
+@pytest.mark.parametrize("hace", [p72.REINTENTO_S + 60, 5 * 86400, p72.VUELTA_S - 60])
+def test_lg2rc_n2_lo_que_queda_es_la_condicion_4_y_no_se_puede_contestar(corre, banco, texto, hace):
+    """Un corte de luz antes de la ventana, visto por TODAS las lecturas a la vez: las demas condiciones contestan. Las unidades se
+    miran 35 dias atras, y ahi falta de verdad: «no se puede contestar», nunca cero reinicios."""
+    for fuente in p72.FUENTES:
+        if fuente.startswith(("alcance_", "diario_")):
+            banco.cambia[CASOS[fuente][0]] = lambda t: t.replace(NADA + "\n", "") + (NADA + "\n" if NADA in t else "") + _apartado(A - hace) + "\n"
+    rc, d = corre()
+    assert rc == 2 and d["veredicto"] == "no se puede contestar"
+    assert {n: x for n, x in v(d).items() if x != "si"} == {4: "no se puede contestar"}
+    assert len(d["sin_leer"]) == 1 and d["sin_leer"][0].startswith("diario_systemd: Journal file ")
+    assert any("diario_systemd" in ln for ln in texto()[1][3:])
 
 
 def test_6_por_el_prod_de_verdad(prod, monkeypatch):  # noqa: F811
@@ -2212,6 +2287,7 @@ def test_lg2t_1_lo_que_copia_de_derivados():
 # ---------------------------------------------------------------- lo que copia de otros sitios sigue siendo asi
 def test_los_numeros_y_nombres_que_son_de_otros():
     from app import db, libro, orderflow
+    from app.escucha import MUERTA_S
     from app.rutas import operacion
     assert db.healthz_required_max_ages() == p72.EDAD_LATIDO_S and p72.EDAD_OTROS_S == db.DEFAULT_HEARTBEAT_MAX_AGE
     assert db.EDADES_MAX_S["metrics_snapshot"] == p72.EDAD_SIMBOLO_S and p72.INFORMATIVOS == operacion.HEALTHZ_INFORMATIVOS
@@ -2220,7 +2296,8 @@ def test_los_numeros_y_nombres_que_son_de_otros():
     for modulo in (orderflow, libro):
         fuente = Path(modulo.__file__).read_text(encoding="utf-8")
         assert "open_timeout=30," in fuente and "min(60.0, 2.0 ** intento)" in fuente  # REINTENTO_S
-        assert "ping_interval=20, ping_timeout=20," in fuente and p72.REZAGO_S == 20 + 20
+        # L73-R y L73-S: ninguno se cae por su propio pong; una conexion muerta se corta a los 20 s, dentro de REZAGO_S
+        assert "ping_interval=20, ping_timeout=None," in fuente and p72.REZAGO_S == orderflow.TARDE_S > 5 + MUERTA_S
         for forma in ("_disconnected venue=%s error=%s code=%s", "_silencio venue=%s %s"):
             assert modulo.__name__.split(".")[1] + forma in fuente
     assert "libro_fotografo_tarde retraso=%.2fs" in fuente

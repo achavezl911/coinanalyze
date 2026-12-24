@@ -9,10 +9,10 @@ from typing import Any
 import pytest
 
 import app.scalp_collector as scalp
+from app.libro_local import LocalBook
 from app.scalp_collector import (
     BookResyncRequired,
     BookStore,
-    LocalBook,
     bybit_liquidated_position_side,
     handle_binance,
     handle_bybit,
@@ -202,10 +202,7 @@ class _FakeBybitSocket:
     async def send(self, _payload: str) -> None:
         return None
 
-    def __aiter__(self):
-        return self
-
-    async def __anext__(self) -> str:
+    async def recv(self) -> str:
         try:
             return json.dumps(next(self.messages))
         except StopIteration:

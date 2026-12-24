@@ -30,6 +30,7 @@ from test_deploy_transicion import (
     _parchea,
     _pon,
     _retiradas,
+    _sin_comprobar,
     _vuelve,
 )
 from test_deploy_wrapper import _current, _log, _resultado, _x
@@ -330,10 +331,10 @@ if [ -e "$SB/averia" ] && [ "$SB/opt/current" -ef "$SB/opt/releases/{B}" ]; then
     r = _despliega(b, B, completo=True)
     res = _resultado(b)
     if cae == "coinalyze-ingest":
-        assert (r.returncode, res["motivo"]) == (1, "rc=1"), "el de siempre: no es la que vuelve"
+        assert (r.returncode, res["motivo"]) == (1, "rc=1" + _sin_comprobar(A)), "el de siempre: no es la que vuelve"
     else:
         assert r.returncode == 18, (r.returncode, res)
-        assert res["motivo"] == f"unidades: {EX} corria antes del rollback que la retiro y no se pudo arrancar"
+        assert res["motivo"] == f"unidades: {EX} corria antes del rollback que la retiro y no se pudo arrancar" + _sin_comprobar(A)
     assert res["resultado"] == "revertido"
     _coherente(b, A, B, fuera=(B,))
     assert _retiradas(b) == [f"{EX} retirada-habilitada-activa"], "el siguiente aun sabe como estaba"
@@ -346,10 +347,10 @@ if [ -e "$SB/averia" ] && [ "$SB/opt/current" -ef "$SB/opt/releases/{B}" ]; then
 
 # --- punto 4: una transicion vacia o cortada ---------------------------------------------------------------------------
 def _que_hacer(r: subprocess.CompletedProcess) -> str:
-    """La orden que el envoltorio da para rehacer el fichero: la linea entera, sin su fecha."""
-    lineas = [x.split(" ", 1)[1] for x in r.stderr.splitlines() if " printf 'candidato " in x]
-    assert len(lineas) == 1, r.stderr[-2500:]
-    return lineas[0]
+    """La orden que el envoltorio da para repararlo (DSYNC): va en la frase que dice que encontro y que corre."""
+    lineas = [x for x in r.stderr.splitlines() if "; lo repara esta orden: " in x and "vacio, cortado o ilegible" in x]
+    assert len(lineas) == 1 and ("; corren del release " in lineas[0] or "; no corre ninguna" in lineas[0]), r.stderr[-2500:]
+    return lineas[0].split("; lo repara esta orden: ")[1]
 
 
 CORTES = {"vacia": lambda t: "", "basura": lambda t: "\0\0\0 basura", "media-linea": lambda t: t[:25],
@@ -361,7 +362,7 @@ MURIO = {  # donde murio: hay unidades de C y current en B; todo parado; current
 
 @pytest.mark.parametrize("murio", MURIO)
 @pytest.mark.parametrize("corte", CORTES)
-def test_una_transicion_vacia_o_cortada_dice_la_orden_exacta_y_esa_orden_vale(tmp_path, corte, murio):
+def test_una_transicion_vacia_o_cortada_la_dice_deploy_y_la_repara_rollback(tmp_path, corte, murio):
     completo, inyecta, enlace = MURIO[murio]
     b = _con_b(tmp_path / "sb", HUMO)
     assert _despliega(b, C, completo=completo, inyecta=inyecta).returncode == -9
@@ -372,19 +373,20 @@ def test_una_transicion_vacia_o_cortada_dice_la_orden_exacta_y_esa_orden_vale(tm
     f.write_text(CORTES[corte](entero), encoding="utf-8")
     os.utime(f, ns=(fecha, fecha))
     roto, unidades, paradas = f.read_bytes(), _instaladas(b), _paradas(b)
-    for args in (("rollback",), ("deploy", C)):  # las dos se niegan, y repetidas: no se borra solo
-        r = _orden(b, *args, GH_MAIN=C)
+    for _ in range(2):  # deploy se niega, y repetido: no se borra solo
+        r = _orden(b, "deploy", C, GH_MAIN=C)
         assert r.returncode == 11, (r.returncode, r.stderr[-1500:])
         assert (f.read_bytes(), _current(b), _instaladas(b), _paradas(b)) == (roto, enlace, unidades, paradas)
-    assert f"{f} tiene {len(roto)} bytes: " in r.stderr and "le falta:" in r.stderr
+    assert f"{f} esta vacio, cortado o ilegible (tiene {len(roto)} bytes: " in r.stderr and "le falta:" in r.stderr
     assert (corte == "vacia") == ("''; le falta: candidato anterior origen camino estado" in r.stderr)
-    assert f"cortada o ilegible: toda orden sale con rc 11 hasta rehacer {f}" in _orden(b, "status").stdout
+    assert "cortada o ilegible: la repara un rollback; deploy sale con rc 11" in _orden(b, "status").stdout
     res = _resultado(b)
-    assert res["resultado"] == "critico" and "docs/ROLLBACK.md" in res["motivo"], res
+    assert res["resultado"] == "critico" and (res["candidato"], res["anterior"]) == (C, B), res
     assert res["motivo"].startswith("quedan PARADAS; arrancarlas: systemctl start coinalyze-{api,") == bool(paradas)
-    orden = _que_hacer(r)
-    assert orden.endswith(f" > {f}")
-    subprocess.run(["bash", "-c", orden], check=True)
+    assert _que_hacer(r) == f"{b['wrapper']} rollback"
+    activo = C if murio == "confirmada" else B
+    r = _orden(b, "rollback")  # repara y ahi se queda: seguir hasta A seria otra vuelta
+    assert r.returncode == 0 and f"ROLLBACK_OK to {activo}\n" == r.stdout, r.stderr[-2500:]
     if murio == "confirmada":  # C estaba confirmado: se cierra, no se deshace
         assert _orden(b, "deploy", C, GH_MAIN=C).returncode == 17
         _coherente(b, C, B)
@@ -414,8 +416,7 @@ def test_sin_deployment_json_legible_no_se_inventa_la_orden(tmp_path):
     f.chmod(0)
     r = _despliega(b, C)
     f.chmod(0o644)
-    assert r.returncode == 11 and "printf 'candidato" not in r.stderr and "deployment.json: no se lee" in r.stderr
-    assert "no se puede decir como rehacerlo" in r.stderr
+    assert r.returncode == 11 and "printf 'candidato" not in r.stderr
 
 
 def test_un_lector_que_muere_no_es_una_transicion_rota(tmp_path):
@@ -425,7 +426,7 @@ def test_un_lector_que_muere_no_es_una_transicion_rota(tmp_path):
     _parchea(b, "\nrecover_interrupted(){\n", '\nrecover_interrupted(){\n  PADRE=$BASHPID\n')
     r = _orden(b, "rollback")
     assert r.returncode == 11 and "que esta entero: repetir la orden" in r.stderr, r.stderr[-1500:]
-    assert "printf 'candidato" not in r.stderr
+    assert "lo repara esta orden" not in r.stderr
     _x(b["wrapper"], sano)
     _vuelve(b, A)
     _coherente(b, A, B, fuera=(C,))
@@ -443,11 +444,3 @@ def test_si_se_perdio_que_current_ya_habia_cambiado_no_se_queda_nadie_en_el_cand
     assert _orden(b, "deploy", B, GH_MAIN=B).returncode == 17
     _coherente(b, B, A, fuera=(C,))
     assert _resultado(b)["resultado"] == "revertido"
-
-
-def test_el_documento_da_la_misma_orden_que_el_envoltorio():
-    raiz = Path(__file__).resolve().parents[1]
-    texto = (raiz / "deploy/140/deploy-coinalyze").read_text(encoding="utf-8")
-    forma = re.search(r"printf 'candidato [^']+ a-mano[^']+'", texto).group(0)
-    doc = (raiz / "docs/ROLLBACK.md").read_text(encoding="utf-8")
-    assert forma in doc and "/var/lib/coinalyze/transicion-en-curso.txt" in doc

@@ -20,6 +20,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from reloj_fijo import RelojFijo
 from test_instala_143 import _banco, _corre, _x
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,11 +95,18 @@ def _main(srv: Path, *extra: str) -> int:
                     "--espera-max", "0", *_nuevos(srv), *extra], arbol=lambda raiz, s: None)
 
 
+def _para_el_reloj(monkeypatch) -> None:
+    """Un solo dia para la prueba y para verify_noche, aunque pasen las 00:00Z entre los dos."""
+    RelojFijo(monkeypatch)
+    monkeypatch.setattr(vn, "datetime", datetime)  # el de este modulo, ya parado
+
+
 def _tablas(srv: Path) -> list[Path]:
     return sorted((srv / "harness/estado/noche").glob("verify-*.tsv"))
 
 
-def test_a_la_forma_real_da_86_filas_de_4_campos_rc_1_resumen_70_10_6_y_sale_0(tmp_path, capsys):
+def test_a_la_forma_real_da_86_filas_de_4_campos_rc_1_resumen_70_10_6_y_sale_0(tmp_path, capsys, monkeypatch):
+    _para_el_reloj(monkeypatch)
     salida, tiempos, esperado = forma_real()
     srv = _verify_falso(tmp_path, salida, tiempos)
     assert _main(srv) == 0
@@ -187,7 +195,8 @@ def test_c_con_el_cerrojo_tomado_sale_0_sin_correr(tmp_path, capsys):
     assert not (srv / "harness/estado/noche").exists() and not (srv / "harness/bin/corrio").exists()
 
 
-def test_e_ayer_falta_ayer_ok_rc_1_y_la_segunda_del_dia_va_a_hhmm_sin_tocar_la_primera(tmp_path):
+def test_e_ayer_falta_ayer_ok_rc_1_y_la_segunda_del_dia_va_a_hhmm_sin_tocar_la_primera(tmp_path, monkeypatch):
+    _para_el_reloj(monkeypatch)
     salida, tiempos, _ = forma_real()
     srv = _verify_falso(tmp_path, salida, tiempos)
     noche = srv / "harness/estado/noche"

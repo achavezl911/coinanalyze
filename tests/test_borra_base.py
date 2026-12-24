@@ -6,12 +6,15 @@ el rol de pruebas (sin superusuario) no puede terminar. Con un execute de mentir
   (1) tres negativas y luego el DROP pasa: _borra borra y no falla;
   (2) negativas siempre: _borra no falla, avisa con el nombre de la base sobrante y espera 10 s como mucho;
   (3) borra-base-2: lo mismo que (1) en cada sitio que tiraba su base con FORCE a secas (la copia por proceso
-      de conftest y las limpiezas de test_rol_lectura, test_datos_data_gap y test_duenos_tabla_2).
+      de conftest, su _borra y las limpiezas de test_rol_lectura, test_datos_data_gap y test_duenos_tabla_2 y _3);
+  (4) ningun fichero de tests/ tira una base con FORCE por su cuenta: solo borra_base (test_k01b_archivo va de superusuario).
 """
 
 from __future__ import annotations
 
 import asyncio
+import re
+from pathlib import Path
 
 import asyncpg
 import conftest
@@ -19,6 +22,7 @@ import pytest
 import test_cinta_checks_postgres as cinta
 import test_datos_data_gap
 import test_duenos_tabla_2
+import test_duenos_tabla_3
 import test_rol_lectura
 
 
@@ -88,6 +92,19 @@ async def test_copia_por_proceso_tres_negativas(adm):
     assert a.ordenes[-1] == 'CREATE DATABASE "origen_gw0" TEMPLATE "origen"'
 
 
+async def test_borra_de_conftest_tres_negativas(adm):
+    monta, _ = adm
+    a = monta(3)
+    await conftest._borra("postgresql:///origen?host=/x", "origen_gw0")
+    assert a.borradas == ["origen_gw0"] and a.cerrada
+
+
+def test_nadie_mas_tira_una_base_con_force():
+    aqui = Path(__file__).resolve().parent
+    con = {p.name for p in aqui.glob("*.py") if re.search(r"DROP DATABASE[^\n]*WITH \(FORCE\)", p.read_text(encoding="utf-8"))}
+    assert con - {Path(__file__).name} == {"borra_base.py", "test_k01b_archivo.py"}
+
+
 def _fixture_entera(fixture) -> None:
     """Prepara, entrega y limpia: la limpieza que lance cae aqui."""
     g = fixture._get_wrapped_function()()
@@ -96,7 +113,7 @@ def _fixture_entera(fixture) -> None:
         next(g)
 
 
-@pytest.mark.parametrize("modulo", [test_datos_data_gap, test_duenos_tabla_2], ids=lambda m: m.__name__)
+@pytest.mark.parametrize("modulo", [test_datos_data_gap, test_duenos_tabla_2, test_duenos_tabla_3], ids=lambda m: m.__name__)
 def test_limpieza_de_dos_bases_tres_negativas(adm, modulo):
     monta, _ = adm
     a = monta(3)

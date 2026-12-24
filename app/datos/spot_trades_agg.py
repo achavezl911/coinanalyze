@@ -98,6 +98,29 @@ REPONE_SQL = """
                         WHERE spot_trades_agg.covered_seconds IS DISTINCT FROM 60
                         """
 
+# Los dos que siguen (LR10-R) tocan un minuto que el vivo escribio, y solo si sigue siendo, cifra a cifra, el que se comparo con el
+# fichero: `visto` es su row_to_json de entonces. Aqui, el que dice 60 y es corto; nunca con las mismas operaciones o menos.
+CORTO_DE_60_SQL = """
+UPDATE spot_trades_agg s
+   SET buy_vol_usd=n.buy_vol_usd, sell_vol_usd=n.sell_vol_usd, inst_buy_usd=n.inst_buy_usd, inst_sell_usd=n.inst_sell_usd,
+       mid_buy_usd=n.mid_buy_usd, mid_sell_usd=n.mid_sell_usd, retail_buy_usd=n.retail_buy_usd, retail_sell_usd=n.retail_sell_usd,
+       trade_count=n.trade_count
+  FROM unnest($1::text[], $2::text[], $3::timestamptz[], $4::text[], $5::float8[], $6::float8[], $7::float8[], $8::float8[],
+              $9::float8[], $10::float8[], $11::float8[], $12::float8[], $13::integer[])
+       AS n(symbol, exchange, ts, visto, buy_vol_usd, sell_vol_usd, inst_buy_usd, inst_sell_usd, mid_buy_usd, mid_sell_usd,
+            retail_buy_usd, retail_sell_usd, trade_count)
+ WHERE s.symbol = n.symbol AND s.exchange = n.exchange AND s.interval = '1min' AND s.ts = n.ts
+   AND s.covered_seconds = 60 AND s.trade_count < n.trade_count AND row_to_json(s)::text = n.visto
+RETURNING 1"""
+
+# El que no dice cuantos segundos cubre y el fichero prueba entero: cambia eso y ni una cifra.
+SIN_SEGUNDOS_SQL = """
+UPDATE spot_trades_agg s SET covered_seconds = 60
+  FROM unnest($1::text[], $2::text[], $3::timestamptz[], $4::text[]) AS n(symbol, exchange, ts, visto)
+ WHERE s.symbol = n.symbol AND s.exchange = n.exchange AND s.interval = '1min' AND s.ts = n.ts
+   AND s.covered_seconds IS NULL AND row_to_json(s)::text = n.visto
+RETURNING 1"""
+
 QUITA_SQL = """
 DELETE FROM spot_trades_agg s USING unnest($1::text[], $2::text[], $3::timestamptz[]) AS k(symbol, exchange, ts)
  WHERE s.symbol = k.symbol AND s.exchange = k.exchange AND s.interval = '1min' AND s.ts = k.ts"""
@@ -123,6 +146,17 @@ async def repone(conn: asyncpg.Connection, records: list[tuple[object, ...]], mi
     """Los minutos repuestos de cada mercado y, con la misma sentencia que el vivo, la combinada de cada (symbol, ts)."""
     await conn.executemany(REPONE_SQL, records)
     await conn.executemany(COMBINADA_SQL, minutos)
+
+
+async def repone_cortos_de_60(conn: asyncpg.Connection, filas: list[tuple[object, ...]]) -> int:
+    """(symbol, exchange, ts, visto, los ocho importes, trade_count) de minutos que decian 60 y el fichero prueba cortos. Cuantos
+    entraron: uno que ya no es `visto` no entra. La combinada, despues, con `repone`."""
+    return len(await conn.fetch(CORTO_DE_60_SQL, *map(list, zip(*filas, strict=True))))
+
+
+async def da_por_enteros(conn: asyncpg.Connection, filas: list[tuple[object, ...]]) -> int:
+    """(symbol, exchange, ts, visto) de minutos sin covered_seconds que el fichero prueba enteros. Cuantos entraron, como arriba."""
+    return len(await conn.fetch(SIN_SEGUNDOS_SQL, *map(list, zip(*filas, strict=True))))
 
 
 async def devuelve(conn: asyncpg.Connection, claves: list[tuple[str, str, datetime]], filas: str) -> None:

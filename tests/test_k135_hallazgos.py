@@ -224,3 +224,110 @@ def test_sin_registro_o_con_otra_cabecera_es_rojo(arbol):
     _rojo(arbol, "la cabecera no es")
     f.unlink()
     _rojo(arbol, "no existe docs/HALLAZGOS.tsv")
+
+
+# ------------------------------------------------------------------------------------------ HAL-1: limites y pruebas de node
+CI = """jobs:
+  pruebas:
+    steps:
+      - name: Pytest
+        if: a != 'si'
+        run: |
+          . .venv/bin/activate
+          pytest -q -rs
+      - name: JavaScript tests
+        if: a != 'si'
+        run: node --test tests/js/
+"""
+JS = """const test = require('node:test');
+// test('la comentada', () => {});
+test('el borde: con una fila «mas» SI salta', () => {});
+test(`la de ${1 + 1}`, () => {});
+"""
+NODE = "js/a.test.js::el_borde_con_una_fila_mas_SI_salta"
+TABLA = """-- otra cosa del fichero
+CREATE TABLE IF NOT EXISTS otra (
+);
+-- Lo que guarda.
+--   No comparar las cantidades de dos
+--   bolsas entre si.
+CREATE TABLE IF NOT EXISTS libro_x (
+"""
+
+
+@pytest.fixture
+def con_node(arbol):
+    (arbol / "tests/js").mkdir()
+    (arbol / ".github/workflows").mkdir(parents=True)
+    (arbol / ".github/workflows/ci.yml").write_text(CI)
+    (arbol / "tests/js/a.test.js").write_text(JS)
+    _registro(arbol, {"Z1-01": {"prueba": NODE}})
+    return arbol
+
+
+def test_una_prueba_de_node_que_la_ci_corre_vale(con_node):
+    _verde(con_node)
+    _registro(con_node, {"Z1-01": {"prueba": f"{NODE} test_a.py::test_uno"}})
+    _verde(con_node)
+
+
+@pytest.mark.parametrize("prueba, dice", [
+    ("js/b.test.js::x", "no existe tests/js/b.test.js"), ("js/a.test.js", "no es fichero.py::funcion"),
+    ("js/a.test.js::la_comentada", "el fichero no tiene esa prueba"), ("js/a.test.js::la_de", "el fichero no tiene esa prueba"),
+    ("js/a.test.js::el_borde", "el fichero no tiene esa prueba"), ("js/../a.test.js::x", "no es fichero.py::funcion")])
+def test_la_prueba_de_node_tiene_que_existir(con_node, prueba, dice):
+    _registro(con_node, {"Z1-01": {"prueba": prueba}})
+    _rojo(con_node, "ROJO: 1 fallos", dice)
+
+
+@pytest.mark.parametrize("antes, despues", [
+    ("test('el borde", "test.skip('otra', () => {});\ntest('el borde"), ("salta', () =>", "salta', { skip: true }, () =>"),
+    ("salta', () =>", "salta', { todo: 'luego' }, () =>"), ("salta', () => {}", "salta', (t) => { t.skip(); }"),
+    ("test('el borde", "test.only('otra', () => {});\ntest('el borde")])
+def test_un_fichero_de_node_con_saltos_no_guarda_nada(con_node, antes, despues):
+    (con_node / "tests/js/a.test.js").write_text(JS.replace(antes, despues, 1))
+    _rojo(con_node, "ROJO: 1 fallos", "puede saltarse (")
+
+
+@pytest.mark.parametrize("antes, despues", [
+    ("        run: node", "        # run: node"), ("--test tests/js/", "--test tests/otra/"),
+    ("        run: node", "        continue-on-error: true\n        run: node"),
+    ("        if: a != 'si'\n        run: node", "        if: false\n        run: node"), (CI, "")])
+def test_si_la_ci_no_la_corre_no_vale(con_node, antes, despues):
+    assert antes in CI
+    (con_node / ".github/workflows/ci.yml").write_text(CI.replace(antes, despues, 1))
+    _rojo(con_node, "ROJO: 1 fallos", "la CI no corre `node --test tests/js/`")
+
+
+def _limite(arbol, motivo, severidad="-"):
+    (arbol / "sql").mkdir(exist_ok=True)
+    (arbol / "sql/schema.sql").write_text(TABLA)
+    (arbol / "docs/USO.md").write_text("Una ráfaga deja al colector\nhasta 56 s por detrás.\n")
+    _registro(arbol, anade=[f"L67-N2\t{severidad}\tlimite\tL67\t-\t-\tUn hecho.\t{motivo}"])
+
+
+@pytest.mark.parametrize("motivo", [
+    "Escrito en sql/schema.sql::libro_x «No comparar las cantidades de dos bolsas entre si.»",
+    "Lo pone la bolsa. Escrito en docs/USO.md «Una ráfaga deja al colector hasta 56 s por detrás.» Y ya."])
+def test_un_limite_escrito_en_su_sitio_vale_y_se_cuenta(arbol, motivo):
+    _limite(arbol, motivo)
+    _verde(arbol)
+    assert "1 limites" in _k135(arbol)[1]
+
+
+@pytest.mark.parametrize("motivo, dice", [
+    ("-", "limite sin motivo"), ("Es lo que da la bolsa.", "limite sin su sitio"),
+    ("Escrito en docs/USO.md «por detrás»", "limite sin su sitio"),  # una frase de menos de 20 letras no dice nada
+    ("Escrito en docs/OTRO.md «Una ráfaga deja al colector»", "limite que no esta escrito en docs/OTRO.md"),
+    ("Escrito en docs/USO.md «Una ráfaga deja al colector 57 s»", "limite que no esta escrito en docs/USO.md"),
+    ("Escrito en sql/schema.sql::otra «No comparar las cantidades de dos bolsas»", "limite que no esta escrito en sql/schema.sql::otra"),
+    ("Escrito en sql/schema.sql::no_hay «No comparar las cantidades de dos bolsas»", "limite que no esta escrito"),
+    ("Escrito en docs/HALLAZGOS.tsv «No comparar las cantidades de dos bolsas»", "limite sin su sitio")])
+def test_un_limite_sin_escribir_es_rojo(arbol, motivo, dice):
+    _limite(arbol, motivo)
+    _rojo(arbol, "ROJO: 1 fallos", "L67-N2: " + dice)
+
+
+def test_un_limite_con_severidad_es_un_fallo_sin_reparar(arbol):
+    _limite(arbol, "Escrito en docs/USO.md «Una ráfaga deja al colector»", "BAJA")
+    _rojo(arbol, "ROJO: 1 fallos", "L67-N2: limite con severidad «BAJA»")

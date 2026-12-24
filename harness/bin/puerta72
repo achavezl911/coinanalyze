@@ -27,6 +27,7 @@ PUERTA72_PROD y PUERTA72_PRODSQL cambian los dos canales (pruebas). Biblioteca e
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib.util
 import json
 import math
@@ -221,7 +222,9 @@ class Canal:
         """(epoca, linea) del journal de 140. Lo que sigue de un mensaje de varias lineas va con sangria y no cuenta; una
         linea sin hora y sin sangria no es del journal sino una queja (prod une el stderr: «Journal file ... is truncated,
         ignoring file.», tras un apagon), y lo que hay no esta entero. Sin una sola linea, journalctl escribe NADA (y por
-        eso no lleva -q, que se lo calla): sin ella no es que no pasara nada."""
+        eso no lleva -q, que se lo calla): sin ella no es que no pasara nada. Un fichero que journald aparto ANTES de lo que se
+        pide no puede tener nada de ese tramo (LG2RC-N2): esa queja se pasa por alto; cualquier otra, no."""
+        desde = next((float(x[9:]) for x in args if x.startswith(("--since=@", "--until=@"))), 0.0)  # --since va siempre delante
         texto = self._corre(nombre, [self.prod, "journalctl", "--no-pager", "--no-hostname", "-o", "short-unix", *args])
         out, maquina = [], False
         for ln in texto.splitlines():
@@ -233,6 +236,8 @@ class Canal:
                 out.append((float(m.group(1)), m.group(2)))
             elif ln.startswith("-- Boot "):
                 maquina = True
+            elif (roto := APARTADO.fullmatch(ln)) and int(roto[1], 16) / 1e6 < desde:
+                continue
             elif ln.strip() and not ln.startswith(("-- ", " ", "\t")):
                 raise SinRespuesta(f"{nombre}: {ln[:120]}")
         if not out and NADA not in texto.splitlines():
@@ -259,6 +264,9 @@ NADA = "-- No entries --"
 VIVAS = ("active", "reloading", "refreshing")  # systemctl(1): la unidad corre
 ESTADOS = (*VIVAS, "inactive", "failed", "activating", "deactivating", "maintenance", "unknown")
 APAGADO, ENCENDIDO = ("disabled", "masked", "masked-runtime"), ("enabled", "enabled-runtime")  # systemctl(1), is-enabled
+# El fichero que journald encuentra mal cerrado al arrancar lo renombra con la hora de entonces, en microsegundos y en hexadecimal,
+# y no vuelve a escribir en el (journal_file_dispose, systemd 257): todo lo que tiene es de antes.
+APARTADO = re.compile(r"Journal file /\S+@([0-9a-f]{16})-[0-9a-f]{16}\.journal~ is truncated, ignoring file\.")
 LINEA = re.compile(r"^(\d{9,}(?:\.\d+)?) \S+?: (.*)$")
 ARRANQUE = "-- arranque de la maquina --"
 
@@ -416,7 +424,21 @@ class Hueco(NamedTuple):
 
 NUESTRO, VENUE, LINEA_RED, NADIE, DESCONOCIDO = "nuestro", "venue", "linea", "nadie", "sin saber"
 RAFAGA_OPS = 92_000  # operaciones en un minuto, los 27 venue-activos (MED-5, 5)
-REZAGO_S = 40  # ping_interval + ping_timeout de app/orderflow.py: lo que tarda en caer un lector que ya no lee
+
+
+def _de_orderflow(nombre: str) -> float:
+    """Un numero de app/orderflow.py, del mismo arbol, leido de su texto: este programa solo usa la biblioteca estandar."""
+    for n in ast.parse((RAIZ / "app/orderflow.py").read_text(encoding="utf-8")).body:
+        if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Tuple):
+            quienes = [getattr(q, "id", None) for q in n.targets[0].elts]
+            if nombre in quienes:
+                return float(ast.literal_eval(n.value)[quienes.index(nombre)])
+    raise LookupError(f"app/orderflow.py ya no dice cuanto es {nombre}")
+
+
+# Lo mas tarde que puede ir leyendo un lector nuestro cuando el venue lo corta: con mas se corta el solo (L73-R). Fue 40 (el plazo
+# de su ping), y con 45-99 s de retraso la puerta daba al venue un minuto nuestro (L73-S-R).
+REZAGO_S = _de_orderflow("TARDE_S")
 VENUES_LINEA, LINEA_S = 4, 60
 REINTENTO_S = 90  # 60 s de espera entre intentos + 30 s de plazo para abrir (app/orderflow.py y app/libro.py, escucha)
 SILENCIO_S = 60  # el silencio se dice a los 30 s (libro) o 60 s (order flow) de la ultima operacion
@@ -536,12 +558,12 @@ def libro_ajeno(x: Contexto, t: int, *series: tuple[str, str]) -> bool:
 def es_rafaga(c: Corte, x: Contexto) -> str | None:
     """12-20 y otras 13 rafagas: el venue corta el order flow, que no lee a tiempo, y el libro lo conserva. Vale para
     todos: en 14 dias, 206 minutos de rafaga, cortes 1006 vistos y esperados por azar, binance_usdm 15 y 0.3, bitget_usdt
-    11 y 0.4, okx_swap 6 y 0.6, bybit_linear y bybit_spot 2 y 0.3 (AUD-LG2, F3). El minuto es el que falta o el de la
-    caida que lo explica, con su REZAGO_S. Sin DNS es la linea; cuatro venues a la vez, solo si el libro, que sale por la
-    misma, tambien perdio algo. Del libro solo cuenta lo que no es nuestro."""
+    11 y 0.4, okx_swap 6 y 0.6, bybit_linear y bybit_spot 2 y 0.3 (AUD-LG2, F3). El minuto es el que falta o cualquiera desde
+    REZAGO_S antes de la caida que lo explica: lo que leia al caer era de entonces. Sin DNS es la linea; cuatro venues a la
+    vez, solo si el libro, que sale por la misma, tambien perdio algo. Del libro solo cuenta lo que no es nuestro."""
     if "libro" not in x.feeds or c.feed != "orderflow":
         return None
-    minutos = {c.t, *(int(t - d) // 60 * 60 for t, tipo in x.suyos(c) if tipo == "1006" for d in (0, REZAGO_S))}
+    minutos = {c.t, *(m for t, tipo in x.suyos(c) if tipo == "1006" for m in range(int(t - REZAGO_S) // 60 * 60, int(t) + 1, 60))}
     if not any(x.operaciones.get(t, 0) > RAFAGA_OPS for t in minutos) or libro_ajeno(x, c.t, (c.venue, c.activo)):
         return None
     if _red(c, x) and (_sin_dns(c, x) or any(libro_ajeno(x, c.t + d) for d in (-60, 0, 60))):

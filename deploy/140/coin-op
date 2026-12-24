@@ -11,7 +11,8 @@
 # argumentos lista las copias que hay. Nada las borra.
 # bordes-cinta baja los minutos que dicen 60 s y no los tienen, para que repone-cinta los vea. No quita ninguna operación.
 # repone-spot pone los minutos de contado (spot_trades_agg) que faltan o quedaron cortos, desde los
-# ficheros públicos del día; nunca toca uno entero. Un día es un lote, y --deshace lo quita.
+# ficheros públicos del día; nunca toca uno entero. Un día es un lote, y --deshace lo quita. Con --enteros mira
+# también los que dicen 60 segundos y son cortos, y los que no dicen cuántos segundos cubren.
 # repone-oi solo inserta barras de interés abierto que faltan, y --deshace quita las de su
 # lote que nadie cambió después. repone-oi-historia, lo mismo por lotes de días enteros.
 # repara-cierres solo dice cuentas: ni una cifra, ni una orden, ni un símbolo.
@@ -55,9 +56,24 @@ sistema() {
         env -i PATH="$PATH" LC_ALL=C "$@"
     fi
 }
+# pon <nuevo> <destino>: el unico modo de poner un fichero (el mismo en deploy-coinalyze). Si la máquina cae a la mitad,
+# el destino es el de antes entero o el nuevo entero, nunca uno vacío.
+pon(){ sync -- "$1" && mv -fT -- "$1" "$2" && sync -- "${2%/*}"; }
 recarga() { sistema systemctl reload postgresql@17-main; }
 consulta() { sistema runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -P pager=off -d postgres -c "$1"; }
 errores() { consulta 'SELECT sourcefile, sourceline, name, error FROM pg_file_settings WHERE error IS NOT NULL'; }
+ajustes() { consulta 'SELECT name, setting FROM pg_file_settings WHERE applied ORDER BY name'; }
+# Lo que cambia entre dos lecturas de los ficheros: no hay que esperar a que el servidor acabe de recargar.
+ensena_cambios() {
+    local linea
+    echo 'cambios:'
+    while IFS= read -r linea; do
+        case $linea in
+            '< '*) echo "  antes ${linea#??}" ;;
+            '> '*) echo "  ahora ${linea#??}" ;;
+        esac
+    done < <(diff <(printf '%s\n' "$1") <(printf '%s\n' "$2"))
+}
 pendientes() {
     echo 'pending_restart:'
     consulta 'SELECT name, setting FROM pg_settings WHERE pending_restart'
@@ -77,7 +93,7 @@ salir() {
         echo "Restaurando conf.d desde $copia" >&2
         for f in "${cambios[@]}"; do
             if [[ -f $copia/$f ]]; then
-                mv -fT "$copia/$f" "$conf/$f"
+                pon "$copia/$f" "$conf/$f"
             elif [[ -f $conf/$f ]]; then
                 mv -T "$conf/$f" "$copia/$f.rechazado"
             fi
@@ -145,7 +161,7 @@ bloquea_conf() {
 }
 
 instala_conf() {
-    local src f fallo fuentes=()
+    local src f fallo previos nuevos fuentes=()
     bloquea_conf
     for src in "$origen/postgresql/"*.conf; do
         if [[ $src != "$reinicio" ]]; then fuentes+=("$src"); fi
@@ -156,19 +172,22 @@ instala_conf() {
         regular "$src" && [[ ! -L $conf/$f && ( ! -e $conf/$f || -f $conf/$f ) ]] ||
             rechaza 'configuración inválida'
     done
+    previos=$(ajustes) || previos='sin lectura'
     # Las copias y los nuevos rechazados quedan fuera del include_dir.
     copia=$(mktemp -d "$conf.antes-XXXXXXXX")
     for src in "${fuentes[@]}"; do
         f=${src##*/}
         instala postgres 0644 "$src" "$copia/nuevo"
-        if [[ -f $conf/$f ]]; then cp -aT "$conf/$f" "$copia/$f"; fi
+        if [[ -f $conf/$f ]]; then cp -aT "$conf/$f" "$copia/$f"; sync -- "$copia/$f" "$copia" "${copia%/*}"; fi
         cambios+=("$f")
-        mv -fT "$copia/nuevo" "$conf/$f"
+        pon "$copia/nuevo" "$conf/$f"
     done
     recarga
     fallo=$(errores)
     if [[ -n $fallo ]]; then echo "$fallo" >&2; exit 1; fi
     cambios=()
+    nuevos=$(ajustes) || nuevos='sin lectura'
+    ensena_cambios "$previos" "$nuevos"
     pendientes
 }
 
@@ -209,15 +228,18 @@ instala_programa() {
     antes=$dst.antes-$(date -u +%Y%m%dT%H%M%SZ)
     [[ ! -e $antes && ! -L $antes ]] || { echo "Ya existe $antes" >&2; exit 1; }
     suma=$(huella "$src")
-    cp -aT "$dst" "$antes"
+    # La copia, en el disco y releída antes de tocar el que hay; un corte a la mitad solo deja un .nuevo o un temporal de más.
+    cp -aT "$dst" "$antes.nuevo"
+    cmp -s "$dst" "$antes.nuevo" || { rm -f -- "$antes.nuevo"; echo "Copia inválida de $dst" >&2; exit 1; }
+    pon "$antes.nuevo" "$antes"
     tmp=$(mktemp "$sbin/.$nombre.XXXXXXXX")
     instala root 0750 "$src" "$tmp"
     [[ $(huella "$tmp") == "$suma" ]] || { echo "Copia inválida de $src" >&2; exit 1; }
-    mv -fT "$tmp" "$dst"
+    pon "$tmp" "$dst"
     if [[ $(huella "$dst") != "$suma" ]]; then
         echo "SHA256 incorrecto en $dst, recuperando $antes" >&2
         cp -aT "$antes" "$tmp"
-        mv -fT "$tmp" "$dst"
+        pon "$tmp" "$dst"
         exit 1
     fi
 }
@@ -288,6 +310,7 @@ repone_spot() {
         [[ $# -ge 4 && $1 == --desde && $3 == --hasta ]] && dia "$2" && dia "$4" && [[ $2 < $4 ]] ||
             rechaza 'faltan --desde o --hasta (posterior), o una fecha es inválida (AAAA-MM-DD, UTC)'
         shift 4
+        [[ ${1-} != --enteros ]] || shift
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
     unidad=coinop-repone-spot-$(date -u +%Y%m%dT%H%M%S%NZ)
@@ -388,7 +411,7 @@ recibe_diario() {
     listo=$recibido.listo
     instala root:coinalyze 0640 "$recibido" "$listo"
     [[ $(huella "$listo") == "$suma" ]] || { echo "SHA256 incorrecto en $listo" >&2; exit 1; }
-    mv -fT "$listo" "$fichero"
+    pon "$listo" "$fichero"
     carpeta_nueva=
     printf 'recibido %s bytes=%s sha256=%s\n' "$fichero" "$bytes" "$suma"
 }
@@ -1403,9 +1426,8 @@ log_bot() {
         rm -f -- "$carpeta"/.log-bot-calla.*
         tmp=$(mktemp "$carpeta/.log-bot-calla.XXXXXXXX")
         printf '%s\n' "$ahora" > "$tmp"
-        sync -- "$tmp"
-        mv -fT "$tmp" "$fichero"
-        sync -- "$carpeta" "$raiz/var/lib"
+        pon "$tmp" "$fichero"
+        sync -- "$raiz/var/lib"
     fi
     if [[ -n $orden ]]; then
         consulta "$orden"
@@ -1433,12 +1455,13 @@ case "$#:${1-}" in
     1:desplegador-instala) instala_programa deploy-coinalyze ;;
     1:puerta-instala) instala_programa coin-op ;;
     [13478]:repone-cinta|[5678]:bordes-cinta) repone_cinta "$@" ;;
-    [3-6]:repone-spot) repone_spot "${@:2}" ;;
+    [3-7]:repone-spot) repone_spot "${@:2}" ;;
     2:pg-conf-retira)
         [[ $2 =~ ^[0-9]{2}-coinalyze-[a-z0-9-]+\.conf$ ]] || rechaza 'nombre inválido'
         bloquea_conf
         regular "$conf/$2" || rechaza 'configuración ausente o inválida'
         rm -- "$conf/$2"
+        sync -- "$conf"
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;

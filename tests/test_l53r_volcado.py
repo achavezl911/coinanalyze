@@ -117,11 +117,19 @@ async def test_4_la_respuesta_perdida_de_cualquier_commit_acaba_como_sin_perderl
     buena = await _foto(c)
     assert total >= 20 and all(buena.values())
     assert {f[:3] for f in buena["huecos"]} >= {(v, a, "disconnect") for v in of.MERCADOS for a in of.ACTIVOS}
-    assert len(buena["huecos"]) == 27
+    # L73-R (4): y ETH en el minuto 0, al que le llego una con el minuto ya cerrado
+    assert len(buena["huecos"]) == 28 and [f[2:4] for f in buena["huecos"] if f[:2] == (V, "ETH")][0] == (D_, datetime.fromtimestamp(INICIO, UTC))
+    dudas: list[tuple] = []
     for k in range(1, total + 1):
         await c.execute(f"TRUNCATE {TABLAS} RESTART IDENTITY")
         await _vida(pool, k, veces)
-        assert await _foto(c) == buena, f"COMMIT {k} de {total}"
+        foto = await _foto(c)
+        # L73-R (3): si el COMMIT sin respuesta es el de un lote de cinta, quien lo mando no sabe que entro y declara sus minutos
+        dudas += (suyas := [f for f in foto["huecos"] if f[2] == Q_])
+        foto["huecos"] = [f for f in foto["huecos"] if f not in suyas]
+        # Union con LR6-N3 (HAL-2): tambien si es el de ETH en el minuto 0, que baja por la que llego tarde aunque ya tenga ese hueco
+        assert foto == buena, f"COMMIT {k} de {total}"
+    assert dudas and {f[0] for f in dudas} == {V}
     await pool.c.close()
 
 

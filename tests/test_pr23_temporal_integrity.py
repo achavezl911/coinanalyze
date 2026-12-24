@@ -23,7 +23,7 @@ from app.signal_replay import REPLAY_CONTEXT_VERSION, SCALP_SIGNAL_LOGIC_VERSION
 SYMBOL = "BTCUSDT_PERP.A"
 
 
-def test_future_trade_is_rejected_at_reception_time(
+def test_a_trade_ahead_of_our_clock_is_kept_up_to_two_seconds(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     reception_ms = 1_800_000_000_000
@@ -31,9 +31,12 @@ def test_future_trade_is_rejected_at_reception_time(
     monkeypatch.setattr(time, "time", lambda: reception_ms / 1000)
 
     assert scalp_collector.valid_trade("100", "1", reception_ms) is not None
-    assert scalp_collector.valid_trade("100", "1", reception_ms + 1) is None
+    # LR10-S, decision del operador: hasta 2 s por delante se guarda en su minuto (los relojes no van clavados); antes, ni 1 ms.
+    assert scalp_collector.valid_trade("100", "1", reception_ms + 2_000) is not None
+    assert scalp_collector.valid_trade("100", "1", reception_ms + 2_001) is None
     assert ws_collector.valid_trade("100", "1", reception_ms) is not None
-    assert ws_collector.valid_trade("100", "1", reception_ms + 1) is None
+    assert ws_collector.valid_trade("100", "1", reception_ms + 2_000) is not None
+    assert ws_collector.valid_trade("100", "1", reception_ms + 2_001) is None
 
 
 @pytest.mark.asyncio

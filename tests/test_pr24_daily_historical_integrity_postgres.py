@@ -41,7 +41,9 @@ async def _connect(prefix: str, *, full_schema: bool = True) -> tuple[asyncpg.Co
     schema = f"{prefix}_{uuid.uuid4().hex}"
     conn = await asyncpg.connect(_dsn())
     await conn.execute(f'CREATE SCHEMA "{schema}"')
-    await conn.execute(f'SET search_path TO "{schema}", public')
+    # Las pruebas de la migracion, sin public detras: la segunda vez que se deshace, la tabla ya no esta en este esquema y el
+    # DROP TABLE IF EXISTS se llevaba la de public, que es de todas las demas pruebas de la misma base.
+    await conn.execute(f'SET search_path TO "{schema}"' + (", public" if full_schema else ""))
     await conn.execute("SET TIME ZONE 'UTC'")
     if full_schema:
         await conn.execute(SCHEMA_SQL)

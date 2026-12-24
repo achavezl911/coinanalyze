@@ -29,6 +29,7 @@ import math
 from datetime import datetime, timedelta
 from typing import Any
 
+from app.datos.ohlcv import finales
 from app.entradas.motor import BACKTEST, de_iso, iso
 
 _VELAS_SQL = """
@@ -43,14 +44,6 @@ FROM ohlcv
 WHERE symbol = $1 AND interval = '1min' AND ts >= $3 AND ts < $4
 GROUP BY 1
 ORDER BY 1
-"""
-
-_BARRAS_SQL = """
-SELECT ts, high, low, close, volume
-FROM ohlcv
-WHERE symbol = $1 AND interval = $2 AND ts <= $3
-ORDER BY ts DESC
-LIMIT $4
 """
 
 _PRECIO_CORTE_SQL = """
@@ -147,9 +140,19 @@ async def velas_perfil(conn, symbol: str, T: datetime, vela_min: int, n: int) ->
 
 async def barras(conn, symbol: str, intervalo: str, barra_min: int, corte: datetime,
                  n: int) -> list[dict[str, Any]]:
-    """Barras nativas CERRADAS antes del corte: ts + barra <= corte."""
+    """Barras nativas CERRADAS antes del corte: ts + barra <= corte. La que cerro sin su ultima hora se rehace con nuestros
+    minutos o falta: la regla es la de todas las lectoras (app/datos/ohlcv.py finales, L39P-N1)."""
     paso = timedelta(minutes=barra_min)
-    filas = await conn.fetch(_BARRAS_SQL, symbol, intervalo, corte - paso, n)
+    filas = await conn.fetch(
+        f"""
+        SELECT ts, high, low, close, volume
+        FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', intervalo, '$5')}) ohlcv
+        WHERE symbol = $1 AND interval = $2 AND ts <= $3
+        ORDER BY ts DESC
+        LIMIT $4
+        """,
+        symbol, intervalo, corte - paso, n, corte,
+    )
     return [
         {
             "t": iso(fila["ts"]),

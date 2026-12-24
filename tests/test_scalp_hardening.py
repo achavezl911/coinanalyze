@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 import pytest
 
 import app.scalp_collector as scalp
-from app.scalp_collector import LocalBook, safe_liq_put
+from app.libro_local import LocalBook
+from app.scalp_collector import safe_liq_put
 from app.scalp_logic import compute_scalp_summary
 
 

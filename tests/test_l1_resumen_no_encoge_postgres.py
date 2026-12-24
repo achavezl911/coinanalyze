@@ -133,9 +133,9 @@ async def test_menos_muestras_no_sustituye_ni_cuenta_como_escrita(conn):
 
 @pytest.mark.asyncio
 async def test_purga_real_de_la_mitad_del_dia_no_cambia_samples_open_ni_low(conn, monkeypatch):
-    """apply_retention de verdad: el corte now()-90 d cae dentro del dia UTC sembrado. Las 12:00Z de hoy: a las 23:56Z el
+    """apply_retention de verdad: el corte now()-90 d cae dentro del dia UTC sembrado. Un mediodia fijo: a las 23:56Z el
     corte se llevaria el dia entero, y a las 00:02Z del dia siguiente ninguna fila."""
-    reloj = RelojFijo(monkeypatch, datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0))
+    reloj = RelojFijo(monkeypatch, datetime(2026, 12, 22, 12, tzinfo=UTC))
     await reloj.en(conn)
     corte = await conn.fetchval("SELECT now() - interval '90 days'")
     dia = corte.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)

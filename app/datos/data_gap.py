@@ -392,6 +392,16 @@ async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado
     raise ValueError(f"declara_hueco solo es de libro y orderflow, no de {feed!r}")
 
 
+async def tope_a_cobertura(conn: asyncpg.Connection, venue: str, activo: str, minuto: datetime) -> None:
+    """LR6-N3: `minuto` perdio cinta y se cerro con 60 s que despues bajaron (app.orderflow.rebaja_minuto). Su hueco deja de decir
+    orderflow_tope, que afirma los 60 s, y dice lo que habria dicho de saberse al cerrar. La fila entera: si junta minutos con sus
+    60 s, su cuenta de operaciones los sostiene (K04, la misma prueba de las filas de antes de L76-A)."""
+    await conn.execute("""
+        UPDATE data_gap SET recovery_metadata = recovery_metadata || '{"method": "orderflow_sin_cobertura"}'::jsonb
+         WHERE feed='orderflow' AND exchange=$1 AND symbol=$2 AND start_ts<=$3 AND end_ts>$3
+           AND recovery_metadata->>'method'='orderflow_tope'""", venue, activo, minuto)
+
+
 
 async def declara_hueco_derivados(conn: asyncpg.Connection, venue: str, activo: str, evidencia: str, desde: datetime,
                                   hasta: datetime, motivo: str, mercado: str = "perp",
@@ -408,9 +418,13 @@ INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts
                      detection_reason,detection_source,status,resolved_at,recovered_at,recovered_by,
                      resolution_reason,recovery_metadata)
 VALUES ('spot_trades','event_stream',$1,'spot',$2,'event',$3,$4,'disconnect',
-        'minutos que faltaban o quedaron cortos en spot_trades_agg',$5,'recovered',now(),now(),$5,
-        'repuesto desde el fichero publico del dia, con contraste previo',jsonb_build_object('repone', $6::jsonb))
+        $7,$5,'recovered',now(),now(),$5,$8,jsonb_build_object('repone', $6::jsonb))
 RETURNING id"""
+MOTIVO_SPOT = ("minutos que faltaban o quedaron cortos en spot_trades_agg",
+               "repuesto desde el fichero publico del dia, con contraste previo")
+# LR10-R: no falto nada; lo que faltaba era decirlo
+MOTIVO_SPOT_SIN_SEGUNDOS = ("minutos de spot_trades_agg que no decian cuantos segundos cubren",
+                            "el fichero publico del dia prueba que estan enteros; sus cifras no cambian")
 QUITA_MARCAS_SPOT_SQL = "DELETE FROM data_gap WHERE id = ANY($1::bigint[]) AND feed = 'spot_trades' AND detection_source = $2"
 
 
@@ -458,9 +472,9 @@ async def deshace_rebaja(conn: asyncpg.Connection, fuera: list[int], finales: li
 
 
 async def marca_spot(conn: asyncpg.Connection, venue: str, activo: str, desde: datetime, hasta: datetime, fuente: str,
-                     meta: str) -> Any:
-    """La fila de un tramo repuesto de spot_trades_agg. Devuelve su id."""
-    return await conn.fetchval(MARCA_SPOT_SQL, venue, activo, desde, hasta, fuente, meta)
+                     meta: str, motivo: tuple[str, str] = MOTIVO_SPOT) -> Any:
+    """La fila de un tramo repuesto de spot_trades_agg. Devuelve su id. motivo: (que le pasaba, como se resolvio)."""
+    return await conn.fetchval(MARCA_SPOT_SQL, venue, activo, desde, hasta, fuente, meta, *motivo)
 
 
 async def quita_marcas_spot(conn: asyncpg.Connection, ids: list[int], fuente: str) -> str:

@@ -355,7 +355,7 @@ async def test_dos_publicaciones_de_verdad_cercanas_se_quedan_las_dos(banco):
     (PAGINA.replace("May 2027</h1>", "</h1>"), True),
     (mueve_cpi("TBD"), True),
     (PAGINA.replace("<strong>Consumer Price Index</strong>", "<strong>Consumer Prices</strong>"), True),
-    (PAGINA.replace(CPI_ENERO, CPI_ENERO.replace("Consumer", "Old")), False),  # entera, y ya no la lista
+    (mueve_cpi("Friday, January 15, 2027"), False),  # entera, y la da otro dia (MAC-2: sin otra fecha se quedaria)
 ], ids=corto)
 async def test_lo_que_falta_solo_se_retira_si_la_pagina_se_leyo_entera(banco, pagina, queda):
     if "May 2027" not in pagina:
@@ -365,18 +365,31 @@ async def test_lo_que_falta_solo_se_retira_si_la_pagina_se_leyo_entera(banco, pa
     assert (ENERO in await banco.filas()) is queda and bool(r["bls"]) is queda
 
 
-@pytest.mark.parametrize(("dias", "quedan"), [(15, 1), (16, 2)])
-async def test_borde_de_la_misma_publicacion_sin_pagina_que_lo_diga(banco, dias, quedan):
-    """El .ics mueve una fecha y las paginas no contestan: a 15 dias es la misma; a 16 podrian ser dos y no se borra."""
-    vieja = utc(2027, 2, 2, 13, 30)
-    await banco.refresca(ics=ics(("Consumer Price Index", vieja)), _2026=403, _2027=403)
+@pytest.mark.parametrize(("dias", "sale"), [(1, True), (15, True), (16, True), (27, True), (29, False)])
+async def test_borde_de_la_misma_publicacion_sin_pagina_que_lo_diga(banco, dias, sale):
+    """El .ics mueve una fecha y las paginas no contestan. MAC-2: el borde es la publicacion siguiente, a 28 dias, y no una
+    cuenta: mas alla podria ser otra y no se borra."""
+    enero, vieja, marzo = utc(2027, 1, 12, 13, 30), utc(2027, 2, 2, 13, 30), utc(2027, 3, 2, 13, 30)
+
+    async def lee(febrero: datetime) -> None:
+        await banco.refresca(ics=ics(*(("Consumer Price Index", f) for f in (enero, febrero, marzo))), _2026=403, _2027=403)
+    await lee(vieja)
     nueva = vieja + timedelta(days=dias)
+    await lee(nueva)
+    assert [f for f, _ in await banco.filas()] == sorted({enero, nueva, marzo} | ({vieja} if not sale else set()))
+
+
+async def test_un_ics_con_una_sola_fecha_no_prueba_que_se_moviera(banco):
+    """MAC-2: sin nada antes ni despues, el fichero no cubre el sitio de la que falta."""
+    vieja, nueva = utc(2027, 2, 2, 13, 30), utc(2027, 2, 3, 13, 30)
+    await banco.refresca(ics=ics(("Consumer Price Index", vieja)), _2026=403, _2027=403)
     await banco.refresca(ics=ics(("Consumer Price Index", nueva)))
-    assert [f for f, _ in await banco.filas()] == ([nueva] if quedan == 1 else [vieja, nueva])
+    assert [f for f, _ in await banco.filas()] == [vieja, nueva]
 
 
 async def test_la_fecha_del_ics_sustituye_a_la_mas_cercana_de_la_pagina(banco):
     """La pagina da el 13 y el 30 de enero; el .ics, el 18. Es la del 13 movida (5 dias), no la del 30 (12)."""
+    banco.reloj(utc(2027, 2, 1))  # ya pasadas: de las que estan por venir valen las dos (MAC-2)
     dos = PAGINA.replace("</tbody></table>\n", FILA.format("Saturday, January 30, 2027", "08:30 AM", "Consumer Price Index")
                          + "</tbody></table>\n", 1)
     await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 18, 13, 30))), _2027=dos)
@@ -394,29 +407,32 @@ async def test_dos_fechas_que_ya_estaban_guardadas_no_son_una_movida(banco, dias
     assert await banco.filas() == [(una, "BLS schedule"), (otra, "BLS calendar")]
 
 
-async def test_si_difieren_vale_la_del_ics_y_se_dice(banco, caplog):
+async def test_si_difieren_valen_las_dos_y_se_dice(banco, caplog):
     await banco.refresca()
     r = await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 14, 13, 30))))
     filas = await banco.filas()
-    assert filas[0] == (utc(2027, 1, 14, 13, 30), "BLS calendar") and len(filas) == 12 and r["bls"] == []
-    assert ("bls_fechas_distintas evento='CPI EE.UU.' ics=2027-01-14T13:30:00+00:00 pagina=2027-01-13T13:30:00+00:00 vale=ics"
+    assert filas[:2] == [ENERO, (utc(2027, 1, 14, 13, 30), "BLS calendar")] and len(filas) == 13 and r["bls"] == []
+    assert ("bls_fechas_distintas evento='CPI EE.UU.' ics=2027-01-14T13:30:00+00:00 pagina=2027-01-13T13:30:00+00:00 vale=las_dos"
             in caplog.text)
     # con el .ics caido, su fecha guardada sigue valiendo contra la de la pagina, y la fila no se toca
     leida = utc(2026, 12, 1)
     await banco.conn.execute("UPDATE macro_event SET fetched_at = $1", leida)
     await banco.refresca(ics=500)
     assert await banco.filas() == filas
-    assert await banco.conn.fetchval("SELECT fetched_at FROM macro_event WHERE event_at = $1", filas[0][0]) == leida
+    # con el nombre: el PPI de ese enero sale el mismo dia a la misma hora
+    assert await banco.conn.fetchval("SELECT fetched_at FROM macro_event WHERE event_at = $1 AND title = $2", filas[1][0], CPI) == leida
+    assert "_se_queda" not in caplog.text  # y sin leer el .ics no se dice que ya no la da (MAC-2)
 
 
-async def test_lo_que_ya_paso_y_lo_que_no_es_de_bls_no_se_retira(banco):
+async def test_lo_que_no_es_de_bls_no_se_retira(banco):
     pone = "INSERT INTO macro_event(event_key, event_at, title, importance, source) VALUES($1,$2,$3,3,$4)"
     await banco.conn.execute(pone, "pasado", AHORA - timedelta(microseconds=1), CPI, "BLS schedule")
     await banco.conn.execute(pone, "ahora", AHORA, CPI, "BLS schedule")
     await banco.conn.execute(pone, "ajeno", utc(2027, 1, 20), CPI, "Federal Reserve")
     await banco.refresca()
     quedan = {f["event_key"] for f in await banco.conn.fetch("SELECT event_key FROM macro_event")}
-    assert {"pasado", "ajeno"} <= quedan and "ahora" not in quedan
+    # la pasada sale por MAC-1: su pagina trae entero 2026. La que aun no ha pasado se queda (MAC-2): ninguna nueva ocupa su sitio
+    assert {"ajeno", "ahora"} <= quedan and "pasado" not in quedan
 
 
 @pytest.mark.parametrize(("ahora", "anios"), [

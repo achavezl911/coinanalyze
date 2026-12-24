@@ -115,14 +115,14 @@ class Bolsa(Venue):
 
     async def abre(self, c) -> None:
         await super().abre(c)
-        c.pongs, c.tramo, c.ping = deque(), None, asyncio.Event()
+        c.pongs, c.tramo, c.pide = deque(), None, asyncio.Event()
         if of.MERCADOS[self.nombre].suscribir is None:            # Binance: los canales van en la direccion
             self._suscribe(c)
 
     async def recibe(self, c, texto: str) -> None:
         if texto == of.MERCADOS[self.nombre].ping:
             c.pongs.append(self.ahora())
-            c.ping.set()
+            c.pide.set()
         elif c.tramo is None:
             self._suscribe(c)
             c.manda('{"event":"subscribe","type":"subscriptions","op":"subscribe","success":true}')
@@ -134,13 +134,17 @@ class Bolsa(Venue):
 
     async def _entrega(self, c, tarde: Tarde) -> None:
         i = bisect_left(self.horas, c.tramo[0])
-        while i < len(self.eventos) or c.pongs:
+        while True:
+            if i == len(self.eventos) and not c.pongs:  # nada que mandar: sigue ahi, y contesta al siguiente ping (L73-S-R)
+                c.pide.clear()
+                await c.pide.wait()
+                continue
             toca_pong = bool(c.pongs) and (i == len(self.eventos) or c.pongs[0] <= self.horas[i])
             t = c.pongs[0] if toca_pong else self.horas[i]
             if (falta := t + tarde.de(t) - self.ahora()) > 0:
-                c.ping.clear()
+                c.pide.clear()
                 with contextlib.suppress(TimeoutError):
-                    await asyncio.wait_for(c.ping.wait(), falta)
+                    await asyncio.wait_for(c.pide.wait(), falta)
                     continue                                       # un ping nuevo: puede que toque antes contestarlo
             if not c.abierta or c.tramo[1] < 1e12:
                 return
@@ -194,6 +198,8 @@ class Base:
             return 1
         activo, ts, venue, antes, seg = a
         clave = (venue, activo, int(ts.timestamp()))
+        if (antes, seg) == (60, 59) and self.cob[clave][0] < 60:  # L73-R (4): la que llego tarde; el minuto ya decia menos
+            return None
         assert self.cob[clave][0] == antes > seg >= 0 and self.cob[clave][2]
         self.cob[clave] = (seg, *self.cob[clave][1:])
         self.rebajas.append((*clave, antes, seg))

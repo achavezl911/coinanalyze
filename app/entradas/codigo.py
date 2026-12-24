@@ -2,8 +2,9 @@
 
 Cada foto lleva la version del codigo que la decidio (motor.CODIGO_VERSION) y su huella: sha256
 del JSON canonico de las huellas de cada pieza que decide -el motor, lo que lee (insumos), como
-registra y cuando corre (registro, servicio)- y de las funciones reutilizadas de
-app/interpretation.py, que fijan los bordes de las zonas.
+registra y cuando corre (registro, servicio)-, de la regla que dice que vela de 4 h o diaria esta
+entera (app/datos/ohlcv.py finales) y de las funciones reutilizadas de app/interpretation.py, que
+fijan los bordes de las zonas.
 
 config/entradas/codigo.json guarda, append-only, la huella de cada version del codigo registrada.
 tests/test_entradas_codigo.py la recalcula: un cambio en cualquiera de esas piezas SIN subir
@@ -29,11 +30,12 @@ FUENTES = (
     "app/entradas/registro.py",
     "app/entradas/servicio.py",
 )
-REUTILIZADAS = ("_barrier_candidates", "_barrier_zones")
+REUTILIZADAS = ("_barrier_candidates", "_barrier_zones", "number")
 
 
 def piezas() -> dict[str, str]:
     from app import interpretation
+    from app.datos import ohlcv
 
     partes = {
         ruta: hashlib.sha256((RAIZ / ruta).read_bytes()).hexdigest() for ruta in FUENTES
@@ -41,7 +43,11 @@ def piezas() -> dict[str, str]:
     for nombre in REUTILIZADAS:
         fuente = inspect.getsource(getattr(interpretation, nombre)).encode("utf-8")
         partes[f"app/interpretation.py:{nombre}"] = hashlib.sha256(fuente).hexdigest()
-    partes["app/interpretation.py:BARRIER_PIVOT_WIDTH"] = repr(interpretation.BARRIER_PIVOT_WIDTH)
+    for nombre in ("BARRIER_PIVOT_WIDTH", "BARRIER_LOOKBACK_SESSIONS"):
+        partes[f"app/interpretation.py:{nombre}"] = repr(getattr(interpretation, nombre))
+    # La regla que dice que vela esta entera: el SQL que manda insumos.barras, no el fichero (ahi estan tambien las escrituras).
+    regla = "".join(ohlcv.finales("$1", intervalo, "$5") for intervalo in ohlcv.DURACION)
+    partes["app/datos/ohlcv.py:finales"] = hashlib.sha256(regla.encode("utf-8")).hexdigest()
     return partes
 
 

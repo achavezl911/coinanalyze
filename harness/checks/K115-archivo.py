@@ -1,6 +1,6 @@
 """K115 · EL ARCHIVO · campana 147. Juzga el MANIFIESTO del archivo del nodo contra la base.
 
-El archivador del nodo (tools/archivo/archiva.sh) guarda cada hora cerrada de ocho tablas finas en /mnt/archivo y
+El archivador del nodo (tools/archivo/archiva.sh) guarda cada hora cerrada de once tablas finas en /mnt/archivo y
 deja una linea por hora en su MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito; otra si la hora crecio despues, y
 vale la ultima), que copia a 140 al acabar cada
 pase. Desde 143 no se ve el nodo: se lee esa copia por bin/prod y la base por bin/prodsql.
@@ -21,6 +21,10 @@ el suelo de (d) es fijo, asi que sin declararlas el check se queja de ellas PARA
 sus horas; si una aparece en el manifiesto o la base la tiene, la declaracion esta CADUCADA y es ROJO.
 libro_honda (L13-H): del 2026-11-04 al 12-18 solo volvio lo que tenian nueve copias viejas. HUECOS_HONDA es la lista de
 lo que ninguna tiene, y mueve el suelo de la tabla a su primera hora: las horas recuperadas se exigen como cualquier otra.
+
+libro_minuto y libro_reposicion (L67-N6) guardan 400 dias: su base aun tiene todo lo que han escrito. Su suelo es la primera
+hora que tiene la base, o la primera linea del manifiesto si es anterior: sin ninguna linea, cada hora de la base es (a). Un
+release que aun no tiene la tabla (sin su variable de retencion) la deja SIN JUZGAR, dicho, y las demas se juzgan igual.
 
 DESDE DONDE SE COMPARA orderflow_cobertura. Su poda borra a proposito los minutos completos y se queda los cortos, asi
 que una hora podada tiene filas y no las que se archivaron. L14 subio su retencion de 30 a 120 dias el 2026-12-21
@@ -61,7 +65,11 @@ TABLAS = {
     "libro_cobertura": ("LIBRO_RETENTION_DAYS", 24, False),
     "orderflow_cobertura": ("ORDERFLOW_CELL_RETENTION_DAYS", 24, False),
     "libro_honda": ("LIBRO_RETENTION_DAYS", 24, False),
+    "libro_minuto": ("LIBRO_MINUTO_RETENTION_DAYS", 24, False),
+    "libro_reposicion": ("LIBRO_REPOSICION_RETENTION_DAYS", 24, False),
 }
+TIEMPO = {"libro_minuto": "minuto"}  # la columna de la hora donde no es ts, como TIEMPO en archiva.sh
+DESDE_LA_BASE = ("libro_minuto", "libro_reposicion")
 # La primera hora archivada de cada tabla, DECLARADA: la copia de 140 a las 2026-10-18T21:36Z (x1-tmp/c147/p2.out).
 # Un manifiesto que pierde su cabeza no mueve este suelo: es (d).
 NACE = {
@@ -76,6 +84,8 @@ NACE = {
     # L13: sin declarar hasta que el nodo tenga el archiva.sh que la archiva. Mientras, el suelo es su primera linea del
     # manifiesto y, sin ninguna, el borde de su retencion: lo que la base aun tiene y no esta archivado es (a).
     "libro_honda": None,
+    "libro_minuto": None,
+    "libro_reposicion": None,
 }
 # Medido en MED-6 (2026-12-22) contra 140 y el nodo.
 CORTE_NOVIEMBRE = ("el corte de noviembre: el archivador no corrio y la base la podo antes de que volviera")
@@ -124,12 +134,15 @@ def techo(t: dt.datetime) -> dt.datetime:
     return h if h == t else h + H1
 
 
-def suelo(t: str, m: dict, ret: dict[str, int], ahora: dt.datetime) -> dt.datetime:
+def suelo(t: str, m: dict, ret: dict[str, int], ahora: dt.datetime, nacen: dict[str, dt.datetime]) -> dt.datetime:
     """La primera hora que se exige de t: NACE si esta declarada; si no, su primera linea o el borde de su retencion, o la
     primera que declara PERDIDAS si es anterior: sin eso, perder la primera hora recuperada moveria el suelo sin verse."""
     if NACE[t]:
         return lee(NACE[t])
-    suyas = [lee(h) for (tt, h) in m if tt == t] or [techo(ahora - dt.timedelta(hours=ret[t]))]
+    suyas = [lee(h) for (tt, h) in m if tt == t]
+    if t in DESDE_LA_BASE:
+        return min(suyas + ([nacen[t]] if t in nacen else []), default=ahora)
+    suyas = suyas or [techo(ahora - dt.timedelta(hours=ret[t]))]
     return min(suyas + [lee(desde) for desde, _ in PERDIDAS.get(t, ((), ""))[0]])
 
 
@@ -211,10 +224,10 @@ class Sujeto:
             val["CINTA_VENCE"] = int(vence[1]) + 24
         elif "ORDERFLOW_TAPE_RETENTION_HOURS" in val:  # un release anterior a F2 PR 6
             val["CINTA_VENCE"] = val["ORDERFLOW_TAPE_RETENTION_HOURS"]
-        falta = [v for v, _, _ in TABLAS.values() if v not in val]
+        falta = [v for t, (v, _, _) in TABLAS.items() if v not in val and t not in DESDE_LA_BASE]
         if falta:
             raise Canal(f"no se pudo leer la retencion {falta[0]}")
-        return {t: val[v] * k for t, (v, k, _) in TABLAS.items()}
+        return {t: val[v] * k for t, (v, k, _) in TABLAS.items() if v in val}
 
     def sql(self, q: str) -> list[list[str]]:
         q = "SET lock_timeout = '1s';\n" + q
@@ -279,13 +292,19 @@ def juzga() -> int:
         # las horas que la base puede tener enteras: desde su ventana de retencion (o la primera archivada) hasta la
         # ultima cerrada hace >= 10 min
         ultima = (ahora - CERRADA).replace(minute=0, second=0, microsecond=0) - H1
+        nacen = {t: lee(h) for t, h in s.sql("\n".join(
+            f"SELECT '{t}', to_char(date_trunc('hour', min({TIEMPO.get(t, 'ts')}) AT TIME ZONE 'UTC'), "
+            f"'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') FROM {t};" for t in DESDE_LA_BASE if t in ret)) if h}
         cuenta, sentencias = {}, []
         for t, (_, _, por_simbolo) in TABLAS.items():
-            h = max(suelo(t, m, ret, ahora), techo(ahora - dt.timedelta(hours=ret[t])))
+            if t not in ret:
+                continue
+            ts = TIEMPO.get(t, "ts")
+            h = max(suelo(t, m, ret, ahora, nacen), techo(ahora - dt.timedelta(hours=ret[t])))
             while h <= ultima:
                 filtro = f"symbol = ANY('{{{simbolos}}}'::text[]) AND " if por_simbolo else ""
                 sentencias.append(f"SELECT '{t}', '{iso(h)}', count(*) FROM {t} WHERE {filtro}"
-                                  f"ts >= '{iso(h)}' AND ts < timestamptz '{iso(h)}' + interval '1 hour';")
+                                  f"{ts} >= '{iso(h)}' AND {ts} < timestamptz '{iso(h)}' + interval '1 hour';")
                 h += H1
         lote: list[str] = []
         for q in [*sentencias, None]:
@@ -309,12 +328,16 @@ def juzga() -> int:
         print(f"NO MEDIDO: K115 el manifiesto de {origen} no trae ninguna linea")
         return 2
     for t in TABLAS:
+        if t not in ret:
+            sin_juzgar.append(t)
+            info.append(f"{t}: el release no trae {TABLAS[t][0]}: aun no tiene la tabla")
+            continue
         con_filas = sorted(h for (tt, h), n in cuenta.items() if tt == t and n > 0)
         # la primera hora con filas es el borde que la poda recorta: (b) empieza en la siguiente
         borde = lee(con_filas[0]) if con_filas else None
         comparable = primera_comparable(t, borde, techo(ahora - dt.timedelta(hours=ret[t])), ahora)
         comparadas, eximidas = 0, 0
-        h = suelo(t, m, ret, ahora)
+        h = desde = suelo(t, m, ret, ahora, nacen)
         while h <= ultima:
             k = (t, iso(h))
             n_base = cuenta.get(k)
@@ -338,7 +361,7 @@ def juzga() -> int:
             h += H1
         if comparadas == 0:
             sin_juzgar.append(t)
-        info.append(f"{t}: {sum(1 for (tt, _) in m if tt == t)} lineas desde {iso(suelo(t, m, ret, ahora))}"
+        info.append(f"{t}: {sum(1 for (tt, _) in m if tt == t)} lineas desde {iso(desde)}"
                     f"{'' if NACE[t] else ' (sin NACE)'}, {comparadas} horas contadas "
                     f"contra la base (retencion {ret[t]} h, borde {iso(borde) if borde else '-'})"
                     + (di_perdidas(t, eximidas) if eximidas else "")

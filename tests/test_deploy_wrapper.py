@@ -57,13 +57,7 @@ fi
 url=${!#}
 ahora=$(date -u +%FT%TZ)
 case "$url" in
-  https://api.github.com/repos/achavezl911/coinanalyze/commits/main)
-    [ -z "${GH_FALLA:-}" ] || exit 22
-    printf '%s' "$GH_MAIN" ;;
-  https://api.github.com/repos/achavezl911/coinanalyze/tarball/*)
-    echo "$url" >> "$SB/tarball.log"
-    [ -z "${TARBALL_FALLA:-}" ] || exit 22
-    while [ $# -gt 1 ]; do [ "$1" = -o ] && cp "$SB/github.tgz" "$2"; shift; done ;;
+  https://api.github.com/*) exec python3 "$SB/bin/github-doble" "$@" ;;
   */api/healthz)
     if [ -n "$captura" ] && [ -n "${CAPTURA_FALLA:-}" ]; then
       # CAPTURA_FALLA=28: el tiempo agotado de --max-time, con el mensaje del curl real.
@@ -99,6 +93,67 @@ case "$url" in
 esac
 """
 
+# GitHub, como lo ve curl -f -w: main es GH_MAIN; el arbol de un commit, el que git le da a $SB/fuente (o GH_ARBOL), y el paquete,
+# github.tgz. GH_FALLA, no contesta; GH_HTTP=404, contesta eso, solo a las rutas que empiecen por GH_RUTA si se dice, y con las cabeceras
+# GH_LIMITE=«quedan|espera»; GH_PRIVADO=<credencial>, 404 a quien no la traiga y 401 a quien traiga otra. Apunta que se le pide y con que.
+GITHUB = r"""
+import json, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+sb, env, args = Path(os.environ["SB"]), os.environ, sys.argv[1:]
+ruta = args[-1].partition("/repos/achavezl911/coinanalyze/")[2]
+trae = sys.stdin.read() if "@-" in args else ""
+with (sb / "github.log").open("a") as f:
+    print(ruta, "con" if trae else "sin", *["EN EL ENTORNO" for k in env if env.get("GH_PRIVADO") and k != "GH_PRIVADO" and env["GH_PRIVADO"] in env[k]][:1], file=f)
+
+
+def sale(codigo, cuerpo=""):
+    cuerpo = cuerpo if codigo == 200 else ""
+    quedan, _, espera = env.get("GH_LIMITE", "59|").partition("|")
+    w = args[args.index("-w") + 1] if "-w" in args else ""
+    for a, b in ((r"\n", chr(10)), ("%{http_code}", str(codigo)), ("%header{x-ratelimit-remaining}", quedan), ("%header{retry-after}", espera)):
+        w = w.replace(a, b)
+    print(cuerpo + w, end="")
+    sys.exit(0 if codigo < 400 else 22)
+
+
+def git(*a):
+    d = tempfile.mkdtemp(dir=sb / "log")
+    try:
+        e = {**env, "GIT_DIR": d, "GIT_WORK_TREE": str(sb / "fuente"), "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+        for orden in (["init", "-q"], ["add", "-Af", "."], ["write-tree"], a):
+            r = subprocess.run(["git", *orden], cwd=sb / "fuente", env=e, capture_output=True, text=True, check=True)
+        return r.stdout.strip()
+    finally:
+        shutil.rmtree(d)
+
+
+if "GH_FALLA" in env:
+    sys.exit(7)
+if ruta.startswith("tarball/"):
+    if "TARBALL_FALLA" in env or "TARBALL_HTTP" in env:
+        sale(int(env.get("TARBALL_HTTP", 502)))
+elif env.get("GH_HTTP") and ruta.startswith(env.get("GH_RUTA", "")):
+    sale(int(env["GH_HTTP"]))
+if env.get("GH_PRIVADO") and trae.strip() != "Authorization: Bearer " + env["GH_PRIVADO"]:
+    sale(401 if trae else 404)
+que, _, cual = ruta.partition("/")
+if ruta == "commits/main":
+    sale(200, env["GH_MAIN"])
+elif que == "tarball":
+    with (sb / "tarball.log").open("a") as f:
+        print(args[-1], file=f)
+    shutil.copyfile(sb / "github.tgz", args[args.index("-o") + 1])
+    sale(200)
+elif ruta.startswith("git/commits/"):
+    arbol = env.get("GH_ARBOL") or git("write-tree")
+    sale(200, json.dumps({"sha": ruta[12:], "message": '"tree": {"sha": "' + "0" * 40 + '"}', "tree": {"sha": arbol}, "parents": []}))
+elif ruta.startswith("git/trees/"):
+    filas = [x.split(None, 3) for x in git("ls-files", "-sz").split(chr(0)) if x]
+    sale(200, json.dumps({"truncated": False, "tree": [{"path": n, "mode": m, "type": "blob", "sha": s} for m, s, _, n in filas]}))
+sale(404)
+"""
+
 PYTHON3 = f"""#!/usr/bin/env bash
 # python3 -m venv DIR: un venv de mentira con un pip que no hace nada. Lo demas, el python de verdad.
 if [ "${{1:-}}" = -m ] && [ "${{2:-}}" = venv ]; then
@@ -116,6 +171,13 @@ shift 3
 exec "$@"
 """
 
+# sync sin esperar al disco: falla con lo mismo que el de verdad, lo que no esta y /dev/full. Que se sincroniza y en que orden, en
+# test_dsync_corte.py.
+SYNC = """#!/bin/sh
+[ "$1" != -- ] || shift
+for f; do [ -e "$f" ] && [ ! -c "$f" ] || { echo "sync: $f" >&2; exit 1; }; done
+"""
+
 # pg_dump en formato plano acaba con esta marca (y en 17.6+ un \unrestrict detras): un volcado sin ella esta a medias.
 PG_DUMP_BUENO = "#!/bin/sh\nprintf 'volcado\\n--\\n-- PostgreSQL database dump complete\\n--\\n\\n\\\\unrestrict k\\n'\n"
 
@@ -130,6 +192,8 @@ def _release(d: Path) -> None:
         (d / sub).mkdir(parents=True, exist_ok=True)
     (d / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
     (d / "requirements.lock").write_text("", encoding="utf-8")
+    (d / "app/__init__.py").touch()  # git no guarda carpetas vacias: la que sirve GitHub siempre trae algo
+    (d / "static/.gitkeep").touch()
     (d / "sql" / "schema.sql").write_text("SELECT 1;\n", encoding="utf-8")
     shutil.copy(ROOT / "scripts" / "smoke_test.sh", d / "scripts" / "smoke_test.sh")
 
@@ -145,11 +209,13 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
     bin_.mkdir(parents=True)
     _x(bin_ / "systemctl", SYSTEMCTL)
     _x(bin_ / "curl", CURL)
+    _x(bin_ / "github-doble", GITHUB)
     _x(bin_ / "python3", PYTHON3)
     _x(bin_ / "pg_dump", PG_DUMP_BUENO)
     _x(bin_ / "psql", "#!/bin/sh\necho 0\n")
     _x(bin_ / "chown", "#!/bin/sh\necho \"$*\" >> \"$SB/chown.log\"\n")
     _x(bin_ / "runuser", RUNUSER)
+    _x(bin_ / "sync", SYNC)
     app = sb / "opt"
     (app / "releases").mkdir(parents=True)
     _release(app / "releases" / VIEJO)
@@ -178,6 +244,8 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
     texto = (ROOT / "deploy" / "140" / "deploy-coinalyze").read_text(encoding="utf-8")
     if re.search(r"^BASELINE_DIR=", texto, flags=re.M):  # el envoltorio de antes de T3 no la tiene
         rutas["BASELINE_DIR"] = sb / "run"  # el banco corre como root en 143: nunca la /run de verdad
+    if re.search(r"^LECTURA_FICHERO=", texto, flags=re.M):  # ni el de antes de DSYNC-U la credencial
+        rutas |= {"LECTURA_FICHERO": sb / "github-lectura", "LECTURA_DUENO": os.getuid()}
     for k, v in rutas.items():
         texto, n = re.subn(rf"^{k}=.*$", f"{k}={v}", texto, count=1, flags=re.M)
         assert n == 1, k
@@ -204,20 +272,18 @@ def _tar(origen: Path, destino: Path, cabeza: str) -> str:
     return hashlib.sha256(destino.read_bytes()).hexdigest()
 
 
-def _suyo(b: dict) -> tuple[str, str]:
-    """El tar de quien llama, como lo entrega el workflow de hoy: el release con un smoke PLANTADO que deja testigo."""
-    suyo = b["sb"] / "suyo"
-    shutil.copytree(b["sb"] / "fuente", suyo, ignore=shutil.ignore_patterns(".github"))
-    (suyo / "scripts" / "smoke_test.sh").write_text('# smoke-contract: 2 \ntouch "$SB/testigo"\nexit 0\n',
-                                                     encoding="utf-8")
-    (b["sb"] / "incoming").mkdir()
-    art = b["sb"] / "incoming" / "art.tar.gz"
-    return str(art), _tar(suyo, art, ".")
+def _entrega(b: dict, commit: str) -> tuple[str, str]:
+    """La fuente como la entrega 143: lo que escribe `git archive --prefix <commit>`, con el commit en la cabecera. Y su suma."""
+    (b["sb"] / "incoming").mkdir(exist_ok=True)
+    art = b["sb"] / "incoming" / f"coinalyze-{commit}.tar"
+    with tarfile.open(art, "w", format=tarfile.PAX_FORMAT, pax_headers={"comment": commit}) as t:
+        t.add(b["sb"] / "fuente", arcname=f"coinalyze-{commit}")
+    return str(art), hashlib.sha256(art.read_bytes()).hexdigest()
 
 
-def _despliega(b: dict, commit: str = NUEVO, *, vieja: bool = False, **env: str) -> subprocess.CompletedProcess:
-    """`deploy <commit>`; con vieja=True, la firma del workflow de hoy con el tar de _suyo delante."""
-    args = [*_suyo(b), commit] if vieja else [commit]
+def _despliega(b: dict, commit: str = NUEVO, *, entrega: bool = False, **env: str) -> subprocess.CompletedProcess:
+    """`deploy <commit>`; con entrega=True, la firma del workflow, con el paquete delante."""
+    args = [*_entrega(b, commit), commit] if entrega else [commit]
     return subprocess.run(["bash", str(b["wrapper"]), "deploy", *args],
                           env={**b["env"], **env}, text=True, capture_output=True, timeout=120, check=False)
 
@@ -366,42 +432,44 @@ def test_el_venv_lo_construye_el_usuario_del_servicio(tmp_path):
     assert (rel / "pyproject.toml").stat().st_uid != 4242  # tar no hace caso del dueno que trae el paquete
 
 
-# ENVOLTORIO R1 (D-01 y D-02, CATALOGO-HALLAZGOS-20261120): el codigo lo baja root de GitHub por el commit, con las
-# dos firmas; el tar y la suma de quien llama no cuentan; el release activo no se reconstruye encima.
+# ENVOLTORIO R1 (D-02): el release activo no se reconstruye encima. D-01 decia que el tar de quien llama no cuenta; desde DSYNC-T, por
+# decision del operador, es el release: con el repositorio privado 140 no puede bajarlo. Sin entrega, lo baja root de GitHub como siempre.
 def _restos(b: dict) -> list[str]:
     return sorted(p.name for p in (b["app"] / "releases").glob(".stage*"))
 
 
-def test_las_dos_firmas_bajan_el_codigo_de_github_y_no_el_tar_de_quien_llama(tmp_path):
-    for i, vieja in enumerate((False, True)):
+def test_las_dos_firmas_dejan_el_mismo_release_y_la_entrega_no_baja_nada(tmp_path):
+    arboles = []
+    for i, entrega in enumerate((False, True)):
         b = _banco(tmp_path / str(i))
-        r = _despliega(b, vieja=vieja)
+        r = _despliega(b, entrega=entrega)
         assert r.returncode == 0, r.stderr[-2000:]
-        assert _current(b) == NUEVO and f"source fetched from GitHub ({NUEVO})" in r.stderr
-        assert _log(b, "tarball.log") == f"https://api.github.com/repos/achavezl911/coinanalyze/tarball/{NUEVO}\n"
+        assert _current(b) == NUEVO and (f"source fetched from GitHub ({NUEVO})" in r.stderr) != entrega
+        baja = f"https://api.github.com/repos/achavezl911/coinanalyze/tarball/{NUEVO}\n"
+        assert _log(b, "tarball.log") == ("" if entrega else baja)
         rel = b["app"] / "releases" / NUEVO
-        assert (rel / "scripts" / "smoke_test.sh").read_bytes() == (ROOT / "scripts" / "smoke_test.sh").read_bytes()
-        assert not (b["sb"] / "testigo").exists()  # el smoke plantado en el tar de quien llama no corre
         assert (rel / ".github" / "workflows" / "ci.yml").is_file()  # sin la carpeta de cabeza: el arbol, a la raiz
+        arboles.append({str(p.relative_to(rel)): (p.stat().st_mode, p.read_bytes()) for p in rel.rglob("*") if p.is_file()})
         assert _restos(b) == []
+    assert arboles[0] == arboles[1]
 
 
 def test_un_sha_que_no_es_main_da_16_sin_bajar_nada(tmp_path):
-    for i, vieja in enumerate((False, True)):
+    for i, entrega in enumerate((False, True)):
         b = _banco(tmp_path / str(i))
-        r = _despliega(b, vieja=vieja, GH_MAIN="c" * 40)
+        r = _despliega(b, entrega=entrega, GH_MAIN="c" * 40)
         assert r.returncode == 16, r.stderr[-2000:]
         assert _current(b) == VIEJO and _log(b, "tarball.log") == "" and _log(b, "systemctl.log") == ""
         assert not (b["sb"] / "backups").exists() and _restos(b) == []
 
 
 def test_redesplegar_el_activo_da_17_sin_tocar_el_release(tmp_path):
-    for i, vieja in enumerate((False, True)):
+    for i, entrega in enumerate((False, True)):
         b = _banco(tmp_path / str(i))
         marca = b["app"] / "releases" / VIEJO / ".venv" / "bin" / "MARCA"
         marca.parent.mkdir(parents=True)
         marca.write_text("el venv que corre\n", encoding="utf-8")
-        r = _despliega(b, VIEJO, vieja=vieja, GH_MAIN=VIEJO)
+        r = _despliega(b, VIEJO, entrega=entrega, GH_MAIN=VIEJO)
         assert r.returncode == 17, r.stderr[-2000:]
         assert "already the active release" in r.stderr
         assert marca.exists() and _current(b) == VIEJO
@@ -409,11 +477,11 @@ def test_redesplegar_el_activo_da_17_sin_tocar_el_release(tmp_path):
 
 
 def test_github_que_no_sirve_el_tarball_falla_cerrado_sin_parar_servicios(tmp_path):
-    for i, (vieja, env) in enumerate(((False, {"TARBALL_FALLA": "1"}), (True, {"TARBALL_FALLA": "1"}), (False, {}))):
+    for i, env in enumerate(({"TARBALL_FALLA": "1"}, {})):
         b = _banco(tmp_path / str(i))
         if not env:
             (b["sb"] / "github.tgz").write_bytes(b"<html>no es un tar</html>\n")  # llega algo que no es un tar
-        r = _despliega(b, vieja=vieja, **env)
+        r = _despliega(b, **env)
         assert r.returncode == 3, r.stderr[-2000:]
         assert f"could not fetch {NUEVO} from GitHub" in r.stderr
         assert _current(b) == VIEJO and not (b["app"] / "releases" / NUEVO).exists()

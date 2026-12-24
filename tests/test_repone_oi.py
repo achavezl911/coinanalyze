@@ -351,3 +351,61 @@ def test_un_dia_sin_cerrar_no_se_pide(corre, tmp_path, monkeypatch) -> None:
     rc, dicho, barras = corre(csvs=csvs)
     assert rc == 0 and max(b.ts for b in barras) == datetime(2026, 11, 16, 23, 50, tzinfo=UTC) and "9 barras se quedan sin dato" in dicho
     assert not list(corre.publico.glob("*2026-11-17*"))
+
+
+# ----------------------------------------------------------------- L63O-N3: media pagina que llega como buena
+
+
+def _corta(trozo: str, dejan: int, veces: int = 99):
+    """La bolsa, pero la pagina que lleva `trozo` en su url trae solo `dejan` lecturas las primeras `veces`."""
+    pedidas = []
+
+    def _pide(url):
+        if trozo not in url or "bybit" not in url:
+            return bolsa(url)
+        pedidas.append(url)
+        r_ = json.loads(bolsa(url))
+        if len(pedidas) <= veces:
+            r_["result"]["list"] = r_["result"]["list"][:dejan]
+        return json.dumps(r_).encode()
+    _pide.pedidas = pedidas
+    return _pide
+
+
+@pytest.mark.parametrize("trozo, dejan, son", [
+    ("open-interest", 72, 144), ("open-interest", 143, 144), ("open-interest", 0, 144), ("kline", 287, 288)])
+def test_media_pagina_no_deja_nada_a_medias_y_el_rc_lo_dice(corre, monkeypatch, trozo, dejan, son) -> None:
+    media = _corta(trozo, dejan)
+    monkeypatch.setattr(r.extrae, "__kwdefaults__", {"pide": media})
+    monkeypatch.setattr(r.baja, "__defaults__", (r._pide, lambda s: None))
+    rc, dicho, barras = corre(tablas=("oi_bybit",))
+    assert rc == 2 and barras is None and f"trae {dejan} de sus {son} lecturas" in dicho, dicho
+    assert len(media.pedidas) == 5
+    cortas = [f.name for f in corre.publico.iterdir() if len(json.loads(f.read_text())["result"]["list"]) not in (144, 288)]
+    assert cortas == [] and not list(corre.publico.glob("*.parte"))
+    monkeypatch.setattr(r.extrae, "__kwdefaults__", {"pide": bolsa})  # la corrida siguiente la pide otra vez y sale entero
+    rc, dicho, barras = corre(tablas=("oi_bybit",))
+    assert rc == 0 and len(barras) == 312, dicho
+
+
+def test_media_pagina_una_vez_se_pide_otra_y_sale_lo_mismo(corre, monkeypatch) -> None:
+    _, _, enteras = corre(tablas=("oi_bybit",))
+    for f in corre.publico.iterdir():
+        f.unlink()
+    monkeypatch.setattr(r.extrae, "__kwdefaults__", {"pide": _corta("open-interest", 100, veces=1)})
+    monkeypatch.setattr(r.baja, "__defaults__", (r._pide, lambda s: None))
+    rc, _, barras = corre(tablas=("oi_bybit",))
+    assert rc == 0 and barras == enteras
+
+
+def test_la_media_que_dejo_una_corrida_de_antes_se_vuelve_a_pedir(corre) -> None:
+    corre(tablas=("oi_bybit",))
+    vieja = corre.publico / "bybit-oi-BTCUSDT-2026-11-16-2.json"
+    entera = vieja.read_text()
+    r_ = json.loads(entera)
+    r_["result"]["list"] = r_["result"]["list"][:72]
+    vieja.write_text(json.dumps(r_))
+    rc, dicho, barras = corre(tablas=("oi_bybit",), baja=False)  # sin pedir nada, tampoco sale a medias
+    assert rc == 2 and barras is None and f"{vieja.name}: no vale (ValueError: trae 72 de sus 144 lecturas)" in dicho, dicho
+    rc, dicho, barras = corre(tablas=("oi_bybit",))
+    assert rc == 0 and len(barras) == 312 and vieja.read_text() == entera, dicho

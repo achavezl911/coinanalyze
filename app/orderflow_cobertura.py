@@ -5,12 +5,13 @@ mismo: _escritos apunta en la memoria del almacen lo que la base confirmo, y no 
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from math import inf
 from typing import TYPE_CHECKING, Any
 
@@ -65,6 +66,14 @@ class Minuto:
     enviada: tuple[int, int] | None = None  # (revision, segundos) de la ultima copia mandada a la base, confirmada o no
 
 
+class Silencio(Exception):
+    """La conexion no trae nada (app/orderflow.py)."""
+
+
+class Tarde(Exception):
+    """Lo que se lee llega ya fuera de plazo: se corta para volver a la hora de ahora (app/orderflow.py)."""
+
+
 def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]:
     """Los mismos segundos en tramos que no se pisan, en orden (los que solo se tocan se dejan como estan)."""
     out: list[tuple[float, float]] = []
@@ -74,6 +83,29 @@ def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]
         else:
             out.append((a, b))
     return out
+
+
+def nivel_de(precio: Decimal, paso: Decimal) -> Decimal:
+    """Borde inferior del nivel que contiene `precio`: floor(precio/paso)*paso, exacto en Decimal."""
+    return (precio / paso).to_integral_value(rounding=ROUND_FLOOR) * paso
+
+
+def _d(valor: object) -> Decimal:
+    """Decimal desde el TEXTO (o desde el Decimal que ya dejo json con parse_float). Nunca desde un float."""
+    if isinstance(valor, Decimal):
+        return valor
+    if isinstance(valor, (str, int)) and not isinstance(valor, bool):
+        return Decimal(valor)
+    raise InvalidOperation(f"cantidad sin texto exacto: {valor!r}")
+
+
+def _ms_iso(texto: str) -> int:
+    momento = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    return (momento - EPOCH) // timedelta(milliseconds=1)
+
+
+def _ts(segundos: int) -> datetime:
+    return datetime.fromtimestamp(segundos, UTC)
 
 
 class Cobertura:
@@ -171,6 +203,15 @@ def es_pong(raw: str | bytes) -> bool:
         return True
     x = json.loads(raw)
     return isinstance(x, dict) and (x.get("ret_msg") == "pong" or x.get("id") == 9)
+
+
+def senal_de_vida(m: Any, raw: str | bytes) -> tuple[str, Decimal] | None:
+    """(activo, precio de su ultima operacion segun el venue) si el mensaje es del canal `vida`; None si no."""
+    if not isinstance(raw, str) or raw.find('"channel":"ticker.', 0, 120) < 0:
+        return None
+    x = json.loads(raw, parse_float=Decimal)["params"]["data"]
+    activo = next((a for a, i in m.instrumentos.items() if i == x.get("instrument_name")), None)
+    return None if activo is None or x.get("last_price") is None else (activo, Decimal(x["last_price"]))
 
 
 def hora_de_vida(raw: str) -> float | None:
@@ -384,11 +425,21 @@ class Cinta:
     lee y escribe el mismo hilo, y en una rafaga eso decidia que la cinta no cupiera. Los numeros van con str(Decimal), que
     conserva cada digito y sus ceros. cinta[:n] son las primeras n como van a la base; cinta[i], la fila i con sus tipos."""
 
-    __slots__ = ("fallo", "textos")
+    __slots__ = ("dudosas", "esperan", "fallo", "parada", "textos")
 
     def __init__(self) -> None:
         self.textos: list[str] = []
         self.fallo = False  # algo no se pudo escribir: los lotes, pequenos hasta que la cola se vacie
+        self.parada = False  # lo ultimo que se intento escribir fallo; hasta que la base confirme otro lote nadie espera sitio
+        self.esperan: list[object] = []  # los lectores que esperan sitio, el que antes llego el primero (uno por conexion)
+        self.dudosas: dict[tuple[str, str, int], int] = {}  # (venue, activo, minuto) -> filas de un COMMIT sin respuesta
+
+    def duda(self, lote: list[str]) -> None:
+        """El COMMIT de `lote` se mando y no se sabe si entro: cuantas filas de cada minuto, para declararlas."""
+        for texto in lote:
+            ts, venue, activo, _ = texto.split(SEP, 3)
+            clave = (venue, activo, int(ts) // 60_000 * 60)
+            self.dudosas[clave] = self.dudosas.get(clave, 0) + 1
 
     def encola(self, ts_ms: int, venue: str, op: Op) -> None:
         self.textos.append(f"{ts_ms}{SEP}{venue}{SEP}{op.activo}{SEP}{op.precio}{SEP}{op.base}{SEP}{op.usd}{SEP}{op.compra}"
@@ -409,7 +460,28 @@ class Cinta:
 
     def __delitem__(self, i: slice) -> None:
         del self.textos[i]
-        self.fallo = self.fallo and bool(self.textos)
+        self.fallo, self.parada = self.fallo and bool(self.textos), False
+
+    async def espera_sitio(self, tope: int, plazo: float) -> float:
+        """L73-R · el lector no lee mas hasta que la cinta baje de `tope`: lo que falta por leer espera en el socket, que no se
+        pierde, y no aqui, donde pasado CINTA_TOPE se tira. Solo si la base escribe: si no, se sigue leyendo y lo que no cabe se
+        declara (L73). Devuelve los segundos que espero. Es un sueno corto cada vez: la parada lo corta como a cualquier otro y
+        el pulso del guardian sigue.
+        L73-S · `plazo`: cumplido, vuelve a leer aunque no haya sitio. Sin el, con una bolsa que ya no espera y tiene la cinta
+        llena, las puntuales esperaban sin fin (81,5 s binance_spot, que cuelga al minuto sin pong). Entra primero la que antes
+        llego. La que entra lee hasta que la cinta se llena, y entonces se pone la ultima: ninguna entra dos veces mientras otra
+        espera, por mucho que traiga.
+        L73-S-R · el plazo es de cada espera, no de la conexion: una que empieza yendo 44 s tarde acaba yendo 89 (L73S-N1, abierto).
+        Contarlo desde que la conexion se retrasa perdia mas cinta que no tener plazo cuando falta procesador."""
+        tic, turno = asyncio.get_running_loop().time, object()
+        desde = tic()
+        self.esperan.append(turno)
+        try:
+            while tic() < desde + plazo and not self.parada and (len(self.textos) >= tope or self.esperan[0] is not turno):
+                await asyncio.sleep(min(0.02, desde + plazo - tic()))
+        finally:
+            self.esperan.remove(turno)
+        return tic() - desde
 
 
 def sobran(alm: Almacen, minutos: int, ops: int) -> set[int]:
@@ -441,6 +513,26 @@ def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]
         f"{' cinta_sin_archivar=' + salud['sin_archivar'] if salud.get('sin_archivar') else ''}"
     )
     return status, detail[:500]
+
+
+def _grupos(alm: Almacen, minutos: list[int], activos: int, tope: int) -> list[list[int]]:
+    """Minutos enteros, seguidos, hasta ~`tope` filas (celdas + cobertura) por grupo. Salio de app/orderflow.py con L73-R
+    (sus 2000 lineas)."""
+    celdas: dict[int, int] = defaultdict(int)
+    for (_v, _a, m), mi in alm.minutos.items():
+        celdas[m] += len(mi.celdas)
+    fijas = len(alm.coberturas) * activos
+    grupos: list[list[int]] = []
+    filas = 0
+    for m in minutos:
+        n = fijas + celdas.get(m, 0)
+        if grupos and filas + n <= tope:
+            grupos[-1].append(m)
+            filas += n
+        else:
+            grupos.append([m])
+            filas = n
+    return grupos
 
 
 def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:

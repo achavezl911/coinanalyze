@@ -61,7 +61,7 @@ def test_a_k130_un_solo_escritor(tmp_path):
     # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4); 22: los dos de deshace (LR2);
     # 23: SIN_EVENTOS_SQL (L76-A); 25: el DELETE y el UPDATE de deshace_rebaja (LR8-B-R);
     # 27: la marca de lo repuesto en spot_trades_agg y quitarla (LR10)
-    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "27"]]
+    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "28"]]
     assert not [f for f in filas if f[0] == "sin_resolver" and f[1] == "app/data_gaps.py"]
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
@@ -141,7 +141,8 @@ def test_d_cierre_de_imports(tmp_path):
         base = _cierre(tmp_path, modulo)
         assert f"{modulo.replace('.', '/')}.py" in base and "app/datos/data_gap.py" not in base, modulo
         # T15c: scalp_collector importa app.metrics, que escribe metrics_snapshot por app/datos/metrics_snapshot.py
-        t15c = {"app/datos/metrics_snapshot.py"} if modulo == "app.scalp_collector" else set()
+        # Tren 11 (K132): el libro en memoria salio de scalp_collector a app/libro_local.py
+        t15c = {"app/datos/metrics_snapshot.py", "app/libro_local.py"} if modulo == "app.scalp_collector" else set()
         # T15d: app.db escribe market_feed_health por app/datos/market_feed_health.py; el colector, sus liquidaciones
         t15d = {"app/datos/market_feed_health.py"} | (
             {"app/datos/liquidations_realtime.py"} if modulo == "app.scalp_collector" else set())
@@ -156,8 +157,9 @@ def test_d_cierre_de_imports(tmp_path):
         # K132: tambien la poda de la cinta y el juicio de los tamanos
         lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()
         l67 = {"app/libro_reposicion.py"} if modulo == "app.libro" else set()  # la escritura de su tabla
+        l73s = {"app/escucha.py"}  # si una conexion callada sigue viva; no toca la base (scalp ya la importaba)
         pool1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
-        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | pool1, modulo
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | pool1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)
