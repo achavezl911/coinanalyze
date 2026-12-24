@@ -66,7 +66,7 @@ Llamadas directas del handler:
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1893`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1897`
 
 </details>
 

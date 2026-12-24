@@ -44,10 +44,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1178`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:371`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1112`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:310`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:491`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:530`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -76,35 +76,35 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1914`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:849`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:1012`
+- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1918`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:1002`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:82`
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 
-- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:276`
-- `app.data_gaps._anula_diario` — `app/data_gaps.py:1872`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:222`
+- `app.data_gaps._anula_diario` — `app/data_gaps.py:1876`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
-- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1856`
+- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1860`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1893`
-- `app.interpretation._minutos` — `app/interpretation.py:785`
-- `app.interpretation._since` — `app/interpretation.py:916`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:292`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1897`
+- `app.interpretation._minutos` — `app/interpretation.py:772`
+- `app.interpretation._since` — `app/interpretation.py:890`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1079`
-- `app.metrics._de_un_feed` — `app/metrics.py:976`
-- `app.metrics._minutos_tocados` — `app/metrics.py:989`
-- `app.metrics._recordado` — `app/metrics.py:1007`
-- `app.metrics._recuerda` — `app/metrics.py:1001`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:984`
-- `app.metrics.session_bounds` — `app/metrics.py:75`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1069`
+- `app.metrics._de_un_feed` — `app/metrics.py:966`
+- `app.metrics._minutos_tocados` — `app/metrics.py:979`
+- `app.metrics._recordado` — `app/metrics.py:997`
+- `app.metrics._recuerda` — `app/metrics.py:991`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:974`
+- `app.metrics.session_bounds` — `app/metrics.py:74`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
 
 </details>
 
@@ -181,7 +181,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.metrics.session_bounds` | 6 | **0** | 55 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.session_bounds` | 6 | **0** | 54 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |

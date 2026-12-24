@@ -2,26 +2,25 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-10 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+9 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_conexion`](#-conexion) | 869 | 0 | **0** | 19 ↑ | **0** |
-| [`_lotes`](#-lotes) | 1138 | 0 | **0** | 19 ↑ | **0** |
-| [`_trozos`](#-trozos) | 864 | 0 | **0** | 19 ↑ | **0** |
-| [`declara_dudosas`](#declara-dudosas) | 852 | 0 | **0** | 19 ↑ | **0** |
-| [`declara_hueco`](#declara-hueco) | 731 | 0 | **19** | 19 | **19** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 1170 | 0 | **0** | 19 ↑ | **0** |
-| [`declara_sin_fila`](#declara-sin-fila) | 843 | 0 | **0** | 19 ↑ | **0** |
-| [`escribe_minutos`](#escribe-minutos) | 739 | 0 | **0** | 19 ↑ | **0** |
-| [`rebaja_minuto`](#rebaja-minuto) | 823 | 0 | **19** | 19 | **19** |
-| [`vuelca`](#vuelca) | 883 | 0 | **0** | 19 ↑ | **0** |
+| [`_conexion`](#-conexion) | 854 | 0 | **0** | 19 ↑ | **0** |
+| [`_lotes`](#-lotes) | 1118 | 0 | **0** | 19 ↑ | **0** |
+| [`_trozos`](#-trozos) | 849 | 0 | **0** | 19 ↑ | **0** |
+| [`declara_hueco`](#declara-hueco) | 729 | 0 | **19** | 19 | **19** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 1150 | 0 | **0** | 19 ↑ | **0** |
+| [`declara_sin_fila`](#declara-sin-fila) | 840 | 0 | **0** | 19 ↑ | **0** |
+| [`escribe_minutos`](#escribe-minutos) | 737 | 0 | **0** | 19 ↑ | **0** |
+| [`rebaja_minuto`](#rebaja-minuto) | 820 | 0 | **19** | 19 | **19** |
+| [`vuelca`](#vuelca) | 868 | 0 | **0** | 19 ↑ | **0** |
 
 ## _conexion
 
-`app/orderflow.py:869` · clave completa `app.orderflow._conexion`
+`app/orderflow.py:854` · clave completa `app.orderflow._conexion`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -44,7 +43,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`
+- `data_gap` — la escribe `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -98,7 +97,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _lotes
 
-`app/orderflow.py:1138` · clave completa `app.orderflow._lotes`
+`app/orderflow.py:1118` · clave completa `app.orderflow._lotes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -121,7 +120,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`
+- `data_gap` — la escribe `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -175,7 +174,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _trozos
 
-`app/orderflow.py:864` · clave completa `app.orderflow._trozos`
+`app/orderflow.py:849` · clave completa `app.orderflow._trozos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -249,86 +248,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## declara_dudosas
-
-`app/orderflow.py:852` · clave completa `app.orderflow.declara_dudosas`
-
-**Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
-
-### Por llamada — 0 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-_ninguna ruta la ejecuta._
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 19 rutas · **cota superior**
-
-**Esta cota es MAS ANCHA que el dato exacto** (19 contra 0). Parte de la diferencia puede entrar por un bucle
-de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
-**de afectadas.**
-
-Ella o alguien que la llama hasta k=2 escribe:
-
-- `data_gap` — la escribe `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`
-- `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
-- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
-- `service_ownership` — la escribe `app.db.acquire_service_lock`
-
-Y esas tablas las leen:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd`](../rutas/api-cvd.md)
-- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/entradas`](../rutas/api-entradas.md)
-- [`/api/external-macro`](../rutas/api-external-macro.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
-- [`/api/ohlcv`](../rutas/api-ohlcv.md)
-- [`/api/oi`](../rutas/api-oi.md)
-- [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/profile`](../rutas/api-profile.md)
-- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
-- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
-- [`/api/swing-score`](../rutas/api-swing-score.md)
-- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
-
-**19 rutas se enteran SOLO por el dato**, sin
-ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd`](../rutas/api-cvd.md)
-- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/entradas`](../rutas/api-entradas.md)
-- [`/api/external-macro`](../rutas/api-external-macro.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
-- [`/api/ohlcv`](../rutas/api-ohlcv.md)
-- [`/api/oi`](../rutas/api-oi.md)
-- [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/profile`](../rutas/api-profile.md)
-- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
-- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
-- [`/api/swing-score`](../rutas/api-swing-score.md)
-- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
-
-<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
 ## declara_hueco
 
-`app/orderflow.py:731` · clave completa `app.orderflow.declara_hueco`
+`app/orderflow.py:729` · clave completa `app.orderflow.declara_hueco`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -422,7 +344,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/orderflow.py:1170` · clave completa `app.orderflow.declara_parada_anterior`
+`app/orderflow.py:1150` · clave completa `app.orderflow.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -501,7 +423,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_sin_fila
 
-`app/orderflow.py:843` · clave completa `app.orderflow.declara_sin_fila`
+`app/orderflow.py:840` · clave completa `app.orderflow.declara_sin_fila`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -579,7 +501,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minutos
 
-`app/orderflow.py:739` · clave completa `app.orderflow.escribe_minutos`
+`app/orderflow.py:737` · clave completa `app.orderflow.escribe_minutos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -659,7 +581,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rebaja_minuto
 
-`app/orderflow.py:823` · clave completa `app.orderflow.rebaja_minuto`
+`app/orderflow.py:820` · clave completa `app.orderflow.rebaja_minuto`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -753,7 +675,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## vuelca
 
-`app/orderflow.py:883` · clave completa `app.orderflow.vuelca`
+`app/orderflow.py:868` · clave completa `app.orderflow.vuelca`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -779,7 +701,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`
+- `data_gap` — la escribe `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
