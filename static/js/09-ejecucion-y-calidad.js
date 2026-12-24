@@ -314,29 +314,18 @@ function alcance(s) {
   return ` · sobre ${v} de ${posibles} velas${cola}`;
 }
 
-// --- B · LA ETIQUETA DE CONFIANZA, CON LO QUE HA VALIDO -------------------------------------
-// Medido sobre signal_observation ⋈ signal_outcome a 60 min, BTCUSDT_PERP.A periodicas, del
-// 2026-08-10 al 2026-09-07. Las DOS cifras, porque una sola se lee mal en las dos direcciones:
-// con solo la magnitud, «alta» se lee como «acierta mas»; con solo la frecuencia, se lee como
-// «no vale para nada», cuando SI dice cuanto te juegas.
-const CONFIANZA_MEDIDA = {
-  alta:  { n: 619,   acierto: 45.1, mov: 0.3355 },
-  media: { n: 13717, acierto: 48.6, mov: 0.2730 },
-};
+// --- B · LA ETIQUETA DE CONFIANZA, SIN TASA DE ACIERTO -------------------------------------------
+// PAN-1 · Aqui iban dos tasas escritas a mano (la de «alta» y la de «media»), de BTC y de cuatro semanas, que se
+// pintaban para cualquier moneda y cualquier dia. Ninguna ruta sirve una tasa viva por moneda y por etiqueta, con su n y
+// sus fechas: sin ella no se pinta cifra. La que si se mide -por moneda, sin separar por etiqueta- va en «Tasa base».
 function confianzaRow(dl, etiqueta) {
   const e = String(etiqueta || '').toLowerCase();
-  if (e === 'baja') {
-    // `baja` NO es un peldaño mas de la escalera: es la AUSENCIA de apuesta. Medido: de sus
-    // 23 560 observaciones, CERO traen direccion long o short -22 610 neutral y 950
-    // unavailable-. Quien lea «confianza baja» entenderia «apuesta debil»; no hay apuesta.
-    rowDL(dl, 'Confianza', 'baja — que aquí significa SIN dirección: no es una apuesta débil, es que no hay apuesta (0 de 23 560 con dirección)', 'neutral');
-    return;
-  }
-  const m = CONFIANZA_MEDIDA[e];
-  if (!m) { rowDL(dl, 'Confianza', etiqueta || 'N/D', 'neutral'); return; }
-  rowDL(dl, 'Confianza',
-    `${e} — ha acertado la dirección el ${number(m.acierto, 1)} % de las veces y el precio se movió ${number(m.mov, 3)} % de media, sobre ${m.n} observaciones a 60 min`,
-    'neutral');
+  // `baja` NO es un peldaño mas de la escalera: con ella el estado no toma lado. Quien lea «confianza baja» entenderia
+  // «apuesta débil»; no hay apuesta.
+  const texto = e === 'baja' ? 'baja — aquí significa SIN dirección: no es una apuesta débil, es que no hay apuesta'
+    : ['alta', 'media'].includes(e) ? `${e} — es una etiqueta del score; su tasa de acierto en esta moneda, sin dato`
+      : etiqueta || 'N/D';
+  rowDL(dl, 'Confianza', texto, 'neutral');
 }
 
 function renderHypothesis(result) {
