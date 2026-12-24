@@ -27,6 +27,11 @@ from app.data_gaps import (
     expected_buckets,
 )
 from app.datos.ohlcv import finales, tabla_finales
+from app.direccion import (
+    barras_de_sesiones,
+    cierre_de_la_ultima,
+    quita_la_cruzada,
+)
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
 from app.flujo_ventana import evento_hasta as _evento_hasta
 from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
@@ -1119,7 +1124,7 @@ async def market_structure(
     if m15 and m15[-1]["bucket"] + timedelta(hours=4, minutes=15) <= cutoff:  # ni una vela en las 4 h de la capa
         m15 = []
     daily_rows = await conn.fetch(
-        "SELECT session_date, price_close, price_chg_pct, cvd_spot_usd FROM daily_session_agg "
+        "SELECT session_date, price_high, price_low, price_close, price_chg_pct, cvd_spot_usd FROM daily_session_agg "
         f"WHERE symbol=$1 AND session_date <= $2 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 30",
         symbol, current_nyse_start(cutoff).date(),  # la ultima sesion CERRADA al corte, como macro_context (Z3-07)
     )
@@ -1220,9 +1225,8 @@ async def market_structure(
         if price_tail is not None
         else None
     )
-    macro_points = _contiguous_measured_suffix(daily, "price_close")
-    closes_d = [value for _, value in macro_points]
-    macro_ps = _pivot_structure(closes_d, closes_d, k=2) if len(closes_d) >= 10 else None
+    barras = barras_de_sesiones(daily, 1)
+    macro_ps = _pivot_structure([b["high"] for b in barras], [b["low"] for b in barras], k=2) if len(barras) >= 10 else None
     macro = _structure_layer(
         "macro",
         _MS_LAYER_HORIZONS["macro"],
@@ -1260,7 +1264,7 @@ async def market_structure(
 
 
 # ---------------- alertas HTF: estructura por horizonte + liquidaciones masivas ----------------
-# (1h/4h/8h intradia por resample de ohlcv 1min; 1d/3d/9d por cierres de daily_session_agg)
+# (1h/4h/8h intradia por resample de ohlcv 1min; 1d/3d/9d por barras de sesiones de daily_session_agg)
 _OHLCV_INTERVAL_SECONDS = {"1min": 60, "5min": 300, "4hour": 14400, "daily": 86400}
 
 _ALERT_HORIZONS = (
@@ -2447,14 +2451,6 @@ def _structure_from_swings(highs, lows, times, close, k=2) -> dict[str, Any]:
     }
 
 
-def _dsr(rows_desc, n):
-    """Downsample de filas (mas reciente primero) tomando cada n-esima, anclado al final."""
-    r = list(reversed(rows_desc))
-    if n <= 1:
-        return r
-    return [r[i] for i in range(len(r) - 1, -1, -n)][::-1]
-
-
 async def structure_detail(
     conn: asyncpg.Connection,
     symbol: str,
@@ -2489,17 +2485,17 @@ async def structure_detail(
             det["bars_incomplete_inside"] = bars_incomplete_inside(bars)
         else:
             rows = await conn.fetch(
-                "SELECT session_date, price_close FROM daily_session_agg WHERE symbol=$1 "
+                "SELECT session_date, price_high, price_low, price_close FROM daily_session_agg WHERE symbol=$1 "
                 f"AND session_date <= $2 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 400",
                 symbol,
                 last_closed_session,
             )
-            ds = _dsr(rows, unit)
-            price_points = _contiguous_measured_suffix(ds, "price_close")
-            closes = [value for _, value in price_points]
-            times = [str(row["session_date"]) for row, _ in price_points]
-            close = closes[-1] if closes else None
-            det = _structure_from_swings(closes, closes, times, close, k=2)
+            barras = barras_de_sesiones(rows, unit)
+            det = _structure_from_swings(
+                [b["high"] for b in barras], [b["low"] for b in barras], [str(b["dia"]) for b in barras],
+                cierre_de_la_ultima(rows), k=2,
+            )
+        quita_la_cruzada(det)
         det["timeframe"] = label
         det["group"] = group
         out[label] = det
@@ -2512,7 +2508,9 @@ async def structure_detail(
         # la invalidacion 3D de la Mesa.
         "state_method": (
             "estado por PIVOTES de precio con k=2. Intradia sobre 120 barras remuestreadas "
-            "del marco; diario sobre hasta 400 sesiones de daily_session_agg"
+            "del marco; 1d, 3d y 9d sobre barras de 1, 3 y 9 sesiones seguidas de daily_session_agg (hasta 400), con su "
+            "maximo y su minimo; la barra a medias no cuenta y tras una sesion que falta la serie empieza de nuevo. "
+            "close es el del ultimo cierre; si ya paso el nivel, invalidation_level es null y el nivel queda en choch_level"
         ),
         "closed_bar_rule": (
             "una barra intradia cuenta como CERRADA solo si ademas tiene su ULTIMA vela de "
@@ -6195,7 +6193,7 @@ async def trend_matrix(
     drows = [
         dict(r)
         for r in await conn.fetch(
-            "SELECT session_date, price_close, cvd_spot_usd, oi_close FROM daily_session_agg "
+            "SELECT session_date, price_high, price_low, price_close, cvd_spot_usd, oi_close FROM daily_session_agg "
             f"WHERE symbol=$1 AND session_date <= $2 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 60",
             symbol,
             current_nyse_start(cutoff).date(),
@@ -6245,12 +6243,11 @@ async def trend_matrix(
             flow_status = "daily_aggregate"
             n = unit
             ds = [daily[i] for i in range(len(daily) - 1, -1, -n)][::-1]
-            price_points = _contiguous_measured_suffix(ds, "price_close")
-            closes = [value for _, value in price_points]
-            times = [str(row["session_date"]) for row, _ in price_points]
-            if len(closes) >= 5:
+            closes = [value for _, value in _contiguous_measured_suffix(ds, "price_close")]
+            barras = barras_de_sesiones(daily, n)
+            if len(barras) >= 5:
                 st = _structure_from_swings(
-                    closes, closes, times, closes[-1], k=1
+                    [b["high"] for b in barras], [b["low"] for b in barras], [b["dia"] for b in barras], None, k=1
                 )["state"]
             n_back = max(n, 1)
             cvd_tail = _complete_tail_values(daily, "cvd_spot_usd", n_back)
@@ -6322,7 +6319,7 @@ async def trend_matrix(
         ),
         "structure_method": (
             "pivotes de precio con OTRA parametrizacion que structure_detail: intradia k=2 "
-            "sobre 60 barras (la mitad de profundidad) y diario k=1 sobre hasta 60 sesiones"
+            "sobre 60 barras (la mitad de profundidad) y diario k=1 sobre barras de 1 y 3 sesiones, hasta 60 sesiones"
         ),
         "distinct_from": (
             "structure_horizons.<h>.bias mira SOLO estructura y puede ser null -medido el "

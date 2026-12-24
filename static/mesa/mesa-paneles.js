@@ -476,9 +476,12 @@ function panelEstructura(sobre) {
     const r = el('tr');
     r.appendChild(el('td', null, k));
     r.appendChild(el('td', null, h.state || 'N/D'));
-    [h.bos_level, h.choch_level, h.invalidation_level].forEach((v) => {
+    // PAN-1: con lado y con ChoCh pero sin invalidación, el último cierre ya cruzó ese nivel. No es que falte el dato.
+    const rota = ['HH_HL', 'LH_LL'].includes(h.state) && esNada(h.invalidation_level) && !esNada(h.choch_level);
+    [h.bos_level, h.choch_level, h.invalidation_level].forEach((v, i) => {
       const td = el('td');
-      if (esNada(v)) td.appendChild(el('span', 'nd', 'N/D'));
+      if (rota && i === 2) td.appendChild(el('span', 'nd', 'ya rota'));
+      else if (esNada(v)) td.appendChild(el('span', 'nd', 'N/D'));
       else td.textContent = precio(v);
       r.appendChild(td);
     });

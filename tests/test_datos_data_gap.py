@@ -150,7 +150,8 @@ def test_d_cierre_de_imports(tmp_path):
         # L61 (Z2-11): el colector declara el relevo entre repartos con app/relevo.py
         l61 = {"app/relevo.py"} if modulo == "app.scalp_collector" else set()
         # LR3: app/liq_escucha.py entra con app.scalp_logic, que el colector ya importaba; solo lee
-        lr3 = {"app/liq_escucha.py"} if modulo == "app.scalp_collector" else set()
+        # PAN-1: app/direccion.py entra igual, por app.scalp_logic; no lee la base
+        lr3 = {"app/liq_escucha.py", "app/direccion.py"} if modulo == "app.scalp_collector" else set()
         # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
         l39 = {"app/datos/ohlcv.py"} if modulo == "app.scalp_collector" else set()
         ganados = {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61 | lr3 | l39

@@ -52,7 +52,8 @@ def test_la_reversion_solo_se_confirma_con_el_cruce(ticks, confirma):
         assert (evaluate_setup("reversion", "long", ctx)["state"] == "CONFIRMADO") is confirma
 
 
-@pytest.mark.parametrize("falta", ["close", "invalidation_level", "state"])
+# PAN-1: el nivel se lee de choch_level, el mismo numero; invalidation_level calla cuando el cierre ya lo cruzo.
+@pytest.mark.parametrize("falta", ["close", "choch_level", "state"])
 def test_sin_cierre_nivel_o_estado_no_hay_evento(falta):
     h = _horizonte("LH_LL", "invalidation_level", "BTC", 5)
     assert _structure_event(h) == ("CHoCH", "alcista")

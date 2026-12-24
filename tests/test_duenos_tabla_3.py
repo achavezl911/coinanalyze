@@ -268,7 +268,8 @@ def test_d_cierre_de_imports(tmp_path):
     # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
     ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py", "app/liq_escucha.py",
                                       "app/datos/ohlcv.py", "app/libro_local.py",  # tren 11 (K132): el libro en memoria salio de el
-                                      "app/minuto_entero.py"},  # CAP-4: rehace el minuto corto; lo escribe el colector
+                                      "app/minuto_entero.py",  # CAP-4: rehace el minuto corto; lo escribe el colector
+                                      "app/direccion.py"},  # PAN-1: lo importa app.scalp_logic; no lee la base
              "app.orderflow": {mfh},
              "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
              "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
@@ -277,6 +278,7 @@ def test_d_cierre_de_imports(tmp_path):
         ganan[modulo] |= {"app/escucha.py"}  # L73-S: si una conexion callada sigue viva; no toca la base
     for modulo in ("app.bot", "app.bot.vigia"):  # L67: lo importa app.libro; escribe solo libro_reposicion
         ganan[modulo] |= {"app/libro_reposicion.py"}
+        ganan[modulo] |= {"app/direccion.py"}  # PAN-1: lo importa app.scalp_logic; no lee la base
         ganan[modulo] |= {"app/bot/errores.py"}  # LOG-1-R: el texto de un error; no toca la base
     for modulo in ganan:  # POOL-1: app.db abre el pool por aqui; no escribe nada
         ganan[modulo] |= {"app/conexiones.py"}
