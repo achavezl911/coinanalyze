@@ -26,6 +26,8 @@ HOY = date(2026, 12, 11)
 # LR7: hasta 3 de las 91 pueden no contar; una sola apaga la lectura si es una de las 4 de hoy (el flujo de 3 y su cierre)
 PREFIJO = "La ventana contiene datos incompletos: falta "
 PATAS = {"cvd_spot_usd": "el CVD spot", "cvd_fut_usd": "el CVD de futuros", "price_close": "el cierre"}
+# PAN-4: detras del motivo va con que sesion vuelve la lectura; un «sin dato» sin fecha no decia hasta cuando
+VUELVE = " Vuelve con la sesión {} si las que faltan por llegar vienen enteras."
 FIXTURE = RAIZ / "tests" / "js" / "fixtures" / "l35m_cvd_swing.json"
 
 
@@ -52,7 +54,7 @@ def anula(serie: list[dict], atras: list[int], campo: str, valor=None) -> list[d
 @pytest.mark.parametrize("valor", [None, float("nan")])
 def test_una_pata_sin_medir_se_nombra_con_su_sesion(campo, valor):
     r = cvd_swing_read(anula(filas(), [2], campo, valor))
-    assert r == {"available": False, "reason": f"{PREFIJO}{PATAS[campo]} de la sesión 2026-12-09."}
+    assert r == {"available": False, "reason": f"{PREFIJO}{PATAS[campo]} de la sesión 2026-12-09." + VUELVE.format("2026-12-13")}
 
 
 def test_un_cierre_que_no_es_un_precio_es_un_cierre_que_falta():
@@ -60,13 +62,15 @@ def test_un_cierre_que_no_es_un_precio_es_un_cierre_que_falta():
         r = cvd_swing_read(anula(filas(), [2], "price_close", valor))
         assert r["available"] is disponible
         if not disponible:
-            assert r["reason"] == f"{PREFIJO}el cierre de la sesión 2026-12-09."
+            assert r["reason"] == f"{PREFIJO}el cierre de la sesión 2026-12-09." + VUELVE.format("2026-12-13")
 
 
 def test_varias_sesiones_y_varias_patas_dicen_desde_cuando_hasta_cuando():
     serie = anula(anula(filas(), [8, 1, 4], "cvd_spot_usd"), [2], "price_close")
     assert cvd_swing_read(serie)["reason"] == (
-        f"{PREFIJO}el CVD spot de 3 sesiones, desde la 2026-12-03 hasta la 2026-12-10; el cierre de la sesión 2026-12-09.")
+        f"{PREFIJO}el CVD spot de 3 sesiones, desde la 2026-12-03 hasta la 2026-12-10; el cierre de la sesión 2026-12-09."
+        # son 4 y caben 3: vuelve cuando la 2026-12-03 sale de las 91
+        + VUELVE.format("2027-03-04"))
 
 
 @pytest.mark.parametrize("campo", PATAS)
@@ -74,7 +78,7 @@ def test_borde_la_sesion_90_atras_cuenta_y_la_91_no(campo):
     tres = [20, 30, 40]
     dentro = cvd_swing_read(anula(filas(), [CVD_LOOKBACK_SESSIONS, *tres], campo))
     assert dentro["reason"] == (f"{PREFIJO}{PATAS[campo]} de 4 sesiones, desde la {HOY - CVD_LOOKBACK_SESSIONS * DIA} "
-                                f"hasta la {HOY - 20 * DIA}.")
+                                f"hasta la {HOY - 20 * DIA}." + VUELVE.format(HOY + DIA))
     assert cvd_swing_read(anula(filas(), [CVD_LOOKBACK_SESSIONS + 1, *tres], campo))["available"] is True
 
 

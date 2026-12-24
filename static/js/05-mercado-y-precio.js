@@ -94,7 +94,7 @@ function renderMarketMemory(result) {
   $('memory-sub').textContent = `${number(coverage.days, 0)} días · ${coverage.from || '—'} a ${coverage.to || '—'}`;
 }
 
-function renderSetups(result) { const container = $('setups'); container.replaceChildren(); const setups = result.setups || []; if (!setups.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Sin evaluación disponible.'; container.append(e); return; } for (const item of setups) { const stateClass = item.state === 'activo' ? 'active' : item.state === 'vigilancia' ? 'watch' : 'inactive'; const node = document.createElement('article'); node.className = `setup ${stateClass}`; const title = document.createElement('div'); title.className = 'setup-title'; const name = document.createElement('span'); name.textContent = `${item.id} · ${item.name}`; const score = document.createElement('span'); score.className = 'setup-score'; score.textContent = `${item.confidence}/100`; title.append(name, score); const bias = document.createElement('div'); bias.className = 'setup-bias'; bias.textContent = `${String(item.state).toUpperCase()} · ${item.bias}`; node.append(title, bias); const matches = (item.matched || []).slice(0, 3); if (matches.length) { const ul = document.createElement('ul'); ul.className = 'setup-details'; for (const text of matches) { const li = document.createElement('li'); li.textContent = text; ul.append(li); } node.append(ul); } if (item.state !== 'inactivo' && item.reading) { const reading = document.createElement('div'); reading.className = 'setup-reading'; reading.textContent = item.reading; node.append(reading); }
+function renderSetups(result) { const container = $('setups'); container.replaceChildren(); const setups = result.setups || []; if (!setups.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Sin evaluación disponible.'; container.append(e); return; } if (result.daily_flow_source) { const f = document.createElement('p'); f.className = 'panel-note'; f.textContent = `Flujo diario: ${result.daily_flow_source}.`; container.append(f); } for (const item of setups) { const stateClass = item.state === 'activo' ? 'active' : item.state === 'vigilancia' ? 'watch' : 'inactive'; const node = document.createElement('article'); node.className = `setup ${stateClass}`; const title = document.createElement('div'); title.className = 'setup-title'; const name = document.createElement('span'); name.textContent = `${item.id} · ${item.name}`; const score = document.createElement('span'); score.className = 'setup-score'; score.textContent = `${item.confidence}/100`; title.append(name, score); const bias = document.createElement('div'); bias.className = 'setup-bias'; bias.textContent = `${String(item.state).toUpperCase()} · ${item.bias}`; node.append(title, bias); const matches = (item.matched || []).slice(0, 3); if (matches.length) { const ul = document.createElement('ul'); ul.className = 'setup-details'; for (const text of matches) { const li = document.createElement('li'); li.textContent = text; ul.append(li); } node.append(ul); } if (item.state !== 'inactivo' && item.reading) { const reading = document.createElement('div'); reading.className = 'setup-reading'; reading.textContent = item.reading; node.append(reading); }
     // FOLLOW · lo que le FALTA, lo que lo INVALIDA y su HORIZONTE. El backend los sirve desde
     // antes de esta campana -`missing`, `invalidation`, `horizon` en cada setup- y la tarjeta
     // no los pintaba: era exactamente «lo servido que no se ve».
@@ -274,6 +274,28 @@ function renderQuickRead(result) {
   warning.textContent = `${read.method || ''} ${read.warning || ''}`.trim();
   body.append(hero, metrics, playbook, warning);
 }
+// DONDE VUELVE A EMPEZAR «Acum. spot», con la fecha y el motivo. La ruta corta la suma en la sesion sin CVD spot y sigue
+// desde 0: BTC paso de 280.8 M a 5.5 M en la tabla sin que nada lo dijera. Todo sale de la fila: sus minutos de spot
+// contra los que toca. Con un hueco DECLARADO la suma no vuelve a empezar: se queda sin dato desde esa sesion.
+function reiniciosDelAcumulado(rows) {
+  const fuera = new Map();
+  rows.forEach((row, i) => {
+    const antes = rows[i - 1];
+    if (!antes) return;
+    const hay = asNumber(row.cumulative_spot) !== null;
+    if (hay === (asNumber(antes.cumulative_spot) !== null)) return;
+    const mala = hay ? antes : row;
+    const minutos = asNumber(mala.spot_2v_minutes);
+    const tocan = asNumber(mala.session_expected_minutes);
+    const porque = minutos !== null && tocan !== null && minutos < tocan
+      ? `a la sesión ${mala.session_date} le faltan ${number(tocan - minutos, 0)} de ${number(tocan, 0)} minutos de spot`
+      : `la sesión ${mala.session_date} no tiene CVD spot`;
+    fuera.set(row, hay
+      ? { corto: 'suma nueva', frase: `vuelve a sumar desde cero en la sesión ${row.session_date}, porque ${porque}. No se compara con las de antes.` }
+      : { corto: 'se corta', frase: `sin dato desde la sesión ${row.session_date}: ${porque}.` });
+  });
+  return fuera;
+}
 function renderDaily(result) {
   const rows = result.rows || [];
   $('daily-context').textContent = `${asNumber(result.streak) === null ? 'Racha spot sin dato' : `Racha spot ${result.streak > 0 ? '+' : ''}${result.streak} sesiones`} · ${rows.length} registros`;
@@ -283,6 +305,7 @@ function renderDaily(result) {
   if (rows.length) state.charts['daily-chart'].timeScale().fitContent();
   const body = $('daily-body');
   body.replaceChildren();
+  const reinicios = reiniciosDelAcumulado(rows);
   for (const row of [...rows].reverse()) {
     const tr = document.createElement('tr');
     const q = flowQuadrant(row);
@@ -295,7 +318,12 @@ function renderDaily(result) {
     responseCell.title = response.detail;
     td(tr, withScale(row.cvd_spot_usd, row.cvd_spot_percentile), signClass(row.cvd_spot_usd));
     td(tr, money(row.cvd_fut_usd), signClass(row.cvd_fut_usd));
-    td(tr, money(row.cumulative_spot), signClass(row.cumulative_spot));
+    const acumulado = td(tr, money(row.cumulative_spot), signClass(row.cumulative_spot));
+    const corte = reinicios.get(row);
+    if (corte) {
+      acumulado.textContent = `${acumulado.textContent} · ${corte.corto}`;
+      acumulado.title = corte.frase;
+    }
     td(tr, money(row.oi_chg_usd), signClass(row.oi_chg_usd));
     td(tr, rate(row.fr_avg), signClass(-asNumber(row.fr_avg)));
     body.append(tr);
@@ -305,6 +333,8 @@ function renderDaily(result) {
     const src = result.sources || {};
       note.textContent = `Agresión no es inventario: CVD negativo significa que vendedores cruzaron el spread; no muestra las compras límite que pudieron absorberlos. "Venta sin caída" es una huella de posible defensa, no prueba de acumulación, y exige confirmación en varias sesiones. Cada fecha cubre la sesión cripto de 09:30 ET del día anterior a 09:30 ET de ese día. CVD spot: ${(src.cvd_spot_usd || {}).venues || '—'} · futuros: ${(src.cvd_fut_usd || {}).venues || '—'} · p = percentil histórico.`;
   }
+  const cortes = [...reinicios.values()];
+  if (note && cortes.length) note.textContent += ` Acum. spot: ${cortes[cortes.length - 1].frase}`;
   renderQuickRead(result);
 }
 function renderHealth(result) { const ok = result.status === 'ok'; $('health-status').textContent = String(result.status || 'unknown').toUpperCase(); $('health-status').className = ok ? 'estado-ok' : 'estado-malo'; const container = $('health-services'); container.replaceChildren(); for (const service of result.services || []) { const item = document.createElement('div'); item.className = 'health-item'; const strong = document.createElement('strong'); strong.textContent = service.service; const span = document.createElement('span'); span.textContent = `${service.status} · lag ${number(service.lag_seconds, 0)} s`; item.append(strong, span); container.append(item); } }

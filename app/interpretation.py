@@ -157,6 +157,18 @@ def _flujo_sin_medir(daily_rows: list[dict[str, Any]], slope: float | None) -> s
     return ""
 
 
+PENDIENTE_SESIONES = 5  # las que mira la pendiente del acumulado
+
+
+def _pendiente_corta(daily_rows: list[dict[str, Any]], seguidas: int | None) -> str:
+    """Sobre cuantas sesiones sale la pendiente si el acumulado acaba de volver a empezar: con 2 no dice lo que con 5."""
+    if seguidas is None or seguidas >= min(PENDIENTE_SESIONES, len(daily_rows)):
+        return ""
+    primera, mala = (str(daily_rows[-seguidas - k].get("session_date") or "sin fecha")[:10] for k in (0, 1))
+    return (f" · pendiente sobre {seguidas} sesiones y no {PENDIENTE_SESIONES}: el acumulado vuelve a empezar en la"
+            f" {primera}, porque la {mala} no tiene CVD spot")
+
+
 def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
     # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana.
     measured = bool(daily_rows) and math.isfinite(number(daily_rows[-1].get("cvd_spot_usd")))
@@ -184,7 +196,7 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
     cumulative.reverse()
     slope: float | None = None  # con una sola sesion no hay pendiente: tampoco es 0
     if measured and len(cumulative) >= 2:
-        sample = cumulative[-min(5, len(cumulative)) :]
+        sample = cumulative[-min(PENDIENTE_SESIONES, len(cumulative)) :]
         slope = (sample[-1] - sample[0]) / max(len(sample) - 1, 1)
 
     context = dict(snapshot)
@@ -221,7 +233,8 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
     return {
         "daily_streak": streak,
         "daily_slope": slope,
-        "daily_flow_source": "cvd_spot_usd (Binance+Bybit)" + _flujo_sin_medir(daily_rows, slope),
+        "daily_flow_source": "cvd_spot_usd (Binance+Bybit)" + _flujo_sin_medir(daily_rows, slope)
+        + _pendiente_corta(daily_rows, len(cumulative) if slope is not None else None),
         "primary": evaluations[0] if evaluations else None,
         "setups": evaluations,
         "warning": "Sesgo probabilístico. No constituye señal mecánica ni recomendación financiera.",
@@ -887,6 +900,19 @@ def _cvd_missing(ordered: list[dict[str, Any]]) -> str:
     return f"La ventana contiene datos incompletos: {'; '.join(missing)}."
 
 
+def _cvd_vuelve(days: list[date | None], run: list[int], counts: list[bool]) -> str:
+    """Con que sesion vuelve la lectura si las que quedan por llegar cuentan todas: hasta cuando dura el «sin dato».
+
+    Lo dice la misma regla que la apago (_cvd_window_ok), no una resta: una sesion que no cuenta apaga la lectura mientras
+    es una de las 4 ultimas, y despues solo si hay mas de CVD_MAX_NULL_SESSIONS dentro de las 91."""
+    if days[-1] is None:
+        return ""
+    for k in range(1, CVD_LOOKBACK_SESSIONS + 2):
+        if run[-1] + k > CVD_LOOKBACK_SESSIONS and _cvd_window_ok(len(counts) + k - 1, counts + [True] * k):
+            return f" Vuelve con la sesión {days[-1] + timedelta(days=k)} si las que faltan por llegar vienen enteras."
+    return ""
+
+
 def _since(name: str, days: list[str]) -> list[str]:
     if not days:
         return []
@@ -925,7 +951,7 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     counts = [_cvd_counts(row) for row in ordered]
     latest = _cvd_observation(ordered, len(ordered) - 1, run, counts)
     if latest is None:
-        return {"available": False, "reason": _cvd_missing(_cvd_calendar(served))}
+        return {"available": False, "reason": _cvd_missing(_cvd_calendar(served)) + _cvd_vuelve(days, run, counts)}
 
     signed_returns: list[float] = []
     longs = shorts = 0
