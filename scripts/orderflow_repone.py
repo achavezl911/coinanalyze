@@ -102,7 +102,9 @@ que creciera entre la cuenta y el cierre se cerraria con un minuto sin cubrir.
     trae, las celdas y las grandes no cuadrarian: ese minuto no se escribe y se dice;
   - las ordenes de ese minuto (orderflow_orden: lo de un mismo milisegundo y lado, desde su suelo), con la cuenta de suma_ordenes, si
     su hora ya esta sumada. Si no lo esta, o se perdio, no se ponen y la corrida dice de cuantos minutos;
-  - la cinta NO (retencion de 48 h);
+  - la cinta NO (retencion de 48 h). Por eso una hora repuesta antes de que las ordenes vinieran con el minuto dice que esta sumada y
+    casi no tiene ninguna: --ordenes (CAP-6) busca todas las que son asi y pone en su marca que se perdio, y quien la lee dice «sin
+    dato» en vez de «no hubo ordenes grandes». No baja nada: de la cinta guardada no se pueden rehacer, nunca los tuvo;
   - la MARCA DE ORIGEN: la fila de data_gap que cubre el minuto acumula en recovery_metadata.repone la fuente y los
     conteos, y pasa a status=recovered (recovered_by=scripts.orderflow_repone) cuando TODOS sus minutos tienen 60 s, los
     cubriera quien los cubriera: al acabar se cierran tambien las filas de la ventana que ya estaban completas.
@@ -1753,6 +1755,42 @@ class Guardado:
         return self.suma()[4] + self.suma()[5]
 
 
+# CAP-6: las horas que dicen sumadas (orderflow_orden_hecha) y a las que les faltan las ordenes de los minutos que puso esta herramienta. Un
+# minuto repuesto las tiene sin poner si una de sus grandes no esta en ninguna orden (toda grande de un venue es parte de la de su
+# milisegundo y lado, y pasa del suelo de las ordenes) o si no tiene ni una. Eso ultimo tambien pasa en un minuto flojo: sin una grande que
+# lo pruebe, la hora solo sale si lo que esos minutos negociaron es SUELOS_MIN veces el suelo o mas (lo normal es que 28 de cada 100
+# esten en ordenes). $1 quien repuso, $2-$4 venue, activo y suelo, $5 SUELOS_MIN.
+SUELOS_MIN = 100
+MITAD = Decimal("0.5")                   # del volumen de su hora: desde aqui la hora se da por perdida; con menos, se dice y se queda
+HORAS_SIN_ORDENES_SQL = f"""
+WITH r AS (
+    SELECT DISTINCT g.exchange AS venue, g.symbol, m.ts
+      FROM data_gap g, generate_series(date_bin(interval '1 minute', g.start_ts, {OF.HORA_ORIGEN}), g.end_ts - interval '1 microsecond',
+                                       interval '1 minute') AS m(ts)
+     WHERE g.feed = 'orderflow' AND g.status = 'recovered' AND g.recovered_by = $1),
+f AS (
+    SELECT r.venue, r.symbol, r.ts, date_bin(interval '1 hour', r.ts, {OF.HORA_ORIGEN}) AS hora, h.hecha, h.filas, u.suelo, x.sin,
+           t.compra_usd + t.venta_usd AS usd
+      FROM r JOIN unnest($2::text[], $3::text[], $4::numeric[]) AS u(venue, symbol, suelo) ON u.venue = r.venue AND u.symbol = r.symbol
+      JOIN orderflow_minuto t ON t.symbol = r.symbol AND t.ts = r.ts AND t.venue = r.venue
+      JOIN orderflow_orden_hecha h ON h.symbol = r.symbol AND h.ts = date_bin(interval '1 hour', r.ts, {OF.HORA_ORIGEN}) AND NOT h.perdida,
+           LATERAL (SELECT count(*) AS sin FROM orderflow_grande g
+                     WHERE g.symbol = r.symbol AND g.venue = r.venue AND g.ts >= r.ts AND g.ts < r.ts + interval '1 minute' AND g.usd >= u.suelo
+                       AND NOT EXISTS (SELECT 1 FROM orderflow_orden o
+                                        WHERE o.symbol = g.symbol AND o.ts = date_bin(interval '1 millisecond', g.ts, {OF.HORA_ORIGEN})
+                                          AND o.venue = g.venue AND o.compra = g.compra AND o.usd >= g.usd * 0.999)) x
+     WHERE x.sin > 0 OR NOT EXISTS (SELECT 1 FROM orderflow_orden o
+                                     WHERE o.symbol = r.symbol AND o.venue = r.venue AND o.ts >= r.ts AND o.ts < r.ts + interval '1 minute'))
+SELECT f.symbol, f.hora AS ts, f.hecha, f.filas, count(*) AS minutos, sum(f.sin)::int AS grandes, sum(f.usd) AS usd,
+       array_agg(DISTINCT f.venue ORDER BY f.venue) AS venues,
+       (SELECT sum(t.compra_usd + t.venta_usd) FROM orderflow_minuto t
+         WHERE t.symbol = f.symbol AND t.ts >= f.hora AND t.ts < f.hora + interval '1 hour') AS total,
+       (SELECT count(*) FROM orderflow_orden o WHERE o.symbol = f.symbol AND o.ts >= f.hora AND o.ts < f.hora + interval '1 hour') AS ordenes
+  FROM f GROUP BY f.symbol, f.hora, f.hecha, f.filas
+HAVING sum(f.sin) > 0 OR sum(f.usd / f.suelo) >= $5
+ ORDER BY f.hora, f.symbol"""
+
+
 def _suma(celdas: Iterable[Any]) -> list[Any]:
     out = [OF.ZERO] * 4 + [0, 0]
     for c in celdas:
@@ -2176,6 +2214,8 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
         raise NoDeshace(f"{_escrito(ruta).name} nombra minutos que la copia no tiene: no es el suyo")
     if cabecera.get("parte"):
         return await _deshace_parte(db, ruta, cabecera, huecos, cerrado, escribe, log)
+    if "marcas" in cabecera:
+        return await _deshace_ordenes(db, ruta, cabecera, cerrado, escribe, log)
     async with db.transaction():
         if escribe:
             await db.execute(OF.HORA_CERROJO)
@@ -2281,13 +2321,17 @@ async def _copia_parte(db: Any, ruta: Path, venue: str, enteras: list[dict]) -> 
         str(g["id"]): [g["end_ts"].isoformat(), sorted(m.isoformat() for m in await _cubiertos(db, {**g, "dichos": set()}))] for g in enteras}}]
     for f in await db.fetch("SELECT id, row_to_json(g)::text AS fila FROM data_gap g WHERE id = ANY($1::bigint[]) ORDER BY id", ids):
         lineas.append({"que": "hueco", "id": f["id"], "fila": f["fila"]})
+    return _guarda_copia(ruta, lineas, set(ids))
+
+
+def _guarda_copia(ruta: Path, lineas: list[dict], ids: set[int]) -> Copia:
     datos = gzip.compress("".join(json.dumps(x) + "\n" for x in lineas).encode(), mtime=0)
     _cabe(ruta.parent, len(datos))
     _a_disco(ruta, datos)
     _a_disco(_escrito(ruta), b"")
     suma = hashlib.sha256(datos).hexdigest()
     _a_disco(_sha256(ruta), f"{suma}  {ruta.name}\n".encode())
-    return Copia(ruta, {}, set(ids), suma)
+    return Copia(ruta, {}, ids, suma)
 
 
 async def _deshace_parte(db: Any, ruta: Path, cabecera: dict, huecos: dict[int, dict], cerrado: bool, escribe: bool,
@@ -2316,6 +2360,64 @@ async def _deshace_parte(db: Any, ruta: Path, cabecera: dict, huecos: dict[int, 
 
 
 # ---------------------------------------------------------------------------------------------------- la corrida
+async def ordenes(db: Any, *, escribe: bool, copias: Path | None = None, log: Callable[[str], None] = print) -> dict[str, int]:
+    """CAP-6: las horas de HORAS_SIN_ORDENES_SQL. La que le falta la MITAD o mas de su volumen queda perdida, con la copia de su marca en
+    disco antes de confirmar; sus pocas ordenes se quedan, y nadie las lee. A la que le falta menos no se le toca: se dice."""
+    claves = [(v, a, OF.SUELOS_ORDEN[a, OF.tipo_venue(v)]) for v in OF.VENUES_CELDA for a in OF.ACTIVOS]
+    filas = await db.fetch(HORAS_SIN_ORDENES_SQL, FUENTE, *map(list, zip(*claves, strict=True)), SUELOS_MIN)
+    suyas, cuenta = [], {"horas": len(filas), "a_medias": 0, "perdidas": 0, "marcadas": 0}
+    for f in filas:
+        perdida = f["usd"] >= f["total"] * MITAD
+        cuenta["perdidas" if perdida else "a_medias"] += 1
+        if perdida:
+            suyas.append(f)
+        log(f"{f['symbol']} {f['ts']:%Y-%m-%dT%HZ}: {f['ordenes']} ordenes; {f['minutos']} minutos repuestos sin las suyas "
+            f"({' '.join(f['venues'])}), el {f['usd'] * 100 / f['total']:.1f} % del volumen de la hora; {f['grandes']} grandes fuera de toda "
+            "orden: " + (("se da" if escribe else "se daria") + " por perdida" if perdida else "a medias, se queda como esta"))
+    if not (escribe and suyas):
+        return cuenta
+    if copias is None:
+        raise SinCopia("ordenes: no se ha dicho donde guardar la copia")
+    ruta = copias / f"repone-{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}-ordenes-{suyas[0]['ts']:%Y-%m-%d}.jsonl.gz"
+    async with db.transaction():
+        await db.execute(OF.ORDEN_CERROJO)
+        en = await db.fetchval("SELECT clock_timestamp()")
+        try:
+            copia = _guarda_copia(ruta, [{"que": "copia", "v": COPIA_V, "venue": "ordenes", "dia": ruta.name[-19:-9], "minutos": 0,
+                                          "en": en.isoformat(), "marcas": [[f["symbol"], f["ts"].isoformat(), f["hecha"].isoformat(), f["filas"]]
+                                                                           for f in suyas]}], set())
+        except OSError as e:
+            raise SinCopia(f"no se puede guardar la copia ({e}); no se toca ninguna marca") from e
+        for f in suyas:
+            if not await OF.cambia_marca_orden(db, f["symbol"], f["ts"], en, None, f["hecha"], f["filas"]):
+                raise SinCopia(f"{f['symbol']} {f['ts']:%Y-%m-%dT%HZ}: su marca cambio entre mirar y escribir; no se toca ninguna")
+    copia.cierra()
+    cuenta["marcadas"] = len(suyas)
+    log(f"copia de {len(suyas)} marcas en {ruta}")
+    return cuenta
+
+
+async def _deshace_ordenes(db: Any, ruta: Path, cabecera: dict, cerrado: bool, escribe: bool, log: Callable[[str], None]) -> tuple[int, int]:
+    """Las marcas que cambio --ordenes, como estaban. Todas o ninguna."""
+    en, n = datetime.fromisoformat(cabecera["en"]), 0
+    async with db.transaction():
+        await db.execute(OF.ORDEN_CERROJO)
+        for activo, ts, hecha, filas in cabecera["marcas"]:
+            antes = datetime.fromisoformat(hecha), filas
+            hay = await db.fetchrow("SELECT hecha, filas FROM orderflow_orden_hecha WHERE symbol = $1 AND ts = $2", activo, datetime.fromisoformat(ts))
+            if hay is not None and tuple(hay) == antes:
+                continue
+            if hay is None or tuple(hay) != (en, None):
+                raise NoDeshace(f"la marca de {activo} {ts} ya no es la que esa corrida dejo; no se deshace ninguna")
+            n += 1
+            if escribe:
+                await OF.cambia_marca_orden(db, activo, datetime.fromisoformat(ts), *antes, en, None)
+    log(f"{n} marcas de ordenes " + ("como antes" if escribe else "por devolver; sin --escribe no se toca nada"))
+    if escribe:
+        _a_disco(_deshecho(ruta), b"0\n")
+    return n, 0 if cerrado else SIN_CIERRE
+
+
 async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grupo]], n: int, pasos: dict,
                     umbral: dict, suelo: datetime | None = None) -> dict:
     """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda. Si la fuente no puede
@@ -3180,10 +3282,11 @@ async def _main_deshace(args: argparse.Namespace) -> int:
 
 
 async def _main_parte(args: argparse.Namespace) -> int:
+    copias = Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe else None
     async with _conexion(args.dsn) as conn:
         try:
-            cuenta = await parte(conn, args.venue or OF.VENUES_CELDA, escribe=args.escribe,
-                                 copias=Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe else None)
+            cuenta = await (ordenes(conn, escribe=args.escribe, copias=copias) if args.ordenes else
+                            parte(conn, args.venue or OF.VENUES_CELDA, escribe=args.escribe, copias=copias))
         except SinCopia as e:
             print(f"NO se escribe: {e}")
             return 1
@@ -3241,6 +3344,7 @@ def main() -> int:
     ap.add_argument("--grandes", action="store_true", help="solo las grandes que faltan en minutos con sus celdas enteras")
     ap.add_argument("--deshace", type=Path, metavar="COPIA", help="la copia .jsonl.gz de un dia que dejo --escribe")
     ap.add_argument("--parte", action="store_true", help="parte los huecos repuestos a medias que siguen enteros; no baja nada")
+    ap.add_argument("--ordenes", action="store_true", help="da por perdidas las horas repuestas sin sus ordenes; no baja nada")
     args = ap.parse_args()
     try:
         with una_orden(de_la_orden(args), "repone-cinta"):
@@ -3251,6 +3355,10 @@ def main() -> int:
 
 
 def _corre(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    if args.ordenes:
+        if args.desde or args.hasta or args.venue or args.contraste is not None or args.lista or args.grandes or args.deshace or args.parte:
+            ap.error("--ordenes solo admite --escribe: busca en todas las horas")
+        return asyncio.run(_main_parte(args))
     if args.deshace:
         if args.desde or args.hasta or args.venue or args.parte or args.lista or args.grandes:
             ap.error("--deshace va solo: el dia y el venue los dice la copia")

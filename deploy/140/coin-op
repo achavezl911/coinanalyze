@@ -270,7 +270,8 @@ reenable() {
 # de su carpeta, que crea systemd para coinalyze (/var/lib/coinalyze es de root) y pasa
 # en STATE_DIRECTORY.
 # --parte no lleva venue ni fechas: busca él las filas que una reposición de antes dejó a medias y las deja en los minutos que
-# faltan. Sin --escribe solo las lista; su copia va a la misma carpeta y se deshace igual.
+# faltan. Sin --escribe solo las lista; su copia va a la misma carpeta y se deshace igual. --ordenes, tampoco: busca las horas
+# repuestas sin sus órdenes grandes y pone en su marca que se perdieron; su copia dice «ordenes» donde las otras dicen el venue.
 # bordes-cinta es lo mismo con otro programa, y acepta --dia, la única forma de escribir en un día que solo se lista.
 # De un --desde/--hasta o un --dia, solo OKX guarda copia de lo que baja (VENUES_CUENTA_AJENA); de una --lista y de --todo, los nueve
 # venues. Va a la misma carpeta y la deshace repone-cinta.
@@ -282,7 +283,7 @@ repone_cinta() {
     local lista=$raiz/var/tmp/lista-cinta/filas.tsv modo=
     shift
     if [[ $# == 0 ]]; then lista_copias "$raiz/var/lib/$carpeta"; return; fi
-    if [[ $verbo == repone-cinta && $1 == --parte ]]; then
+    if [[ $verbo == repone-cinta && ( $1 == --parte || $1 == --ordenes ) ]]; then
         shift
     elif [[ $1 == --recibe ]]; then
         [[ $# == 3 && $2 == --sha256 && $3 =~ ^[0-9a-f]{64}$ ]] || rechaza '--recibe solo admite --sha256 y su valor'
@@ -454,7 +455,7 @@ dia() {
 
 # $venues es el de repone_cinta; deja en venue y fecha los de la copia.
 es_copia() {
-    [[ $1 =~ ^repone-[0-9]{8}T[0-9]{12}Z-($venues)-([0-9-]{10})\.jsonl\.gz$ ]] || return 1
+    [[ $1 =~ ^repone-[0-9]{8}T[0-9]{12}Z-($venues|ordenes)-([0-9-]{10})\.jsonl\.gz$ ]] || return 1
     venue=${BASH_REMATCH[1]} fecha=${BASH_REMATCH[2]}
     dia "$fecha"
 }
