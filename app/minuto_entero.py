@@ -68,6 +68,12 @@ FUTUROS = Mercado("futures_trades_agg", {"binance": "binance_usdm", "bybit": "by
 CONTADO = Mercado("spot_trades_agg", {"binance": "binance_spot", "bybit": "bybit_spot"}, frozenset())
 
 
+def entero_sql(c: str, d: str) -> str:
+    """QUE PRUEBA a orderflow, en un solo sitio: `c` es la fila de orderflow_cobertura del minuto y `d` la del siguiente. La usan `busca`, la
+    suma de una sesion y K81 (`oido_sql`). Las operaciones contra el total las mira cada una con el suyo: las celdas o orderflow_minuto."""
+    return f"{c}.segundos = 60 AND {c}.definitivo AND {d}.segundos = 60 AND {d}.definitivo"
+
+
 async def busca(conn: asyncpg.Connection, m: Mercado, activos: dict[str, str], desde: datetime, hasta: datetime) -> list[asyncpg.Record]:
     """Los minutos de [desde, hasta] que orderflow tiene enteros y aqui dicen menos de 60 s o no estan. Sin operaciones no hay fila que
     poner: esos solo salen si les falta la combinada.
@@ -80,10 +86,9 @@ async def busca(conn: asyncpg.Connection, m: Mercado, activos: dict[str, str], d
             FROM generate_series($3::timestamptz, $4::timestamptz, interval '1 minute') AS m(ts)
            CROSS JOIN unnest($1::text[], $2::text[]) AS s(symbol, activo)
            CROSS JOIN unnest($5::text[], $6::text[]) AS v(exchange, venue)
-            JOIN orderflow_cobertura c ON c.symbol = s.activo AND c.ts = m.ts AND c.venue = v.venue AND c.segundos = 60 AND c.definitivo
-                                      AND c.ts >= $3 AND c.ts <= $4
+            JOIN orderflow_cobertura c ON c.symbol = s.activo AND c.ts = m.ts AND c.venue = v.venue AND c.ts >= $3 AND c.ts <= $4
             JOIN orderflow_cobertura d ON d.symbol = s.activo AND d.ts = m.ts + interval '1 minute' AND d.venue = v.venue
-                                      AND d.segundos = 60 AND d.definitivo AND d.ts > $3 AND d.ts <= $4::timestamptz + interval '1 minute'
+                                      AND {entero_sql("c", "d")} AND d.ts > $3 AND d.ts <= $4::timestamptz + interval '1 minute'
             LEFT JOIN {m.tabla} a ON a.symbol = s.symbol AND a.exchange = v.exchange AND a.interval = '1min' AND a.ts = m.ts
                                  AND a.ts >= $3 AND a.ts <= $4
             LEFT JOIN {m.tabla} t ON t.symbol = s.symbol AND t.exchange = 'combined' AND t.interval = '1min' AND t.ts = m.ts
@@ -102,37 +107,51 @@ async def busca(conn: asyncpg.Connection, m: Mercado, activos: dict[str, str], d
     )
 
 
-def suma_de_sesion(pre: str, propias: str, activo: str, m: Mercado, desde: str, hasta: str, podado: str | None = None) -> str:
-    """CAP-6 · las CTE de una sesion sumada minuto a minuto con las dos capturas: `{pre}_minutos` (ts, compra, venta, seg, de_orderflow),
-    una fila por minuto con las dos bolsas. `propias` es la consulta de las filas del colector (ts, exchange, compra, venta, seg), con sus
-    segundos entre 0 y 60; `activo`, `desde` y `hasta`, lo que pone cada una en la consulta de quien llama.
+def oido_sql(activo: str, m: Mercado, desde: str, hasta: str, podado: str | None = None) -> str:
+    """CAP-6 · lo que orderflow oyo de cada minuto de [desde, hasta) y bolsa, en las horas que ya tiene sumadas: (ts, exchange, compra,
+    venta, seg). `seg` es 60 solo si lo prueba `entero_sql`; el que dice 60 con el siguiente cortado, o sin el, oyo pero no se sabe cuanto: 59,
+    como un minuto corto mas. 0 si no esta cerrado o su total no trae esas mismas operaciones.
 
-    De cada bolsa y minuto vale la fila del colector si dice 60 s. Si es corta o no esta, lo de orderflow, si oyo mas que ella y no trae menos
-    volumen (HOLGURA). Y la que dice 60 y es corta: orderflow tiene el minuto entero y le saca mas de CORTA de su volumen, sin que sea una
-    operacion a caballo de dos minutos, que falta en uno y sobra en el de al lado (la regla de no_cuadran, en K108). `seg` es el menor de las
-    dos bolsas: 60 menos `seg` es lo que no oyo ninguna de las dos capturas. Con la fila combinada en 60 s y sin nada que cambiar, es ella.
+    La poda se lleva a los ORDERFLOW_CELL_RETENTION_DAYS la fila de cobertura de los de 60 s, y deja para siempre las cortas y los huecos: un
+    minuto de antes de `podado` con total, sin fila y sin un hueco abierto decia 60, y el siguiente se mira igual. Sin `podado`, sin fila no
+    hay prueba. Las horas van como limite de cada tabla, como en `busca`."""
+    bolsas, minuto = ", ".join(f"('{e}', '{v}')" for e, v in m.venues.items()), "interval '1 minute'"
 
-    Lo que prueba a orderflow: su hora sumada (orderflow_minuto_hecha), la cobertura del minuto y un total con esas mismas operaciones. La
-    poda se lleva a los ORDERFLOW_CELL_RETENTION_DAYS la fila de cobertura de los de 60 s, y deja para siempre las cortas y los huecos: un
-    minuto de antes de `podado` con total, sin fila y sin un hueco abierto estaba entero. Sin `podado`, sin fila no hay prueba."""
-    bolsas = ", ".join(f"('{e}', '{v}')" for e, v in m.venues.items())
-    sin_fila = f"""
-              WHEN m.ts < {podado} AND t.ts IS NOT NULL AND NOT EXISTS (
+    def hueco(ts: str) -> str:
+        return f"""EXISTS (
                    SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = v.venue AND g.symbol = {activo}
                       AND g.status <> 'recovered' AND g.evidence_type <> 'queue_full'
-                      AND g.start_ts < m.ts + interval '1 minute' AND g.end_ts > m.ts) THEN 60""" if podado else ""
-    minuto = "interval '1 minute'"
-    return f"""{pre}_filas AS MATERIALIZED ({propias}),
-{pre}_of AS MATERIALIZED (
+                      AND g.start_ts < {ts} + {minuto} AND g.end_ts > {ts})"""
+
+    sin_fila = f"""
+              WHEN m.ts < {podado} AND c.ts IS NULL AND t.ts IS NOT NULL AND NOT {hueco("m.ts")}
+              THEN CASE WHEN (d.ts IS NULL OR d.segundos = 60 AND d.definitivo) AND NOT {hueco(f"m.ts + {minuto}")} THEN 60 ELSE 59 END""" if podado else ""
+    return f"""
   SELECT m.ts, v.exchange, coalesce(t.compra_usd, 0)::float8 AS compra, coalesce(t.venta_usd, 0)::float8 AS venta,
-         CASE WHEN c.operaciones = coalesce(t.compras + t.ventas, 0) THEN c.segundos
-              WHEN c.ts IS NOT NULL THEN 0{sin_fila} ELSE 0 END AS seg
+         CASE WHEN c.definitivo AND c.operaciones = coalesce(t.compras + t.ventas, 0)
+              THEN CASE WHEN {entero_sql("c", "d")} THEN 60 ELSE least(c.segundos, 59) END{sin_fila} ELSE 0 END AS seg
     FROM generate_series({desde}::timestamptz, {hasta}::timestamptz - {minuto}, {minuto}) AS m(ts)
    CROSS JOIN (VALUES {bolsas}) AS v(exchange, venue)
     JOIN orderflow_minuto_hecha h ON h.symbol = {activo} AND h.ts = date_trunc('hour', m.ts, 'UTC')
     LEFT JOIN orderflow_minuto t ON t.symbol = {activo} AND t.ts = m.ts AND t.venue = v.venue AND t.ts >= {desde} AND t.ts < {hasta}
-    LEFT JOIN orderflow_cobertura c ON c.symbol = {activo} AND c.ts = m.ts AND c.venue = v.venue AND c.definitivo
-),
+    LEFT JOIN orderflow_cobertura c ON c.symbol = {activo} AND c.ts = m.ts AND c.venue = v.venue AND c.ts >= {desde} AND c.ts < {hasta}
+    LEFT JOIN orderflow_cobertura d ON d.symbol = {activo} AND d.ts = m.ts + {minuto} AND d.venue = v.venue
+                                   AND d.ts > {desde} AND d.ts <= {hasta}
+"""
+
+
+def suma_de_sesion(pre: str, propias: str, activo: str, m: Mercado, desde: str, hasta: str, podado: str | None = None) -> str:
+    """CAP-6 · las CTE de una sesion sumada minuto a minuto con las dos capturas: `{pre}_minutos` (ts, compra, venta, seg, de_orderflow),
+    una fila por minuto con las dos bolsas. `propias` es la consulta de las filas del colector (ts, exchange, compra, venta, seg), con sus
+    segundos entre 0 y 60; `activo`, `desde` y `hasta`, lo que pone cada una en la consulta de quien llama; `podado`, el de `oido_sql`.
+
+    De cada bolsa y minuto vale la fila del colector si dice 60 s. Si es corta o no esta, lo de orderflow, si oyo mas que ella y no trae menos
+    volumen (HOLGURA). Y la que dice 60 y es corta: orderflow tiene el minuto entero y le saca mas de CORTA de su volumen, sin que sea una
+    operacion a caballo de dos minutos, que falta en uno y sobra en el de al lado (la regla de no_cuadran, en K108). `seg` es el menor de las
+    dos bolsas: 60 menos `seg` es lo que no oyo ninguna de las dos capturas. Con la fila combinada en 60 s y sin nada que cambiar, es ella."""
+    minuto = "interval '1 minute'"
+    return f"""{pre}_filas AS MATERIALIZED ({propias}),
+{pre}_of AS MATERIALIZED ({oido_sql(activo, m, desde, hasta, podado)}),
 {pre}_juntas AS (
   SELECT ts, exchange, a.compra, a.venta, a.seg, o.compra AS of_compra, o.venta AS of_venta, coalesce(o.seg, 0) AS of_seg,
          CASE WHEN a.seg = 60 AND o.seg = 60 THEN o.compra - a.compra END AS dc,

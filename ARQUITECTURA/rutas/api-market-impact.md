@@ -19,12 +19,12 @@ Handler `market_impact_endpoint` · `app/rutas/contexto.py:115` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5827 |
-| `definition` | literal en app/scalp_logic.py:5829 |
-| `limitations` | literal en app/scalp_logic.py:5831 |
-| `metric` | literal en app/scalp_logic.py:5828 |
-| `symbol` | literal en app/scalp_logic.py:5826 |
-| `windows` | literal en app/scalp_logic.py:5830 |
+| `as_of` | literal en app/scalp_logic.py:5824 |
+| `definition` | literal en app/scalp_logic.py:5826 |
+| `limitations` | literal en app/scalp_logic.py:5828 |
+| `metric` | literal en app/scalp_logic.py:5825 |
+| `symbol` | literal en app/scalp_logic.py:5823 |
+| `windows` | literal en app/scalp_logic.py:5827 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1291`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1350`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -57,15 +57,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5734`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5731`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:165`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:189`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2629`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:154`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:178`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
 
 </details>
 
@@ -92,7 +92,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:221` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:480` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:442` | — |
 
 **La llama el panel: es superficie de producto.**
 

@@ -44,9 +44,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_verdict_outcome` — `sql/schema.sql:2633`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:874`
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:933`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:717`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:776`
 
 ## Funciones que la componen
 
@@ -55,8 +55,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:112`
-- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:101`
+- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:107`
+- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:98`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
@@ -108,7 +108,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:161` | — |
 | **herramientas** | `tools/dato_sintetico.py:65`, `tools/dato_sintetico.py:66` | `tools/dato_sintetico.py:283` |
-| **panel** | `static/js/07-decision-y-ciclos.js:555` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:517` | — |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:121`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:177` _(+1)_ | `tests/test_pr21_point_in_time.py:15`, `tests/test_rutas_estructura.py:93` |
 
 **La llama el panel: es superficie de producto.**

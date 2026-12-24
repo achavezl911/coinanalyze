@@ -19,13 +19,13 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:326` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3472 |
-| `compression_score` | literal en app/scalp_logic.py:3475 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3474 |
-| `note` | literal en app/scalp_logic.py:3477 |
-| `range_expansion` | literal en app/scalp_logic.py:3476 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3473 |
-| `symbol` | literal en app/scalp_logic.py:3471 |
+| `atr` | literal en app/scalp_logic.py:3464 |
+| `compression_score` | literal en app/scalp_logic.py:3467 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3466 |
+| `note` | literal en app/scalp_logic.py:3469 |
+| `range_expansion` | literal en app/scalp_logic.py:3468 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3465 |
+| `symbol` | literal en app/scalp_logic.py:3463 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -36,10 +36,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1112`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:310`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:491`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:530`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1171`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:364`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:547`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:586`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -61,19 +61,19 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3435`
+- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3427`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3216`
-- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3195`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1908`
-- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3224`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1286`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3205`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3208`
+- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3187`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1898`
+- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3216`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1276`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3197`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
 
 </details>
 

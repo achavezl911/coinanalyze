@@ -19,14 +19,14 @@ Handler `setup` · `app/rutas/estructura.py:632` (cuerpo hasta la 644) · decora
 
 | campo | de donde sale |
 |---|---|
-| `daily_flow_source` | literal en app/interpretation.py:236 |
-| `daily_slope` | literal en app/interpretation.py:235 |
-| `daily_streak` | literal en app/interpretation.py:234 |
-| `primary` | literal en app/interpretation.py:238 |
-| `setups` | literal en app/interpretation.py:239 |
+| `daily_flow_source` | literal en app/interpretation.py:224 |
+| `daily_slope` | literal en app/interpretation.py:223 |
+| `daily_streak` | literal en app/interpretation.py:222 |
+| `primary` | literal en app/interpretation.py:225 |
+| `setups` | literal en app/interpretation.py:226 |
 | `snapshot_ts` | literal en app/rutas/estructura.py:642 |
 | `symbol` | literal en app/rutas/estructura.py:641 |
-| `warning` | literal en app/interpretation.py:240 |
+| `warning` | literal en app/interpretation.py:227 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -37,10 +37,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1112`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:310`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:491`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:530`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1171`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:364`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:547`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:586`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -50,27 +50,26 @@ LEE:
 
 ## Funciones que la componen
 
-13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.interpretation.evaluate_setups` — `app/interpretation.py:172`
+- `app.interpretation.evaluate_setups` — `app/interpretation.py:160`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:195`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
-<details><summary>Alcanzables de forma indirecta (9)</summary>
+<details><summary>Alcanzables de forma indirecta (8)</summary>
 
-- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:222`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:269`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:148`
-- `app.interpretation._pendiente_corta` — `app/interpretation.py:163`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:292`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics.session_bounds` — `app/metrics.py:74`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
 
 </details>
 
@@ -100,7 +99,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:175`, `harness/checks/K88-control.bash:176`, `harness/checks/K88-control.bash:511` |
-| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:307`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:128` |
+| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:311`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:128` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -143,7 +142,6 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.daily_agg.liquidaciones_que_faltan` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-daily_agg.md) |
 | `app.interpretation._flujo_sin_medir` | 4 | **0** | 3 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
-| `app.interpretation._pendiente_corta` | 4 | **0** | 3 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.motivo_sin_racha` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

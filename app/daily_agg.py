@@ -170,7 +170,8 @@ WITH fut AS (
 {_flujo_de_futuros()},
 {contado},
 fut2v AS (
-  SELECT SUM(compra - venta ORDER BY ts) AS cvd_fut_2v, COUNT(*)::int AS minutes, COALESCE(SUM(seg), 0)::int AS seconds
+  SELECT SUM(compra - venta ORDER BY ts) AS cvd_fut_2v, COUNT(*)::int AS minutes, COALESCE(SUM(seg), 0)::int AS seconds,
+         COUNT(*) FILTER (WHERE de_orderflow)::int AS de_orderflow
   FROM fut2v_minutos
 ),
 spot AS (
@@ -210,7 +211,7 @@ fr AS (
 )
 SELECT fut.cvd_fut, fut.price_open, fut.price_close, fut.samples,
        fut.price_high, fut.price_low, fut.volume_usd, fut.tx_count,
-       fut2v.cvd_fut_2v, fut2v.minutes AS fut_2v_minutes, fut2v.seconds AS fut_2v_seconds,
+       fut2v.cvd_fut_2v, fut2v.minutes AS fut_2v_minutes, fut2v.seconds AS fut_2v_seconds, fut2v.de_orderflow AS fut_2v_de_orderflow,
        spot.cvd_spot, spot.minutes AS spot_2v_minutes, spot.seconds AS spot_2v_seconds,
        inst.inst_delta, inst.minutes AS inst_minutes, inst.seconds AS inst_seconds,
        oi.oi_open, oi.oi_close, oi.oi_high, oi.oi_low, oi.samples AS oi_5m_samples,
@@ -250,6 +251,12 @@ async def flujo_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_va
     return {"cvd": f["cvd"] if _coverage_complete(f["segundos"], esperados * 60) else None, "minutos": f["minutos"],
             "segundos": f["segundos"], "de_orderflow": f["de_orderflow"],
             "sin": [t for i in range(esperados) if (t := start + i * timedelta(minutes=1)) not in enteros]}
+
+
+async def futuros_podados(conn: asyncpg.Connection, symbol: str, inicio: datetime) -> bool:
+    """Si la retencion ya paso por el principio de esa sesion: futures_trades_agg no guarda nada de antes de `inicio`."""
+    return not await conn.fetchval("""SELECT EXISTS (SELECT 1 FROM futures_trades_agg
+        WHERE symbol=$1 AND exchange='combined' AND interval='1min' AND ts < $2)""", symbol, inicio)
 
 
 PRIMERA_LIQ_SQL = """
@@ -340,6 +347,12 @@ async def compute_session(
     cvd_spot = row["cvd_spot"] if complete_spot else None
     inst_delta = row["inst_delta"] if complete_inst else None
     cvd_fut_2v = row["cvd_fut_2v"] if complete_futures_2v else None
+    # CAP-6: con sus filas ya podadas la suma sale de orderflow, y puede acertar menos que la que se hizo con las dos capturas. Una sesion
+    # que aun se rehace por otro dato se queda con la suya; la cambia, si la vela dice que mejora, coin-op repone-sesiones --flujo.
+    if row["fut_2v_de_orderflow"] and await futuros_podados(conn, symbol, start) and (suya := await conn.fetchrow(
+            "SELECT cvd_fut_2v_usd, cvd_fut_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2 "
+            "AND session_coverage_version IN (1,2) AND cvd_fut_2v_usd IS NOT NULL", symbol, session_date_value)):
+        cvd_fut_2v, futures_2v_minutes = suya
 
     oi_open = row["oi_open"] if complete_oi else None
     oi_close = row["oi_close"] if complete_oi else None

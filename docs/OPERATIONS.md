@@ -827,7 +827,8 @@ vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y
 - En el journal: `minuto_rehecho tabla=… 48 s, compra y venta …; orderflow, entero, …` por cada fila, y `minuto_sin_rehacer` una vez por la
   que no se puede (oímos más que orderflow, o en el contado su cinta no trae todas las operaciones).
 - Si orderflow tiene cortado el minuto siguiente no se rehace, y no lo dice: con un corte detrás, su 60 ha sido falso (9 de 17 del
-  2026-12-17 al 21). K92 y K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan con él.
+  2026-12-17 al 21). K92 y la comparación de las dos capturas de K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan
+  con él. Lo ve la vela: K108 sale en rojo si un minuto de `binance_usdm` que dice 60 no llega al 99 % del volumen de la suya.
 - Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros, con
   `coin-op repone-sesiones --flujo` (abajo).
 - En los futuros de Binance, `trade_count` y `large_*` de un minuto rehecho son cotas por abajo: aquí se cuentan operaciones y orderflow las recibe juntas (aggTrade). La cuenta es la de las oídas más las que
@@ -839,7 +840,9 @@ vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y
 ## Las sesiones que se sumaron con minutos cortos (CAP-6)
 
 `cvd_fut_2v_usd` y `cvd_spot_usd` de `daily_session_agg` se suman minuto a minuto con las dos capturas: un minuto que la tabla del colector
-tiene corto, o no tiene, sale de orderflow si orderflow lo prueba entero. Lo de antes se rehace una vez:
+tiene corto, o no tiene, sale de orderflow si orderflow lo prueba entero, a él y al minuto siguiente. Un 60 de orderflow con el siguiente
+cortado no prueba nada: su suma entra solo si de la del colector se oyó menos, y ese minuto cuenta como corto. Es la misma prueba en el
+colector, en la suma, en la orden y en K81: `entero_sql` de `app/minuto_entero.py`. Lo de antes se rehace una vez:
 
 1. `coin-op repone-sesiones --desde 2026-11-11 --hasta AAAA-MM-DD --flujo` solo mira: una línea por sesión que cambiaría, con lo guardado y lo
    que daría, cuántos minutos salen de orderflow y cuáles no tiene enteros ninguna captura. No usa la red. También dice los minutos de
@@ -848,13 +851,17 @@ tiene corto, o no tiene, sale de orderflow si orderflow lo prueba entero. Lo de 
    `cambiadas=0`. Sale con 2 si alguna sesión se queda «sin probar»: su cifra no se toca.
 3. `coin-op repone-sesiones --deshace LOTE` (y `--escribe`) devuelve las filas y los minutos de ese lote, o nada si algo cambió después.
 
-Una cifra guardada solo se cambia si los minutos sin probar llevan como mucho el 1 % del volumen de la sesión. Donde no había cifra vale la
+Una cifra guardada solo se cambia si los minutos sin probar llevan como mucho el 1 % del volumen de la sesión y si la nueva acierta más. Eso
+lo dicen las velas de 1 min de Binance sumadas a lo de Bybit: la línea «se queda» da las tres cifras y la duda, y con ella no hay nada que
+hacer. Las de noviembre suelen quedarse, porque se sumaron con la tabla entera y orderflow estaba más corto. Donde no había cifra vale la
 regla de siempre, el 95 % de los segundos. Las sesiones que la pasada de cada hora aún rehace se dicen y no se escriben aquí: salen con la
-misma cuenta. K81 compara las siete últimas con la suma de orderflow.
+misma cuenta. Pero cuando la retención ya se llevó sus filas de `futures_trades_agg` la pasada no cambia una cifra que ya hay.
+K81 compara las siete últimas con la suma de orderflow, y dice las que no puede juzgar: orderflow no prueba enteros los minutos que llevan
+más del 1 % del volumen, o no hay cifra guardada.
 Las señales, las entradas y el veredicto del día que usaron esos minutos se quedan como se vieron: es lo que se supo entonces. Antes de esto, los minutos de orderflow tienen que estar repuestos
 (`bordes-cinta`, `repone-cinta`): si no, saldrán «sin probar».
 
 `coin-op repone-cinta --ordenes` busca las horas repuestas antes de que las órdenes vinieran con el minuto: dicen que están sumadas y casi no
 tienen órdenes grandes. Si los minutos sin las suyas llevan la mitad o más del volumen de la hora, `--escribe` pone en su marca que se
-perdieron, y las rutas de órdenes grandes la dan sin dato. Con menos, la lista y la deja. Su copia se llama `repone-…-ordenes-DÍA.jsonl.gz` y
+perdieron, y las rutas de órdenes grandes la dan sin dato. Con menos, la lista y la deja: las rutas la enseñan como entera (CAP6-N11). Su copia se llama `repone-…-ordenes-DÍA.jsonl.gz` y
 se deshace con `coin-op repone-cinta --deshace`.

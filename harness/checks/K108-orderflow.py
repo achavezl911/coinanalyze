@@ -43,6 +43,7 @@ TRI_MINUTOS = 30
 # CAP-4 · minutos de un dia en que las dos capturas dicen 60 s y no suman lo mismo. En la muestra del 2026-12-07 al 14, con esta regla,
 # ningun dia pasa de 2 por venue y activo; en produccion hubo 6 de BTC el 2026-12-21 y 16 el 22.
 CAP_DIF, CAP_MINUTOS_DIA = Decimal("0.01"), 3
+FALSO_MIN = Decimal("0.99")  # CAP-6: del volumen de la vela de Binance. En 42.802 minutos por moneda (11-24 a 12-24) lo pasan todos menos los falsos
 VENTANA = timedelta(hours=int(os.environ.get("K108_HORAS", "6")))
 VENTANA_CINTA = timedelta(hours=1)
 COBERTURA_MIN = Decimal("0.90")
@@ -186,6 +187,13 @@ def no_cuadran(pares: dict[tuple[str, str, int], tuple[Decimal, ...]]) -> dict[t
             continue
         malos.setdefault((v, sym), []).append((ts, (abs(x) + abs(y)) / max(b + s, pb + ps)))
     return malos
+
+
+def minutos_falsos(oido: list[tuple[str, int, Decimal]], velas: dict[tuple[str, int], Decimal]) -> tuple[list[tuple[str, int, Decimal]], int]:
+    """CAP-6 · ([(activo, minuto, parte)], cuantos no tienen vela) de los `oido` (activo, minuto, volumen en la moneda) que dicen 60 s y no
+    llegan a FALSO_MIN del volumen de su vela. No se redondea: una vela sin volumen no acusa a nadie."""
+    malos = [(a, t, x / velas[a, t]) for a, t, x in oido if (a, t) in velas and x < FALSO_MIN * velas[a, t]]
+    return malos, sum((a, t) not in velas for a, t, _ in oido)
 
 
 def ajenos_sql(desde: str, hasta: str) -> str:
@@ -797,6 +805,24 @@ def juzga() -> int:
         if not malos:
             info.append(f"(a) CAP-4: {len(dia)} minutos de 60 s en las dos capturas en 24 h y ninguno se separa mas de {CAP_DIF * 100:.0f}%")
 
+    def contra_la_vela() -> None:
+        """CAP-6: el minuto que dice 60 s y esta cortado en las DOS capturas (12-15 12:33Z) no lo ve minutos_del_dia: lo ve la vela de la bolsa."""
+        dia = _ts(fin - timedelta(hours=24))
+        oido = [(a, int(t), Decimal(x)) for a, t, x in sql(db, f"""SELECT m.symbol, extract(epoch FROM m.ts)::bigint, m.compra_base + m.venta_base
+                 FROM orderflow_minuto m JOIN orderflow_cobertura c ON c.symbol=m.symbol AND c.ts=m.ts AND c.venue=m.venue AND c.segundos=60 AND c.definitivo
+                WHERE m.venue='binance_usdm' AND m.ts >= '{dia}' AND m.ts < '{f_}'""")]
+        velas = {(a, int(t)): Decimal(x) for a, t, x in sql(agg, f"""SELECT left(symbol, 3), extract(epoch FROM ts)::bigint, volume FROM ohlcv
+                WHERE interval='1min' AND symbol IN ('BTCUSDT_PERP.A','ETHUSDT_PERP.A','SOLUSDT_PERP.A') AND ts >= '{dia}' AND ts < '{f_}'""")}
+        malos, sin = minutos_falsos(oido, velas)
+        if len(oido) == sin:
+            nomed.append("(a) CAP-6: ningun minuto de binance_usdm sumado, de 60 s y con vela en 24 h")
+            return
+        info.append(f"(a) CAP-6: {len(oido) - sin} minutos de 60 s de binance_usdm contra el volumen de su vela en 24 h; {sin} sin vela, sin juzgar")
+        if malos:
+            rojos.append(f"(a) CAP-6: {len(malos)} minutos de binance_usdm dicen 60 s y no llegan al {FALSO_MIN * 100:.0f}% del volumen de su vela: "
+                         + ", ".join(f"{a} {_iso(datetime.fromtimestamp(t, UTC))} {p * 100:.1f}%" for a, t, p in sorted(malos, key=lambda z: z[2])[:6])
+                         + ". Se reponen con coin-op repone-cinta")
+
     def triangula() -> None:
         difs: dict[str, list[Decimal]] = {v: [] for v in TRIANGULO}
         for v, _sym, _t, b, s, pb, ps in dos_capturas(w):
@@ -1089,7 +1115,7 @@ def juzga() -> int:
         info.append("(f) concordancia del tick con el agresor: " + "; ".join(
             f"{v} {', '.join(x)}" for v, x in sorted(juzgados.items())))
 
-    for letra, brazo in (("a", triangula), ("a", minutos_del_dia), ("b", consistencia), ("c", cubre), ("d", servido), ("d", horas), ("d", perfiles),
+    for letra, brazo in (("a", triangula), ("a", minutos_del_dia), ("a", contra_la_vela), ("b", consistencia), ("c", cubre), ("d", servido), ("d", horas), ("d", perfiles),
                          ("d", indicadores), ("e", retiene), ("f", agresor)):
         try:
             brazo()

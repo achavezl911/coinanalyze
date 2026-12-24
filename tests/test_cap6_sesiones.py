@@ -3,6 +3,7 @@ app/daily_agg.py), y coin-op repone-sesiones --flujo, que lo aplica a lo ya guar
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import math
 from contextlib import asynccontextmanager
@@ -13,10 +14,11 @@ from pathlib import Path
 import asyncpg
 import pytest
 import ses1_mercado as m
-from banco_checks import arnes, corre, esquema
+from banco_checks import CHECKS, arnes, corre, esquema
 from ses1_mercado import BTC, MIN, UN_DIA
 
 from app import daily_agg
+from app import minuto_entero as me
 from app.metrics import session_bounds
 from app.minuto_entero import CONTADO, CORTA, FUTUROS, HOLGURA
 from scripts import sesiones_repone as T
@@ -52,6 +54,7 @@ class Mundo:
     sin_fila: set = field(default_factory=set)                    # la cobertura que la poda ya se llevo
     sin_marca: set = field(default_factory=set)                   # horas (0, 1, ...) de orderflow sin sumar
     sin_definir: set = field(default_factory=set)
+    despues: int | None = 60                                      # lo que dice orderflow del primer minuto de la sesion siguiente
     celdas: bool = False
     dsn: str = ""
 
@@ -75,6 +78,8 @@ class Mundo:
                         celdas.append((ts, venue, "BTC", 81_000, *k, suyo[0], suyo[1], *k))
                 if (x, i) not in self.sin_fila:
                     cobertura.append((ts, venue, "BTC", suyo[2], self.ops.get((x, i), sum(k)), (x, i) not in self.sin_definir))
+            if self.despues is not None:
+                cobertura.append((fin, venue, "BTC", self.despues, 0, True))
         filas += [(ini + i * MIN, symbol, "combined", 2, sum(z[0] for z in d), sum(z[1] for z in d), min(z[2] for z in d))
                   for i, d in junto.items() if len(d) == 2]
         cifra = "large_buy_usd,large_sell_usd" if mercado is FUTUROS else \
@@ -100,12 +105,28 @@ def corta_en_binance(parte: float = 0.0, seg: int = 0) -> dict:
     return {("binance", i): (real("binance", i)[0] * parte, real("binance", i)[1] * parte, seg) for i in RAFAGA}
 
 
+async def pon_velas(c, sesion: date = S, symbol: str = BTC, *, peso: float | None = None, donde: tuple[int, ...] = (699, 700)) -> dict:
+    """Las velas de Binance de la sesion, a un dolar la moneda. Con `peso`, las de `donde` llevan entre todas esa parte del volumen.
+    Devuelve lo que la fila de la sesion saca de ellas."""
+    ini, fin = session_bounds(sesion)
+    v = {i: (sum(real("binance", i)), real("binance", i)[0]) for i in range(int((fin - ini) / MIN))}
+    if peso is not None:
+        uno = sum(x for i, (x, _) in v.items() if i not in donde) * peso / (1 - peso) / len(donde)
+        v |= dict.fromkeys(donde, (uno, uno / 2))
+    await c.executemany("INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx) VALUES($1,$2,'1min',1,1,1,1,$3,$4,1,1)",
+                        [(ini + i * MIN, symbol, x, b) for i, (x, b) in v.items()])
+    return dict.fromkeys(("price_open", "price_close", "price_high", "price_low"), 1.0) | {
+        "volume_usd": sum(x for x, _ in v.values()), "cvd_fut_usd": sum(2 * b - x for x, b in v.values())}
+
+
 @asynccontextmanager
-async def mercado(mundo: Mundo, sesion: date = S, de=FUTUROS, *, fila: dict | None = None):
+async def mercado(mundo: Mundo, sesion: date = S, de=FUTUROS, *, fila: dict | None = None, velas: bool = True):
     async with esquema(*TABLAS) as (c, dsn):
         await mundo.pon(c, sesion, de)
         if fila is not None:
             await m.nueva(c, BTC, sesion, 2, **fila)
+            if velas:
+                await pon_velas(c, sesion)
         mundo.dsn = dsn
         yield c
 
@@ -205,6 +226,44 @@ def test_que_vale_de_un_minuto(cual):
     asyncio.run(caso())
 
 
+CORTADO = {("binance", 201): (1.0, 1.0, 59)}
+MITAD_SUYA = {("binance", 200): (SUYO[0] * 0.4, SUYO[1] * 0.4, 60)}      # dice 60 y es falso: le falta mas de la mitad
+
+
+@pytest.mark.parametrize(("nuestro", "suyo", "despues", "vale", "segundos"), [
+    ((SUYO[0], SUYO[1], 55), MITAD_SUYA | CORTADO, 60, SUYO, 55),         # nuestra fila corta tiene mas que ese 60: no la baja
+    ((SUYO[0], SUYO[1], 60), MITAD_SUYA | CORTADO, 60, SUYO, 60),
+    ((SUYO[0] * 0.5, SUYO[1] * 0.5, 60), CORTADO, 60, (SUYO[0] * 0.5, SUYO[1] * 0.5), 60),    # un 60 sin probar no corrige al nuestro
+    ((SUYO[0] * 0.1, SUYO[1] * 0.1, 20), MITAD_SUYA | CORTADO, 60, (SUYO[0] * 0.4, SUYO[1] * 0.4), 59),    # oyo mas: vale, y cuenta como corto
+    (None, MITAD_SUYA | CORTADO, 60, (SUYO[0] * 0.4, SUYO[1] * 0.4), 59),
+    ((SUYO[0] * 0.1, SUYO[1] * 0.1, 20), {}, 60, SUYO, 60)], ids=["corta_con_mas", "entera", "no_corrige", "oyo_mas", "sin_fila", "probado"])
+def test_un_60_de_orderflow_con_el_minuto_siguiente_cortado_no_prueba_nada(nuestro, suyo, despues, vale, segundos):
+    async def caso():
+        async with mercado(Mundo(nuestro={("binance", 200): nuestro}, suyo=suyo, despues=despues)) as c:
+            f = await daily_agg.flujo_de_sesion(c, BTC, S, S_INI)
+            assert f["cvd"] == pytest.approx(verdad() - (SUYO[0] - SUYO[1]) + vale[0] - vale[1], abs=0.005)
+            assert f["segundos"] == 86_400 - 60 + segundos and f["sin"] == ([] if segundos == 60 else [S_INI + 200 * MIN])
+    asyncio.run(caso())
+
+
+@pytest.mark.parametrize(("despues", "prueba"), [(60, True), (59, False), (None, False)])
+def test_el_siguiente_del_ultimo_minuto_es_el_primero_de_la_otra_sesion(despues, prueba):
+    async def caso():
+        async with mercado(Mundo(nuestro={("bybit", 1439): None}, despues=despues)) as c:
+            f = await daily_agg.flujo_de_sesion(c, BTC, S, S_INI)
+            assert f["sin"] == ([] if prueba else [session_bounds(S)[1] - MIN]) and f["segundos"] == 86_400 - (not prueba)
+    asyncio.run(caso())
+
+
+def test_la_prueba_esta_en_un_solo_sitio():
+    """`busca`, la suma de la sesion y K81 preguntan lo mismo: nadie mas escribe la condicion."""
+    prueba = me.entero_sql("c", "d")
+    assert prueba in inspect.getsource(me.busca).replace('{entero_sql("c", "d")}', prueba) and prueba in daily_agg.SESSION_QUERY and prueba in daily_agg.FLUJO_SQL
+    assert daily_agg.SESSION_QUERY.count(prueba) == 2 and "segundos = 60" not in inspect.getsource(daily_agg) + inspect.getsource(T)
+    k81 = (CHECKS / "K81-el-bloque-oscuro-de-la-sesion.sh").read_text(encoding="utf-8")
+    assert "from app.minuto_entero import FUTUROS, oido_sql" in k81 and "orderflow_cobertura" not in k81
+
+
 @pytest.mark.parametrize("otro", [-1, 1])
 def test_una_operacion_a_caballo_de_dos_minutos_no_se_suma_dos_veces(otro):
     """Lo que le falta a un minuto de 60 s le sobra al de al lado: no se ha perdido nada, y tomar uno solo de orderflow la contaria dos veces."""
@@ -254,16 +313,20 @@ HUECO = """INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granulari
 
 @pytest.mark.parametrize(("hueco", "podado", "prueba"), [
     (None, True, True), (None, False, False), (("disconnect", "unrecoverable"), True, False), (("disconnect", "recovered"), True, True),
-    (("queue_full", "unrecoverable"), True, True), ("sin_total", True, False)])
+    (("queue_full", "unrecoverable"), True, True), ("sin_total", True, False), ("en_el_siguiente", True, False), ("siguiente_cortado", True, False)])
 def test_un_minuto_sin_fila_de_cobertura_solo_vale_si_la_poda_se_la_llevo_y_no_queda_un_hueco(hueco, podado, prueba):
     async def caso():
         t = session_bounds(S)[0] + 200 * MIN
-        mundo = Mundo(nuestro={("binance", 200): None}, sin_fila={("binance", 200)}, suyo={("binance", 200): None} if hueco == "sin_total" else {})
+        mundo = Mundo(nuestro={("binance", 200): None}, sin_fila={("binance", 200)} | ({("binance", 201)} if hueco == "en_el_siguiente" else set()),
+                      suyo={("binance", 200): None} if hueco == "sin_total" else CORTADO if hueco == "siguiente_cortado" else {})
         async with mercado(mundo) as c:
             if isinstance(hueco, tuple):
                 await c.execute(HUECO, t, t + MIN, *hueco)
-            f = await daily_agg.flujo_de_sesion(c, BTC, S, t + (MIN if podado else timedelta(0)))
-            assert f["sin"] == ([] if prueba else [t]) and f["minutos"] == 1439 + prueba
+            if hueco == "en_el_siguiente":
+                await c.execute(HUECO, t + MIN, t + 2 * MIN, "disconnect", "unrecoverable")
+            f = await daily_agg.flujo_de_sesion(c, BTC, S, t + (2 * MIN if podado else timedelta(0)))
+            oido = prueba or isinstance(hueco, str) and "siguiente" in hueco                     # lo oyo, y no se sabe si entero
+            assert f["sin"] == ([] if prueba else [t]) and f["minutos"] == 1439 + oido and f["segundos"] == 60 * 1439 + 60 * prueba + 59 * (oido - prueba)
             assert (await lee(c))["cvd_fut_2v_minutes"] == 1439                              # la pasada de cada hora no lo da por supuesto
     asyncio.run(caso())
 
@@ -293,6 +356,8 @@ CORTADA = {"cvd_fut_2v_usd": -1.5e7 / 7, "cvd_fut_2v_minutes": 1440}
 COMPLETA = CORTADA | {k: 1.0 for k in ("cvd_spot_usd", "cvd_fut_usd", "price_open", "oi_open", "fr_avg", "long_liq_usd", "short_liq_usd")} | {
     "liquidation_coverage_version": 1, "liquidation_source_start_at": session_bounds(S)[0], "liquidation_source_cutoff_at": session_bounds(S)[1],
     "liquidation_observed_at": session_bounds(S)[1]}
+DE_ANTES = f"""INSERT INTO futures_trades_agg(ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,covered_seconds,trade_count,
+                large_buy_usd,large_sell_usd) VALUES($1,'{BTC}','combined',2,'1min',1,1,60,1,0,0)"""      # la retencion aun no llego a la sesion
 SIN_TABLA = {(x, i): None for x in FUTUROS.venues for i in range(1440)}                     # futures_trades_agg ya se podo
 
 
@@ -319,22 +384,73 @@ def test_ensayo_escritura_segunda_vuelta_y_deshacer(tmp_path):
 @pytest.mark.parametrize(("lleva", "cambia"), [(0.00999, True), (0.01001, False), (None, False)])
 def test_una_cifra_guardada_solo_se_cambia_si_lo_no_probado_no_llega_al_uno_por_ciento(tmp_path, lleva, cambia):
     async def caso():
-        nadie = {("bybit", 700): None}
-        async with mercado(Mundo(nuestro=SIN_TABLA, suyo=nadie), fila=CORTADA) as c:
+        nadie = {("bybit", 700): None}                            # y el 699, que lo tiene detras
+        async with mercado(Mundo(nuestro=SIN_TABLA, suyo=nadie), fila=CORTADA, velas=False) as c:
             ini, _ = session_bounds(S)
-            if lleva is not None:                                 # las velas: 1.439 iguales y la del minuto sin probar, con ese peso
-                uno = 1439 * lleva / (1 - lleva)
-                await c.executemany("INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx) "
-                                    "VALUES($1,$2,'1min',1,1,1,1,$3,0,1,1)", [(ini + i * MIN, BTC, uno if i == 700 else 1.0) for i in range(1440)])
+            if lleva is not None:
+                await pon_velas(c, peso=lleva)
             b, antes = Banco(c, tmp_path), None
             antes = await b.todo()
             assert await b.corre(escribe=True) == (0 if cambia else 2)
             assert (await b.todo() != antes) is cambia and len(b.lotes) == cambia
-            donde = f"({ini + 700 * MIN:%m-%dT%H:%M})"
+            donde = f"({ini + 699 * MIN:%m-%dT%H:%M}-{ini + 700 * MIN:%H:%M})"
             assert donde in b.dicho[0] and ("sin probar" in b.dicho[0]) is not cambia
             if not cambia:                                        # sin cifra que perder, la regla es la de siempre
                 await c.execute("UPDATE daily_session_agg SET cvd_fut_2v_usd = NULL")
                 assert await b.corre(escribe=True) == 0 and (await c.fetchval("SELECT cvd_fut_2v_minutes FROM daily_session_agg")) == 1439
+    asyncio.run(caso())
+
+
+VERDAD = verdad()
+
+
+@pytest.mark.parametrize(("guardada", "suyo", "velas", "queda"), [
+    (VERDAD + 1e6, {("binance", 300): (0.0, 1e6, 60)}, True, True),       # orderflow se separa mas de la vela que lo guardado: la empeoraria
+    (VERDAD + 3e6, {("binance", 300): (0.0, 1e6, 60)}, True, False),      # ahora acierta mas la nueva
+    (VERDAD - 1e6, {}, True, True),                                       # a menos de lo que la vela sabe distinguir
+    (VERDAD - 3e6, {}, True, False), (VERDAD - 3e6, {}, False, True)], ids=["empeora", "mejora", "no_se_distingue", "clara", "falta_una_vela"])
+def test_una_cifra_guardada_solo_se_cambia_por_una_que_acierte_mas(tmp_path, guardada, suyo, velas, queda):
+    async def caso():
+        async with mercado(Mundo(nuestro=SIN_TABLA, suyo=suyo), fila=CORTADA | {"cvd_fut_2v_usd": guardada}) as c:
+            if not velas:
+                await c.execute("DELETE FROM ohlcv WHERE ts = $1", S_INI + 5 * MIN)
+            b = Banco(c, tmp_path)
+            antes = await b.todo()
+            assert await b.corre(escribe=False) == 0 and await b.todo() == antes
+            ensayo = b.dicho[0]
+            assert await b.corre(escribe=True) == 0 and (await b.todo() == antes) is queda and len(b.lotes) == (not queda) and b.dicho[0] == ensayo
+            assert ensayo.startswith(f"{S} BTC se queda: cvd_fut_2v_usd=") is queda and f"se_quedan={int(queda)} " in b.dicho[-2]
+            assert ("faltan velas de Binance" in ensayo) is (not velas) and ("las velas de Binance y Bybit suman" in ensayo) is (queda and velas)
+    asyncio.run(caso())
+
+
+def test_lo_que_a_bybit_le_puede_faltar_cuenta_como_duda(tmp_path):
+    """Nadie prueba dos minutos de Bybit, que no llegan al 1 %: la referencia sale del mismo orderflow, y podria fallar igual que el."""
+    async def caso():
+        for suyo, queda in (({("bybit", 700): (*real("bybit", 700), 59)}, True), ({}, False)):
+            async with mercado(Mundo(nuestro=SIN_TABLA, suyo=suyo), fila=CORTADA | {"cvd_fut_2v_usd": VERDAD - 3e6}) as c:
+                assert await Banco(c, tmp_path).corre(escribe=False) == 0
+                b = Banco(c, tmp_path)
+                await b.corre(escribe=False)
+                assert ("se queda: " in b.dicho[0]) is queda
+    asyncio.run(caso())
+
+
+@pytest.mark.parametrize("podada", [True, False])
+def test_con_sus_filas_podadas_la_pasada_de_cada_hora_no_cambia_una_cifra_guardada(tmp_path, podada):
+    """La sesion sigue incompleta (sin liquidaciones) y se rehace, pero futures_trades_agg ya no la tiene: su cifra se hizo con las dos
+    capturas. La cambia, si mejora, la orden; y donde no habia cifra entra la de orderflow."""
+    async def caso():
+        async with mercado(Mundo(nuestro=SIN_TABLA), fila=CORTADA | {"long_liq_usd": None}) as c:
+            if not podada:
+                await c.execute(DE_ANTES, S_INI - MIN)
+            assert ((await lee(c))["cvd_fut_2v_usd"] == CORTADA["cvd_fut_2v_usd"]) is podada
+            await c.execute("UPDATE daily_session_agg SET cvd_fut_2v_usd = $1", CORTADA["cvd_fut_2v_usd"])
+            b = Banco(c, tmp_path)
+            assert await b.corre(escribe=True, ahora=session_bounds(S)[1] + 8 * UN_DIA) == 0 and len(b.lotes) == podada
+            assert ("la rehace la pasada de cada hora" in b.dicho[0]) is not podada
+            await c.execute("UPDATE daily_session_agg SET cvd_fut_2v_usd = NULL")
+            assert (await lee(c))["cvd_fut_2v_usd"] == pytest.approx(VERDAD, abs=0.005)
     asyncio.run(caso())
 
 
@@ -344,21 +460,33 @@ def test_lo_que_no_llega_a_la_cobertura_se_queda_y_se_dice(tmp_path):
             b = Banco(c, tmp_path)
             antes = await b.todo()
             assert await b.corre(escribe=True) == 2 and await b.todo() == antes and not b.lotes
-            assert "se queda; daria -: " in b.dicho[0] and "100 que ninguna captura tiene enteros" in b.dicho[0] and "sin_probar=1" in b.dicho[1]
+            assert "se queda; daria -: " in b.dicho[0] and "100 que ninguna captura prueba enteros" in b.dicho[0] and "sin_probar=1" in b.dicho[1]
     asyncio.run(caso())
 
 
-def test_la_que_aun_rehace_la_pasada_no_se_escribe_aqui(tmp_path):
+@pytest.mark.parametrize("uno", ["entero", "corto", "ausente"])
+def test_la_que_aun_rehace_la_pasada_no_se_escribe_aqui(tmp_path, uno):
+    """Tampoco se dice «sin probar» de la que la pasada va a cambiar: ella no mira cuanto volumen llevan los minutos que faltan (aqui, el 5 %).
+    Con un minuto menos que los guardados la pasada no la cambia, y entonces no se dice que lo hara."""
+    suyo = {"entero": {}, "corto": {("bybit", 700): (*real("bybit", 700), 59)}, "ausente": {("bybit", 700): None}}[uno]
+
     async def caso():
-        async with mercado(Mundo(nuestro=SIN_TABLA), fila=CORTADA | {"long_liq_usd": None}) as c:
+        async with mercado(Mundo(nuestro=SIN_TABLA, suyo=suyo), fila=CORTADA | {"long_liq_usd": None}, velas=not suyo) as c:
+            if suyo:
+                await pon_velas(c, peso=0.05)
             b = Banco(c, tmp_path)
             _, fin = session_bounds(S)
+            await c.execute(DE_ANTES, S_INI - MIN)
             antes = await b.todo()
             for dias, suya in ((0, True), (12, True), (13, False)):          # incompleta y dentro de las 13 que mira
-                assert await b.corre(escribe=suya, ahora=fin + dias * UN_DIA + MIN) == 0
+                suya &= uno != "ausente"
+                rc = await b.corre(escribe=suya, ahora=fin + dias * UN_DIA + MIN)
                 assert b.dicho[0].startswith(f"{S} BTC la rehace la pasada de cada hora: cvd_fut_2v_usd=") is suya and await b.todo() == antes
+                assert rc == (2 if suyo and not suya else 0) and ("sin probar: " in b.dicho[0]) is (rc == 2)
             await daily_agg.compute_session(c, BTC, "BTC", S)                # y la deja con la misma cuenta
-            assert await b.corre(escribe=False) == 0 and "iguales=1" in b.dicho[0]
+            hecha = await c.fetchval("SELECT cvd_fut_2v_usd FROM daily_session_agg")
+            assert await b.corre(escribe=False) == (2 if uno == "ausente" else 0) and ("iguales=1" in b.dicho[0]) is (uno != "ausente")
+            assert (hecha == CORTADA["cvd_fut_2v_usd"]) is (uno == "ausente")
     asyncio.run(caso())
 
 
@@ -447,24 +575,28 @@ def test_un_corte_a_mitad_no_deja_nada_y_la_misma_orden_acaba(tmp_path, monkeypa
 
 
 # ----------------------------------------------------------------------------------------- K81: lo guardado contra la otra captura
-@pytest.mark.parametrize(("hace", "peso", "seg", "sin_marca", "rojo"), [
-    (2, 0.0101, 60, (), True), (2, 0.0099, 60, (), False),        # el 1 % de lo que negociaron las dos
-    (1, 0.05, 60, (), False), (8, 0.05, 60, (), True), (9, 0.05, 60, (), False),            # siete sesiones: las dos ultimas las rehace el ciclo de cada hora
-    (2, 0.05, 59, (), True), (2, 0.05, 58, (), False), (2, 0.05, 60, (5,), False),         # orderflow no lo oyo todo, o no lo ha sumado: no se juzga
-])
-def test_k81_la_sesion_guardada_contra_los_minutos_de_orderflow(tmp_path, hace, peso, seg, sin_marca, rojo):
+@pytest.mark.parametrize(("hace", "peso", "lleva", "sin_marca", "rojo", "juzga"), [
+    (2, 0.0101, None, (), True, True), (2, 0.0099, None, (), False, True),        # el 1 % de lo que negociaron las dos
+    (1, 0.05, None, (), False, None), (8, 0.05, None, (), True, True), (9, 0.05, None, (), False, None),    # siete: las dos ultimas las rehace el ciclo
+    (2, 0.05, 0.00999, (), True, True), (2, 0.05, 0.01001, (), False, False),     # lo que orderflow no prueba, por su volumen y no por sus segundos
+    (2, 0.05, 0.0, (), False, False), (2, 0.05, None, (5,), False, False),        # sin velas que lo pesen, o con una hora sin sumar
+    (2, None, None, (), False, False)])                                           # orderflow entero y ninguna cifra guardada
+def test_k81_la_sesion_guardada_contra_los_minutos_de_orderflow(tmp_path, hace, peso, lleva, sin_marca, rojo, juzga):
     async def caso():
         sesion = daily_agg.latest_closed_session_date() - hace * UN_DIA
         n = int((session_bounds(sesion)[1] - session_bounds(sesion)[0]) / MIN)
-        suyo = {("binance", i): (*real("binance", i), seg) for i in range(100)}
+        suyo = {} if lleva is None else {("binance", 700): (*real("binance", 700), 59)}            # el 699 dice 60, y tampoco vale
         total, vol = verdad(n), sum(sum(real(x, i)) for x in FUTUROS.venues for i in range(n))
         async with esquema(*TABLAS) as (c, dsn):
             await Mundo(suyo=suyo, sin_marca=set(sin_marca)).pon(c, sesion)
-            await m.nueva(c, BTC, sesion, 2, cvd_fut_2v_usd=total + peso * vol, cvd_fut_2v_minutes=n)
+            suya = await pon_velas(c, sesion, peso=lleva) if lleva else {}
+            await m.nueva(c, BTC, sesion, 2, cvd_fut_2v_usd=None if peso is None else total + peso * vol, cvd_fut_2v_minutes=n, **suya)
             arnes(tmp_path)
             return sesion, *await asyncio.to_thread(corre, tmp_path, "K81-el-bloque-oscuro-de-la-sesion.sh", dsn=dsn)
     sesion, rc, dice = asyncio.run(caso())
-    assert (f"{sesion}/BTC:cvd_fut_2v_usd" in dice) is rojo and rc == (1 if rojo else 2)
+    assert (f"{sesion}/BTC:cvd_fut_2v_usd" in dice) is rojo and rc == (1 if rojo else 2), dice
+    assert (f"SIN JUZGAR contra el order flow (no lo prueba entero, o no hay cifra guardada): {sesion}/BTC" in dice) is (juzga is False), dice
+    assert ("/BTC:sin_cifra" in dice) is (peso is None)
 
 
 def test_las_opciones():

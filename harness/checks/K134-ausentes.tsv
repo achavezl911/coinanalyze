@@ -118,10 +118,10 @@ app/minuto_entero.py	busca	coalesce(a.sell_vol_usd, 0)	1	0 es verdad	sin fila no
 app/minuto_entero.py	busca	coalesce(o.compra, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
 app/minuto_entero.py	busca	coalesce(o.n, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
 app/minuto_entero.py	busca	coalesce(o.venta, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
+app/minuto_entero.py	oido_sql	coalesce(t.compra_usd, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
+app/minuto_entero.py	oido_sql	coalesce(t.compras + t.ventas, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
+app/minuto_entero.py	oido_sql	coalesce(t.venta_usd, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
 app/minuto_entero.py	suma_de_sesion	coalesce(o.seg, 0)	1	0 es verdad	sin la hora sumada, orderflow no prueba ni un segundo
-app/minuto_entero.py	suma_de_sesion	coalesce(t.compra_usd, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
-app/minuto_entero.py	suma_de_sesion	coalesce(t.compras + t.ventas, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
-app/minuto_entero.py	suma_de_sesion	coalesce(t.venta_usd, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
 app/orderflow.py	<modulo>	coalesce(g.cu, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nc, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nv, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0

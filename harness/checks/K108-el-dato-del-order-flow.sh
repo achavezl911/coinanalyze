@@ -7,6 +7,8 @@
 #       futures_trades_agg -colectores INDEPENDIENTES del mismo mercado-, minuto a minuto donde los dos cubren
 #       60 s, el volumen comprador y vendedor en USD. Umbral declarado ANTES de medir (prediccion 0358, apuesta 5):
 #       mediana de |dif| <= 0.5 % y no mas del 5 % de los minutos-lado con |dif| > 2 %.
+#       CAP-6: y en 24 h, los minutos de binance_usdm que dicen 60 s contra el volumen de su vela de 1 min (ohlcv): con menos del
+#       99 % el 60 es falso. Las dos capturas pueden perder el mismo tramo y cuadrar entre ellas; la vela es de la bolsa.
 #   (b) CONSISTENCIA: en los minutos completos, las celdas son la agregacion EXACTA de su cinta; todo nivel es
 #       multiplo del paso y cae dentro del rango de precios de su minuto; los conteos de las celdas son las
 #       operaciones de la cobertura; ningun negativo.

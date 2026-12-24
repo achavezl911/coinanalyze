@@ -44,9 +44,12 @@ columna sale de esos minutos. La pata de Binance de esa tabla perdio rafagas dur
 99,5 % de los segundos les faltaba el 5 % del volumen. La sesion se vuelve a sumar con la cuenta de cada hora, daily_agg.flujo_de_sesion:
 la fila de la tabla si aun esta y es entera, y si no el total del minuto de orderflow (orderflow_minuto, 400 dias) si esta probado. No baja
 nada de la red, y no toca ninguna otra cifra.
-  - Una cifra guardada solo se cambia si lo que ninguna de las dos capturas tiene entero no llega al 1 % del volumen de la sesion (PESO,
+  - Una cifra guardada solo se cambia si lo que ninguna de las dos capturas tiene entero no pasa del 1 % del volumen de la sesion (PESO,
     con las velas de 1 min). Si no, se queda como esta y se dice que minutos son: se reponen con repone-cinta y se repite la orden. Donde
     no habia cifra, entra con la regla de siempre, el 95 % de los segundos.
+  - Y solo si acierta mas que la guardada. Lo dice un tercero: las velas de 1 min de Binance (las de la bolsa) mas lo de Bybit en orderflow.
+    De noviembre hay sesiones que se sumaron con la tabla entera y orderflow corto: rehacerlas las empeoraba. Se cambia si esa suma queda
+    del lado de la nueva aun quitandole lo que le puede faltar (DUDA y los minutos de Bybit sin probar). Si no, se queda y se dice.
   - La que la pasada de cada hora todavia rehace (las dos ultimas, y las que tienen algo sin dato) no se escribe aqui: la deja ella con esta
     misma cuenta, y volveria a cambiarla despues de la copia. Se dice.
   - futures_trades_agg vive SCALP_MINUTE_RETENTION_HOURS (168 h). Los minutos cortos que le quedan de esas sesiones, hasta hace una hora, se
@@ -133,10 +136,15 @@ SELECT symbol, session_date, row_to_json(d)::text AS fila FROM daily_session_agg
 
 
 PESO = 0.01                                # lo que pueden llevar los minutos sin probar para cambiar una cifra guardada
-PESO_SQL = """
-SELECT sum(volume * close) FILTER (WHERE ts = ANY($4::timestamptz[])) / nullif(sum(volume * close), 0) AS peso,
-       count(*) FILTER (WHERE ts = ANY($4::timestamptz[]))::int AS con_vela, count(*)::int AS velas
-  FROM ohlcv WHERE symbol = $1 AND interval = '1min' AND ts >= $2 AND ts < $3"""
+DUDA = 0.0002                              # del volumen de la sesion: lo que la vela y una suma entera se separan (medido, hasta 0,01 %)
+VELAS_SQL = f"""
+WITH v AS MATERIALIZED (SELECT ts, volume * close AS usd, delta * (open + high + low + close) / 4 AS cvd
+             FROM ohlcv WHERE symbol = $1 AND interval = '1min' AND ts >= $3 AND ts < $4),
+     b AS MATERIALIZED (SELECT * FROM ({minuto_entero.oido_sql("$2", minuto_entero.FUTUROS, "$3", "$4", "$5::timestamptz")}) o WHERE exchange = 'bybit')
+SELECT count(*)::int AS velas, count(*) FILTER (WHERE ts = ANY($6::timestamptz[]))::int AS con_vela, sum(v.usd) AS binance_usd,
+       coalesce(sum(v.usd) FILTER (WHERE ts = ANY($6::timestamptz[])), 0) AS sin_usd, sum(v.cvd) + sum(b.compra - b.venta) AS cvd,
+       sum(b.compra + b.venta) AS bybit_usd, coalesce(sum(v.usd) FILTER (WHERE b.seg IS DISTINCT FROM 60), 0) AS dudoso_usd
+  FROM v LEFT JOIN b USING (ts)"""
 MARGEN_VIVO = timedelta(hours=1)           # lo mas nuevo que toca aqui: de ahi en adelante lo rehace el colector (minuto_entero.MIRA_S)
 
 
@@ -402,38 +410,54 @@ def _colector() -> minuto_entero.Rehace:
     return tarea
 
 
-async def _peso(conn: Any, symbol: str, sesion: date, sin: list[datetime]) -> float | None:
-    """Que parte del volumen de la sesion llevan esos minutos, segun las velas de 1 min de Binance; None si no hay velas para decirlo."""
-    if not sin:
-        return 0.0
+async def _velas(conn: Any, symbol: str, sesion: date, sin: list[datetime], podado: datetime) -> tuple[float | None, float | None, float]:
+    """(peso, referencia, duda) segun las velas de 1 min de Binance: que parte del volumen llevan los minutos `sin`; la suma de la sesion por
+    las velas y lo de Bybit en orderflow; y cuanto puede fallar esa suma. None, lo que no se puede decir por falta de velas."""
     ini, fin = session_bounds(sesion)
-    p = await conn.fetchrow(PESO_SQL, symbol, ini, fin, sin)
-    if p["con_vela"] != len(sin) or not daily_agg._coverage_complete(p["velas"], daily_agg._expected_session_samples(ini, fin, 60)):
-        return None
-    return p["peso"]
+    v = await conn.fetchrow(VELAS_SQL, symbol, WS_SYMBOL_MAP[symbol], ini, fin, podado, sin)
+    esperadas = daily_agg._expected_session_samples(ini, fin, 60)
+    peso = 0.0 if not sin else None if v["con_vela"] != len(sin) or not v["binance_usd"] or not daily_agg._coverage_complete(
+        v["velas"], esperadas) else v["sin_usd"] / v["binance_usd"]
+    if v["velas"] != esperadas or v["cvd"] is None or not v["binance_usd"]:
+        return peso, None, 0.0
+    # A un minuto de Bybit sin probar le puede faltar, como mucho, lo que Bybit negocia de normal con esa vela de Binance.
+    return peso, v["cvd"], DUDA * (v["binance_usd"] + v["bybit_usd"]) + v["dudoso_usd"] * v["bybit_usd"] / v["binance_usd"]
+
+
+def acierta_mas(antes: float, nueva: float, referencia: float, duda: float) -> bool:
+    """Si la referencia, movida `duda` hacia la guardada, sigue mas cerca de la nueva."""
+    return (referencia - (antes + nueva) / 2) * (1 if nueva > antes else -1) > duda
 
 
 async def _planea_flujo(conn: Any, symbol: str, sesion: date, fila: dict[str, Any], podado: datetime,
                         ultima: date, revisa: int) -> tuple[dict[str, Any], str]:
-    """(los campos que cambian, lo que se dice). Sin campos la fila se queda como esta; el texto empieza por «sin probar» si es por eso."""
+    """(los campos que cambian, lo que se dice). Sin campos la fila se queda como esta; el texto empieza por «sin probar» si es porque faltan
+    minutos, y por «se queda» si no esta claro que la nueva acierte mas."""
     if fila["session_coverage_version"] not in (1, 2):
         return {}, "sin probar: la fila es de antes de contar la cobertura"
     f = await daily_agg.flujo_de_sesion(conn, symbol, sesion, podado)
     antes, minutos = fila["cvd_fut_2v_usd"], f"{f['de_orderflow']} minutos de orderflow"
+    peso, referencia, duda = await _velas(conn, symbol, sesion, f["sin"], podado)
     if f["sin"]:
-        peso = await _peso(conn, symbol, sesion, f["sin"])
         lleva = "sin velas para decir cuanto volumen llevan" if peso is None else f"llevan el {peso * 100:.2f} % del volumen"
         cuales = " ".join(f"{a:%m-%dT%H:%M}" + (f"-{b - UN_MINUTO:%H:%M}" if b - a > UN_MINUTO else "") for a, b in R._tramos(f["sin"])[:12])
-        minutos += f"; {len(f['sin'])} que ninguna captura tiene enteros, {lleva} ({cuales}{' ...' if len(R._tramos(f['sin'])) > 12 else ''})"
-        if f["cvd"] is None or antes is not None and (peso is None or peso > PESO):
-            return {}, f"sin probar: cvd_fut_2v_usd={_di(antes)} se queda; daria {_di(f['cvd'])}: {minutos}"
-    if f["cvd"] is None:
-        return {}, f"sin probar: cvd_fut_2v_usd={_di(antes)} se queda: {minutos}"
-    if antes is not None and abs(antes - f["cvd"]) < 0.01:
+        minutos += f"; {len(f['sin'])} que ninguna captura prueba enteros, {lleva} ({cuales}{' ...' if len(R._tramos(f['sin'])) > 12 else ''})"
+    if f["cvd"] is not None and antes is not None and abs(antes - f["cvd"]) < 0.01:
         return {}, ""
+    sin_probar = f"sin probar: cvd_fut_2v_usd={_di(antes)} se queda; daria {_di(f['cvd'])}: {minutos}"
+    if f["cvd"] is None:
+        return {}, sin_probar
     dice = (f"cvd_fut_2v_usd={_di(antes)}/{_di(f['cvd'])} cvd_fut_2v_minutes={_di(fila['cvd_fut_2v_minutes'])}/{f['minutos']}: {minutos}")
-    if (ultima - sesion).days < revisa and await daily_agg._por_rehacer(conn, symbol, sesion, (ultima - sesion).days):
+    if (ultima - sesion).days < revisa and await daily_agg._por_rehacer(conn, symbol, sesion, (ultima - sesion).days) and (
+            antes is None or f["minutos"] >= (fila["cvd_fut_2v_minutes"] or 0)          # con menos minutos que los guardados, no la cambia
+            and not (f["de_orderflow"] and await daily_agg.futuros_podados(conn, symbol, session_bounds(sesion)[0]))):
         return {}, f"la rehace la pasada de cada hora: {dice}"
+    if antes is not None and (peso is None or peso > PESO):
+        return {}, sin_probar
+    if antes is not None and (referencia is None or not acierta_mas(antes, f["cvd"], referencia, duda)):
+        return {}, (f"se queda: cvd_fut_2v_usd={_di(antes)}; daria {_di(f['cvd'])}, y no esta claro que acierte mas: "
+                    + ("faltan velas de Binance" if referencia is None else f"las velas de Binance y Bybit suman {_di(referencia)}, con {_di(duda)} de duda")
+                    + f"; {minutos}")
     return {"cvd_fut_2v_usd": f["cvd"], "cvd_fut_2v_minutes": f["minutos"]}, dice
 
 
@@ -479,13 +503,14 @@ async def repone_flujo(conn: Any, desde: date, hasta: date, *, escribe_: bool, r
         tramo = (a, b) if a <= b else None
         lote, hecho, filas = f"repone-sesiones-{corrida}-{ini}", False, 0
         for vuelta in range(VUELTAS):
-            dichas, planes, sin, pasada, iguales = [], {}, 0, 0, 0
+            dichas, planes, sin, pasada, iguales, quedan = [], {}, 0, 0, 0, 0
             vistas = {(f["symbol"], f["session_date"]): f["fila"] for f in await conn.fetch(FILAS_SQL, list(FUTURES_PAIR_MAP), ini, fin)}
             for (symbol, sesion), texto in vistas.items():
                 cambios, dice = await _planea_flujo(conn, symbol, sesion, json.loads(texto), ahora - timedelta(days=celdas_d), ultima, revisa)
                 if cambios:
                     planes[symbol, sesion] = cambios
                 sin, pasada, iguales = sin + dice.startswith("sin probar"), pasada + dice.startswith("la rehace"), iguales + (not dice)
+                quedan += dice.startswith("se queda")
                 if dice:
                     dichas.append(f"{sesion} {symbol.split('USDT')[0]} {dice}")
             plan = await tarea.mira(conn, *tramo) if tramo else minuto_entero.Plan()
@@ -505,7 +530,7 @@ async def repone_flujo(conn: Any, desde: date, hasta: date, *, escribe_: bool, r
                 await asyncio.sleep(vuelta + 1)
         for linea in dichas:
             log(linea)
-        log(f"{ini:%Y-%m} sesiones={len(vistas)} {'cambiadas' if hecho else 'cambiarian'}={len(planes)} iguales={iguales} sin_probar={sin} "
+        log(f"{ini:%Y-%m} sesiones={len(vistas)} {'cambiadas' if hecho else 'cambiarian'}={len(planes)} iguales={iguales} se_quedan={quedan} sin_probar={sin} "
             f"de_la_pasada={pasada} minutos={len(plan.rehechos)}" + (f" filas={filas} lote={lote}" if hecho else "" if escribe_ else " ensayo"))
         total += len(planes)
         sale = max(sale, 2 * bool(sin))
