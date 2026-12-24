@@ -6,6 +6,7 @@ el log del sshd, que es lo que acaba en el diario de 140.
 """
 from __future__ import annotations
 
+import contextlib
 import fcntl
 import getpass
 import os
@@ -92,8 +93,9 @@ class Cien40:
             if s.is_socket():
                 self.ordena(s, "exit")
         for p in self.sesiones():
-            os.kill(p, signal.SIGCONT)
-            os.kill(p, signal.SIGKILL)
+            with contextlib.suppress(ProcessLookupError):  # al seguir puede acabar sola, por el «exit» de arriba
+                os.kill(p, signal.SIGCONT)
+                os.kill(p, signal.SIGKILL)
         if self.sshd:
             self.sshd.kill()
             self.sshd.wait()
