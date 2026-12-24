@@ -9,6 +9,7 @@ import os
 import random
 import re
 import shutil
+import signal
 import string
 import subprocess
 import sys
@@ -256,6 +257,118 @@ def test_si_no_se_puede_filtrar_no_se_guarda_y_la_tabla_lo_dice(srv, monkeypatch
         assert "# detalle: K01-rojo no se pudo pasar por busca-secretos y no se guardo lo que dijo\n" in t.read_text()
         assert dicho.split("\n")[1:] == ["[no se guarda: no se pudo mirar si llevaba un secreto]", ""] and _sin_crudo(srv)
         shutil.rmtree(srv / "harness/estado/noche")
+
+
+# --------------------------------------------------------------------------- un secreto partido por saltos de linea (C3)
+SALTOS = {"n": "\n", "rn": "\r\n", "r": "\r", "sangria": "\n        ", "barra": "\n   | ", "mayor": "\r\n> ", "traza": "\n+ "}
+PARTIBLES = [c for c in SECRETOS if c != "clave privada"]
+
+
+def _legible(texto: str, valor: str) -> int:
+    """Los signos del valor que se leen, sumando todos sus trozos de 4 o mas."""
+    visto = set()
+    for i in range(len(valor) - 3):
+        if valor[i:i + 4] in texto:
+            visto |= {i, i + 1, i + 2, i + 3}
+    return len(visto)
+
+
+def _partido(clase: str, donde: str, salto: str) -> str:
+    linea, (v, *_) = SECRETOS[clase]
+    i = len(linea.split(v)[0]) if v in linea else linea.index(":") + 1
+    n = len(linea) - i
+    cortes = {"medio": [i + n // 2], "tras el nombre": [i], "en tres": [i + n // 3, i + 2 * n // 3], "nombre y valor": [i, i + n // 2]}[donde]
+    trozos = [linea[a:b] for a, b in zip([0, *cortes], [*cortes, len(linea)], strict=True)]
+    return salto.join([trozos[0].rstrip(), *trozos[1:]])
+
+
+@pytest.mark.parametrize("salto", SALTOS)
+def test_un_secreto_partido_en_dos_o_tres_lineas_deja_ver_doce_signos_como_mucho(srv, salto):
+    casos = {}
+    for i, (clase, donde) in enumerate((c, d) for c in PARTIBLES for d in ("medio", "tras el nombre", "en tres", "nombre y valor")):
+        casos[f"K{i:02}-partido"] = clase, donde
+        (srv / f"dice{i:02}").write_bytes(f"ROJO algo pasa\n{_partido(clase, donde, SALTOS[salto])}\notra linea\n".encode())
+        _check(srv, f"K{i:02}-partido", f"cat '{srv}/dice{i:02}'; exit 1")
+    assert _main(srv) == 0
+    d = _detalles(srv)
+    assert len(d) == len(casos) == 48
+    for k, (clase, donde) in casos.items():
+        linea = SECRETOS[clase][0]
+        valor = SECRETOS[clase][1][0] if SECRETOS[clase][1][0] in linea else linea.split(":")[1]  # el del bot es otro azar
+        texto = d[f"{k}.txt"].split("\n", 1)[1]
+        assert texto.startswith("ROJO algo pasa\n[linea oculta: ") and texto.endswith("\notra linea\n"), (clase, donde)
+        assert _legible(texto, valor) <= vn.LEGIBLE == 12, (clase, donde)
+
+
+def test_un_volcado_doblado_a_cualquier_ancho_no_deja_ver_ninguno_de_los_que_lleva(tmp_path):
+    largo, corto = _al_azar(90), _al_azar(36)
+    v = {"a": corto[::-1], "b": largo, "c": corto, "d": largo[:40][::-1]}
+    linea = ('{"x": 1, "gh": "' + "gh" + f'p_{v["a"]}", "s": "' + "sk" + f'-ant-api03-{v["b"]}", "api' + f'_key": "{v["c"]}", "h": "Authori'
+             + f'zation: Bearer {v["d"]}", "fin": 1}}')
+    for ancho in range(18, 101):
+        doblada = "\n".join(linea[i:i + ancho] for i in range(0, len(linea), ancho))
+        sale = vn._filtra(f"ROJO\n{doblada}\nfin de la salida", tmp_path, lambda: 60)
+        assert sale.startswith("ROJO\n") and sale.endswith("\nfin de la salida"), ancho
+        assert {k: n for k, x in v.items() if (n := _legible(sale, x)) > vn.LEGIBLE} == {}, ancho
+
+
+def test_partido_y_ademas_junto_al_corte_del_fichero_tampoco_se_ve(tmp_path):
+    v, medio = _al_azar(36), (6000 - 100) // 2
+    for trozo in (v[:18] + "\n" + v[18:], v[:12] + "\n    " + v[12:24] + "\n  | " + v[24:]):
+        for borde in range(-50, 10, 5):
+            for antes in (medio + borde, 9000 - medio + borde):
+                cuerpo = ("z z z\n" * 1500)[:antes - 1] + "\n" + "gh" + f"p_{trozo}\n" + "z z z\n" * ((9000 - antes) // 6)
+                sale = vn.recorta("", vn._filtra(cuerpo, tmp_path, lambda: 60), 6000).decode()
+                assert "[... cortado: " in sale and _legible(sale, v) <= vn.LEGIBLE, (borde, antes)
+
+
+def test_lo_que_dice_un_check_cualquiera_se_queda_como_estaba(tmp_path):
+    """Tablas, huellas, rutas y frases que nombran una clave sin llevarla: ni una linea cambia."""
+    huella = "0123456789abcdef" * 4
+    texto = "\n".join((
+        "ROJO  K999 (b) orderflow_celda 2026-12-04T22:00:00Z: el manifiesto dice", f"  sha256 {huella}", f"  y el fichero {huella[::-1]}",
+        "   · BTCUSDT_PERP.A   1min   412 de 1440", "   · ETHUSDT_PERP.A   1min   1440 de 1440", "", "NO MEDIDO: gh no tiene token", "  TODO=1",
+        "Traceback (most recent call last):", '  File "/srv/coinanalyze/harness/checks/K999.py", line 12, in <module>', "    raise SystemExit(2)",
+        "falta la contrasena:", "https://127.0.0.1:8000/api/v1/salud", "+ psql -h 127.0.0.1", "+ exit 2", "a1b2c3d4e5f6a7b8", "c9d0e1f2a3b4c5d6"))
+    assert vn._filtra(texto, tmp_path, lambda: 60) == texto
+
+
+def test_una_linea_muy_larga_ni_se_atasca_ni_su_corte_hace_un_secreto(tmp_path):
+    larga = "z " * 30 + ("pass" + "word " + "palabra " * 60)[:vn.TRAMO - 1] + "a"
+    assert vn._filtra(f"ROJO\n{larga}\nfin", tmp_path, lambda: 60) == f"ROJO\n{larga}\nfin"
+
+    def tarde(*_):
+        raise AssertionError("atascado")
+
+    antes = signal.signal(signal.SIGALRM, tarde)
+    signal.alarm(20)
+    try:  # el valor, de 300 KB y con su comilla, en la segunda linea
+        sale = vn._filtra('"api' + '_key":\n"' + "aB3" * 100_000 + '"\nfin', tmp_path, lambda: 60)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, antes)
+    assert sale == "[linea oculta: valor de una credencial]\n[linea oculta: valor de una credencial]\nfin"
+
+
+def test_en_bloques_sale_lo_mismo_que_de_una_vez(tmp_path, monkeypatch):
+    v = [_al_azar(36) for _ in range(6)]
+    texto = "\n".join("linea " * (i % 3 + 1) + "\ngh" + f"p_{x[:12]}\n    {x[12:]}" for i, x in enumerate(v))
+    entero = vn._filtra(texto, tmp_path, lambda: 60)
+    monkeypatch.setattr(vn, "BLOQUE", 7)
+    assert vn._filtra(texto, tmp_path, lambda: 60) == entero and entero.count("[linea oculta: token de GitHub]") == 12
+
+
+@pytest.mark.parametrize("cual", [1, 2, 3])
+def test_si_falla_una_sola_de_las_veces_que_se_filtra_no_se_guarda(srv, monkeypatch, tmp_path, cual):
+    """La primera mira el texto; la segunda y la tercera, lo pegado."""
+    _check(srv, "K01-rojo", "echo no-debe-quedar; echo ni-esto; exit 1")
+    falso, veces = tmp_path / "filtro", tmp_path / "veces"
+    _x(falso, f"#!/bin/bash\necho x >> '{veces}'\n[ $(wc -l < '{veces}') -ne {cual} ] || exit 2\n")
+    monkeypatch.setattr(vn, "FILTRO", falso)
+    assert _main(srv) == 0
+    [t], [dicho] = _tablas(srv), _detalles(srv).values()
+    assert veces.read_text() == "x\n" * cual and "# detalle: K01-rojo no se pudo pasar por busca-secretos" in t.read_text()
+    assert dicho.split("\n")[1:] == ["[no se guarda: no se pudo mirar si llevaba un secreto]", ""]
 
 
 # ------------------------------------------------------------------------------------------------ el sitio

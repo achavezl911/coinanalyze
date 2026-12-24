@@ -34,7 +34,8 @@ CONTRATO (P1)
       # verify-noche-detalle check= estado= rc= segundos= carga1=ini/fin fecha=
     verify deja la salida en crudo en un directorio 700 junto al cerrojo (/run, memoria: nunca en disco) y aqui pasa por
     harness/bin/busca-secretos ANTES de escribirse: la linea sospechosa se cambia por «[linea oculta: <clase>]», y una clave
-    privada, por entero. Lo que no se pudo pasar por el filtro no se guarda y se dice. 200 KB por check como mucho: lo primero y
+    privada, por entero. Pasa dos veces: linea a linea, y con cada linea pegada a las que la siguen, por si un salto de linea
+    parte un token. Lo que no se pudo pasar por el filtro no se guarda y se dice. 200 KB por check como mucho: lo primero y
     lo ultimo, con lo que falta en medio. Se guardan 30 noches: lo mas viejo que escribio este programa (el nombre Y la primera
     linea) se borra; las tablas y lo de cualquier otro no se tocan. Si no se puede escribir, la noche sigue y la tabla lo dice
     con una linea «# detalle: ...»; con el disco lleno la tabla va antes que el detalle.
@@ -54,6 +55,7 @@ import contextlib
 import errno
 import fcntl
 import fnmatch
+import itertools
 import os
 import pathlib
 import re
@@ -181,16 +183,100 @@ CLASES = ((re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "clave privada"),
           (re.compile(""), "valor de una credencial"))
 TAMBIEN = re.compile(r"gh[a-z]_[A-Za-z0-9]{16,}")  # el de una sesion de gh (gho_): busca-secretos solo conoce ghp_
 
+# UN TOKEN PARTIDO POR UN SALTO DE LINEA (NOC-1, C3). busca-secretos mira linea a linea: de un token en dos lineas podian
+# quedar a la vista las dos. Se le da una segunda vuelta con cada linea pegada a las que la siguen.
+SALTO = re.compile(rb"\r*\n|\r+")  # un \r suelto tambien parte la linea
+DELANTE = re.compile(r"[\s|>+]*")  # lo que una salida doblada, sangrada o una traza pone antes de lo que sigue
+TROZO = re.compile(r"[A-Za-z0-9_/+.=@%~:-]+")  # de que esta hecho el trozo de un token
+ACABA = re.compile(r"[A-Za-z0-9_/+.=@%~:-]{6,}\s*$")  # la linea acaba en algo que puede seguir en la siguiente
+LEGIBLE = 12  # los signos de un token que pueden quedar a la vista, entre todos sus trozos
+PARTES = 5  # lineas en que puede venir partido
+MIRA = 64  # signos pegados con los que ya se conoce cualquiera (el que mas pide, la llave de un bot: 35)
+MAS_LARGO = 256  # y los que puede ocupar lo que le queda
+TRAMO = 400  # de una linea muy larga, lo que se pega: su final, o su principio
+BLOQUE = 50_000  # pegadas que van al filtro de una vez: con medio millon de lineas cortas, todas juntas son 1,8 GB
 
-def tapa(texto: str, senaladas: set[int]) -> str:
-    """El texto con las lineas senaladas (desde 1) cambiadas por su clase. Una clave privada se tapa hasta su END, o hasta el
-    final si no lo tiene: busca-secretos solo senala su cabecera."""
-    sale, clave = [], False
+
+def _sigue(linea: str) -> str:
+    return linea[DELANTE.match(linea).end():].rstrip()
+
+
+def _finales(linea: str) -> list[str]:
+    """Su ultima palabra, las dos ultimas y las tres ultimas: donde puede empezar otro token en una linea que ya se tapa."""
+    palabras = [m.start() for m in re.finditer(r"\S+", linea[-TRAMO:])]
+    return [linea[-TRAMO:][x:].rstrip() for x in palabras[:-4:-1]]
+
+
+def _primero(linea: str) -> str:
+    return m[0][:TRAMO] if (m := TROZO.match(_sigue(linea))) else ""
+
+
+def _pegadas(lineas: list[str], malas: set[int], sabidos: set[str]):
+    """(primera, ultima, texto) de cada linea pegada a las que la siguen. Dos maneras: sin nada entre ellas (el salto parte el
+    valor) y con un espacio en una de las juntas (cayo donde lo habia: «Bearer» y su valor). De una linea que ya se tapa (malas)
+    se pega solo su final, o su primer trozo si va detras; si ese trozo ya es el secreto (sabidos), pegarlo no dice nada nuevo y
+    culparia a la vecina."""
+    for n, linea in enumerate(lineas, 1):
+        if n in malas:
+            principios = [x for x in _finales(linea) if x not in sabidos]
+        else:  # el signo de delante, para que el corte no haga pasar lo de en medio por un principio de linea
+            a = linea.rstrip()
+            principios = [a if len(a) <= TRAMO else "\u2026" + a[-TRAMO:]] if a else []
+        for a in principios:
+            sin, con, largo, k = a, [], 0, n
+            while largo < MIRA and (k == n or k not in malas) and k < min(n + PARTES - 1, len(lineas)):
+                k += 1
+                s = _primero(lineas[k - 1]) if k in malas else _sigue(lineas[k - 1])[:TRAMO]
+                if not s or (k in malas and s in sabidos):
+                    break
+                sin, con = sin + s, [*(x + s for x in con), f"{sin} {s}"]
+                yield from ((n, k, x) for x in (sin, *con))
+                largo += len(s)
+
+
+def partidas(lineas: list[str], malas: set[int], vistas: list[tuple[int, int, str]], acaban: set[int]) -> dict[int, str]:
+    """{linea: clase} de las que hay que tapar ademas de `malas`. vistas: lo pegado que resulto ser un secreto; de cada uno vale
+    el tramo mas corto (el que no lleva otro dentro). acaban: las de `malas` cuyo secreto llega al final de la linea. Detras de
+    una linea tapada que acaba en un trozo se tapa lo que le siga, hasta que a la vista queden LEGIBLE signos como mucho."""
+    corta = {}
+    for a, z, texto in vistas:
+        if z < corta.get(a, (len(lineas) + 1, ""))[0]:
+            corta[a] = (z, texto)
+    tapadas, dentro = {}, len(lineas) + 1
+    for a in sorted(corta, reverse=True):
+        z, texto = corta[a]
+        if z < dentro:
+            dentro = z
+            clase = next(c for r, c in CLASES if r.search(texto))
+            tapadas |= {n: clase for n in range(a, z + 1) if n not in malas}
+    for n in sorted(acaban | set(tapadas)):
+        if not ACABA.search(lineas[n - 1][-TRAMO:]):  # entera tardaria el cuadrado de su largo
+            continue
+        suyas, k = [], n + 1
+        while sum(x for _, x in suyas) < MAS_LARGO and k <= len(lineas) and k not in malas and k not in tapadas:
+            s = _sigue(lineas[k - 1])
+            m = TROZO.match(s)
+            suyas.append((k, len(m[0]) if m else 0))
+            if not m or m[0] != s:
+                break
+            k += 1
+        ve = 0
+        while suyas and ve + suyas[-1][1] <= LEGIBLE:
+            ve += suyas.pop()[1]
+        clase = tapadas.get(n) or next(c for r, c in CLASES if r.search(lineas[n - 1]))
+        tapadas |= {x: clase for x, _ in suyas}
+    return tapadas
+
+
+def tapa(texto: str, senaladas: set[int], rotas: dict[int, str] | None = None) -> str:
+    """El texto con las lineas senaladas (desde 1) cambiadas por su clase, y las rotas (partidas) por la que traen. Una clave
+    privada se tapa hasta su END, o hasta el final si no lo tiene: busca-secretos solo senala su cabecera."""
+    sale, clave, rotas = [], False, rotas or {}
     for n, linea in enumerate(texto.split("\n"), 1):
         if clave:
             clave = "-----END " not in linea
-        elif n in senaladas or TAMBIEN.search(linea):
-            clase = next(c for r, c in CLASES if r.search(linea))
+        elif n in senaladas or n in rotas or TAMBIEN.search(linea):
+            clase = rotas.get(n) or next(c for r, c in CLASES if r.search(linea))
             clave = clase == "clave privada" and "-----END " not in linea
             sale.append(f"[linea oculta: {clase}]")
         else:
@@ -221,6 +307,33 @@ def _senaladas(texto: str, donde: pathlib.Path, tope: float) -> set[int] | None:
         return None
     finally:
         f.unlink(missing_ok=True)
+
+
+def _filtra(texto: str, donde: pathlib.Path, queda) -> str | None:
+    """El texto sin lo que parece un secreto, entero o partido en varias lineas; None si alguna de las dos vueltas no se pudo
+    dar. queda: los segundos que hay para cada vuelta, la segunda con todos sus bloques."""
+    malas = _senaladas(texto, donde, queda())
+    if malas is None:
+        return None
+    lineas = texto.split("\n")
+    malas |= {n for n, x in enumerate(lineas, 1) if TAMBIEN.search(x)}
+    hasta = time.monotonic() + queda()
+
+    def secretos(textos: list[str]) -> set[str] | None:
+        rotas = _senaladas("\n".join(textos), donde, max(0.1, hasta - time.monotonic()))
+        return None if rotas is None else {x for n, x in enumerate(textos, 1) if n in rotas or TAMBIEN.search(x)}
+
+    finales = {n: _finales(lineas[n - 1]) for n in malas}
+    sabidos = secretos(sorted({x for n in malas for x in (*finales[n], _primero(lineas[n - 1]))} - {""}))
+    if sabidos is None:
+        return None
+    vistas, pegadas = [], _pegadas(lineas, malas, sabidos)
+    while bloque := list(itertools.islice(pegadas, BLOQUE)):
+        malos = secretos(list(dict.fromkeys(x for *_, x in bloque)))
+        if malos is None:
+            return None
+        vistas += [p for p in bloque if p[2] in malos]
+    return tapa(texto, malas, partidas(lineas, malas, vistas, {n for n in malas if not sabidos.isdisjoint(finales[n])}))
 
 
 def _propios(d: pathlib.Path) -> list[tuple[str, re.Match]]:
@@ -261,10 +374,10 @@ def _guarda_detalles(crudo: pathlib.Path, d: pathlib.Path, base: str, inicio: da
             estado, rc, seg, c0, c1 = datos.decode().split("\t")
             # lo que no es UTF-8 y los signos de control (un ESC mueve la pantalla de quien lo lee), escritos: \xff
             texto = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", lambda m: f"\\x{ord(m[0]):02x}",
-                           cuerpo.replace(b"\r\n", b"\n").decode("utf-8", "backslashreplace"))
-            lineas = _senaladas(texto, crudo, max(0.1, min(FILTRO_TOPE, hasta - time.monotonic())))
-            texto = "[no se guarda: no se pudo mirar si llevaba un secreto]\n" if lineas is None else tapa(texto, lineas)
-            if lineas is None:
+                           SALTO.sub(b"\n", cuerpo).decode("utf-8", "backslashreplace"))
+            texto = _filtra(texto, crudo, lambda: max(0.1, min(FILTRO_TOPE, hasta - time.monotonic())))
+            if texto is None:
+                texto = "[no se guarda: no se pudo mirar si llevaba un secreto]\n"
                 notas.append(f"detalle: {f.name} no se pudo pasar por busca-secretos y no se guardo lo que dijo")
             nombre = re.sub(r"[^A-Za-z0-9_()~.-]", "_", f.name)
             cabeza = (f"{FIRMA}check={nombre} estado={estado} rc={rc} segundos={seg} carga1={c0}/{c1} fecha={_z(inicio)}\n")
