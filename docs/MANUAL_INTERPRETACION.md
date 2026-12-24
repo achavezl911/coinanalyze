@@ -90,8 +90,9 @@ por activo: BTC ≥5M USD/trade, ETH ≥1M, SOL ≥200k. Intensidad ∈ [-1, +1]
 - "Neutro" o "Sin actividad relevante": las ballenas no están activas o están
   balanceadas. Ausencia de señal (no es alcista ni bajista; es ruido).
 
-**Clave:** con los umbrales actuales casi ningún trade cruza el filtro; la serie diaria
-está vacía en la práctica. Trátalo como no disponible y no como cero ni como confirmación.
+**Clave:** con los umbrales actuales muy pocas operaciones cruzan el filtro. Un cero no dice
+que no hubo manos grandes, y una cifra puede salir de una o dos operaciones. Cuántos minutos
+tuvieron alguna lo dice el veredicto de rango («ballena spot»). No lo uses como confirmación.
 
 ### 5. Funding rate (fr_avg) y divergencia PFR-FR (pfr_fr_div)
 
@@ -111,8 +112,8 @@ adelanto: el mercado de funding "ve" un cambio antes de que se materialice.
 
 ### 6. Open Interest (oi, oi_chg_24h_pct, oi_vol_24h_ratio)
 
-**Qué mide:** el valor total de contratos abiertos (USD). Cuánto dinero apalancado
-está en juego.
+**Qué mide:** el valor en USD de los contratos abiertos. Al ir en USD también se mueve con
+el precio. Cada contrato tiene un largo y un corto: el OI solo no dice de qué lado entra.
 
 **Cómo leerlo — siempre en combinación con precio:**
 - **OI subiendo + precio subiendo**: nuevo dinero entrando largo. Tendencia alcista
@@ -369,10 +370,10 @@ operativas de segundos y minutos. Su objetivo es responder rápido:
 El `regime_score` sigue siendo contexto. Para entrada rápida usa `scalp_score`, delta
 matrix, order book, absorción y liquidaciones inmediatas.
 
-### 11. Delta matrix 15s–15m
+### 11. Delta matrix 15s–1d
 
-**Qué mide:** delta spot y delta de futuros en ventanas rolling: 15s, 30s, 1m, 3m, 5m
-y 15m. El raw delta es notional agresivo neto acumulado en el lookback y
+**Qué mide:** delta spot y delta de futuros en ventanas rolling: 15s, 30s, 1m, 3m, 5m,
+15m y más largas, hasta 1d. El raw delta es notional agresivo neto acumulado en el lookback y
 `diff = spot_delta − fut_delta` conserva esa resta descriptiva. `imbalance = net/gross`
 mide presión agresiva relativa dentro de cada ventana; `net_rate_usd_per_min` mide neto
 agresivo USD por minuto.
