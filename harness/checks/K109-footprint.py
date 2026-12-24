@@ -84,6 +84,7 @@ MOLDES = [
     {"hash": "#BTC/1m/perp/hasta={h}/sesion={s0}-{s1}/modo=tpo/sesiones=2", "tras": 120},
 ]
 VENTANA_DIAS = 30  # hasta donde se buscan cortes: muy por debajo de los 120 dias que se guardan las celdas
+OCASION = "(vista) SIN OCASION"  # lo que no se juzgo porque no ha ocurrido, no porque algo fallara
 CORTES_MAXIMO = 12  # los mas recientes de cada familia
 REPOSO_S = 1800  # `hasta` acabo hace media hora: nada de lo que se juzga sigue escribiendose
 ANCHO, ALTO = 1920, 1080
@@ -809,29 +810,36 @@ def que_le_falta(activo: str, familia: str, marco: str, ventanas: list[tuple[int
 
 
 def vistas_de_la_base(nomed: list, info: list) -> list[str]:
-    """Las vistas de produccion: por molde, la mas reciente que trae su hueco, su minuto corto y su USD. Un molde sin
-    ninguna es NO MEDIDO con lo que le falta: mirar una vista sin hueco aprobaria un brazo que no juzgo nada."""
+    """Las vistas de produccion: por molde, la mas reciente que trae su hueco, su minuto corto y su USD; si ninguna lo trae
+    todo, la que menos le falta (CER-2: una vela de 15 min entera sin cobertura no la hay en 30 dias, y por ella no se miraba
+    nada). Lo que a esa le falta se dice, y si en TODAS las de su clase (las velas, el TPO) falta el mismo brazo, ese brazo no
+    lo juzgo nadie: SIN OCASION, nunca VERDE. Sin USD no hay vista."""
     ahora = int(sql("SELECT extract(epoch FROM now())::bigint")[0][0])
     vistas, de_familia = [], {}
+    sin_juzgar: dict[str, set] = {}  # clase -> los brazos que no trae NINGUNA de sus vistas
     for molde in MOLDES:
         e = lee_vista(molde["hash"])
         k = (e["activo"], e["familia"])
         pref = f"[{e['activo']} {'TPO' if e.get('modo') == 'tpo' else e['marco']} {e['familia']}]"
         if k not in de_familia:
             de_familia[k] = cortes(*k, ahora)
-        cands = candidatas(molde, de_familia[k], ahora)
+        # la ultima, sin corte: lo mas reciente ya acabado. Solo se mira si los cortes no dan nada mejor
+        llana = (0, ahora - REPOSO_S - molde["tras"] * 60 - MARCOS[e["marco"]] * 60)
+        cands = candidatas(molde, [*de_familia[k], llana], ahora)
         faltan = que_le_falta(*k, e["marco"], [(a, b) for _, a, b in cands])
-        buena = next((v for (v, _, _), falta in zip(cands, faltan, strict=True) if not falta), None)
-        if buena:
-            vistas.append(buena)
-            info.append(f"(vista) {pref} {buena}")
-        elif cands:
-            v, falta = min(zip((c[0] for c in cands), faltan, strict=True), key=lambda x: len(x[1]))
-            nomed.append(f"(vista) {pref} SIN VISTA: ninguna de las {len(cands)} probadas sobre los cortes de los ultimos "
-                         f"{VENTANA_DIAS} dias lo trae todo; a la mejor le falta {' y '.join(falta)} ({v})")
-        else:
-            nomed.append(f"(vista) {pref} SIN VISTA: la cobertura no tiene ningun corte acabado en los ultimos "
-                         f"{VENTANA_DIAS} dias, y sin hueco no hay que juzgar")
+        buenas = [(len(falta), n) for n, falta in enumerate(faltan) if "USD" not in falta]
+        if not buenas:
+            nomed.append(f"(vista) {pref} SIN VISTA: ninguna de las {len(cands)} probadas de los ultimos {VENTANA_DIAS} dias "
+                         "tiene USD: no hay celdas que pintar")
+            continue
+        n = min(buenas)[1]
+        vistas.append(cands[n][0])
+        info.append(f"(vista) {pref} {cands[n][0]}" + (f" · SIN JUZGAR en ella: {' y '.join(faltan[n])}" if faltan[n] else ""))
+        brazos = {"un minuto de menos de 60 s" if "60 s" in x else "una vela entera sin cobertura" for x in faltan[n]}
+        clase = "el TPO" if e.get("modo") == "tpo" else "las velas"
+        sin_juzgar[clase] = sin_juzgar.get(clase, brazos) & brazos
+    nomed += [f"{OCASION} {clase}: ninguna vista de los ultimos {VENTANA_DIAS} dias trae {' ni '.join(sorted(brazos))}"
+              for clase, brazos in sin_juzgar.items() if brazos]
     return vistas
 
 
@@ -993,6 +1001,8 @@ def juzga() -> int:
     if rojos:
         print(f"ROJO  K109 · lo pintado no es lo servido, o lo servido no es lo de las celdas · {len(rojos)} hallazgo(s)"
               + cola)
+    elif nomed and all(x.startswith(OCASION) for x in nomed):  # todo lo demas se miro y cuadra
+        print(f"SIN OCASION: K109 · {nomed[0].removeprefix(OCASION + ' ')}" + cola)
     elif nomed:
         print(f"NO MEDIDO: K109 · {nomed[0]}" + cola)
     else:
