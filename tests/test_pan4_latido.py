@@ -12,7 +12,11 @@ import asyncpg
 import pytest
 
 from app import db, liq_escucha
-from app.db import healthz_required_max_ages, required_heartbeat_failures
+from app.db import (
+    ai_context_required_max_ages,
+    healthz_required_max_ages,
+    required_heartbeat_failures,
+)
 from app.scalp_logic import COLLECTOR_THRESHOLDS, _feed_status, data_quality
 
 SIM = "BTCUSDT_PERP.A"
@@ -33,6 +37,16 @@ def test_healthz_y_las_paginas_usan_los_mismos_limites():
     assert {s: t[1] for s, t in COLLECTOR_THRESHOLDS.items()} == {
         s: v for s, v in healthz_required_max_ages().items() if s in COLLECTOR_THRESHOLDS}
     assert set(COLLECTOR_THRESHOLDS) == {"ingest", "ws", "scalp", "daily", "api"}
+
+
+def test_la_confianza_del_dato_usa_el_limite_de_healthz():
+    """PAN4-N4: con ws y scalp a 180 s, de 91 a 180 el panel decia «Datos OK» al lado de «DEGRADED» y de un colector en rojo."""
+    healthz = healthz_required_max_ages()
+    assert ai_context_required_max_ages() == {s: healthz[s] for s in ("ws", "scalp", "ingest", "ingest:ohlcv_1m", "ingest:metrics_5m")}
+    for edad, caen in ((90, []), (91, ["ws"])):
+        filas = [{"service": s, "status": "ok", "lag_seconds": edad if s == "ws" else 0} for s in healthz]
+        assert required_heartbeat_failures(filas, ai_context_required_max_ages()) == caen
+        assert required_heartbeat_failures(filas, healthz) == caen
 
 
 def test_un_ciclo_lento_de_la_ingesta_no_la_deja_rancia():

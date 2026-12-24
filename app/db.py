@@ -42,8 +42,6 @@ EDADES_MAX_S = {
     "metrics_snapshot_tramo": 90.0,  # tramo de quality_score, no edad maxima: mas vieja resta 15 y no 35
     "libro_combinado": 30.0,  # el libro combinado de data_confidence
 }
-# data_confidence es mas laxo con ws y scalp que healthz (HEARTBEAT_MAX_AGES).
-AI_CONTEXT_HEARTBEAT_MAX_AGES = {"ws": 180.0, "scalp": 180.0}
 
 
 def _ingest_required_max_ages() -> dict[str, float]:
@@ -63,8 +61,9 @@ def healthz_required_max_ages() -> dict[str, float]:
 
 
 def ai_context_required_max_ages() -> dict[str, float]:
-    """Los latidos que data_confidence mira para collectors_stale."""
-    return {**AI_CONTEXT_HEARTBEAT_MAX_AGES, **_ingest_required_max_ages()}
+    """Los latidos que data_confidence mira para collectors_stale, con el limite de healthz. Con ws y scalp a 180 s, de 91 a
+    180 la misma pantalla decia «Datos OK» al lado de «DEGRADED» y de un colector en rojo (PAN4-N4)."""
+    return {**{s: HEARTBEAT_MAX_AGES[s] for s in ("ws", "scalp")}, **_ingest_required_max_ages()}
 
 # Remate R1 (F-2): la cadencia de los colectores de ciclo largo, una sola vez. ingest y daily alinean sus ciclos con
 # ella y el guardian no deja que su vivo_s baje de dos ciclos: un ciclo que choca con un cerrojo se reintenta en el
