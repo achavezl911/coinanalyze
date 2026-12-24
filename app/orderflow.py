@@ -485,7 +485,7 @@ MERCADOS: dict[str, Mercado] = {
             ping='{"op":"ping"}', cada=20,
         ),
         Mercado(
-            "okx_spot", "spot", "wss://ws.okx.com:8443/ws/v5/public", {a: f"{a}-USDT" for a in ACTIVOS},
+            "okx_spot", "spot", "wss://ws.okx.com/ws/v5/public", {a: f"{a}-USDT" for a in ACTIVOS},
             "USDT", "sz en base", "trades side = lado del TAKER",
             suscribir=json.dumps({"op": "subscribe", "args": [
                 {"channel": "trades", "instId": f"{a}-USDT"} for a in ACTIVOS]}),
@@ -494,7 +494,7 @@ MERCADOS: dict[str, Mercado] = {
         Mercado(
             # ponytail: ctVal fijo, leido de /api/v5/public/instruments el 2026-10-17; si OKX lo cambiara, el
             # volumen de okx_swap saldria multiplicado. Leerlo al arrancar si algun dia se mueve.
-            "okx_swap", "perp", "wss://ws.okx.com:8443/ws/v5/public", {a: f"{a}-USDT-SWAP" for a in ACTIVOS},
+            "okx_swap", "perp", "wss://ws.okx.com/ws/v5/public", {a: f"{a}-USDT-SWAP" for a in ACTIVOS},
             "USDT", "sz en CONTRATOS x ctVal (BTC 0.01, ETH 0.1, SOL 1)", "trades side = lado del TAKER",
             suscribir=json.dumps({"op": "subscribe", "args": [
                 {"channel": "trades", "instId": f"{a}-USDT-SWAP"} for a in ACTIVOS]}),
