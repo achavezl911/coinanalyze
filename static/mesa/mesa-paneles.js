@@ -751,12 +751,27 @@ function pintarServicios(sobre, nodo) {
   claves.forEach((k) => {
     const c = col[k] || {};
     const d = el('div', 'fuente');
-    const est = String(c.status || '').toUpperCase();
-    d.appendChild(el('span', 'punto ' + (est === 'OK' ? 'ok' : est ? 'rancio' : 'mal')));
+    // EL ESTADO LO JUZGA EL SERVIDOR AL CONTESTAR (estado_de_latido, app/db.py): «stale» es un colector que ya no
+    // late, aunque lo ultimo que escribio fuera «ok». Aqui no hay una segunda regla: la edad se ensena, no se juzga.
+    const est = String(c.status || '').toLowerCase();
+    d.appendChild(el('span', 'punto ' + (est === 'ok' ? 'ok' : !est || est === 'stale' ? 'mal' : 'rancio')));
     d.appendChild(el('span', null, k));
-    d.appendChild(el('span', 'venue', c.status || 'N/D'));
-    if (!esNada(c.age_seconds)) d.appendChild(el('span', 'venue', num(c.age_seconds, 0) + ' s'));
+    d.appendChild(el('span', 'venue', est === 'stale' ? 'sin latir' : c.status || 'sin latido'));
+    // El latido de la API solo se renueva al pedir healthz: que vive lo dice esta misma respuesta, no su edad.
+    if (k === 'api' && est === 'ok') d.appendChild(el('span', 'venue', 'contesta'));
+    else if (!esNada(c.lag_seconds)) {
+      d.appendChild(el('span', 'venue', 'hace ' + num(c.lag_seconds, 0) + ' s' +
+        (esNada(c.stale_after_seconds) ? '' : ' · límite ' + num(c.stale_after_seconds, 0) + ' s')));
+    }
     caja.appendChild(d);
   });
   return caja;
+}
+
+/* Una respuesta vieja no sostiene una luz verde: si la ruta deja de contestar, lo que se ve es de hace rato. */
+function apagarServicios(nodo) {
+  if (!nodo) return;
+  Array.from(nodo.children).forEach((fila) => Array.from(fila.children).forEach((p) => {
+    if (p.classList.contains('punto') && p.classList.contains('ok')) p.className = 'punto rancio';
+  }));
 }

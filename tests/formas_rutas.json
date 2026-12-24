@@ -775,11 +775,11 @@
    },
    "data_quality": {
     "collectors": {
-     "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 300, "status": "texto"},
-     "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 5400},
-     "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 300},
-     "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 120},
-     "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 60}
+     "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 180, "status": "texto"},
+     "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 3900},
+     "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 420},
+     "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 90},
+     "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 90}
     },
     "event_recency": {"liquidations_last_event_age_s": "null", "note": "texto"},
     "intraday,macro,scalp": {"depends_on": {"[]": "texto"}, "status": "texto"},
@@ -854,11 +854,11 @@
    },
    "feed_quality": {
     "collectors": {
-     "api": {"expected_interval_seconds": 60.0, "lag_seconds": 0.0, "stale_after_seconds": 300.0, "status": "texto"},
-     "daily": {"expected_interval_seconds": 600.0, "lag_seconds,status": "null", "stale_after_seconds": 5400.0},
-     "ingest": {"expected_interval_seconds": 60.0, "lag_seconds,status": "null", "stale_after_seconds": 300.0},
-     "scalp": {"expected_interval_seconds": 10.0, "lag_seconds,status": "null", "stale_after_seconds": 120.0},
-     "ws": {"expected_interval_seconds": 5.0, "lag_seconds,status": "null", "stale_after_seconds": 60.0}
+     "api": {"expected_interval_seconds": 60.0, "lag_seconds": 0.0, "stale_after_seconds": 180.0, "status": "texto"},
+     "daily": {"expected_interval_seconds": 600.0, "lag_seconds,status": "null", "stale_after_seconds": 3900.0},
+     "ingest": {"expected_interval_seconds": 60.0, "lag_seconds,status": "null", "stale_after_seconds": 420.0},
+     "scalp": {"expected_interval_seconds": 10.0, "lag_seconds,status": "null", "stale_after_seconds": 90.0},
+     "ws": {"expected_interval_seconds": 5.0, "lag_seconds,status": "null", "stale_after_seconds": 90.0}
     },
     "contexts": {"intraday,macro,scalp": {"depends_on": {"[]": "texto"}, "status": "texto"}},
     "feeds": {
@@ -2009,11 +2009,11 @@
      },
      "data_quality": {
       "collectors": {
-       "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 300, "status": "texto"},
-       "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 5400},
-       "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 300},
-       "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 120},
-       "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 60}
+       "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 180, "status": "texto"},
+       "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 3900},
+       "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 420},
+       "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 90},
+       "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 90}
       },
       "event_recency": {"liquidations_last_event_age_s": "null", "note": "texto"},
       "intraday,macro,scalp": {"depends_on": {"[]": "texto"}, "status": "texto"},
@@ -2088,11 +2088,11 @@
      },
      "feed_quality": {
       "collectors": {
-       "api": {"expected_interval_seconds": 60.0, "lag_seconds": 0.0, "stale_after_seconds": 300.0, "status": "texto"},
-       "daily": {"expected_interval_seconds": 600.0, "lag_seconds,status": "null", "stale_after_seconds": 5400.0},
-       "ingest": {"expected_interval_seconds": 60.0, "lag_seconds,status": "null", "stale_after_seconds": 300.0},
-       "scalp": {"expected_interval_seconds": 10.0, "lag_seconds,status": "null", "stale_after_seconds": 120.0},
-       "ws": {"expected_interval_seconds": 5.0, "lag_seconds,status": "null", "stale_after_seconds": 60.0}
+       "api": {"expected_interval_seconds": 60.0, "lag_seconds": 0.0, "stale_after_seconds": 180.0, "status": "texto"},
+       "daily": {"expected_interval_seconds": 600.0, "lag_seconds,status": "null", "stale_after_seconds": 3900.0},
+       "ingest": {"expected_interval_seconds": 60.0, "lag_seconds,status": "null", "stale_after_seconds": 420.0},
+       "scalp": {"expected_interval_seconds": 10.0, "lag_seconds,status": "null", "stale_after_seconds": 90.0},
+       "ws": {"expected_interval_seconds": 5.0, "lag_seconds,status": "null", "stale_after_seconds": 90.0}
       },
       "contexts": {"intraday,macro,scalp": {"depends_on": {"[]": "texto"}, "status": "texto"}},
       "feeds": {
@@ -3184,11 +3184,11 @@
    "components": {
     "data_quality": {
      "collectors": {
-      "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 300, "status": "texto"},
-      "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 5400},
-      "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 300},
-      "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 120},
-      "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 60}
+      "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 180, "status": "texto"},
+      "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 3900},
+      "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 420},
+      "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 90},
+      "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 90}
      },
      "computed_at,note,symbol": "texto",
      "event_recency": {"liquidations_last_event_age_s": "null", "note": "texto"},
@@ -3325,11 +3325,11 @@
     "basis_status,book_status": "texto",
     "book_lag_seconds,liquidations_last_event_age_s": "null",
     "collectors": {
-     "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 300, "status": "texto"},
-     "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 5400},
-     "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 300},
-     "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 120},
-     "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 60}
+     "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 180, "status": "texto"},
+     "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 3900},
+     "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 420},
+     "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 90},
+     "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 90}
     },
     "liquidations_measured": "bool"
    }
@@ -5481,11 +5481,11 @@
   },
   "vacia": {
    "collectors": {
-    "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 300, "status": "texto"},
-    "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 5400},
-    "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 300},
-    "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 120},
-    "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 60}
+    "api": {"expected_interval_seconds": 60, "lag_seconds": 0.0, "stale_after_seconds": 180, "status": "texto"},
+    "daily": {"expected_interval_seconds": 600, "lag_seconds,status": "null", "stale_after_seconds": 3900},
+    "ingest": {"expected_interval_seconds": 60, "lag_seconds,status": "null", "stale_after_seconds": 420},
+    "scalp": {"expected_interval_seconds": 10, "lag_seconds,status": "null", "stale_after_seconds": 90},
+    "ws": {"expected_interval_seconds": 5, "lag_seconds,status": "null", "stale_after_seconds": 90}
    },
    "contexts": {"intraday,macro,scalp": {"depends_on": {"[]": "texto"}, "status": "texto"}},
    "feeds": {

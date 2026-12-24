@@ -27,6 +27,7 @@ from app.data_gaps import (
     expected_buckets,
 )
 from app.datos.ohlcv import finales, tabla_finales
+from app.db import estado_de_latido, healthz_required_max_ages
 from app.direccion import (
     UMBRAL_SESGO,
     barras_de_sesiones,
@@ -139,17 +140,16 @@ def _closed_5m_oi_bounds(
     return source_start, effective_start, end
 
 COLLECTOR_THRESHOLDS: dict[str, tuple[int, int]] = {
-    "ingest": (60, 300),
-    "ws": (5, 60),
-    "scalp": (10, 120),
-    "daily": (600, 5400),
-    "api": (60, 300),
+    servicio: (cada, int(healthz_required_max_ages()[servicio]))
+    for servicio, cada in (("ingest", 60), ("ws", 5), ("scalp", 10), ("daily", 600), ("api", 60))
 }
-"""(intervalo esperado, segundos tras los que el heartbeat se considera muerto) por servicio.
+"""(intervalo esperado, segundos tras los que el latido se da por muerto) por servicio.
 
-Fuente unica: la usa `data_quality()` para pintar salud y `compute_scalp_summary()` para
-decidir si una ventana de liquidaciones se llego a MEDIR. Si los dos usaran umbrales
-distintos, el panel podria decir "feed sano" mientras el resumen publica un cero fabricado.
+El limite es el de /api/healthz (app/db.py), y no otro: con dos tablas, la mesa y el panel juzgaban distinto al mismo
+colector, y a la ingesta (late cada 300 s, llego a 297) le bastaba un ciclo lento para salir rancia con 300. Lo que vale
+el canal de liquidaciones es otra cosa y tiene su plazo: liq_escucha.LIQ_VIGENCIA.
+
+Lo usan data_quality() (el proceso) y _feed_status() (sus feeds). El primer numero solo se ensena.
 """
 
 BASELINE_BANDS = (
@@ -564,7 +564,7 @@ def _liquidation_window_measured(ctx: dict[str, Any]) -> bool:
     window_start = _as_utc_datetime(ctx.get("liquidation_window_start"))
     if now is None or window_start is None:
         return False
-    freshness = timedelta(seconds=COLLECTOR_THRESHOLDS["scalp"][1])
+    freshness = liq_escucha.LIQ_VIGENCIA
     for exchange in ("binance", "bybit"):
         prefix = f"liq_{exchange}_"
         healthy_since = _as_utc_datetime(ctx.get(prefix + "healthy_since"))
@@ -4173,7 +4173,7 @@ def _liquidation_feed_quality_status(
     if any(row is None for _, row in rows):
         return "UNAVAILABLE", "sin salud de todos los streams"
 
-    freshness = timedelta(seconds=COLLECTOR_THRESHOLDS["scalp"][1])
+    freshness = liq_escucha.LIQ_VIGENCIA
     continuity_start = now - timedelta(seconds=window_seconds)
     for exchange, row in rows:
         assert row is not None
@@ -4215,7 +4215,7 @@ def _feed_status(
     limite = COLLECTOR_THRESHOLDS.get(spec["collector"], (None, None))[1]
     if hb_status is None:
         return "UNAVAILABLE", "sin heartbeat del colector"
-    if hb_status != "ok" or (hb_lag is not None and limite is not None and hb_lag > limite):
+    if estado_de_latido(hb_status, hb_lag, limite) != "ok":
         return "DOWN", error or f"colector {spec['collector']} sin latido reciente"
     if muestras == 0 and spec["interval_seconds"]:
         return "STALE", "colector vivo pero sin registros en la ventana"
@@ -4330,15 +4330,15 @@ async def data_quality(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         )
     }
     # (expected_interval_s, stale_after_s) por colector. Compartido con
-    # compute_scalp_summary(), que usa el de 'ws' para decidir si una ventana de
-    # liquidaciones se midio de verdad.
+    # _feed_status(): el proceso y sus feeds se juzgan con el mismo limite y la misma
+    # funcion que /api/healthz (estado_de_latido, app/db.py).
     thr = COLLECTOR_THRESHOLDS
 
-    def ok(svc):
-        st = hb.get(svc)
-        return bool(st and st[0] == "ok" and st[1] is not None and st[1] <= thr[svc][1])
+    # A la API no se le mide la edad: su latido solo se renueva cuando alguien pide healthz, y quien contesta es ella.
+    def estado(svc):
+        return estado_de_latido(*hb.get(svc, (None, None)), None if svc == "api" else thr[svc][1])
 
-    ws_ok, scalp_ok, ingest_ok, daily_ok = ok("ws"), ok("scalp"), ok("ingest"), ok("daily")
+    ws_ok, scalp_ok, ingest_ok, daily_ok = (estado(s) == "ok" for s in ("ws", "scalp", "ingest", "daily"))
     liq_hi = await conn.fetchval(
         "SELECT max(ts) FROM liquidations_realtime WHERE symbol=$1", symbol
     )
@@ -4351,7 +4351,7 @@ async def data_quality(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         "symbol": symbol,
         "collectors": {
             sv: {
-                "status": (hb.get(sv) or [None])[0],
+                "status": estado(sv),
                 "lag_seconds": (hb.get(sv) or [None, None])[1],
                 "expected_interval_seconds": thr[sv][0],
                 "stale_after_seconds": thr[sv][1],
