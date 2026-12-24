@@ -20,10 +20,10 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`vigila_canal_mudo`](#vigila-canal-mudo) | 1755 | 0 | **0** | 28 ↑ | **0** |
 | [`persist_scalp_signals`](#persist-scalp-signals) | 1537 | 0 | **5** | 26 ↑ | **5** |
 | [`_write_liquidation_health`](#-write-liquidation-health) | 441 | 0 | **0** | 25 ↑ | **0** |
-| [`_write_combined_minute`](#-write-combined-minute) | 835 | 0 | **7** | 23 ↑ | **7** |
-| [`_write_combined_realtime`](#-write-combined-realtime) | 803 | 0 | **16** | 23 ↑ | **16** |
-| [`_write_trade_rows`](#-write-trade-rows) | 732 | 0 | **0** | 23 ↑ | **0** |
-| [`flush_trades`](#flush-trades) | 628 | 0 | **0** | 23 ↑ | **0** |
+| [`_write_combined_minute`](#-write-combined-minute) | 835 | 0 | **7** | 24 ↑ | **7** |
+| [`_write_combined_realtime`](#-write-combined-realtime) | 803 | 0 | **17** | 24 ↑ | **17** |
+| [`_write_trade_rows`](#-write-trade-rows) | 732 | 0 | **0** | 24 ↑ | **0** |
+| [`flush_trades`](#flush-trades) | 628 | 0 | **0** | 24 ↑ | **0** |
 | [`_binance_ws`](#-binance-ws) | 1111 | 0 | **0** | 21 ↑ | **0** |
 | [`_corre`](#-corre) | 1861 | 0 | **0** | 21 ↑ | **0** |
 | [`_write_combined_books`](#-write-combined-books) | 977 | 0 | **15** | 21 ↑ | **15** |
@@ -42,7 +42,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`mark_exchange_disconnected`](#mark-exchange-disconnected) | 615 | 0 | **0** | 21 ↑ | **0** |
 | [`minutos_enteros`](#minutos-enteros) | 894 | 0 | **0** | 21 ↑ | **0** |
 | [`persist_liquidation_feed_state`](#persist-liquidation-feed-state) | 482 | 0 | **0** | 21 ↑ | **0** |
-| [`segundos_cubiertos`](#segundos-cubiertos) | 682 | 0 | **0** | 17 ↑ | **0** |
+| [`segundos_cubiertos`](#segundos-cubiertos) | 682 | 0 | **0** | 18 ↑ | **0** |
 | [`persist_liquidation_event_loss`](#persist-liquidation-event-loss) | 548 | 0 | **0** | 14 ↑ | **0** |
 | [`reconecta_liquidaciones`](#reconecta-liquidaciones) | 1781 | 0 | **0** | 14 ↑ | **0** |
 | [`_combina_enteros`](#-combina-enteros) | 890 | 0 | **0** | 7 ↑ | **0** |
@@ -1292,7 +1292,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:835` · clave completa `app.scalp_collector._write_combined_minute`
 
-**Radio exacto: 7 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 7 rutas** de 105 · **cota superior: 24** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1314,9 +1314,9 @@ Y esas tablas las leen:
 - [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 
-### Por tabla · k<=2 — 23 rutas · **cota superior**
+### Por tabla · k<=2 — 24 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (23 contra 7). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (24 contra 7). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1345,6 +1345,7 @@ Y esas tablas las leen:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -1355,7 +1356,7 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**23 rutas se enteran SOLO por el dato**, sin
+**24 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1372,6 +1373,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -1388,7 +1390,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:803` · clave completa `app.scalp_collector._write_combined_realtime`
 
-**Radio exacto: 16 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 17 rutas** de 105 · **cota superior: 24** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1396,7 +1398,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 16 rutas · **exacto**
+### Por tabla · k=0 — 17 rutas · **exacto**
 
 Escribe **ella misma**: `futures_trades_realtime`
 
@@ -1413,15 +1415,16 @@ Y esas tablas las leen:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/stream`](../rutas/api-stream.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 23 rutas · **cota superior**
+### Por tabla · k<=2 — 24 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (23 contra 16). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (24 contra 17). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1450,6 +1453,7 @@ Y esas tablas las leen:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -1460,7 +1464,7 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**23 rutas se enteran SOLO por el dato**, sin
+**24 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1477,6 +1481,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -1493,7 +1498,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:732` · clave completa `app.scalp_collector._write_trade_rows`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 24** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1506,9 +1511,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 23 rutas · **cota superior**
+### Por tabla · k<=2 — 24 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (23 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (24 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1537,6 +1542,7 @@ Y esas tablas las leen:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -1547,7 +1553,7 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**23 rutas se enteran SOLO por el dato**, sin
+**24 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1564,6 +1570,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -1580,7 +1587,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:628` · clave completa `app.scalp_collector.flush_trades`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 24** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1593,9 +1600,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 23 rutas · **cota superior**
+### Por tabla · k<=2 — 24 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (23 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (24 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1624,6 +1631,7 @@ Y esas tablas las leen:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -1634,7 +1642,7 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**23 rutas se enteran SOLO por el dato**, sin
+**24 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1651,6 +1659,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -3196,7 +3205,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:682` · clave completa `app.scalp_collector.segundos_cubiertos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 17** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3209,9 +3218,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 17 rutas · **cota superior**
+### Por tabla · k<=2 — 18 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (17 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (18 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -3234,13 +3243,14 @@ Y esas tablas las leen:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/stream`](../rutas/api-stream.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**17 rutas se enteran SOLO por el dato**, sin
+**18 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -3255,6 +3265,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
