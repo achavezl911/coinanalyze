@@ -389,6 +389,29 @@ async def test_muerta_en_cualquier_punto_la_siguiente_acaba(mundo, dsn, tmp_path
     assert await foto(mundo) == antes
 
 
+async def test_un_minuto_apuntado_y_sin_confirmar_cuenta_una_vez(mundo, tmp_path, monkeypatch):  # noqa: F811
+    v = "bybit_linear"
+    prepara(monkeypatch, tmp_path, (v,))
+
+    class Muere(BaseException):
+        pass
+
+    apunta = R.Copia.apunta
+
+    def muere(self, activo, m, *a, **k):
+        apunta(self, activo, m, *a, **k)
+        if m == corte(AYER)[1]:
+            raise Muere
+
+    with sirve(monkeypatch) as b:
+        await monta(mundo, b, v, AYER, sin=corte(AYER))
+        with monkeypatch.context() as p, pytest.raises(Muere):
+            p.setattr(R.Copia, "apunta", muere)
+            await corre(mundo)
+        latido, _ = await corre(mundo)
+    assert latido["repuestos_por_dia"] == {"2026-12-23": {v: [9, 3 * (37 + 60 + 60)]}} and await cortos(mundo) == []
+
+
 @pytest.mark.parametrize("otra", ["diaria", "repone-cinta", "bordes-cinta"])
 async def test_una_orden_cada_vez(mundo, dsn, tmp_path, monkeypatch, otra):  # noqa: F811
     """La corrida en marcha, parada en su primera bajada: la segunda, sea otra diaria o el operador, dice quien esta y se va sin tocar nada. Y al

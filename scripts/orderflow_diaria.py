@@ -357,8 +357,8 @@ def encendida() -> datetime | None:
 def repuestos_por_dia(carpeta: Path, dias: set[str]) -> dict[str, dict[str, list[int]]]:
     """{dia UTC: {venue: [minutos, segundos]}} de lo que se ha repuesto, por esta corrida o a mano: de cada copia sin deshacer, los minutos que
     su corrida apunto, y de cada uno los segundos que le faltaban. Sale de las copias porque estan en el disco antes que cada minuto."""
-    out: dict[str, dict[str, list[int]]] = {}
-    for ruta in sorted(carpeta.glob("repone-*.jsonl.gz")):
+    faltaba: dict[str, dict[str, dict[Any, int]]] = {}         # por minuto: uno apuntado por una corrida que murio antes de confirmarlo y
+    for ruta in sorted(carpeta.glob("repone-*.jsonl.gz")):     # escrito por la siguiente esta en dos copias, y es uno
         dia = ruta.name.removesuffix(".jsonl.gz")[-10:]
         if dia not in dias or R._deshecho(ruta).exists():
             continue
@@ -366,11 +366,11 @@ def repuestos_por_dia(carpeta: Path, dias: set[str]) -> dict[str, dict[str, list
             cabecera, minutos, _, suma = R._lee_copia(ruta)
             if cabecera.keys() & {"baja", "parte", "solo_grandes"}:
                 continue
-            c = out.setdefault(dia, {}).setdefault(cabecera["venue"], [0, 0])
+            c = faltaba.setdefault(dia, {}).setdefault(cabecera["venue"], {})
             for clave in R._lee_escrito(ruta, suma)[0]:
                 antes = minutos[clave]["cobertura"]
-                c[0], c[1] = c[0] + 1, c[1] + 60 - (json.loads(antes)["segundos"] if antes else 0)
-    return {d: x for d, x in sorted(out.items()) if any(n for n, _ in x.values())}
+                c[clave] = 60 - (json.loads(antes)["segundos"] if antes else 0)
+    return {d: {v: [len(m), sum(m.values())] for v, m in x.items()} for d, x in sorted(faltaba.items()) if any(x.values())}
 
 
 async def atascados(db: Any, desde: datetime, ahora: datetime, sin_fichero: set[str]) -> dict:

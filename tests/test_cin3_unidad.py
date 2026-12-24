@@ -49,6 +49,11 @@ def test_la_hora_y_su_tope_no_tocan_ninguna_ventana(prohibida):
     assert timedelta(seconds=D.LIMITE_S, minutes=90) < acaba - empieza
 
 
+def test_el_ritmo_con_las_bolsas_es_el_pedido():
+    """Las demas pruebas corren sin pausa: esta guarda las cifras con que sale a la red desde la direccion que usa la captura."""
+    assert D.PAUSA_S >= 5 and set(D.FRENOS) >= {403, 418, 429}
+
+
 def test_un_apagon_no_la_lanza_a_otra_hora_y_la_unidad_no_se_habilita_sola():
     assert _de(TEMPORIZADOR, "Persistent") == "false" and _de(TEMPORIZADOR, "Unit") == "coinalyze-cinta.service"
     assert "[Install]" not in SERVICIO

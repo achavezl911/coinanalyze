@@ -258,7 +258,8 @@ coin-op cinta-diaria --apaga       # si hay una corrida en marcha, la para; lo y
   ficheros en los 30 minutos siguientes: el freno es de la dirección de producción, y cada orden empieza sin saber de la anterior.
 - **Bybit.** Su fichero no numera las operaciones: vale para reponer si trae todo lo que se oyó ese día. Con un solo minuto en que traiga
   menos no se escribe nada de ese día y activo; se vuelve a mirar los dos días siguientes.
-- **La puerta de 72 h** cuenta un minuto repuesto como cortado: reponer no la acorta ni la mejora.
+- **La puerta de 72 h** cuenta un minuto repuesto como cortado: reponer no quita segundos de corte, y uno que decía 60 s sin tenerlos
+  empieza a contar.
 
 `K138` lo mira cada noche: rojo si está encendida y no ha acabado una corrida en 30 h, o si quedan minutos cortos 72 h después de cerrar
 su día, que la corrida ya no pide. Los de una bolsa que publicó tarde se reponen a mano con `repone-cinta`. Apagada, sale verde y lo dice.
