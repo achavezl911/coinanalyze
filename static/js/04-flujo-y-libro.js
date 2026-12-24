@@ -232,11 +232,12 @@ function renderDeltaMatrix(rows) {
     // ejemplo con el que Alejandro pidio separar los dos vocabularios.
     const statusCell = td(tr, coverage, complete ? 'estado-ok' : 'estado-aviso');
     statusCell.title = `Spot: ${r.spot_source || 'sin fuente'} · lag ${number(r.spot_end_gap_seconds, 0)} s`;
-    // PAN-3: por qué una corta es parcial aunque el colector esté vivo. Es lo que suma el servidor: tramos con venue_count = 2.
-    const falta = [['spot', r.spot_coverage_reason], ['futuros', r.futures_coverage_reason]].filter(x => x[1] === 'internal_gap').map(x => x[0]);
-    if (['15s', '30s', '1m'].includes(r.window) && falta.length) {
-      statusCell.title += ` · falta algún tramo de 5 s en ${falta.join(' y ')}: solo se suman los que tienen operaciones de Binance y de Bybit`;
+    // PAN-3: por qué una corta es parcial aunque el colector esté vivo; y cuándo una entera lleva segundos perdonados. Lo decide app/flujo_ventana.py.
+    const con = razon => [['spot', r.spot_coverage_reason], ['futuros', r.futures_coverage_reason]].filter(x => x[1] === razon).map(x => x[0]).join(' y ');
+    if (['15s', '30s', '1m'].includes(r.window) && con('internal_gap')) {
+      statusCell.title += ` · falta algún tramo de 5 s en ${con('internal_gap')}, y no consta que fuera silencio: no se da cifra`;
     }
+    if (complete && con('agg_minutes_short')) statusCell.title += ` · le faltan segundos en ${con('agg_minutes_short')}: el 2 % de la ventana, como mucho`;
     // Lo direccional son las DOS patas y su cuadrante. El diferencial spot-futuros no lo es
     // (medido: su signo es el del CVD de futuros invertido en 93-94% de las sesiones), asi
     // que baja a columna de auditoria, sin color y oculta por defecto.

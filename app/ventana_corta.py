@@ -7,68 +7,56 @@ los DOS mercados, y miden lo que dicen. Las largas siguen acabando en la lectura
 No hay claves nuevas: `as_of` sigue siendo la hora de la lectura y los dos `*_end_gap_seconds`, los segundos de ahi al INICIO del ultimo
 tramo sumado. El fin de la ventana es as_of - end_gap + 5 s, y asi lo escribe la pagina (static/js/04-flujo-y-libro.js).
 
-Las sumas y su cobertura son las de scalp_logic: aqui solo se elige el corte."""
+Aqui solo se elige el corte. Lo que se suma, y si la ventana esta entera, lo dice app/flujo_ventana.py y nadie mas (CAP-3). Con un fin comun
+no hay cola que perdonar: detras de todo tramo de la ventana hay otro de su mercado, y el que falte sin que se pruebe el silencio la deja
+parcial y sin cifra."""
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Any, NamedTuple
+from typing import Any
 
-from app.config import WS_SYMBOL_MAP
+from app.config import REALTIME_STALE_SECONDS, WS_SYMBOL_MAP
+from app.scalp_logic import baseline_band
 
 TRAMO = timedelta(seconds=5)
 CORTA = 60  # segundos: hasta el minuto, unos segundos que faltan al final cambian la cifra
-RETRASO = timedelta(seconds=30)  # lo que scalp_logic admite sin datos al final (REALTIME_STALE_SECONDS); pasado eso no se ancla
+RETRASO = timedelta(seconds=REALTIME_STALE_SECONDS)  # lo que se admite sin datos al final, la misma vara de CAP-3; pasado eso no se ancla
+# Lo que la matriz mide en una fila. Sin fin comun no se sirve nada de ello
+CIFRAS = ("spot_delta", "fut_delta", "diff", "spot_volume", "fut_volume", "spot_imbalance", "fut_imbalance", "imbalance_diff",
+          "spot_net_rate_usd_per_min", "fut_net_rate_usd_per_min", "spot_trades", "fut_trades", "fut_delta_ratio")
 SERVIDOS_SQL = """
 SELECT 'spot' AS pata, ts FROM spot_trades_realtime
- WHERE symbol = $1 AND exchange = 'combined' AND venue_count = 2 AND ts > $3 AND ts <= $4
+ WHERE symbol = $1 AND exchange = 'combined' AND venue_count = 2 AND ts >= $3 AND ts <= $4
 UNION ALL
 SELECT 'futures', ts FROM futures_trades_realtime
- WHERE symbol = $2 AND exchange = 'combined' AND venue_count = 2 AND ts > $3 AND ts <= $4
+ WHERE symbol = $2 AND exchange = 'combined' AND venue_count = 2 AND ts >= $3 AND ts <= $4
 """
 
 
-class Fin(NamedTuple):
-    corte: datetime  # hasta donde se suma
-    tramos: dict[str, set[datetime]]  # los inicios de los tramos de 5 s que hay, por mercado
-
-
-async def fin_servido(conn: Any, symbol: str, as_of: datetime) -> Fin | None:
-    """El fin del ultimo tramo que tienen los dos mercados; None si no hay o es de hace mas de RETRASO."""
+async def fin_servido(conn: Any, symbol: str, as_of: datetime) -> datetime | None:
+    """El corte: el fin del ultimo tramo que tienen los dos mercados; None si no hay o es de hace mas de RETRASO."""
     tramos: dict[str, set[datetime]] = {"spot": set(), "futures": set()}
-    desde = as_of - RETRASO - TRAMO - timedelta(seconds=CORTA)
-    for f in await conn.fetch(SERVIDOS_SQL, WS_SYMBOL_MAP[symbol], symbol, desde, as_of - TRAMO):
+    for f in await conn.fetch(SERVIDOS_SQL, WS_SYMBOL_MAP[symbol], symbol, as_of - RETRASO - TRAMO, as_of - TRAMO):
         tramos[f["pata"]].add(f["ts"])
     comunes = tramos["spot"] & tramos["futures"]
-    if not comunes or as_of - max(comunes) > RETRASO + TRAMO:
-        return None
     # un microsegundo antes: `ts <= corte` de scalp_logic no mete el tramo que empieza justo ahi, que un mercado puede tener ya
-    return Fin(max(comunes) + TRAMO - timedelta(microseconds=1), tramos)
+    return max(comunes) + TRAMO - timedelta(microseconds=1) if comunes else None
 
 
-def a_la_lectura(filas: list[dict[str, Any]], segundos: dict[str, int], fin: Fin | None, as_of: datetime) -> list[dict[str, Any]]:
-    """Las filas cortas, contadas desde la lectura; «completa» solo la que tiene oidos todos sus segundos."""
+def a_la_lectura(filas: list[dict[str, Any]], segundos: dict[str, int], fin: datetime | None, as_of: datetime) -> list[dict[str, Any]]:
+    """Las filas cortas, contadas desde la lectura. Sin fin comun acaban en la lectura, donde a uno de los dos le falta el final: ni enteras ni con cifra."""
     for fila in filas:
-        s = segundos.get(fila.get("window", ""), CORTA + 1)
-        if s > CORTA:
+        if segundos.get(fila.get("window", ""), CORTA + 1) > CORTA:
             continue
-        if fin is not None:
-            fila["as_of"] = as_of.isoformat()
-        for pata in ("spot", "futures"):
-            hueco = f"{pata}_end_gap_seconds"
-            if fin is not None and fila.get(hueco) is not None:
-                fila[hueco] = round(fila[hueco] + (as_of - fin.corte).total_seconds(), 1)
-            if fila.get(f"{pata}_coverage_status") != "complete":
-                continue
-            if fin is None:  # acaba en la lectura, y no hay tramo reciente de los dos: le falta el final
-                motivo = "span_incomplete"
-            # Hasta que entre CAP-3: la regla de hoy da por entera una ventana de 15 s a la que le falta un tramo (admite 30 s de hueco).
-            # CAP-3 lo decide con los segundos oidos y quita esta clave de la fila; entonces esta rama no corre y se borra.
-            elif "futures_gap_threshold_seconds" in fila and sum(
-                    fin.corte - timedelta(seconds=s) <= t < fin.corte for t in fin.tramos[pata]) * TRAMO.seconds < s:
-                motivo = "internal_gap"
-            else:
-                continue
-            fila[f"{pata}_coverage_status"] = fila["coverage_status"] = "partial"
-            fila[f"{pata}_coverage_reason"] = motivo
+        if fin is None:
+            for pata in ("spot", "futures"):
+                if fila.get(f"{pata}_coverage_status") == "complete":
+                    fila.update({f"{pata}_coverage_status": "partial", f"{pata}_coverage_reason": "span_incomplete", "coverage_status": "partial"})
+            fila.update(dict.fromkeys(CIFRAS), fut_delta_context=baseline_band(None, None))
+            continue
+        fila["as_of"] = as_of.isoformat()
+        for hueco in ("spot_end_gap_seconds", "futures_end_gap_seconds"):
+            if fila.get(hueco) is not None:
+                fila[hueco] = round(fila[hueco] + (as_of - fin).total_seconds(), 1)
     return filas

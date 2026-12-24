@@ -86,7 +86,7 @@ async def scalp_delta_matrix(request: Request, symbol: str) -> list[dict[str, An
         if fin is None:
             filas = await delta_matrix(conn, selected, windows, as_of)
         else:
-            filas = await delta_matrix(conn, selected, [w for w in windows if w[1] <= CORTA], fin.corte)
+            filas = await delta_matrix(conn, selected, [w for w in windows if w[1] <= CORTA], fin)
             filas += await delta_matrix(conn, selected, [w for w in windows if w[1] > CORTA], as_of)
         return a_la_lectura(filas, dict(windows), fin, as_of)
 

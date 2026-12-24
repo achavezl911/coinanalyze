@@ -192,13 +192,15 @@ class Juicio:
         """La que acaba en el corte. Lo que no llena un minuto -su principio, y el minuto en curso- solo lo pueden dar las filas de 5 s."""
         x, inicio, ultimo = self.series[bolsa], self.corte - timedelta(seconds=segundos), self._ultimo(bolsa)
         alcanza = x.lo is not None and x.lo <= inicio
-        if ultimo is None or ultimo < self.corte - MARGEN:
+        # y si lo ultimo que se sabe es de antes de su principio, no se ha leido nada de ella: el margen de la cola no es un silencio probado
+        if ultimo is None or ultimo < max(self.corte - MARGEN, inicio):
             return Ventana(alcanza, False, (), "span_incomplete")
         if not alcanza:  # lo cerrado lo juzga la cuenta de segundos de sus totales
             if not (hasta := self._ultimo_total(TOTAL)):
                 return Ventana(False, False, (), "agg_minutes_missing")
             inicio = max(inicio, hasta + MINUTO)
-        en_curso, primero = _al_minuto(self.corte), _al_minuto(inicio)
+        # el milisegundo: un corte puesto justo antes de un borde (app/ventana_corta.py) no mete en la ventana el minuto de antes
+        en_curso, primero = _al_minuto(self.corte), _al_minuto(inicio + timedelta(milliseconds=1))
         razones, faltan_s = [], 0
         if primero < inicio:
             # a su minuto le falta algo: sin total, puede ser fuera de la ventana; con el, no se sabe donde

@@ -51,10 +51,19 @@ test('una corta parcial dice en qué mercado le falta un tramo, y una completa n
     app.renderDeltaMatrix([fila('15s', 7, 7, extra)]);
     return app.document.getElementById('delta-matrix').children[0].children[1].title;
   };
-  assert.match(titulo({ coverage_status: 'partial', spot_coverage_reason: 'internal_gap' }), /falta algún tramo de 5 s en spot: solo se suman/);
-  assert.match(titulo({ coverage_status: 'partial', spot_coverage_reason: 'internal_gap', futures_coverage_reason: 'internal_gap' }), /en spot y futuros:/);
+  assert.match(titulo({ coverage_status: 'partial', spot_coverage_reason: 'internal_gap' }), /falta algún tramo de 5 s en spot, y no consta que fuera silencio: no se da cifra$/);
+  assert.match(titulo({ coverage_status: 'partial', spot_coverage_reason: 'internal_gap', futures_coverage_reason: 'internal_gap' }), /en spot y futuros, y no consta/);
   assert.equal(titulo({}), 'Spot: realtime · lag 7 s');
   assert.equal(titulo({ coverage_status: 'partial', futures_coverage_reason: 'data_gap' }), 'Spot: realtime · lag 7 s');
+});
+
+test('una completa a la que se le perdonan segundos lo dice, y una parcial no habla de perdón', () => {
+  const titulo = extra => {
+    app.renderDeltaMatrix([fila('1m', 7, 7, extra)]);
+    return app.document.getElementById('delta-matrix').children[0].children[1].title;
+  };
+  assert.equal(titulo({ futures_coverage_reason: 'agg_minutes_short' }), 'Spot: realtime · lag 7 s · le faltan segundos en futuros: el 2 % de la ventana, como mucho');
+  assert.equal(titulo({ coverage_status: 'partial', futures_coverage_reason: 'agg_minutes_short' }), 'Spot: realtime · lag 7 s');
 });
 
 test('la nota existe en la página, debajo de la matriz', () => {
