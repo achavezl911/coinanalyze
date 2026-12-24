@@ -16,14 +16,16 @@ Dentro de un mismo fichero las pruebas siguen compartiendo la base.
 No se mira: las estadisticas del planificador, el sitio que ocupan las filas muertas, ni lo que es del servidor entero
 (roles, otras bases). Dejar la base sucia no es un fallo: al acabar la corrida se dice cuantos ficheros y cuales mas.
 
-El nombre de la copia lleva el pid de su proceso: dos corridas sobre la misma plantilla no se pisan, y la de un proceso
-muerto a mitad se reconoce y se tira al acabar la corrida o al empezar la siguiente.
+El nombre de la copia lleva el pid de su proceso: dos corridas sobre la misma plantilla no se pisan. Y la copia va firmada
+(COMMENT ON DATABASE) con quien la hizo: la de un proceso muerto a mitad se tira al acabar la corrida o al empezar la
+siguiente. Sin firma no se tira nada, se llame como se llame: un nombre lo puede llevar la base de cualquiera.
 """
 
 from __future__ import annotations
 
 import asyncio
 import hashlib
+import os
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -35,7 +37,9 @@ import asyncpg
 import pytest
 
 TOPE_NOMBRE = 63  # NAMEDATALEN - 1: Postgres recorta lo que pase, y dos copias recortadas serian la misma base
-DE_PROCESO = re.compile(r"_p([0-9]+)_gw[0-9]+(?:_|$)")
+ROTULO = "PRU-1 copia de pruebas"
+FIRMA = re.compile(r"(.+): maquina=(\S+) espacio=(\S+) pid=([0-9]+) nacio=([0-9]+) hecha=([0-9]+)")
+HIJAS = ("_l61",)  # lo que una prueba crea con el nombre de su copia delante (tests/base_l61.py): se va con ella
 ESPERA_CIERRE_S = 2.0  # lo que se da a un proceso del servidor para irse despues de que el cliente cerro
 LOS_QUE_MAS = 5
 _CLAVE = "base_limpia_pru1"
@@ -97,9 +101,10 @@ def _literal(texto: str) -> str:
     return "'" + texto.replace("'", "''") + "'"
 
 
-async def fotografia(conn: asyncpg.Connection, nacio: Foto | None = None, espera: float = ESPERA_CIERRE_S) -> Foto:
-    """La base de `conn`. Sin `nacio` guarda el contenido de todas las tablas; con ella, solo el de las que nacen con filas."""
-    f = Foto()
+async def fotografia(conn: asyncpg.Connection, nacio: Foto | None = None, espera: float = ESPERA_CIERRE_S, en: Foto | None = None) -> Foto:
+    """La base de `conn`. Sin `nacio` guarda el contenido de todas las tablas; con ella, solo el de las que nacen con filas.
+    Si no se puede acabar, lo visto hasta ahi se queda en `en`: las conexiones van lo primero."""
+    f = Foto() if en is None else en
     limite = time.monotonic() + espera
     while (abiertas := await conn.fetch(CONEXIONES_SQL)) and time.monotonic() < limite:
         await asyncio.sleep(0.02)
@@ -166,10 +171,10 @@ def difiere(nacio: Foto, ahora: Foto) -> list[tuple[int, str]]:
     return dice
 
 
-async def mira(dsn: str, nacio: Foto | None = None, espera: float = ESPERA_CIERRE_S) -> Foto:
+async def mira(dsn: str, nacio: Foto | None = None, espera: float = ESPERA_CIERRE_S, en: Foto | None = None) -> Foto:
     conn = await asyncpg.connect(dsn, server_settings=AJUSTES, timeout=30)
     try:
-        return await fotografia(conn, nacio, espera)
+        return await fotografia(conn, nacio, espera, en)
     finally:
         await conn.close()
 
@@ -182,18 +187,59 @@ def nombre_de_copia(origen: str, pid: int, proceso: str) -> str:
     return origen + sufijo
 
 
-def vivo(pid: int) -> bool:
-    """Un zombi esta muerto: ya no tiene conexiones ni va a borrar su base."""
+def nacio(pid: int) -> str | None:
+    """Cuando nacio el proceso `pid` (un numero puede volver a salir); "" si existe y no se deja leer; None si ya no existe.
+    Un zombi esta muerto: ya no tiene conexiones ni va a borrar su base."""
     try:
-        return Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0] not in ("Z", "X")
+        campos = Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()
     except (FileNotFoundError, ProcessLookupError):
-        return False
+        try:
+            os.kill(pid, 0)  # /proc puede esconder los procesos de otro usuario
+        except ProcessLookupError:
+            return None
+        except OSError:
+            pass
+        return ""
     except OSError:
-        return True
+        return ""
+    return None if campos[0] in ("Z", "X") else campos[19]
 
 
-async def barre(dsn_postgres: str) -> list[str]:
-    """Tira las copias de procesos que ya no existen, y las que sus pruebas nombraron a partir de ellas (<copia>_l61)."""
+def _maquina() -> tuple[str, str]:
+    """(este arranque de la maquina, este espacio de procesos): el pid de una firma solo se entiende dentro de los dos."""
+    return Path("/proc/sys/kernel/random/boot_id").read_text().strip(), os.readlink("/proc/self/ns/pid")
+
+
+def firma(pid: int) -> str:
+    maquina, espacio = _maquina()
+    return f"{ROTULO}: maquina={maquina} espacio={espacio} pid={pid} nacio={nacio(pid) or 0} hecha={int(time.time())}"
+
+
+async def firma_copia(dsn_postgres: str, copia: str) -> None:
+    """Sin /proc no hay firma, y sin firma nadie la barre."""
+    if not Path("/proc/self/stat").exists():
+        return
+    adm = await asyncpg.connect(dsn_postgres)
+    try:
+        await adm.execute(f'COMMENT ON DATABASE "{copia}" IS {_literal(firma(os.getpid()))}')
+    finally:
+        await adm.close()
+
+
+def de_un_muerto(base: str, comentario: str | None, servidor_desde: float) -> bool:
+    """Si `base` es la copia de un proceso que ya no existe. Lo que no se sabe es que no."""
+    m = FIRMA.fullmatch(comentario or "")
+    if not m or m[1] != ROTULO or not re.search(rf"_p{m[4]}_gw[0-9]+$", base):  # quien le cambio el nombre la quiere guardar
+        return False
+    maquina, espacio = _maquina()
+    if m[2] != maquina:  # de otro arranque, o de otra maquina por un socket reenviado: solo si el servidor arranco despues
+        return int(m[6]) < servidor_desde
+    vive = nacio(int(m[4]))
+    return m[3] == espacio and (vive is None or vive not in ("", m[5]))
+
+
+async def barre(dsn_postgres: str, menos: str = "") -> list[str]:
+    """Tira las copias de procesos que ya no existen, y sus HIJAS. `menos`: la plantilla de esta corrida."""
     if not Path("/proc/self/stat").exists():
         return []
     barridas = []
@@ -201,14 +247,16 @@ async def barre(dsn_postgres: str) -> list[str]:
     try:
         if await adm.fetchval("SELECT inet_server_addr() IS NOT NULL"):
             return []  # por red los pid pueden ser de otra maquina
-        for fila in await adm.fetch(
-                "SELECT datname FROM pg_database WHERE pg_get_userbyid(datdba) = current_user ORDER BY 1"):
-            m = DE_PROCESO.search(fila["datname"])
-            if not m or vivo(int(m[1])):
+        mias = {f["datname"]: f for f in await adm.fetch(
+            "SELECT datname, shobj_description(oid, 'pg_database') AS firma, extract(epoch FROM pg_postmaster_start_time())::float8 AS desde"
+            " FROM pg_database WHERE pg_get_userbyid(datdba) = current_user ORDER BY 1")}
+        for copia, f in mias.items():
+            if copia == menos or not de_un_muerto(copia, f["firma"], f["desde"]):
                 continue
-            try:  # sin FORCE: si hay alguien dentro, no es una sobra
-                await adm.execute(f'DROP DATABASE IF EXISTS "{fila["datname"]}"')
-                barridas.append(fila["datname"])
+            try:  # sin FORCE: si hay alguien dentro, no es una sobra. Las hijas, antes: sin la copia nadie las reconoceria
+                for base in (*(copia + h for h in HIJAS if copia + h in mias), copia):
+                    await adm.execute(f'DROP DATABASE IF EXISTS "{base}"')
+                    barridas.append(base)
             except asyncpg.PostgresError:
                 pass
     finally:
@@ -235,12 +283,13 @@ class Vigila:
     def _cierra(self, de_nuevo: bool) -> None:
         """Acabo `self.fichero`: apunta lo que dejo y, si `de_nuevo`, devuelve la base a como nacio."""
         t = time.monotonic()
-        abiertas: list[str] = []
+        ahora = Foto()
         try:
-            ahora = en_hilo(lambda: mira(self.dsn, self.nacio))
-            dejo, abiertas = difiere(self.nacio, ahora), ahora.conexiones
+            en_hilo(lambda: mira(self.dsn, self.nacio, en=ahora))
+            dejo = difiere(self.nacio, ahora)
         except (asyncpg.PostgresError, asyncpg.InterfaceError, OSError, TimeoutError) as e:
             dejo = [(1, f"no se pudo mirar ({type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''})")]
+        abiertas = ahora.conexiones  # tambien las de una que tenia una tabla tomada y no dejo mirar mas
         t, antes = time.monotonic(), t
         self.cuenta["mirar_s"] += t - antes
         if dejo and de_nuevo:

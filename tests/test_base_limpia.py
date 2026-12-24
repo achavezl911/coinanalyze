@@ -8,12 +8,13 @@ from __future__ import annotations
 import asyncio
 import os
 import subprocess
+import time
 import uuid
 
 import asyncpg
 import base_limpia
 import pytest
-from base_limpia import Foto, difiere, fotografia, mira, nombre_de_copia, vivo
+from base_limpia import Foto, de_un_muerto, difiere, firma, fotografia, mira, nacio, nombre_de_copia
 from conftest import _borra, _con_base, _copia
 
 
@@ -162,6 +163,22 @@ async def test_la_que_no_se_puede_mirar_se_copia(copia) -> None:
     assert veces == [1] and v.cuenta["sucios"][0][0] == "a" and "no se pudo mirar" in v.cuenta["sucios"][0][2][0]
 
 
+async def test_la_conexion_que_no_deja_mirar_se_dice_con_su_fichero(copia) -> None:
+    """Se fue con una tabla tomada: leerla no se puede, y aun asi se sabe que habia una conexion abierta."""
+    async def otra() -> None:
+        pass
+    v = base_limpia.Vigila(object(), copia[0], otra)
+    v.pytest_runtest_setup(_Item("a"))
+    c = await asyncpg.connect(copia[0])
+    try:
+        await c.execute("BEGIN; LOCK TABLE schema_migration IN ACCESS EXCLUSIVE MODE")
+        v.pytest_runtest_setup(_Item("b"))
+    finally:
+        await c.close()
+    _, _, que, _, abiertas, cuantas = v.cuenta["sucios"][0]
+    assert "no se pudo mirar" in que[0] and cuantas == 1 and "LOCK TABLE" in abiertas[0]
+
+
 async def test_si_la_copia_falla_cae_la_prueba_y_la_siguiente_lo_reintenta(copia) -> None:
     dsn, _ = copia
     fallos = [OSError("sin sitio"), None]
@@ -196,7 +213,6 @@ def test_nombre_de_copia_no_pasa_de_63_ni_repite(largo) -> None:
     assert (uno == origen + "_p12345_gw3") == (largo <= 52)
     otros = {nombre_de_copia(o, p, g) for o in (origen, origen[:-1] + "y") for p in (12345, 12346) for g in ("gw3", "gw30")}
     assert len(otros) == 8 and max(map(len, otros)) <= 63
-    assert base_limpia.DE_PROCESO.search(uno)[1] == "12345" == base_limpia.DE_PROCESO.search(uno + "_l61")[1]
 
 
 def _pid_muerto() -> int:
@@ -205,31 +221,73 @@ def _pid_muerto() -> int:
     return p.pid
 
 
-def test_vivo() -> None:
-    assert vivo(os.getpid()) and not vivo(_pid_muerto())
+def test_nacio(monkeypatch) -> None:
+    assert int(nacio(os.getpid())) > 0 and nacio(_pid_muerto()) is None
     zombi = subprocess.Popen(["true"])
     os.waitid(os.P_PID, zombi.pid, os.WEXITED | os.WNOWAIT)  # acabo, y nadie lo ha recogido
     try:
-        assert not vivo(zombi.pid)
+        assert nacio(zombi.pid) is None
     finally:
         zombi.wait()
 
+    def escondido(self, *a, **k):
+        raise FileNotFoundError(self)
+    monkeypatch.setattr(base_limpia.Path, "read_text", escondido)
+    assert nacio(os.getpid()) == "" and nacio(_pid_muerto()) is None  # /proc no lo ensena y existe: no se da por muerto
 
-async def test_barre_solo_las_de_procesos_muertos_y_sin_nadie_dentro(copia) -> None:
+
+def _firma(**cambia: object) -> str:
+    """La de este proceso, vivo, con lo que se le cambie."""
+    f = firma(os.getpid())
+    for clave, valor in cambia.items():
+        f = base_limpia.re.sub(rf"{clave}=\S+", f"{clave}={valor}", f)
+    return f
+
+
+def test_de_un_muerto_lo_que_no_se_sabe_es_que_no() -> None:
+    pid, muerto, ahora = os.getpid(), _pid_muerto(), time.time()
+    suya, del_muerto = f"x_p{pid}_gw0", f"x_p{muerto}_gw0"
+    assert not de_un_muerto(suya, _firma(), ahora + 9)
+    assert de_un_muerto(del_muerto, _firma(pid=muerto), 0)
+    assert de_un_muerto(suya, _firma(nacio=1), 0)  # el mismo numero, otro proceso
+    assert not de_un_muerto(del_muerto, _firma(pid=muerto, espacio="pid:[1]"), ahora + 9)  # en un bwrap: aqui no se le ve
+    assert not de_un_muerto(del_muerto, _firma(pid=muerto, maquina="otra"), ahora - 60)  # el servidor es anterior a la copia
+    assert de_un_muerto(del_muerto, _firma(pid=muerto, maquina="otra"), ahora + 60)  # la maquina se apago con ella hecha
+    assert not de_un_muerto("la_guardo", _firma(pid=muerto), 0)
+    for texto in (None, "", "copia de pruebas", _firma(pid=muerto) + " y algo mas", "Mi " + _firma(pid=muerto)):
+        assert not de_un_muerto(del_muerto, texto, ahora + 9)
+
+
+async def test_barre_solo_las_firmadas_de_procesos_muertos_y_sin_nadie_dentro(copia, monkeypatch) -> None:
     dsn = os.environ["TEST_DATABASE_URL"]
     raiz, muerto = f"pru1b_{uuid.uuid4().hex[:8]}", _pid_muerto()
-    se_va = [nombre_de_copia(raiz, muerto, "gw0"), nombre_de_copia(raiz, muerto, "gw1") + "_l61"]
-    se_queda = [nombre_de_copia(raiz, os.getpid(), "gw0"), f"{raiz}_gw0", raiz, nombre_de_copia(raiz, muerto, "gw2")]
+    monkeypatch.setattr(base_limpia, "ROTULO", raiz)  # otra corrida que empiece o acabe ahora no puede barrer estas
+    otro = _pid_muerto()
+
+    def de(pid: int, k: int) -> str:
+        return nombre_de_copia(raiz, pid, f"gw{k}")
+    firmadas = {de(muerto, 0): muerto, de(muerto, 1): muerto, de(os.getpid(), 0): os.getpid(), de(muerto, 2): muerto, de(muerto, 3): muerto,
+                de(muerto, 5): muerto, f"{raiz}_guardada": muerto}
+    se_va = [de(muerto, 0), de(muerto, 1), de(muerto, 1) + "_l61"]
+    se_queda = [de(os.getpid(), 0), f"{raiz}_gw0", raiz, f"{raiz}_guardada",
+                de(muerto, 2),  # con alguien dentro
+                de(muerto, 3), de(muerto, 3) + "_l61",  # con alguien en la hija: se quedan las dos, y la siguiente las reconoce
+                de(muerto, 5),  # la plantilla de esta corrida
+                de(otro, 0), de(muerto, 0) + "_copia", f"{raiz}_p{otro}"]  # sin firma: el nombre solo no dice de quien es
     adm = await asyncpg.connect(_con_base(dsn, "postgres"))
+    dentro = []
     try:
         for b in se_va + se_queda:
             await adm.execute(f'CREATE DATABASE "{b}" TEMPLATE template0')
-        dentro = await asyncpg.connect(_con_base(dsn, se_queda[-1]))
-        barridas = await base_limpia.barre(_con_base(dsn, "postgres"))
-        assert [b for b in barridas if b.startswith(raiz)] == sorted(se_va)
+            if b in firmadas:
+                await adm.execute(f"COMMENT ON DATABASE \"{b}\" IS '{_firma(pid=firmadas[b])}'")
+        dentro = [await asyncpg.connect(_con_base(dsn, b)) for b in (de(muerto, 2), de(muerto, 3) + "_l61")]
+        barridas = await base_limpia.barre(_con_base(dsn, "postgres"), menos=de(muerto, 5))
+        assert sorted(b for b in barridas if b.startswith(raiz)) == sorted(se_va)
         assert {r[0] for r in await adm.fetch("SELECT datname FROM pg_database WHERE starts_with(datname, $1)", raiz)} == set(se_queda)
-        await dentro.close()
     finally:
+        for c in dentro:
+            await c.close()
         await adm.close()
         for b in se_va + se_queda:
             await _borra(dsn, b)

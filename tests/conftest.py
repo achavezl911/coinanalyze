@@ -103,7 +103,7 @@ def pytest_configure(config: pytest.Config) -> None:
         if config.getoption("dist", "no") != "no" and config.getoption("tx", None):  # el que reparte con xdist
             import base_limpia  # aqui dentro: test_l18_saltadas copia este fichero sin lo demas
 
-            asyncio.run(base_limpia.barre(_con_base(dsn, "postgres")))
+            asyncio.run(base_limpia.barre(_con_base(dsn, "postgres"), menos=urllib.parse.urlsplit(dsn).path.lstrip("/")))
             config.pluginmanager.register(base_limpia.Resume(), "base-limpia-pru1")
         return
     import base_limpia
@@ -112,11 +112,16 @@ def pytest_configure(config: pytest.Config) -> None:
     if not re.fullmatch(r"[A-Za-z0-9_]+", origen) or not re.fullmatch(r"gw[0-9]+", proceso):
         raise pytest.UsageError(f"TEST_DATABASE_URL con un nombre de base que no se copia: {origen!r}")
     destino = base_limpia.nombre_de_copia(origen, os.getpid(), proceso)
-    asyncio.run(_copia(dsn, origen, destino))
+
+    async def copia() -> None:
+        await _copia(dsn, origen, destino)
+        await base_limpia.firma_copia(_con_base(dsn, "postgres"), destino)
+
+    asyncio.run(copia())
     _CLONADA["origen"], _CLONADA["destino"] = dsn, destino
     os.environ["TEST_DATABASE_URL"] = _con_base(dsn, destino)
     config.pluginmanager.register(
-        base_limpia.Vigila(config, _con_base(dsn, destino), lambda: _copia(dsn, origen, destino)), "base-limpia-pru1")
+        base_limpia.Vigila(config, _con_base(dsn, destino), copia), "base-limpia-pru1")
 
 
 @pytest.fixture(autouse=True)
@@ -192,7 +197,8 @@ def pytest_unconfigure(config: pytest.Config) -> None:
     elif config.pluginmanager.hasplugin("base-limpia-pru1"):  # el que reparte: sus procesos ya acabaron, bien o mal
         import base_limpia
 
-        asyncio.run(base_limpia.barre(_con_base(os.environ["TEST_DATABASE_URL"], "postgres")))
+        dsn = os.environ["TEST_DATABASE_URL"]
+        asyncio.run(base_limpia.barre(_con_base(dsn, "postgres"), menos=urllib.parse.urlsplit(dsn).path.lstrip("/")))
 
 
 @pytest.fixture(autouse=True)

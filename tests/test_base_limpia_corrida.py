@@ -7,6 +7,7 @@ propia, copiada de la de este proceso. Lo que se comprueba sale de SQL escrito a
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
 import shutil
 import signal
@@ -17,11 +18,13 @@ import uuid
 from pathlib import Path
 
 import asyncpg
+import base_limpia
 import pytest
 from borra_base import borra_base
 from conftest import _con_base, _copia
 
 TESTS = Path(__file__).resolve().parent
+ROTULO = base_limpia.ROTULO
 
 APOYO = '''
 import asyncio, os, time, urllib.parse
@@ -120,11 +123,20 @@ def bases_de(nombre: str) -> list[str]:
     return asyncio.run(lee())
 
 
+def rotulo(carpeta: Path) -> str:
+    """El de las corridas de una prueba: otra que empiece o acabe a la vez en este servidor no barre las suyas a mitad."""
+    return f"PRU-1 {hashlib.sha256(str(carpeta).encode()).hexdigest()[:12]}"
+
+
 def monta(carpeta: Path, ficheros: dict[str, str]) -> Path:
     (carpeta / "tests").mkdir(parents=True)
     for f in ("conftest.py", "saltadas.py", "saltadas_lista.py", "borra_base.py", "base_limpia.py"):
         if (TESTS / f).exists():
             shutil.copy(TESTS / f, carpeta / "tests" / f)
+    if (suya := carpeta / "tests/base_limpia.py").exists():
+        texto = suya.read_text()
+        assert texto.count(f'ROTULO = "{ROTULO}"') == 1
+        suya.write_text(texto.replace(f'ROTULO = "{ROTULO}"', f'ROTULO = "{rotulo(carpeta.parent)}"'))
     shutil.copytree(TESTS / "red_cerrada", carpeta / "tests/red_cerrada", ignore=shutil.ignore_patterns("__pycache__"))
     (carpeta / "pyproject.toml").write_text('[tool.pytest.ini_options]\ntestpaths = ["tests"]\nasyncio_mode = "auto"\npythonpath = ["tests"]\n')
     (carpeta / "tests/apoyo_pru1.py").write_text(APOYO)
@@ -248,10 +260,11 @@ def test_la_linea_nombra_los_cinco_que_mas_dejan(plantilla, tmp_path) -> None:
 
 
 def test_un_proceso_muerto_a_mitad_no_deja_su_base(plantilla, tmp_path) -> None:
+    """Muere en la copia de despues de ensuciar: la nueva tambien va firmada."""
     nombre, dsn = plantilla()
-    muere = f"def test_muere():\n    {SUCIEDADES['filas'][0]}\n    sql('CREATE DATABASE ' + sql('SELECT current_database()') + '_hija', 'SELECT 1')\n    os.kill(os.getpid(), 9)\n"
-    rc, salida = corre(monta(tmp_path / "p", {"test_1.py": muere, "test_2.py": el_que_mira(limpio(dsn))}), dsn, *XDIST)
-    assert rc == 1 and "1 failed" in salida and f"{len(SUCIEDADES) + 2} passed" in salida, salida
+    muere = f"def test_muere():\n    {SUCIEDADES['filas'][0]}\n    sql('CREATE DATABASE ' + sql('SELECT current_database()') + '_l61', 'SELECT 1')\n    os.kill(os.getpid(), 9)\n"
+    rc, salida = corre(monta(tmp_path / "p", {"test_0.py": ensucia("filas"), "test_1.py": muere, "test_2.py": el_que_mira(limpio(dsn))}), dsn, *XDIST)
+    assert rc == 1 and "1 failed" in salida and f"{len(SUCIEDADES) + 3} passed" in salida, salida
     assert "1 proceso(s) murieron sin entregar su cuenta" in salida, salida
     assert bases_de(nombre) == [nombre]
 
@@ -271,6 +284,28 @@ def test_una_corrida_matada_entera_la_limpia_la_siguiente(plantilla, tmp_path) -
     assert len(bases_de(nombre)) == 2
     rc, salida = corre(monta(tmp_path / "q", {"test_1.py": "def test_a(): pass\n"}), dsn, *XDIST)
     assert rc == 0 and bases_de(nombre) == [nombre], salida
+
+
+def test_la_plantilla_con_nombre_de_copia_muerta_no_se_tira(plantilla, tmp_path, monkeypatch) -> None:
+    """La base que pide TEST_DATABASE_URL no es una sobra, aunque la hiciera un proceso muerto. Ni la de otro que solo se le parece."""
+    nombre, dsn = plantilla()
+    muerto = subprocess.Popen(["true"])
+    muerto.wait()
+    sobra, parecida = f"{nombre}_p{muerto.pid}_gw3", f"{nombre}_p{muerto.pid}_gw4"
+    monkeypatch.setattr(base_limpia, "ROTULO", rotulo(tmp_path))
+    firmada = base_limpia.firma(muerto.pid).replace("'", "''")
+
+    async def ordena(*ordenes: str) -> None:
+        adm = await asyncpg.connect(_con_base(dsn, "postgres"))
+        for o in ordenes:
+            await adm.execute(o)
+        await adm.close()
+    asyncio.run(ordena(*(f'CREATE DATABASE "{b}" TEMPLATE "{nombre}"' for b in (sobra, parecida)), f"COMMENT ON DATABASE \"{sobra}\" IS '{firmada}'"))
+    p, q = (monta(tmp_path / c, {"test_1.py": "def test_a(): pass\n"}) for c in "pq")
+    rc, salida = corre(p, _con_base(dsn, sobra), *XDIST)
+    assert rc == 0 and bases_de(nombre) == [nombre, sobra, parecida], salida
+    rc, salida = corre(q, dsn, *XDIST)
+    assert rc == 0 and bases_de(nombre) == [nombre, parecida], salida
 
 
 def test_dos_corridas_a_la_vez_sobre_la_misma_plantilla(plantilla, tmp_path) -> None:
