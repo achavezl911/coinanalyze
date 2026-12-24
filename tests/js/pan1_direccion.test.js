@@ -16,6 +16,79 @@ app.document.getElementById = id => {
 };
 const en = id => app.document.getElementById(id);
 
+// ------------------------------------------------------------------------------------------ 1 · la tarjeta «Largo plazo»
+const NOTA = 'score = suma ponderada (-100..+100). LONG por encima de +15, SHORT por debajo de -15; entre los dos, NEUTRAL.';
+const bajista = (extra = {}) => ({
+  timeframe: '3d', state: 'LH_LL', close: 48000, bos_level: 45000, choch_level: 61394.4, invalidation_level: 61394.4,
+  last_swing_high: { price: 61394.4 }, last_swing_low: { price: 45000 }, ...extra,
+});
+const alcista = (extra = {}) => ({
+  timeframe: '3d', state: 'HH_HL', close: 70000, bos_level: 75000, choch_level: 61394.4, invalidation_level: 61394.4,
+  last_swing_high: { price: 75000 }, last_swing_low: { price: 61394.4 }, ...extra,
+});
+function largo(bias, marco, precio, nota = NOTA) {
+  const dashboard = {
+    scalp: { state: 'No Trade', reason: 'sin flanco', long_score: 51, book_status: 'ok', book_lag_seconds: 1 },
+    barriers: { available: true, decision: 'ESPERAR: precio entre barreras', current_price: precio },
+    cvd_swing: CVD.entera, market_memory: { phase: 'rango', analog_summary: {} },
+  };
+  const m = { structure: 'mixed', flow_state: 'conflicto', momentum_pct: 0.1, bias: 'neutral' };
+  app.renderDecisionBoard(dashboard, { medium_term_alignment: 'mixto', timeframes: { '4h': m, '8h': m, '1d': m } },
+    { bias, score: -25, conviction: 'media', components: [], note: nota }, { horizons: marco ? { '3d': marco } : {} },
+    { rows: [{ status: 'ok' }] }, { regime: 'mixto', event_risk: { level: 'normal' }, alignment: { state: 'mixto' }, limitations: [] });
+  const tarjeta = en('decision-horizons').children[2];
+  const plan = tarjeta.walk().find(n => n.classList.contains('horizon-plan'));
+  return Object.fromEntries(plan.children.map(f => [f.children[0].textContent, f.children[1].textContent]));
+}
+
+test('salida · un SHORT falla si el precio SUBE por encima del nivel; un LONG, si lo pierde', () => {
+  assert.equal(largo('SHORT', bajista(), 48000)['Salir si'], 'Tesis inválida si el precio sube por encima de 61,394.4 (estructura 3D)');
+  assert.equal(largo('LONG', alcista(), 70000)['Salir si'], 'Tesis inválida si el precio pierde 61,394.4 (estructura 3D)');
+});
+
+test('salida · con el nivel ya cruzado la tesis esta rota y no se ofrece como salida; en el nivel justo, no', () => {
+  for (const [lado, marco, fuera] of [['SHORT', bajista, 0.1], ['LONG', alcista, -0.1]]) {
+    const rota = largo(lado, marco(), 61394.4 + fuera)['Salir si'];
+    assert.match(rota, /^Tesis ya rota: el precio, 61,39[34]\.[35], está por (encima|debajo) de 61,394\.4/);
+    assert.doesNotMatch(rota, /inválida/);
+    assert.match(largo(lado, marco(), 61394.4)['Salir si'], /^Tesis inválida si/);
+    assert.match(largo(lado, marco(), 61394.4 - fuera)['Salir si'], /^Tesis inválida si/);
+  }
+  // el precio ha vuelto, pero el ultimo cierre lo paso: la ruta ya no sirve el nivel como invalidacion
+  const cierre = largo('SHORT', bajista({ close: 62000, invalidation_level: undefined }), 48000)['Salir si'];
+  assert.equal(cierre, 'Tesis ya rota: el último cierre, 62,000, está por encima de 61,394.4 (estructura 3D)');
+});
+
+test('salida · la estructura del otro lado, la mixta y la que falta no dan nivel', () => {
+  const sinCifra = (...args) => { const t = largo(...args)['Salir si']; assert.doesNotMatch(t, /\d{2}|undefined|NaN|null/, t); return t; };
+  assert.equal(sinCifra('SHORT', alcista(), 48000), 'La estructura 3D es alcista: no da nivel de salida para un SHORT');
+  assert.equal(sinCifra('LONG', bajista(), 48000), 'La estructura 3D es bajista: no da nivel de salida para un LONG');
+  assert.equal(sinCifra('SHORT', bajista({ state: 'mixed', invalidation_level: null }), 48000), 'Estructura 3D mixta: no da nivel de salida');
+  assert.equal(sinCifra('SHORT', { timeframe: '3d' }, 48000), 'Sin dato: la estructura 3D no está medida');
+  assert.equal(sinCifra('SHORT', null, 48000), 'Sin dato: la estructura 3D no está medida', 'la ruta caida');
+  assert.equal(sinCifra('SHORT', bajista({ choch_level: null, invalidation_level: null }), 48000), 'Sin dato: la estructura 3D llega sin nivel');
+  assert.equal(sinCifra('NEUTRAL', bajista(), 48000), 'Sin lado: no hay tesis que invalidar');
+  assert.match(largo('SHORT', bajista(), null)['Salir si'], /precio actual sin dato/, 'sin precio no se sabe si ya se cruzo');
+});
+
+test('confirmar · cada lado rompe su extremo, tambien con la estructura mixta', () => {
+  assert.match(largo('SHORT', bajista(), 48000).Confirmar, /^Cierre 3D bajo 45,000 /);
+  assert.match(largo('LONG', alcista(), 70000).Confirmar, /^Cierre 3D sobre 75,000 /);
+  const mixta = { timeframe: '3d', state: 'mixed', bos_level: 60000, choch_level: 45000, last_swing_high: { price: 60000 }, last_swing_low: { price: 45000 } };
+  assert.match(largo('SHORT', mixta, 48000).Confirmar, /^Cierre 3D bajo 45,000 /);
+  assert.match(largo('LONG', mixta, 48000).Confirmar, /^Cierre 3D sobre 60,000 /);
+  assert.match(largo('LONG', { timeframe: '3d' }, 48000).Confirmar, /^Sin dato: /);
+});
+
+test('umbral · es el que sirve la ruta, y sin el no se escribe ninguna cifra', () => {
+  assert.equal(largo('NEUTRAL', bajista(), 48000).Confirmar, 'Score swing fuera de ±15 y estructura diaria confirmada');
+  assert.match(largo('NEUTRAL', bajista(), 48000, NOTA.replaceAll('15', '22.5')).Confirmar, /±22\.5 /);
+  for (const nota of [undefined, '', 'otra nota']) {
+    const t = largo('NEUTRAL', bajista(), 48000, nota === undefined ? null : nota).Confirmar;
+    assert.match(t, /umbral sin dato/); assert.doesNotMatch(t, /\d/);
+  }
+});
+
 // ------------------------------------------------------------------------------------------------ 2 · el panel de la Mesa
 test('mesa · un nivel que el cierre ya cruzo dice «ya rota»; el que falta, N/D', () => {
   const m = mesa.cargaMesa().ctx;

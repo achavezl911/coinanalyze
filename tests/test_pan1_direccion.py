@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import random
+import re
 from datetime import UTC, date, datetime, time, timedelta
 
 import asyncpg
@@ -232,6 +233,23 @@ def test_quien_paga_ahora_no_es_un_sesgo_por_debajo_de_la_tasa_base():
     assert {lee(t, 0.01) for t in (0.01, 0.000001)} == {"longs pagan la tasa base (0.01 %) o menos: sin sesgo"}
     assert (lee(0.0, 0.0), lee(-0.000001, 0.0)) == ("neutro", "shorts pagan (sesgo corto)")
     assert lee(None, 0.01) is None and lee(0.02, None) is None
+
+
+# ---------------------------------------------------------------------------------------- 1 · el umbral que dice la ruta
+def test_la_nota_lleva_el_umbral_que_decide(monkeypatch):
+    def corre(estado, funding):
+        return s.compute_swing_score({
+            "structure_detail": {"horizons": {"1d": {"state": estado}}},
+            "macro_context": {"metrics": [{"key": "fr_avg", "percentile": 90, "value": funding}]},
+        })
+
+    r = corre("LH_LL", 0.005)
+    dicho = re.search(r"SHORT por debajo de -(\d+)", r["note"])
+    assert (r["score"], r["bias"]) == (-25.0, "SHORT") and dicho and float(dicho[1]) == 15
+    assert corre("mixed", 0.02)["score"] == -15.0 and corre("mixed", 0.02)["bias"] == "NEUTRAL", "justo en el umbral no toma lado"
+    monkeypatch.setattr(s, "UMBRAL_SESGO", 30)
+    r = corre("LH_LL", 0.005)
+    assert r["bias"] == "NEUTRAL" and "SHORT por debajo de -30" in r["note"], "la nota y la decision salen de la misma constante"
 
 
 # ----------------------------------------------------------- todas las lecturas de sesiones, con la base de verdad

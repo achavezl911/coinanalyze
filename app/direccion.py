@@ -11,6 +11,9 @@ from typing import Any
 
 from app.metrics import optional_finite
 
+# El score de fondo (-100..+100) toma lado al PASAR de aqui. Lo dice la nota de swing_score y la pagina lo copia de alli.
+UMBRAL_SESGO = 15
+
 # La tasa que se paga cuando nadie esta amontonado: 0.01 % cada 8 horas. fr_close y fr_avg vienen en esa misma unidad, puntos
 # porcentuales por periodo de 8 h (app/carry.py). Se compara con seis decimales, los del proveedor: la media de 288
 # marcas de 0.01 puede salir 0.010000000000000002.
