@@ -101,10 +101,11 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1722`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:825`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1764`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:831`
+  - la llena `app.scalp_collector._write_enteros` (INSERT) — `app/scalp_collector.py:860`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:792`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
@@ -128,8 +129,8 @@ LEE:
   - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:869`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:933`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:911`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:975`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
@@ -145,8 +146,8 @@ LEE:
   - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:46`
   - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:82`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:459`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:479`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:483`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:503`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

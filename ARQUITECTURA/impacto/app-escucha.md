@@ -8,15 +8,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`mensajes`](#mensajes) | 657 | 0 | **0** | 21 ↑ | **0** |
-| [`reloj_de`](#reloj-de) | 95 | 0 | **0** | 13 ↑ | **0** |
-| [`segundos_cubiertos`](#segundos-cubiertos) | 574 | 0 | **0** | 13 ↑ | **0** |
+| [`mensajes`](#mensajes) | 666 | 0 | **0** | 22 ↑ | **0** |
+| [`reloj_de`](#reloj-de) | 96 | 0 | **0** | 13 ↑ | **0** |
+| [`segundos_cubiertos`](#segundos-cubiertos) | 583 | 0 | **0** | 13 ↑ | **0** |
 
 ## mensajes
 
-`app/escucha.py:657` · clave completa `app.escucha.mensajes`
+`app/escucha.py:666` · clave completa `app.escucha.mensajes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -29,9 +29,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 21 rutas · **cota superior**
+### Por tabla · k<=2 — 22 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (22 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -41,6 +41,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `scalp_signal_snapshot` — la escribe `app.scalp_collector.persist_scalp_signals`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
+- `spot_trades_realtime` — la escribe `app.ws_collector.flush_realtime`
 
 Y esas tablas las leen:
 
@@ -56,6 +57,7 @@ Y esas tablas las leen:
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
+- [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -66,7 +68,7 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**21 rutas se enteran SOLO por el dato**, sin
+**22 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -81,6 +83,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
+- [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
@@ -91,11 +94,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## reloj_de
 
-`app/escucha.py:95` · clave completa `app.escucha.reloj_de`
+`app/escucha.py:96` · clave completa `app.escucha.reloj_de`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
 
@@ -158,7 +161,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## segundos_cubiertos
 
-`app/escucha.py:574` · clave completa `app.escucha.segundos_cubiertos`
+`app/escucha.py:583` · clave completa `app.escucha.segundos_cubiertos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
 
