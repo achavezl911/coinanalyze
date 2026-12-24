@@ -160,6 +160,20 @@ test('libro · la tabla lo pinta en sus dos columnas', () => {
   assert.deepEqual(celdas.slice(-2), ['pegado al precio: nada que ver', 'a 0.0783% (4.5 ticks)']);
 });
 
+// ------------------------------------------------------------------------------------------------ 7 · la confianza
+test('confianza · ninguna tasa de acierto escrita a mano', () => {
+  for (const e of ['alta', 'media', 'baja', 'ALTA']) {
+    const dl = new Node('dl');
+    app.confianzaRow(dl, e);
+    assert.match(dl.textContent, new RegExp(e.toLowerCase()));
+    assert.doesNotMatch(dl.textContent, /\d|acertado|observaciones/, 'una cifra sin fecha ni moneda');
+    assert.match(dl.textContent, e === 'baja' ? /SIN dirección/ : /sin dato/);
+  }
+  const dl = new Node('dl');
+  app.confianzaRow(dl, null);
+  assert.match(dl.textContent, /N\/D/);
+});
+
 // ------------------------------------------------------------------------------------------------ 2 · el panel de la Mesa
 test('mesa · un nivel que el cierre ya cruzo dice «ya rota»; el que falta, N/D', () => {
   const m = mesa.cargaMesa().ctx;
