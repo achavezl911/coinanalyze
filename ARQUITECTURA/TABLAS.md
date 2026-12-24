@@ -830,9 +830,9 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 La escriben:
 
-- `app.db.heartbeat` — **INSERT** en `app/db.py:536`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:592`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:665`
+- `app.db.heartbeat` — **INSERT** en `app/db.py:547`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:603`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:676`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -1034,7 +1034,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `libro_honda` — la escriben 1: `app/libro_honda.py:195`
 - `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
 - `libro_reposicion` — la escriben 1: `app/libro_reposicion.py:30`
-- `market_assets` — la escriben 1: `app/db.py:314`
+- `market_assets` — la escriben 1: `app/db.py:325`
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:194`, `app/opciones_oi.py:63`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:273`, `app/opciones_oi.py:68`
@@ -1053,8 +1053,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `orderflow_umbral` — la escriben 2: `app/orderflow.py:1869`, `app/orderflow.py:1872`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
-- `service_ownership` — la escriben 2: `app/db.py:394`, `app/db.py:400`
+- `service_ownership` — la escriben 2: `app/db.py:405`, `app/db.py:411`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:590`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:603`
-- `symbols` — la escriben 1: `app/db.py:319`
+- `symbols` — la escriben 1: `app/db.py:330`
 

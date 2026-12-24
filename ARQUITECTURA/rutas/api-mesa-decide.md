@@ -74,9 +74,9 @@ LEE:
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:911`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:975`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:547`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:603`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:676`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1559`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
@@ -104,7 +104,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-62 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+63 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -113,7 +113,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:479`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
-<details><summary>Alcanzables de forma indirecta (59)</summary>
+<details><summary>Alcanzables de forma indirecta (60)</summary>
 
 - `app.ai_context._corte_unico` — `app/ai_context.py:919`
 - `app.ai_context._dura` — `app/ai_context.py:1500`
@@ -136,14 +136,15 @@ Llamadas directas del handler:
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.db._ingest_required_max_ages` — `app/db.py:49`
 - `app.db.ai_context_required_max_ages` — `app/db.py:65`
-- `app.db.required_heartbeat_failures` — `app/db.py:172`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
+- `app.db.estado_de_latido` — `app/db.py:172`
+- `app.db.required_heartbeat_failures` — `app/db.py:187`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1048`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1143`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1241`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:545`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:111`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:112`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:592`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:979`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:568`
@@ -155,7 +156,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1252`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2384`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2370`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:85`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:86`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1323`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:151`
@@ -269,7 +270,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.setups.oi_price_reading` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 38 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 39 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

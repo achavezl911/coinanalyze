@@ -144,14 +144,14 @@ Llamadas directas del handler:
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:545`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:111`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:112`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:592`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:568`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:504`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:516`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:560`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:85`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:86`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:151`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:232`

@@ -19,19 +19,19 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `analog_summary` | literal en app/interpretation.py:583 |
-| `analogs` | literal en app/interpretation.py:582 |
-| `available` | literal en app/interpretation.py:566 |
-| `coverage` | literal en app/interpretation.py:567 |
-| `current` | literal en app/interpretation.py:575 |
-| `historical_tilt` | literal en app/interpretation.py:574 |
-| `method` | literal en app/interpretation.py:590 |
-| `phase` | literal en app/interpretation.py:573 |
-| `reason` | literal en app/interpretation.py:487 |
-| `sessions` | literal en app/interpretation.py:486 |
-| `source` | literal en app/interpretation.py:591 |
+| `analog_summary` | literal en app/interpretation.py:596 |
+| `analogs` | literal en app/interpretation.py:595 |
+| `available` | literal en app/interpretation.py:579 |
+| `coverage` | literal en app/interpretation.py:580 |
+| `current` | literal en app/interpretation.py:588 |
+| `historical_tilt` | literal en app/interpretation.py:587 |
+| `method` | literal en app/interpretation.py:603 |
+| `phase` | literal en app/interpretation.py:586 |
+| `reason` | literal en app/interpretation.py:500 |
+| `sessions` | literal en app/interpretation.py:499 |
+| `source` | literal en app/interpretation.py:604 |
 | `symbol` | literal en app/scalp_logic.py:1769 |
-| `warning` | literal en app/interpretation.py:592 |
+| `warning` | literal en app/interpretation.py:605 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -62,8 +62,8 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation._memory_features` — `app/interpretation.py:447`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:475`
+- `app.interpretation._memory_features` — `app/interpretation.py:460`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:488`
 - `app.interpretation.number` — `app/interpretation.py:12`
 
 </details>

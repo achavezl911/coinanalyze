@@ -146,9 +146,9 @@ LEE:
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:911`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:975`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:547`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:603`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:676`
 - `predicted_funding_rate` — `sql/schema.sql:261`, 7 columnas
   - la llena `app.datos.predicted_funding_rate.upsert` (INSERT) — `app/datos/predicted_funding_rate.py:16`
   - la llena `app.datos.predicted_funding_rate.retencion` (DELETE) — `app/datos/predicted_funding_rate.py:26`
@@ -192,7 +192,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-229 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+232 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -201,7 +201,7 @@ Llamadas directas del handler:
 - `app.ai_context.normalize_profile` — `app/ai_context.py:234`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
-<details><summary>Alcanzables de forma indirecta (226)</summary>
+<details><summary>Alcanzables de forma indirecta (229)</summary>
 
 - `app.ai_context._armar_sobre` — `app/ai_context.py:973`
 - `app.ai_context._corte_unico` — `app/ai_context.py:919`
@@ -244,7 +244,8 @@ Llamadas directas del handler:
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.db._ingest_required_max_ages` — `app/db.py:49`
 - `app.db.ai_context_required_max_ages` — `app/db.py:65`
-- `app.db.required_heartbeat_failures` — `app/db.py:172`
+- `app.db.estado_de_latido` — `app/db.py:172`
+- `app.db.required_heartbeat_failures` — `app/db.py:187`
 - `app.external_macro._acaban_antes` — `app/external_macro.py:751`
 - `app.external_macro._btc_return_5d` — `app/external_macro.py:784`
 - `app.external_macro._calendario_hasta` — `app/external_macro.py:740`
@@ -257,31 +258,33 @@ Llamadas directas del handler:
 - `app.external_macro.build_external_macro_context` — `app/external_macro.py:872`
 - `app.external_macro.external_macro_context` — `app/external_macro.py:1134`
 - `app.field_disambiguation.build` — `app/field_disambiguation.py:72`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
-- `app.interpretation._consecutive_run` — `app/interpretation.py:608`
-- `app.interpretation._cvd_calendar` — `app/interpretation.py:633`
-- `app.interpretation._cvd_counts` — `app/interpretation.py:648`
-- `app.interpretation._cvd_coverage` — `app/interpretation.py:776`
-- `app.interpretation._cvd_missing` — `app/interpretation.py:883`
-- `app.interpretation._cvd_observation` — `app/interpretation.py:661`
-- `app.interpretation._cvd_range` — `app/interpretation.py:729`
-- `app.interpretation._cvd_rows` — `app/interpretation.py:622`
-- `app.interpretation._cvd_side` — `app/interpretation.py:828`
-- `app.interpretation._cvd_window_ok` — `app/interpretation.py:654`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1048`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1143`
+- `app.interpretation._consecutive_run` — `app/interpretation.py:621`
+- `app.interpretation._cvd_calendar` — `app/interpretation.py:646`
+- `app.interpretation._cvd_counts` — `app/interpretation.py:661`
+- `app.interpretation._cvd_coverage` — `app/interpretation.py:789`
+- `app.interpretation._cvd_missing` — `app/interpretation.py:896`
+- `app.interpretation._cvd_observation` — `app/interpretation.py:674`
+- `app.interpretation._cvd_range` — `app/interpretation.py:742`
+- `app.interpretation._cvd_rows` — `app/interpretation.py:635`
+- `app.interpretation._cvd_side` — `app/interpretation.py:841`
+- `app.interpretation._cvd_vuelve` — `app/interpretation.py:903`
+- `app.interpretation._cvd_window_ok` — `app/interpretation.py:667`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:148`
-- `app.interpretation._memory_features` — `app/interpretation.py:447`
-- `app.interpretation._minutos` — `app/interpretation.py:772`
-- `app.interpretation._percentile` — `app/interpretation.py:443`
-- `app.interpretation._session_days` — `app/interpretation.py:596`
-- `app.interpretation._since` — `app/interpretation.py:890`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
-- `app.interpretation.cvd_swing_read` — `app/interpretation.py:898`
-- `app.interpretation.evaluate_setups` — `app/interpretation.py:160`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:475`
-- `app.interpretation.notas_de_lo_callado` — `app/interpretation.py:231`
+- `app.interpretation._memory_features` — `app/interpretation.py:460`
+- `app.interpretation._minutos` — `app/interpretation.py:785`
+- `app.interpretation._pendiente_corta` — `app/interpretation.py:163`
+- `app.interpretation._percentile` — `app/interpretation.py:456`
+- `app.interpretation._session_days` — `app/interpretation.py:609`
+- `app.interpretation._since` — `app/interpretation.py:916`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:849`
+- `app.interpretation.cvd_swing_read` — `app/interpretation.py:924`
+- `app.interpretation.evaluate_setups` — `app/interpretation.py:172`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:488`
+- `app.interpretation.notas_de_lo_callado` — `app/interpretation.py:244`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1241`
 - `app.liq_escucha._lectura` — `app/liq_escucha.py:85`
 - `app.liq_escucha._silencios` — `app/liq_escucha.py:24`
 - `app.liq_escucha._une` — `app/liq_escucha.py:73`
@@ -312,7 +315,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._binned` — `app/scalp_logic.py:3650`
 - `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3314`
 - `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6175`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:111`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:112`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:592`
 - `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3233`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:969`
@@ -359,7 +362,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2370`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3243`
 - `app.scalp_logic._ultimo_cubo` — `app/scalp_logic.py:2654`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:85`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:86`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1323`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:151`
@@ -524,7 +527,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.config.realtime_leg_fresh` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-config.md) |
-| _… y 205 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 208 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -105,9 +105,9 @@ LEE:
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:911`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:975`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:547`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:603`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:676`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:483`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:503`
@@ -133,7 +133,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-50 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+51 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -141,15 +141,16 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.scalp_logic.feed_quality_view` — `app/scalp_logic.py:5657`
 
-<details><summary>Alcanzables de forma indirecta (48)</summary>
+<details><summary>Alcanzables de forma indirecta (49)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
+- `app.db.estado_de_latido` — `app/db.py:172`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.metrics.optional_finite` — `app/metrics.py:101`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:545`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:111`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:112`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:592`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:568`
 - `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
@@ -169,7 +170,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4647`
 - `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4567`
 - `app.scalp_logic._ultimo_cubo` — `app/scalp_logic.py:2654`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:85`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:86`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:151`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:232`
@@ -282,8 +283,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.score_component` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.setups.classify_oi` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
 | `app.setups.oi_price_reading` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
-| `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 26 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| `app.db.estado_de_latido` | 7 | **0** | 14 ↑ | **7** | [impacto](../impacto/app-db.md) |
+| _… y 27 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

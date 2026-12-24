@@ -266,10 +266,10 @@ Llamadas directas del handler:
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1048`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1143`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1241`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.metrics.optional_finite` — `app/metrics.py:101`
@@ -279,7 +279,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3254`
 - `app.scalp_logic._banda` — `app/scalp_logic.py:5422`
 - `app.scalp_logic._bps` — `app/scalp_logic.py:5348`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:111`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:112`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:592`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:969`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:979`
@@ -306,7 +306,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2370`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3243`
 - `app.scalp_logic._ultimo_cubo` — `app/scalp_logic.py:2654`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:85`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:86`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1323`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:151`

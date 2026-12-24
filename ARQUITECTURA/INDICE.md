@@ -8,8 +8,8 @@
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 228 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 229 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 231 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 232 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/context/liq-burst` | GET | 4 | 2 | 11 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
@@ -21,11 +21,11 @@
 | `/api/cvd/divergence` | GET | 13 | 3 | 12 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 6 | 4 | 26 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 4 | 26 | [ficha](rutas/api-daily.md) |
-| `/api/dashboard/state` | GET | 168 | 16 | 67 | [ficha](rutas/api-dashboard-state.md) |
-| `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
+| `/api/dashboard/state` | GET | 168 | 16 | 69 | [ficha](rutas/api-dashboard-state.md) |
+| `/api/data-confidence` | GET | 6 | 5 | 8 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 16 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
-| `/api/desk/state` | GET | 26 | 13 | 92 | [ficha](rutas/api-desk-state.md) |
+| `/api/desk/state` | GET | 26 | 13 | 93 | [ficha](rutas/api-desk-state.md) |
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 54 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
@@ -33,7 +33,7 @@
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 9 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 4 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
-| `/api/healthz` | GET | 9 | 4 | 9 | [ficha](rutas/api-healthz.md) |
+| `/api/healthz` | GET | 9 | 4 | 10 | [ficha](rutas/api-healthz.md) |
 | `/api/hypothesis` | GET | 83 | 13 | 97 | [ficha](rutas/api-hypothesis.md) |
 | `/api/level/breakout` | GET | 1 | 1 | 17 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-cobertura.md) |
@@ -47,7 +47,7 @@
 | `/api/macro-context` | GET | 7 | 1 | 10 | [ficha](rutas/api-macro-context.md) |
 | `/api/market-impact` | GET | 6 | 2 | 7 | [ficha](rutas/api-market-impact.md) |
 | `/api/market-memory` | GET | 13 | 1 | 6 | [ficha](rutas/api-market-memory.md) |
-| `/api/mesa/decide` | GET | 3 | 15 | 62 | [ficha](rutas/api-mesa-decide.md) |
+| `/api/mesa/decide` | GET | 3 | 15 | 63 | [ficha](rutas/api-mesa-decide.md) |
 | `/api/mesa/entradas` | GET | 8 | 8 | 82 | [ficha](rutas/api-mesa-entradas.md) |
 | `/api/ohlcv` | GET | 6 | 4 | 24 | [ficha](rutas/api-ohlcv.md) |
 | `/api/oi` | GET | 19 | 4 | 22 | [ficha](rutas/api-oi.md) |
@@ -73,9 +73,9 @@
 | `/api/positioning` | GET | 17 | 1 | 3 | [ficha](rutas/api-positioning.md) |
 | `/api/price-barriers` | GET | 15 | 5 | 10 | [ficha](rutas/api-price-barriers.md) |
 | `/api/profile` | GET | 14 | 5 | 38 | [ficha](rutas/api-profile.md) |
-| `/api/quality/feeds` | GET | 7 | 10 | 50 | [ficha](rutas/api-quality-feeds.md) |
+| `/api/quality/feeds` | GET | 7 | 10 | 51 | [ficha](rutas/api-quality-feeds.md) |
 | `/api/range/validate` | GET | 1 | 1 | 11 | [ficha](rutas/api-range-validate.md) |
-| `/api/rango/estructura` | GET | 51 | 5 | 10 | [ficha](rutas/api-rango-estructura.md) |
+| `/api/rango/estructura` | GET | 13 | 5 | 12 | [ficha](rutas/api-rango-estructura.md) |
 | `/api/reference-levels` | GET | 22 | 1 | 3 | [ficha](rutas/api-reference-levels.md) |
 | `/api/scalp/absorption` | GET | **0 · PENDIENTE** | 2 | 9 | [ficha](rutas/api-scalp-absorption.md) |
 | `/api/scalp/alerts` | GET | 2 | 8 | 27 | [ficha](rutas/api-scalp-alerts.md) |
@@ -87,7 +87,7 @@
 | `/api/scalp/orderbook` | GET | 7 | 1 | 3 | [ficha](rutas/api-scalp-orderbook.md) |
 | `/api/scalp/signals` | GET | 9 | 1 | 3 | [ficha](rutas/api-scalp-signals.md) |
 | `/api/scalp/summary` | GET | 69 | 8 | 25 | [ficha](rutas/api-scalp-summary.md) |
-| `/api/setup` | GET | 8 | 3 | 12 | [ficha](rutas/api-setup.md) |
+| `/api/setup` | GET | 8 | 3 | 13 | [ficha](rutas/api-setup.md) |
 | `/api/signals/execution` | GET | 10 | 2 | 4 | [ficha](rutas/api-signals-execution.md) |
 | `/api/signals/ledger` | GET | 11 | 1 | 4 | [ficha](rutas/api-signals-ledger.md) |
 | `/api/signals/outcomes` | GET | 8 | 2 | 4 | [ficha](rutas/api-signals-outcomes.md) |
