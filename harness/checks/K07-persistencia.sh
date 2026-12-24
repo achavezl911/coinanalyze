@@ -22,6 +22,12 @@
 # CERO persistencia. Se mide lo que el CI realmente ejecuto, leyendo el resumen de
 # pytest del ultimo run de main. Eso es un oraculo de comportamiento, no de texto.
 #
+# QUE SALTOS (NOC-1, 2026-12-24). Hasta hoy el tope era un numero fijo, 100, puesto cuando nadie apuntaba los saltos: el dia
+# que 165 pruebas de nginx se saltaron por no tener nginx, este check salio ROJO diciendo «la persistencia sigue sin
+# ejecutarse», y era falso. Desde L18 la CI escribe el nombre y el motivo de cada salto y falla si no esta en
+# tests/saltadas-permitidas.tsv. Se juzga eso (K07-saltadas.py): ROJO si un salto tiene que ver con la base, por su motivo o
+# por su fichero, y si los saltos no son los de la lista DE ESE MISMO commit.
+#
 # Y que el espejo sirve para esto ya esta probado (2026-08-25):
 #   TEST_DATABASE_URL=postgresql://root@/coinalyze_espejo?host=/var/run/postgresql
 #   pytest tests/test_pr25_research_knowledge_time_postgres.py -q  ->  16 passed
@@ -34,11 +40,10 @@ REPO=${_REPO_LLAMANTE:-${REPO:-/srv/coinanalyze/repo}}
 # debajo para dar margen a que alguno se reorganice, pero muy por encima de 1052:
 # solo se alcanza si los *_postgres.py se ejecutan de verdad.
 SUELO=${K07_SUELO:-1200}
-# Hoy hay 215 saltados, de los que 167 son la persistencia. Si esos corren, los
-# saltos tienen que bajar de 100 con holgura.
-SALTOS_MAX=${K07_SALTOS_MAX:-100}
+AYUDANTE="$REPO/harness/checks/K07-saltadas.py"
 
 command -v gh >/dev/null 2>&1 || { echo "NO MEDIDO: no hay gh"; exit 2; }
+[ -r "$AYUDANTE" ] || { echo "NO MEDIDO: no encuentro $AYUDANTE"; exit 2; }
 [ -r "$REPO/.github/workflows/ci.yml" ] || { echo "NO MEDIDO: no se lee ci.yml"; exit 2; }
 
 fallos=""
@@ -85,15 +90,19 @@ if [ -n "$omision" ]; then
     || nomed "$omitio, y ese run no lleva la marca arbol-${arbol:0:12}: no consta que probara el MISMO arbol"
   donde="el PR de su mismo arbol (${arbol:0:12}, run $run_pruebas, pull_request en success)"
 fi
-resumen=$(cd "$REPO" && gh run view "$run_pruebas" --log 2>/dev/null | grep -oE '[0-9]+ passed(, [0-9]+ skipped)?' | tail -1)
-[ -n "$resumen" ] || { echo "NO MEDIDO: el log del run $run_pruebas no trae resumen de pytest"; exit 2; }
-
-pasan=$(printf '%s' "$resumen" | grep -oE '^[0-9]+')
-saltan=$(printf '%s' "$resumen" | grep -oE '[0-9]+ skipped' | grep -oE '^[0-9]+')
-saltan=${saltan:-0}
-
+# La lista es la del commit de main: si omitio las pruebas, su arbol es el mismo que probo el PR (exigencia 3).
+lista=$(mktemp) || { echo "NO MEDIDO: sin sitio para un fichero temporal"; exit 2; }
+trap 'rm -f "$lista"' EXIT
+(cd "$REPO" && gh api -H 'Accept: application/vnd.github.raw+json' \
+  "repos/{owner}/{repo}/contents/tests/saltadas-permitidas.tsv?ref=$cabeza") >"$lista" 2>/dev/null \
+  || { echo "NO MEDIDO: no se pudo leer tests/saltadas-permitidas.tsv del commit ${cabeza:0:12}"; exit 2; }
+dicho=$(cd "$REPO" && gh run view "$run_pruebas" --log 2>/dev/null | python3 -I "$AYUDANTE" "$lista"; exit "${PIPESTATUS[1]}"); rc=$?
+case "$rc" in
+  0|1) IFS=$'\t' read -r pasan saltan en_lista malos <<<"$dicho" ;;
+  *) echo "NO MEDIDO: el log del run $run_pruebas ${dicho:-no se pudo juzgar}"; exit 2 ;;
+esac
 [ "$pasan" -ge "$SUELO" ] || fallos="$fallos; $donde paso $pasan tests, por debajo del suelo $SUELO"
-[ "$saltan" -le "$SALTOS_MAX" ] || fallos="$fallos; salto $saltan tests, mas de $SALTOS_MAX: la persistencia sigue sin ejecutarse"
+[ "$rc" -eq 0 ] || fallos="$fallos; $donde salto $saltan tests: $malos"
 
 [ -z "${fallos# }" ] || { printf '%s\n' "${fallos#; }" | sed 's/^ //'; exit 1; }
-echo "ci.yml define TEST_DATABASE_URL y $donde paso $pasan tests saltando $saltan"
+echo "ci.yml define TEST_DATABASE_URL y $donde paso $pasan tests saltando $saltan, ninguno de la base y todos en la lista de su commit ($en_lista lineas)"
