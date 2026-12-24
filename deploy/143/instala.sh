@@ -6,7 +6,8 @@
 # las libretas (coinalyze-libretas), el diario de entradas
 # (coinalyze-diario-cuarto y -dia, con el python del sistema: E-01), el vigia de 143 (coinalyze-vigia143, T5 B), la restauracion
 # del archivo (coinalyze-k01b, T1, con su TABLESPACE si /mnt/k01b/ts existe), la copia fuera del nodo
-# (coinalyze-copia-fuera, T2), verify cada noche (coinalyze-verify-noche, T18b) y el cron de capta-healthz (K05),
+# (coinalyze-copia-fuera, T2), verify cada noche (coinalyze-verify-noche, T18b), las dos copias diarias de lo que 140 poda
+# (coin-copia-dato y coin-liq-evento, CER-2) y el cron de capta-healthz (K05),
 # y quita del crontab de root la linea vieja de capta-healthz (dos crons escribirian dos muestras por minuto).
 #
 # DE DONDE SALE LA COPIA (T18b). NO del repo de devops (/srv/coinanalyze/repo): alli devops mueve origin/main, los
@@ -39,7 +40,8 @@ UNITS=(coinalyze-bot-semanal.service coinalyze-bot-semanal.timer coinalyze-libre
        coinalyze-diario-cuarto.service coinalyze-diario-cuarto.timer coinalyze-diario-dia.service coinalyze-diario-dia.timer
        coinalyze-vigia143.service coinalyze-vigia143.timer coinalyze-k01b.service coinalyze-k01b.timer
        coinalyze-copia-fuera.service coinalyze-copia-fuera.timer
-       coinalyze-verify-noche.service coinalyze-verify-noche.timer)
+       coinalyze-verify-noche.service coinalyze-verify-noche.timer
+       coin-copia-dato.service coin-copia-dato.timer coin-liq-evento.service coin-liq-evento.timer)
 K01B_TS=/mnt/k01b/ts
 PANEL_USER=nobody
 
@@ -153,7 +155,8 @@ for u in "${UNITS[@]}"; do
 done
 systemctl daemon-reload
 systemctl enable --now coinalyze-libretas.timer coinalyze-diario-cuarto.timer coinalyze-diario-dia.timer \
-  coinalyze-vigia143.timer coinalyze-k01b.timer coinalyze-copia-fuera.timer coinalyze-verify-noche.timer
+  coinalyze-vigia143.timer coinalyze-k01b.timer coinalyze-copia-fuera.timer coinalyze-verify-noche.timer \
+  coin-copia-dato.timer coin-liq-evento.timer
 # 2026-12-21 (dueno): informe semanal APAGADO hasta que el bot quede arreglado (el rol de lectura no lee bot_* ni debe;
 # L12 cancelada). Sus dos ficheros se siguen instalando (UNITS); para encenderlo, devolver coinalyze-bot-semanal.timer al
 # enable de arriba y quitar este disable. Idempotente: si ya esta apagado no hace nada, y una reinstalacion no lo enciende.

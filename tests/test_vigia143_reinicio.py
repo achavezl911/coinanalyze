@@ -338,8 +338,8 @@ HORARIO = {
     DIA: (86400, 420, 60, True, (30, 200, 700)),
     K01B: (604800, 3 * 86400 + 70200, 60, True, (3600, 20000, 40000)),  # 1970-01-04 fue domingo
     VERIFY: (86400, 22800, 60, False, (3000, 6000, 9000)),
-    "coin-copia-dato": (86400, 10800, 60, True, (300, 1500, 7000)),  # CER-2: la hora y la duracion son supuestas (no estan en el repo)
-    "coin-liq-evento": (86400, 14400, 60, True, (60, 600, 3000)),
+    "coin-copia-dato": (86400, 3000, 60, True, (19, 29, 900)),
+    "coin-liq-evento": (86400, 2400, 60, True, (1, 2, 300)),
 }
 CERCA = 6000
 BASE = int(_t("2026-12-19T00:00:00Z").timestamp())

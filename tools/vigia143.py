@@ -45,9 +45,7 @@ CONTRATO (P1)
                    corridas (fallidas o en curso), cuando la primera de ellas ya pasa el tope, y si no se puede fechar,
                    sin_juzgar; si NUNCA corrio (sin InactiveExitTimestamp desde el arranque y nada en la memoria),
                    cuando su timer lleva activo (ActiveEnterTimestamp del .timer) mas de periodo + margen; un .timer
-                   inactivo o una unidad no cargada (LoadState) es unidad_vieja al momento. Las de SIN_REPO (CER-2:
-                   coin-copia-dato y coin-liq-evento, que solo estan en 143) si no estan cargadas y el vigia nunca las vio
-                   correr: sin_juzgar; si las vio, como las demas
+                   inactivo o una unidad no cargada (LoadState) es unidad_vieja al momento.
                    L17-R3: con una corrida EN CURSO que arranco hace 10 min o menos (EN_CURSO_MAX) y la anterior acabada
                    (InactiveEnterTimestamp) dentro del tope, sin_juzgar: ni salta ni se resuelve, porque systemd ya borro
                    el resultado de la anterior. Ese silencio tiene fin: si el ultimo resultado que el vigia vio de <u> (o,
@@ -145,12 +143,12 @@ UNIDADES = {
     # TimeoutStartSec=2h45min; tope 50 h 46 min
     "coinalyze-verify-noche": (timedelta(days=1), timedelta(hours=2, minutes=45) + _M,
                                "deploy/143/coinalyze-verify-noche.timer:10"),
-    # CER-2: dos tareas de cada dia que viven solo en 143 (el libro por minuto, el flujo por minuto y por hora y las velas de 4 h; las
-    # liquidaciones por suceso). Sus ficheros no estan en el repo: el margen de 3 h es supuesto y se coteja cuando se traigan. Tope 51 h 1 min
-    "coin-copia-dato": (timedelta(days=1), timedelta(hours=3) + _M, "solo en 143, sin fichero en deploy/143"),
-    "coin-liq-evento": (timedelta(days=1), timedelta(hours=3) + _M, "solo en 143, sin fichero en deploy/143"),
+    # CER-2: las dos copias diarias de lo que 140 poda (libro por minuto, flujo por minuto y por hora y velas de 4 h; liquidaciones por
+    # suceso). Sin TimeoutStartSec; tardan 29 s y 2 s como mucho (2026-12-17 a 24): margen de 1 h. Tope 49 h 1 min, y el libro que
+    # copia la primera dura 3 dias en 140: llega a tiempo de repetirla a mano
+    "coin-copia-dato": (timedelta(days=1), timedelta(hours=1) + _M, "deploy/143/coin-copia-dato.timer:4"),
+    "coin-liq-evento": (timedelta(days=1), timedelta(hours=1) + _M, "deploy/143/coin-liq-evento.timer:4"),
 }
-SIN_REPO = frozenset({"coin-copia-dato", "coin-liq-evento"})
 # L17-R1: la foto de systemctl show que escribe el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service (root). Las
 # PROPS y los NOMBRES (en este orden) estan escritos a mano tambien en esa linea: tests/test_vigia143_foto.py los coteja.
 FOTO = pathlib.Path("/run/coinalyze-vigia143/unidades.show")
@@ -457,8 +455,6 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
     fk, vk = f"unidad_fallo:{u}", f"unidad_vieja:{u}"
     if srv is None or any(k not in srv for k in PROPS):
         raise ValueError(f"systemctl show no trae {u}.service con sus propiedades")
-    if srv["LoadState"] != "loaded" and u in SIN_REPO and not m:
-        return {}, {k: f"{u}: no esta instalada en 143, y este vigia nunca la vio correr" for k in (fk, vk)}, m
     if srv["LoadState"] != "loaded":
         return ({vk: f"{vk}: {u}.service no esta cargada en 143 (LoadState={srv['LoadState'][:40]}): instala.sh"},
                 {fk: f"{u}.service no esta cargada"}, m)

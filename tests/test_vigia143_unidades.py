@@ -190,7 +190,7 @@ def test_d_topes_por_unidad():
                      "coinalyze-diario-dia": timedelta(hours=48, minutes=16),
                      "coinalyze-k01b": timedelta(days=14, hours=12, minutes=1),
                      "coinalyze-verify-noche": timedelta(hours=50, minutes=46),
-                     "coin-copia-dato": timedelta(hours=51, minutes=1), "coin-liq-evento": timedelta(hours=51, minutes=1)}
+                     "coin-copia-dato": timedelta(hours=49, minutes=1), "coin-liq-evento": timedelta(hours=49, minutes=1)}
 
 
 def test_d_sin_ninguna_buena_conocida_y_solo_fallos():
@@ -359,13 +359,11 @@ def test_d1_la_lista_es_la_de_instala_sh_y_sus_periodos_y_margenes_salen_de_los_
     apagadas = {x.removesuffix(".timer") for linea in re.findall(r"^systemctl disable --now (.+)$", instala, re.M)
                 for x in linea.split()}
     assert apagadas == {"coinalyze-bot-semanal"}
-    assert set(v.UNIDADES) - v.SIN_REPO == servicios - {"coinalyze-vigia143"} - apagadas and len(v.UNIDADES) == 6 + 2
-    # CER-2: las dos que solo viven en 143. El dia que sus ficheros entren en deploy/, salen de SIN_REPO y se cotejan como las demas
-    assert {"coin-copia-dato", "coin-liq-evento"} == v.SIN_REPO
-    assert not [f for u in v.SIN_REPO for f in (ROOT / "deploy").rglob(f"{u}.*")]
+    assert set(v.UNIDADES) == servicios - {"coinalyze-vigia143"} - apagadas and len(v.UNIDADES) == 8
+    encendidas = set(re.search(r"^systemctl enable --now ((?:.*\\\n)*.*)$", instala, re.M)[1].replace("\\\n", " ").split())
+    assert encendidas == {f"{u}.timer" for u in [*v.UNIDADES, "coinalyze-vigia143"]}
+    medido = {"coin-copia-dato": timedelta(hours=1), "coin-liq-evento": timedelta(hours=1)}  # CER-2: sin tope y con segundos de trabajo
     for u, (periodo, margen, fuente) in v.UNIDADES.items():
-        if u in v.SIN_REPO:
-            continue
         fichero, linea = fuente.rsplit(":", 1)
         texto = (ROOT / fichero).read_text(encoding="utf-8").splitlines()
         assert texto[int(linea) - 1].startswith("OnCalendar="), fuente
@@ -378,7 +376,8 @@ def test_d1_la_lista_es_la_de_instala_sh_y_sus_periodos_y_margenes_salen_de_los_
         tope = [x for x in srv.read_text(encoding="utf-8").splitlines() if x.startswith("TimeoutStartSec=")]
         acc = [x for x in texto if x.startswith("AccuracySec=")]
         precision = _segundos(acc[0]) if acc else timedelta(minutes=1)
-        assert margen == (_segundos(tope[0]) if tope else periodo) + precision, u
+        assert not (tope and u in medido), u
+        assert margen == (_segundos(tope[0]) if tope else medido.get(u, periodo)) + precision, u
 
 
 # ---- L17-R2: el informe semanal esta APAGADO (orden del dueno 2026-12-21): ni se mira ni avisa ----

@@ -1,0 +1,8 @@
+# CER-2 · la misma unidad que llevaba en 143 desde el 2026-12-09, puesta a mano; ahora la instala deploy/143/instala.sh y el guion sale
+# de la copia congelada. Sin TimeoutStartSec, como estaba: tarda 1 o 2 s (2026-12-17 a 24). La mira tools/vigia143.py.
+[Unit]
+Description=Copia diaria de liquidations_realtime de 140 (por evento) a /mnt/k01b/liq-evento (operador, 12-09)
+RequiresMountsFor=/mnt/k01b
+[Service]
+Type=oneshot
+ExecStart=/opt/coinalyze-143/current/deploy/143/coin-liq-evento.sh

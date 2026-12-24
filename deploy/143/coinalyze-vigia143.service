@@ -14,8 +14,7 @@
 # 24 s a que acabe una corrida de libretas en curso (L17-R3: su timer sale 2 min 30 s antes que este: solo una corrida
 # larga llega hasta aqui) y escribe la foto en el
 # RuntimeDirectory (0700 del usuario dinamico: solo el vigia la lee; se borra al parar). Prefijo «-»: si falla, el vigia
-# corre igual y sin foto (o con una vieja o cortada) deja las 16 claves sin juzgar. CER-2: coin-copia-dato y coin-liq-evento solo estan en 143, sin fichero
-# en el repo; si no estan instaladas, systemctl las da not-found y el vigia no las juzga. Lo instala deploy/143/instala.sh.
+# corre igual y sin foto (o con una vieja o cortada) deja las 16 claves sin juzgar. Lo instala deploy/143/instala.sh.
 [Unit]
 Description=Coinalyze vigia de 143: avisa si 140 calla, si su vigia se para o si la captura de 143 se detiene
 After=network-online.target

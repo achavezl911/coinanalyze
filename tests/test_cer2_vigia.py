@@ -1,4 +1,4 @@
-"""CER-2 · lo que nadie miraba en 143: un check que lleva noches sin medir (F5), dos tareas diarias que no estan en el repo y la hora
+"""CER-2 · lo que nadie miraba en 143: un check que lleva noches sin medir (F5), las dos copias diarias de lo que 140 poda y la hora
 (F9). Nucleo puro con reloj plantado y tablas escritas con el formato de tools/verify_noche.py."""
 
 from __future__ import annotations
@@ -8,7 +8,6 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-import test_vigia143_unidades as l17
 from test_vigia143_unidades import AHORA, _srv, _tim, juzga, respuesta, v
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,20 +130,16 @@ def test_la_lista_del_repo_se_entiende_y_nombra_checks_que_existen():
     assert not [c for c in explicados if not (ROOT / "harness/checks" / f"{c}.sh").exists()]
 
 
-# ---- las dos tareas que solo viven en 143 ----
-@pytest.mark.parametrize("u", sorted(v.SIN_REPO))
-def test_la_tarea_sin_fichero_en_el_repo(u):
+# ---- las dos copias diarias de lo que 140 poda ----
+@pytest.mark.parametrize("u", ["coin-copia-dato", "coin-liq-evento"])
+def test_las_dos_copias_diarias_se_vigilan(u):
     c, fk, vk = u.replace("-", "_"), f"unidad_fallo:{u}", f"unidad_vieja:{u}"
     no_esta = (_srv(carga="not-found"), _tim(None, estado="inactive", carga="not-found"))
     p, sj, _ = juzga(AHORA, respuesta(**{c: no_esta}))
-    assert p == {} and set(sj) == {fk, vk} and "no esta instalada" in sj[vk]
-    s = l17.Pasadas()  # la vio correr y desaparece: eso si se dice
-    s.pasa(AHORA, respuesta())
-    p, _ = s.pasa(AHORA + timedelta(minutes=5), respuesta(AHORA + timedelta(minutes=5), **{c: no_esta}))
-    assert "no esta cargada" in p[vk]
+    assert set(p) == {vk} and "instala.sh" in p[vk] and set(sj) == {fk}
     hace = AHORA - timedelta(minutes=11)  # falla
     assert fk in juzga(AHORA, respuesta(**{c: _srv("failed", "exit-code", hace, hace)}))[0]
-    tope = timedelta(hours=51, minutes=1)
+    tope = timedelta(hours=49, minutes=1)
     for edad, salta in ((tope, False), (tope + timedelta(seconds=1), True)):
         fin = AHORA - edad
         assert (vk in juzga(AHORA, respuesta(**{c: _srv(fin=fin, inicio=fin)}))[0]) is salta, edad
