@@ -57,11 +57,11 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
-- `app.data_gaps.align_down` — `app/data_gaps.py:240`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:72`
+- `app.data_gaps.align_down` — `app/data_gaps.py:241`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 
 </details>

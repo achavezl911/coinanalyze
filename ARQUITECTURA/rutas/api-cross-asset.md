@@ -60,8 +60,8 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps.align_down` — `app/data_gaps.py:240`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.scalp_logic._beta` — `app/scalp_logic.py:3638`
 - `app.scalp_logic._binned` — `app/scalp_logic.py:3650`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`

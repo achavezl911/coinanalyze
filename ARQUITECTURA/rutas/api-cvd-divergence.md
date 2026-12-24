@@ -23,12 +23,12 @@ Handler `cvd_divergence` · `app/rutas/series.py:1035` (cuerpo hasta la 1165) ·
 |---|---|
 | `coverage` | literal en app/rutas/series.py:1164 |
 | `coverage.served_window` | literal en app/rutas/series.py:1164 |
-| `coverage.served_window.complete` | literal en app/data_gaps.py:287 |
-| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:285 |
-| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:286 |
-| `coverage.served_window.sources` | literal en app/data_gaps.py:288 |
-| `coverage.served_window.window_end` | literal en app/data_gaps.py:284 |
-| `coverage.served_window.window_start` | literal en app/data_gaps.py:283 |
+| `coverage.served_window.complete` | literal en app/data_gaps.py:288 |
+| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:286 |
+| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:287 |
+| `coverage.served_window.sources` | literal en app/data_gaps.py:289 |
+| `coverage.served_window.window_end` | literal en app/data_gaps.py:285 |
+| `coverage.served_window.window_start` | literal en app/data_gaps.py:284 |
 | `coverage.status` | literal en app/rutas/series.py:1164 |
 | `interval` | literal en app/rutas/series.py:1161 |
 | `rows` | literal en app/rutas/series.py:1162 |
@@ -102,10 +102,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:982`
@@ -113,8 +113,8 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:906`
 - `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:928`
 

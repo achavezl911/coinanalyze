@@ -112,7 +112,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (27)</summary>
 
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`

@@ -23,12 +23,12 @@ Handler `verdicts` · `app/rutas/estructura.py:437` (cuerpo hasta la 545) · dec
 |---|---|
 | `coverage` | literal en app/rutas/estructura.py:543 |
 | `coverage.served_window` | literal en app/rutas/estructura.py:543 |
-| `coverage.served_window.complete` | literal en app/data_gaps.py:287 |
-| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:285 |
-| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:286 |
-| `coverage.served_window.sources` | literal en app/data_gaps.py:288 |
-| `coverage.served_window.window_end` | literal en app/data_gaps.py:284 |
-| `coverage.served_window.window_start` | literal en app/data_gaps.py:283 |
+| `coverage.served_window.complete` | literal en app/data_gaps.py:288 |
+| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:286 |
+| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:287 |
+| `coverage.served_window.sources` | literal en app/data_gaps.py:289 |
+| `coverage.served_window.window_end` | literal en app/data_gaps.py:285 |
+| `coverage.served_window.window_start` | literal en app/data_gaps.py:284 |
 | `logic_version` | literal en app/rutas/estructura.py:540 |
 | `note` | literal en app/rutas/estructura.py:544 |
 | `rows` | literal en app/rutas/estructura.py:542 |
@@ -57,16 +57,16 @@ Llamadas directas del handler:
 
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:105`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:96`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.estructura._session_window` — `app/rutas/estructura.py:99`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1813`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:72`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1893`
 
 </details>
 

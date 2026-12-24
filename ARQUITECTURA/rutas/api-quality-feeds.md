@@ -133,7 +133,7 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (48)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.metrics.optional_finite` — `app/metrics.py:101`
