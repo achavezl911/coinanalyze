@@ -9,23 +9,23 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`swing_score`](#swing-score) | 6660 | 2 | **0** | 51 ↑ | **2** |
-| [`as_float`](#as-float) | 928 | 38 | **0** | 11 ↑ | **38** |
+| [`as_float`](#as-float) | 929 | 38 | **0** | 11 ↑ | **38** |
 | [`resolve_matrix_as_of`](#resolve-matrix-as-of) | 2597 | 25 | **0** | 12 ↑ | **25** |
 | [`_explicit_as_of`](#-explicit-as-of) | 2591 | 26 | **0** | 0 | **26** |
-| [`compute_scalp_summary`](#compute-scalp-summary) | 629 | 10 | **0** | 26 ↑ | **10** |
-| [`scalp_context`](#scalp-context) | 325 | 10 | **0** | 26 ↑ | **10** |
-| [`load_baselines`](#load-baselines) | 174 | 15 | **0** | 11 ↑ | **15** |
-| [`baseline_band`](#baseline-band) | 150 | 14 | **0** | 11 ↑ | **14** |
-| [`basis_quality`](#basis-quality) | 231 | 11 | **0** | 11 ↑ | **11** |
-| [`classify_absorption`](#classify-absorption) | 193 | 11 | **0** | 11 ↑ | **11** |
-| [`_closed_5m_oi_bounds`](#-closed-5m-oi-bounds) | 110 | 10 | **0** | 11 ↑ | **10** |
-| [`_closed_window_move_pct`](#-closed-window-move-pct) | 591 | 10 | **0** | 11 ↑ | **10** |
-| [`_first_present`](#-first-present) | 503 | 10 | **0** | 11 ↑ | **10** |
-| [`_liquidation_window_measured`](#-liquidation-window-measured) | 515 | 10 | **0** | 11 ↑ | **10** |
-| [`_measured_event_sum`](#-measured-event-sum) | 559 | 10 | **0** | 11 ↑ | **10** |
-| [`scalp_bias_label`](#scalp-bias-label) | 292 | 10 | **0** | 11 ↑ | **10** |
-| [`score_component`](#score-component) | 317 | 10 | **0** | 11 ↑ | **10** |
-| [`_resample_highs_lows`](#-resample-highs-lows) | 1251 | 15 | **0** | 0 | **15** |
+| [`compute_scalp_summary`](#compute-scalp-summary) | 630 | 10 | **0** | 26 ↑ | **10** |
+| [`scalp_context`](#scalp-context) | 326 | 10 | **0** | 26 ↑ | **10** |
+| [`load_baselines`](#load-baselines) | 175 | 15 | **0** | 11 ↑ | **15** |
+| [`baseline_band`](#baseline-band) | 151 | 14 | **0** | 11 ↑ | **14** |
+| [`basis_quality`](#basis-quality) | 232 | 11 | **0** | 11 ↑ | **11** |
+| [`classify_absorption`](#classify-absorption) | 194 | 11 | **0** | 11 ↑ | **11** |
+| [`_closed_5m_oi_bounds`](#-closed-5m-oi-bounds) | 111 | 10 | **0** | 11 ↑ | **10** |
+| [`_closed_window_move_pct`](#-closed-window-move-pct) | 592 | 10 | **0** | 11 ↑ | **10** |
+| [`_first_present`](#-first-present) | 504 | 10 | **0** | 11 ↑ | **10** |
+| [`_liquidation_window_measured`](#-liquidation-window-measured) | 516 | 10 | **0** | 11 ↑ | **10** |
+| [`_measured_event_sum`](#-measured-event-sum) | 560 | 10 | **0** | 11 ↑ | **10** |
+| [`scalp_bias_label`](#scalp-bias-label) | 293 | 10 | **0** | 11 ↑ | **10** |
+| [`score_component`](#score-component) | 318 | 10 | **0** | 11 ↑ | **10** |
+| [`_resample_highs_lows`](#-resample-highs-lows) | 1252 | 15 | **0** | 0 | **15** |
 | [`_evento_hasta`](#-evento-hasta) | 4464 | 14 | **0** | 0 | **14** |
 | [`_flow_coverage_reason`](#-flow-coverage-reason) | 2624 | 12 | **0** | 0 | **12** |
 | [`_flow_windows`](#-flow-windows) | 2661 | 12 | **0** | 0 | **12** |
@@ -34,17 +34,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_gap_too_large`](#-gap-too-large) | 4446 | 12 | **0** | 0 | **12** |
 | [`_ultimo_cubo`](#-ultimo-cubo) | 2654 | 12 | **0** | 0 | **12** |
 | [`spot_flow_windows`](#spot-flow-windows) | 2867 | 12 | **0** | 0 | **12** |
-| [`_as_utc_datetime`](#-as-utc-datetime) | 544 | 11 | **0** | 0 | **11** |
-| [`_contiguous_measured_suffix`](#-contiguous-measured-suffix) | 978 | 11 | **0** | 0 | **11** |
+| [`_as_utc_datetime`](#-as-utc-datetime) | 545 | 11 | **0** | 0 | **11** |
+| [`_contiguous_measured_suffix`](#-contiguous-measured-suffix) | 979 | 11 | **0** | 0 | **11** |
 | [`_oi_change_pct`](#-oi-change-pct) | 4647 | 11 | **0** | 0 | **11** |
 | [`_realtime_flow`](#-realtime-flow) | 4567 | 11 | **0** | 0 | **11** |
-| [`_complete_tail_values`](#-complete-tail-values) | 968 | 10 | **0** | 0 | **10** |
-| [`_coverage_status`](#-coverage-status) | 567 | 10 | **0** | 0 | **10** |
+| [`_complete_tail_values`](#-complete-tail-values) | 969 | 10 | **0** | 0 | **10** |
+| [`_coverage_status`](#-coverage-status) | 568 | 10 | **0** | 0 | **10** |
 | [`_structure_from_swings`](#-structure-from-swings) | 2384 | 10 | **0** | 0 | **10** |
 | [`_swings`](#-swings) | 2370 | 10 | **0** | 0 | **10** |
-| [`_utc_now`](#-utc-now) | 84 | 10 | **0** | 0 | **10** |
+| [`_utc_now`](#-utc-now) | 85 | 10 | **0** | 0 | **10** |
 | [`flow_confirmation`](#flow-confirmation) | 4811 | 10 | **0** | 0 | **10** |
-| [`_acuerdo`](#-acuerdo) | 997 | 9 | **0** | 0 | **9** |
+| [`_acuerdo`](#-acuerdo) | 998 | 9 | **0** | 0 | **9** |
 | [`_atr`](#-atr) | 3254 | 9 | **0** | 0 | **9** |
 | [`_precio_al_empezar`](#-precio-al-empezar) | 6327 | 9 | **0** | 0 | **9** |
 | [`_tr_series`](#-tr-series) | 3243 | 9 | **0** | 0 | **9** |
@@ -53,12 +53,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_dsr`](#-dsr) | 2426 | 8 | **0** | 0 | **8** |
 | [`_flow_imbalance`](#-flow-imbalance) | 2609 | 8 | **0** | 0 | **8** |
 | [`_flow_rate`](#-flow-rate) | 2617 | 8 | **0** | 0 | **8** |
-| [`bars_incomplete_inside`](#bars-incomplete-inside) | 1322 | 8 | **0** | 0 | **8** |
+| [`bars_incomplete_inside`](#bars-incomplete-inside) | 1323 | 8 | **0** | 0 | **8** |
 | [`futures_flow_windows`](#futures-flow-windows) | 2946 | 8 | **0** | 0 | **8** |
 | [`spot_con_guarda`](#spot-con-guarda) | 2887 | 8 | **0** | 0 | **8** |
 | [`_pct_rank`](#-pct-rank) | 1874 | 7 | **0** | 0 | **7** |
 | [`delta_matrix`](#delta-matrix) | 4675 | 7 | **0** | 0 | **7** |
-| [`price_barriers`](#price-barriers) | 1328 | 7 | **0** | 0 | **7** |
+| [`price_barriers`](#price-barriers) | 1329 | 7 | **0** | 0 | **7** |
 | [`_profile`](#-profile) | 3895 | 6 | **0** | 0 | **6** |
 | [`cross_asset`](#cross-asset) | 3671 | 5 | **0** | 3 ↑ | **5** |
 | [`macro_context`](#macro-context) | 1952 | 5 | **0** | 3 ↑ | **5** |
@@ -82,19 +82,19 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_bps`](#-bps) | 5348 | 3 | **0** | 0 | **3** |
 | [`_buckets_observados`](#-buckets-observados) | 3314 | 3 | **0** | 0 | **3** |
 | [`_closes_1min`](#-closes-1min) | 3233 | 3 | **0** | 0 | **3** |
-| [`_cvd_fut_window`](#-cvd-fut-window) | 1041 | 3 | **0** | 0 | **3** |
+| [`_cvd_fut_window`](#-cvd-fut-window) | 1042 | 3 | **0** | 0 | **3** |
 | [`_cvd_src`](#-cvd-src) | 2957 | 3 | **0** | 0 | **3** |
 | [`_feed_status`](#-feed-status) | 4243 | 3 | **0** | 0 | **3** |
 | [`_flow_bias`](#-flow-bias) | 4877 | 3 | **0** | 0 | **3** |
 | [`_intraday_divergences`](#-intraday-divergences) | 2084 | 3 | **0** | 0 | **3** |
 | [`_oi_coverage`](#-oi-coverage) | 3326 | 3 | **0** | 0 | **3** |
 | [`_oi_quadrant`](#-oi-quadrant) | 3276 | 3 | **0** | 0 | **3** |
-| [`_pivot_structure`](#-pivot-structure) | 944 | 3 | **0** | 0 | **3** |
+| [`_pivot_structure`](#-pivot-structure) | 945 | 3 | **0** | 0 | **3** |
 | [`_realized_vol`](#-realized-vol) | 3262 | 3 | **0** | 0 | **3** |
 | [`_return_stdev_pct`](#-return-stdev-pct) | 2071 | 3 | **0** | 0 | **3** |
-| [`_sign_vote`](#-sign-vote) | 962 | 3 | **0** | 0 | **3** |
+| [`_sign_vote`](#-sign-vote) | 963 | 3 | **0** | 0 | **3** |
 | [`_slope_pct`](#-slope-pct) | 2039 | 3 | **0** | 0 | **3** |
-| [`_structure_layer`](#-structure-layer) | 1006 | 3 | **0** | 0 | **3** |
+| [`_structure_layer`](#-structure-layer) | 1007 | 3 | **0** | 0 | **3** |
 | [`coherencia_del_plan`](#coherencia-del-plan) | 5355 | 3 | **0** | 0 | **3** |
 | [`context_metadata`](#context-metadata) | 3992 | 3 | **0** | 0 | **3** |
 | [`cvd_matrix`](#cvd-matrix) | 3008 | 3 | **0** | 0 | **3** |
@@ -105,7 +105,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`funding_context`](#funding-context) | 3718 | 3 | **0** | 0 | **3** |
 | [`liquidation_burst`](#liquidation-burst) | 1829 | 3 | **0** | 0 | **3** |
 | [`liquidation_map`](#liquidation-map) | 3790 | 3 | **0** | 0 | **3** |
-| [`market_structure`](#market-structure) | 1061 | 3 | **0** | 0 | **3** |
+| [`market_structure`](#market-structure) | 1062 | 3 | **0** | 0 | **3** |
 | [`max_internal_gap`](#max-internal-gap) | 4523 | 3 | **0** | 0 | **3** |
 | [`metric_quality`](#metric-quality) | 4272 | 3 | **0** | 0 | **3** |
 | [`oi_context`](#oi-context) | 3345 | 3 | **0** | 0 | **3** |
@@ -115,17 +115,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`scalp_basis`](#scalp-basis) | 5854 | 3 | **0** | 0 | **3** |
 | [`scalp_liquidations`](#scalp-liquidations) | 5793 | 3 | **0** | 0 | **3** |
 | [`volatility_context`](#volatility-context) | 3473 | 3 | **0** | 0 | **3** |
-| [`wyckoff_context`](#wyckoff-context) | 1699 | 3 | **0** | 0 | **3** |
+| [`wyckoff_context`](#wyckoff-context) | 1700 | 3 | **0** | 0 | **3** |
 | [`execution_cost`](#execution-cost) | 5574 | 2 | **0** | 0 | **2** |
 | [`horizon_structure`](#horizon-structure) | 1772 | 2 | **0** | 0 | **2** |
 | [`hypothesis_evidence`](#hypothesis-evidence) | 5085 | 2 | **0** | 0 | **2** |
 | [`setup_confirmation_bundle`](#setup-confirmation-bundle) | 2523 | 2 | **0** | 0 | **2** |
 | [`walk_book`](#walk-book) | 5270 | 2 | **0** | 0 | **2** |
-| [`_mediana_sql`](#-mediana-sql) | 1457 | 1 | **0** | 0 | **1** |
+| [`_mediana_sql`](#-mediana-sql) | 1458 | 1 | **0** | 0 | **1** |
 | [`level_breakout`](#level-breakout) | 1725 | 1 | **0** | 0 | **1** |
-| [`range_validate`](#range-validate) | 1604 | 1 | **0** | 0 | **1** |
+| [`range_validate`](#range-validate) | 1605 | 1 | **0** | 0 | **1** |
 | [`spot_perp_flow`](#spot-perp-flow) | 6076 | 1 | **0** | 0 | **1** |
-| [`zone_analysis`](#zone-analysis) | 1463 | 1 | **0** | 0 | **1** |
+| [`zone_analysis`](#zone-analysis) | 1464 | 1 | **0** | 0 | **1** |
 
 ## swing_score
 
@@ -271,7 +271,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## as_float
 
-`app/scalp_logic.py:928` · clave completa `app.scalp_logic.as_float`
+`app/scalp_logic.py:929` · clave completa `app.scalp_logic.as_float`
 
 **Radio exacto: 38 rutas** de 105 · **cota superior: 45** (mas ancha)
 
@@ -494,7 +494,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## compute_scalp_summary
 
-`app/scalp_logic.py:629` · clave completa `app.scalp_logic.compute_scalp_summary`
+`app/scalp_logic.py:630` · clave completa `app.scalp_logic.compute_scalp_summary`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -585,7 +585,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## scalp_context
 
-`app/scalp_logic.py:325` · clave completa `app.scalp_logic.scalp_context`
+`app/scalp_logic.py:326` · clave completa `app.scalp_logic.scalp_context`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -676,7 +676,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## load_baselines
 
-`app/scalp_logic.py:174` · clave completa `app.scalp_logic.load_baselines`
+`app/scalp_logic.py:175` · clave completa `app.scalp_logic.load_baselines`
 
 **Radio exacto: 15 rutas** de 105 · **cota superior: 22** (mas ancha)
 
@@ -745,7 +745,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## baseline_band
 
-`app/scalp_logic.py:150` · clave completa `app.scalp_logic.baseline_band`
+`app/scalp_logic.py:151` · clave completa `app.scalp_logic.baseline_band`
 
 **Radio exacto: 14 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -813,7 +813,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## basis_quality
 
-`app/scalp_logic.py:231` · clave completa `app.scalp_logic.basis_quality`
+`app/scalp_logic.py:232` · clave completa `app.scalp_logic.basis_quality`
 
 **Radio exacto: 11 rutas** de 105 · **cota superior: 18** (mas ancha)
 
@@ -878,7 +878,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## classify_absorption
 
-`app/scalp_logic.py:193` · clave completa `app.scalp_logic.classify_absorption`
+`app/scalp_logic.py:194` · clave completa `app.scalp_logic.classify_absorption`
 
 **Radio exacto: 11 rutas** de 105 · **cota superior: 18** (mas ancha)
 
@@ -943,7 +943,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _closed_5m_oi_bounds
 
-`app/scalp_logic.py:110` · clave completa `app.scalp_logic._closed_5m_oi_bounds`
+`app/scalp_logic.py:111` · clave completa `app.scalp_logic._closed_5m_oi_bounds`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
@@ -1007,7 +1007,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _closed_window_move_pct
 
-`app/scalp_logic.py:591` · clave completa `app.scalp_logic._closed_window_move_pct`
+`app/scalp_logic.py:592` · clave completa `app.scalp_logic._closed_window_move_pct`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
@@ -1071,7 +1071,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _first_present
 
-`app/scalp_logic.py:503` · clave completa `app.scalp_logic._first_present`
+`app/scalp_logic.py:504` · clave completa `app.scalp_logic._first_present`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
@@ -1135,7 +1135,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _liquidation_window_measured
 
-`app/scalp_logic.py:515` · clave completa `app.scalp_logic._liquidation_window_measured`
+`app/scalp_logic.py:516` · clave completa `app.scalp_logic._liquidation_window_measured`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
@@ -1199,7 +1199,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _measured_event_sum
 
-`app/scalp_logic.py:559` · clave completa `app.scalp_logic._measured_event_sum`
+`app/scalp_logic.py:560` · clave completa `app.scalp_logic._measured_event_sum`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
@@ -1263,7 +1263,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## scalp_bias_label
 
-`app/scalp_logic.py:292` · clave completa `app.scalp_logic.scalp_bias_label`
+`app/scalp_logic.py:293` · clave completa `app.scalp_logic.scalp_bias_label`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
@@ -1327,7 +1327,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## score_component
 
-`app/scalp_logic.py:317` · clave completa `app.scalp_logic.score_component`
+`app/scalp_logic.py:318` · clave completa `app.scalp_logic.score_component`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
@@ -1391,7 +1391,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _resample_highs_lows
 
-`app/scalp_logic.py:1251` · clave completa `app.scalp_logic._resample_highs_lows`
+`app/scalp_logic.py:1252` · clave completa `app.scalp_logic._resample_highs_lows`
 
 **Radio exacto: 15 rutas** de 105 · **cota superior: 15** (igual al exacto)
 
@@ -1702,7 +1702,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _as_utc_datetime
 
-`app/scalp_logic.py:544` · clave completa `app.scalp_logic._as_utc_datetime`
+`app/scalp_logic.py:545` · clave completa `app.scalp_logic._as_utc_datetime`
 
 **Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
@@ -1735,7 +1735,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _contiguous_measured_suffix
 
-`app/scalp_logic.py:978` · clave completa `app.scalp_logic._contiguous_measured_suffix`
+`app/scalp_logic.py:979` · clave completa `app.scalp_logic._contiguous_measured_suffix`
 
 **Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
@@ -1834,7 +1834,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _complete_tail_values
 
-`app/scalp_logic.py:968` · clave completa `app.scalp_logic._complete_tail_values`
+`app/scalp_logic.py:969` · clave completa `app.scalp_logic._complete_tail_values`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
@@ -1866,7 +1866,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _coverage_status
 
-`app/scalp_logic.py:567` · clave completa `app.scalp_logic._coverage_status`
+`app/scalp_logic.py:568` · clave completa `app.scalp_logic._coverage_status`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
@@ -1962,7 +1962,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _utc_now
 
-`app/scalp_logic.py:84` · clave completa `app.scalp_logic._utc_now`
+`app/scalp_logic.py:85` · clave completa `app.scalp_logic._utc_now`
 
 **Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
@@ -2026,7 +2026,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _acuerdo
 
-`app/scalp_logic.py:997` · clave completa `app.scalp_logic._acuerdo`
+`app/scalp_logic.py:998` · clave completa `app.scalp_logic._acuerdo`
 
 **Radio exacto: 9 rutas** de 105 · **cota superior: 9** (igual al exacto)
 
@@ -2336,7 +2336,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## bars_incomplete_inside
 
-`app/scalp_logic.py:1322` · clave completa `app.scalp_logic.bars_incomplete_inside`
+`app/scalp_logic.py:1323` · clave completa `app.scalp_logic.bars_incomplete_inside`
 
 **Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 
@@ -2484,7 +2484,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## price_barriers
 
-`app/scalp_logic.py:1328` · clave completa `app.scalp_logic.price_barriers`
+`app/scalp_logic.py:1329` · clave completa `app.scalp_logic.price_barriers`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
@@ -3194,7 +3194,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_fut_window
 
-`app/scalp_logic.py:1041` · clave completa `app.scalp_logic._cvd_fut_window`
+`app/scalp_logic.py:1042` · clave completa `app.scalp_logic._cvd_fut_window`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3369,7 +3369,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _pivot_structure
 
-`app/scalp_logic.py:944` · clave completa `app.scalp_logic._pivot_structure`
+`app/scalp_logic.py:945` · clave completa `app.scalp_logic._pivot_structure`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3444,7 +3444,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _sign_vote
 
-`app/scalp_logic.py:962` · clave completa `app.scalp_logic._sign_vote`
+`app/scalp_logic.py:963` · clave completa `app.scalp_logic._sign_vote`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3494,7 +3494,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _structure_layer
 
-`app/scalp_logic.py:1006` · clave completa `app.scalp_logic._structure_layer`
+`app/scalp_logic.py:1007` · clave completa `app.scalp_logic._structure_layer`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3769,7 +3769,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## market_structure
 
-`app/scalp_logic.py:1061` · clave completa `app.scalp_logic.market_structure`
+`app/scalp_logic.py:1062` · clave completa `app.scalp_logic.market_structure`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -4019,7 +4019,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## wyckoff_context
 
-`app/scalp_logic.py:1699` · clave completa `app.scalp_logic.wyckoff_context`
+`app/scalp_logic.py:1700` · clave completa `app.scalp_logic.wyckoff_context`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -4164,7 +4164,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _mediana_sql
 
-`app/scalp_logic.py:1457` · clave completa `app.scalp_logic._mediana_sql`
+`app/scalp_logic.py:1458` · clave completa `app.scalp_logic._mediana_sql`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -4210,7 +4210,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## range_validate
 
-`app/scalp_logic.py:1604` · clave completa `app.scalp_logic.range_validate`
+`app/scalp_logic.py:1605` · clave completa `app.scalp_logic.range_validate`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -4256,7 +4256,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## zone_analysis
 
-`app/scalp_logic.py:1463` · clave completa `app.scalp_logic.zone_analysis`
+`app/scalp_logic.py:1464` · clave completa `app.scalp_logic.zone_analysis`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

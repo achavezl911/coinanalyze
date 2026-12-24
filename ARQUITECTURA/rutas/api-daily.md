@@ -44,9 +44,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1070`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:488`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
@@ -73,7 +74,7 @@ Llamadas directas del handler:
 
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1834`
 - `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:994`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:1002`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:82`
@@ -90,14 +91,14 @@ Llamadas directas del handler:
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1061`
-- `app.metrics._de_un_feed` — `app/metrics.py:958`
-- `app.metrics._minutos_tocados` — `app/metrics.py:971`
-- `app.metrics._recordado` — `app/metrics.py:989`
-- `app.metrics._recuerda` — `app/metrics.py:983`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:966`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1069`
+- `app.metrics._de_un_feed` — `app/metrics.py:966`
+- `app.metrics._minutos_tocados` — `app/metrics.py:979`
+- `app.metrics._recordado` — `app/metrics.py:997`
+- `app.metrics._recuerda` — `app/metrics.py:991`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:974`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 
 </details>
 

@@ -119,7 +119,7 @@ Llamadas directas del handler:
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
-- `app.metrics.optional_finite` — `app/metrics.py:93`
+- `app.metrics.optional_finite` — `app/metrics.py:101`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3254`
 - `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6175`
 - `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
@@ -133,10 +133,10 @@ Llamadas directas del handler:
 - `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6327`
 - `app.scalp_logic._profile` — `app/scalp_logic.py:3895`
 - `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4567`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1251`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1252`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3243`
 - `app.scalp_logic._ultimo_cubo` — `app/scalp_logic.py:2654`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4811`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2867`

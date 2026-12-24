@@ -8,37 +8,37 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`compute_and_store_all`](#compute-and-store-all) | 807 | 0 | **0** | 55 ↑ | **0** |
+| [`compute_and_store_all`](#compute-and-store-all) | 815 | 0 | **0** | 55 ↑ | **0** |
 | [`session_bounds`](#session-bounds) | 74 | 3 | **0** | 54 ↑ | **3** |
-| [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 388 | 0 | **0** | 53 ↑ | **0** |
+| [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 396 | 0 | **0** | 53 ↑ | **0** |
 | [`current_nyse_start`](#current-nyse-start) | 63 | 18 | **0** | 15 ↑ | **18** |
-| [`liquidation_history_observation`](#liquidation-history-observation) | 295 | 0 | **0** | 28 ↑ | **0** |
+| [`liquidation_history_observation`](#liquidation-history-observation) | 303 | 0 | **0** | 28 ↑ | **0** |
 | [`cobertura_suficiente`](#cobertura-suficiente) | 55 | 12 | **0** | 9 ↑ | **12** |
-| [`optional_finite`](#optional-finite) | 93 | 12 | **0** | 9 ↑ | **12** |
-| [`_liquidation_history_observed`](#-liquidation-history-observed) | 358 | 0 | **0** | 9 ↑ | **0** |
-| [`compute_regime`](#compute-regime) | 209 | 0 | **0** | 9 ↑ | **0** |
-| [`compute_snapshot`](#compute-snapshot) | 539 | 0 | **0** | 9 ↑ | **0** |
-| [`insert_snapshot`](#insert-snapshot) | 788 | 0 | **9** | 9 | **9** |
-| [`normalized_cvd_imbalance`](#normalized-cvd-imbalance) | 189 | 0 | **0** | 9 ↑ | **0** |
-| [`whale_classification`](#whale-classification) | 109 | 0 | **0** | 9 ↑ | **0** |
-| [`_cuanto_falta`](#-cuanto-falta) | 1061 | 3 | **0** | 0 | **3** |
-| [`_de_un_feed`](#-de-un-feed) | 958 | 3 | **0** | 0 | **3** |
-| [`_minutos_tocados`](#-minutos-tocados) | 971 | 3 | **0** | 0 | **3** |
-| [`_recordado`](#-recordado) | 989 | 3 | **0** | 0 | **3** |
-| [`_recuerda`](#-recuerda) | 983 | 3 | **0** | 0 | **3** |
-| [`cobertura_para_leer`](#cobertura-para-leer) | 994 | 3 | **0** | 0 | **3** |
-| [`minutos_que_pueden_faltar`](#minutos-que-pueden-faltar) | 966 | 3 | **0** | 0 | **3** |
-| [`_margen`](#-margen) | 1120 | 2 | **0** | 0 | **2** |
-| [`_pone_margenes`](#-pone-margenes) | 1132 | 2 | **0** | 0 | **2** |
-| [`_volumenes`](#-volumenes) | 1069 | 2 | **0** | 0 | **2** |
-| [`corte_de_las_liquidaciones`](#corte-de-las-liquidaciones) | 411 | 2 | **0** | 0 | **2** |
-| [`enmascara_para_leer`](#enmascara-para-leer) | 838 | 2 | **0** | 0 | **2** |
-| [`lo_que_mueven`](#lo-que-mueven) | 1109 | 2 | **0** | 0 | **2** |
-| [`sesiones_con_hueco`](#sesiones-con-hueco) | 827 | 2 | **0** | 0 | **2** |
+| [`optional_finite`](#optional-finite) | 101 | 12 | **0** | 9 ↑ | **12** |
+| [`_liquidation_history_observed`](#-liquidation-history-observed) | 366 | 0 | **0** | 9 ↑ | **0** |
+| [`compute_regime`](#compute-regime) | 217 | 0 | **0** | 9 ↑ | **0** |
+| [`compute_snapshot`](#compute-snapshot) | 547 | 0 | **0** | 9 ↑ | **0** |
+| [`insert_snapshot`](#insert-snapshot) | 796 | 0 | **9** | 9 | **9** |
+| [`normalized_cvd_imbalance`](#normalized-cvd-imbalance) | 197 | 0 | **0** | 9 ↑ | **0** |
+| [`whale_classification`](#whale-classification) | 117 | 0 | **0** | 9 ↑ | **0** |
+| [`_cuanto_falta`](#-cuanto-falta) | 1069 | 3 | **0** | 0 | **3** |
+| [`_de_un_feed`](#-de-un-feed) | 966 | 3 | **0** | 0 | **3** |
+| [`_minutos_tocados`](#-minutos-tocados) | 979 | 3 | **0** | 0 | **3** |
+| [`_recordado`](#-recordado) | 997 | 3 | **0** | 0 | **3** |
+| [`_recuerda`](#-recuerda) | 991 | 3 | **0** | 0 | **3** |
+| [`cobertura_para_leer`](#cobertura-para-leer) | 1002 | 3 | **0** | 0 | **3** |
+| [`minutos_que_pueden_faltar`](#minutos-que-pueden-faltar) | 974 | 3 | **0** | 0 | **3** |
+| [`_margen`](#-margen) | 1128 | 2 | **0** | 0 | **2** |
+| [`_pone_margenes`](#-pone-margenes) | 1140 | 2 | **0** | 0 | **2** |
+| [`_volumenes`](#-volumenes) | 1077 | 2 | **0** | 0 | **2** |
+| [`corte_de_las_liquidaciones`](#corte-de-las-liquidaciones) | 419 | 2 | **0** | 0 | **2** |
+| [`enmascara_para_leer`](#enmascara-para-leer) | 846 | 2 | **0** | 0 | **2** |
+| [`lo_que_mueven`](#lo-que-mueven) | 1117 | 2 | **0** | 0 | **2** |
+| [`sesiones_con_hueco`](#sesiones-con-hueco) | 835 | 2 | **0** | 0 | **2** |
 
 ## compute_and_store_all
 
-`app/metrics.py:807` · clave completa `app.metrics.compute_and_store_all`
+`app/metrics.py:815` · clave completa `app.metrics.compute_and_store_all`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 55** (mas ancha)
 
@@ -343,7 +343,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## certified_metrics_cutoff
 
-`app/metrics.py:388` · clave completa `app.metrics.certified_metrics_cutoff`
+`app/metrics.py:396` · clave completa `app.metrics.certified_metrics_cutoff`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
 
@@ -575,7 +575,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## liquidation_history_observation
 
-`app/metrics.py:295` · clave completa `app.metrics.liquidation_history_observation`
+`app/metrics.py:303` · clave completa `app.metrics.liquidation_history_observation`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
 
@@ -730,7 +730,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## optional_finite
 
-`app/metrics.py:93` · clave completa `app.metrics.optional_finite`
+`app/metrics.py:101` · clave completa `app.metrics.optional_finite`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -793,7 +793,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _liquidation_history_observed
 
-`app/metrics.py:358` · clave completa `app.metrics._liquidation_history_observed`
+`app/metrics.py:366` · clave completa `app.metrics._liquidation_history_observed`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -847,7 +847,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## compute_regime
 
-`app/metrics.py:209` · clave completa `app.metrics.compute_regime`
+`app/metrics.py:217` · clave completa `app.metrics.compute_regime`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -901,7 +901,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## compute_snapshot
 
-`app/metrics.py:539` · clave completa `app.metrics.compute_snapshot`
+`app/metrics.py:547` · clave completa `app.metrics.compute_snapshot`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -955,7 +955,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## insert_snapshot
 
-`app/metrics.py:788` · clave completa `app.metrics.insert_snapshot`
+`app/metrics.py:796` · clave completa `app.metrics.insert_snapshot`
 
 **Radio exacto: 9 rutas** de 105 · **cota superior: 9** (igual al exacto)
 
@@ -1016,7 +1016,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## normalized_cvd_imbalance
 
-`app/metrics.py:189` · clave completa `app.metrics.normalized_cvd_imbalance`
+`app/metrics.py:197` · clave completa `app.metrics.normalized_cvd_imbalance`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -1070,7 +1070,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## whale_classification
 
-`app/metrics.py:109` · clave completa `app.metrics.whale_classification`
+`app/metrics.py:117` · clave completa `app.metrics.whale_classification`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -1124,7 +1124,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _cuanto_falta
 
-`app/metrics.py:1061` · clave completa `app.metrics._cuanto_falta`
+`app/metrics.py:1069` · clave completa `app.metrics._cuanto_falta`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1149,7 +1149,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _de_un_feed
 
-`app/metrics.py:958` · clave completa `app.metrics._de_un_feed`
+`app/metrics.py:966` · clave completa `app.metrics._de_un_feed`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1174,7 +1174,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _minutos_tocados
 
-`app/metrics.py:971` · clave completa `app.metrics._minutos_tocados`
+`app/metrics.py:979` · clave completa `app.metrics._minutos_tocados`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1199,7 +1199,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _recordado
 
-`app/metrics.py:989` · clave completa `app.metrics._recordado`
+`app/metrics.py:997` · clave completa `app.metrics._recordado`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1224,7 +1224,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _recuerda
 
-`app/metrics.py:983` · clave completa `app.metrics._recuerda`
+`app/metrics.py:991` · clave completa `app.metrics._recuerda`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1249,7 +1249,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cobertura_para_leer
 
-`app/metrics.py:994` · clave completa `app.metrics.cobertura_para_leer`
+`app/metrics.py:1002` · clave completa `app.metrics.cobertura_para_leer`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1274,7 +1274,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## minutos_que_pueden_faltar
 
-`app/metrics.py:966` · clave completa `app.metrics.minutos_que_pueden_faltar`
+`app/metrics.py:974` · clave completa `app.metrics.minutos_que_pueden_faltar`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1299,7 +1299,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _margen
 
-`app/metrics.py:1120` · clave completa `app.metrics._margen`
+`app/metrics.py:1128` · clave completa `app.metrics._margen`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -1323,7 +1323,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _pone_margenes
 
-`app/metrics.py:1132` · clave completa `app.metrics._pone_margenes`
+`app/metrics.py:1140` · clave completa `app.metrics._pone_margenes`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -1347,7 +1347,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _volumenes
 
-`app/metrics.py:1069` · clave completa `app.metrics._volumenes`
+`app/metrics.py:1077` · clave completa `app.metrics._volumenes`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -1371,7 +1371,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## corte_de_las_liquidaciones
 
-`app/metrics.py:411` · clave completa `app.metrics.corte_de_las_liquidaciones`
+`app/metrics.py:419` · clave completa `app.metrics.corte_de_las_liquidaciones`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -1395,7 +1395,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## enmascara_para_leer
 
-`app/metrics.py:838` · clave completa `app.metrics.enmascara_para_leer`
+`app/metrics.py:846` · clave completa `app.metrics.enmascara_para_leer`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -1419,7 +1419,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## lo_que_mueven
 
-`app/metrics.py:1109` · clave completa `app.metrics.lo_que_mueven`
+`app/metrics.py:1117` · clave completa `app.metrics.lo_que_mueven`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -1443,7 +1443,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## sesiones_con_hueco
 
-`app/metrics.py:827` · clave completa `app.metrics.sesiones_con_hueco`
+`app/metrics.py:835` · clave completa `app.metrics.sesiones_con_hueco`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 

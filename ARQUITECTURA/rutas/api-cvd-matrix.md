@@ -108,7 +108,7 @@ Llamadas directas del handler:
 - `app.config.get_settings` — `app/config.py:454`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
-- `app.metrics.optional_finite` — `app/metrics.py:93`
+- `app.metrics.optional_finite` — `app/metrics.py:101`
 - `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2957`
 - `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
@@ -120,7 +120,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
 - `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
 - `app.scalp_logic._ultimo_cubo` — `app/scalp_logic.py:2654`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2946`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2887`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2867`

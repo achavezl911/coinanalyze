@@ -68,7 +68,7 @@ Llamadas directas del handler:
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:929`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4811`
 
 </details>
