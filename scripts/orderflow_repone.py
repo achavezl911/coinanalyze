@@ -111,6 +111,8 @@ que creciera entre la cuenta y el cierre se cerraria con un minuto sin cubrir.
     todos sus minutos a 60 s: ni se anota ni se cierra, y la corrida lo dice («cinta sin reponer»).
     Un minuto sin fila de cobertura (parcial suelto, o solo en una queue_full) deja una fila propia de 1 min, ya
     recovered. Sin cambio de esquema.
+    La poda se lleva a los 30 dias las filas de 60 s. Un minuto que data_gap ya da por repuesto y se quedo sin la suya sigue repuesto
+    (CIN1-N7): reponer otro minuto del mismo hueco no lo vuelve a abrir.
 
 UNA HORA PODADA (CIN1-R). Las celdas duran 30 dias; sus totales (orderflow_minuto y orderflow_celda_hora), 400. De un minuto de una hora cuya
 poda ya paso no se escribe ninguna celda: ni las tendria nadie que leer, ni su hora se puede volver a sumar sin borrar los minutos de los otros
@@ -320,6 +322,13 @@ SELECT g.id, g.exchange AS venue, g.symbol, g.start_ts, g.end_ts, g.recovery_met
 COB_SQL = """
 SELECT ts, venue, symbol, segundos, operaciones, definitivo FROM orderflow_cobertura
  WHERE venue = ANY($1::text[]) AND ts >= $2 AND ts < $3"""
+# Las operaciones de los minutos $3, ya sin su fila de cobertura: las de orderflow_minuto (400 dias). Una hora sumada sin fila de ese minuto
+# es que no tuvo ninguna; sin sumar, no se sabe.
+OPS_PODADAS_SQL = """
+SELECT p.ts, CASE WHEN t.ts IS NOT NULL THEN t.compras + t.ventas WHEN h.ts IS NOT NULL THEN 0 END AS operaciones
+  FROM unnest($3::timestamptz[]) AS p(ts)
+  LEFT JOIN orderflow_minuto t ON t.symbol = $2 AND t.venue = $1 AND t.ts = p.ts
+  LEFT JOIN orderflow_minuto_hecha h ON h.symbol = $2 AND h.ts = date_trunc('hour', p.ts, 'UTC')"""
 # Un minuto que se da por entero: 60 s definitivos o, hasta el 2026-11-21, cuando el servicio solo escribia la fila de los cortos, con celdas
 # y sin fila ni hueco (CIN-1). {venue}, {activo} y {ts}: de que minuto.
 SIN_FILA = """NOT EXISTS (SELECT 1 FROM orderflow_cobertura c WHERE c.symbol = {activo} AND c.ts = {ts} AND c.venue = {venue})
@@ -2086,12 +2095,13 @@ async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dic
     for f in huecos.values():
         if f["detection_source"] != FUENTE:              # esas las dejo otra corrida, ya cerradas: esta no las toco
             de.setdefault(_de_quien(f), []).append(f)
+    deshechos = set(hechos)
     for gid, suyas in sorted(de.items(), key=lambda x: (x[1][0]["evidence_type"], min(f["start_ts"] for f in x[1]))):
         filas = await db.fetch(GAP_POR_ID_SQL, gid, venue)
         if gid not in {f["id"] for f in filas}:
             raise NoDeshace(f"el hueco {gid} de la copia ya no esta")
         fila = _enteras(filas)[0]
-        if not {(fila["symbol"], m) for m in minutos_de(fila)} & set(hechos):
+        if not {(fila["symbol"], m) for m in minutos_de(fila)} & deshechos:
             continue
         antes, copiada = huecos[gid], _enteras([_de_copia(f) for f in suyas])[0]
         habia, puesto = (x["recovery_metadata"].get("repone") or {} for x in (copiada, {**fila, "recovery_metadata":
@@ -2099,11 +2109,12 @@ async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dic
         rechazos = {**habia.get("rechazos", {}), **puesto.get("rechazos", {})}
         de_otra = {OTRA[venue][0]: puesto.get(OTRA[venue][0], [])} if venue in OTRA else {}
         de_otra |= {x: puesto[x] for x in ("cuenta_ajena", "ficheros") if x in puesto}
-        entera = {**fila, "recovery_metadata": {"repone": {**habia, "rechazos": rechazos, **de_otra}}}
+        entera = {**fila, "recovery_metadata": {"repone": {**habia, "rechazos": rechazos, **de_otra}},
+                  "dichos": {m for m in _dichos(fila) if (fila["symbol"], m) not in deshechos}}      # estos ya no estan repuestos
         k, _ = await _cuenta(db, entera)
         n += 1
         if copiada["trozos"] and copiada["end_ts"] == fila["end_ts"] and rechazos == habia.get("rechazos", {}) and \
-                set(await _cubiertos(db, fila)) == {m for f in copiada["trozos"] if f["status"] == "recovered" for m in minutos_de(f)}:
+                set(await _cubiertos(db, entera)) == {m for f in copiada["trozos"] if f["status"] == "recovered" for m in minutos_de(f)}:
             await _como_en_la_copia(db, gid, fila, suyas)
             continue
         if not k["repuestos"]:
@@ -2267,7 +2278,7 @@ async def _copia_parte(db: Any, ruta: Path, venue: str, enteras: list[dict]) -> 
     dejaria un hueco que ya no dice la verdad. Con el nombre y los ficheros de las demas: la misma lista y el mismo --deshace."""
     ids = [f["id"] for g in enteras for f in (g["trozos"] or [g])]
     lineas: list[dict] = [{"que": "copia", "v": COPIA_V, "venue": venue, "dia": ruta.name[-19:-9], "minutos": 0, "parte": {
-        str(g["id"]): [g["end_ts"].isoformat(), sorted(m.isoformat() for m in await _cubiertos(db, g))] for g in enteras}}]
+        str(g["id"]): [g["end_ts"].isoformat(), sorted(m.isoformat() for m in await _cubiertos(db, {**g, "dichos": set()}))] for g in enteras}}]
     for f in await db.fetch("SELECT id, row_to_json(g)::text AS fila FROM data_gap g WHERE id = ANY($1::bigint[]) ORDER BY id", ids):
         lineas.append({"que": "hueco", "id": f["id"], "fila": f["fila"]})
     datos = gzip.compress("".join(json.dumps(x) + "\n" for x in lineas).encode(), mtime=0)
@@ -2292,7 +2303,8 @@ async def _deshace_parte(db: Any, ruta: Path, cabecera: dict, huecos: dict[int, 
             if int(gid) not in {f["id"] for f in filas}:
                 raise NoDeshace(f"el hueco {gid} de la copia ya no esta")
             fila = _enteras(filas)[0]
-            if fila["end_ts"].isoformat() != hasta or sorted(m.isoformat() for m in await _cubiertos(db, fila)) != cubiertos:
+            ahora = await _cubiertos(db, {**fila, "dichos": set()})       # sin la fila de 60 s, partir es lo unico que dice que esta repuesto
+            if fila["end_ts"].isoformat() != hasta or sorted(m.isoformat() for m in ahora) != cubiertos:
                 raise NoDeshace(f"{venue}: los minutos del hueco {gid} han cambiado desde que se partio; no se deshace ninguno")
             n += 1
             if escribe:
@@ -2709,11 +2721,25 @@ def _fuente(venue: str, repone: dict) -> str:
     return " + ".join([DOC[venue]] * api + ([OTRA[venue][1]] if otra else []))
 
 
-async def _cubiertos(db: Any, g: Any) -> dict[datetime, int]:
-    """Los minutos de la fila que tienen ahora 60 s, con sus operaciones."""
+def _dichos(g: Any) -> set[datetime]:
+    """Los minutos que data_gap ya da por repuestos: los de sus trozos `recovered`, o los suyos si esta cerrada y sin partir. Quien sepa
+    otra cosa la pone en g["dichos"]."""
+    if (suyos := g.get("dichos")) is not None:
+        return suyos
+    return {m for f in (g.get("trozos") or [g]) if f["status"] == "recovered" for m in minutos_de(f)}
+
+
+async def _cubiertos(db: Any, g: Any) -> dict[datetime, int | None]:
+    """Los minutos de la fila que tienen ahora 60 s, con sus operaciones. CIN1-N7: a los 30 dias la poda se lleva las filas de 60 s, y un
+    minuto repuesto sin su fila no se ha vuelto a perder: se cree a data_gap (_dichos), y sus operaciones salen de su total (None: tampoco
+    esta). Una fila de menos de 60 s no la borra nadie, y manda."""
     minutos = set(minutos_de(g))
-    return {f["ts"]: f["operaciones"] for f in await db.fetch(COB_SQL, [g["venue"]], min(minutos), g["end_ts"])
-            if f["symbol"] == g["symbol"] and f["segundos"] >= 60 and f["ts"] in minutos}
+    suyas = {f["ts"]: f for f in await db.fetch(COB_SQL, [g["venue"]], min(minutos), g["end_ts"])
+             if f["symbol"] == g["symbol"] and f["ts"] in minutos}
+    out = {m: f["operaciones"] for m, f in suyas.items() if f["segundos"] >= 60}
+    if podados := sorted((_dichos(g) & minutos) - suyas.keys()):
+        out |= {f["ts"]: f["operaciones"] for f in await db.fetch(OPS_PODADAS_SQL, g["venue"], g["symbol"], podados)}
+    return out
 
 
 async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
@@ -2723,7 +2749,9 @@ async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
     corrida o varias."""
     minutos, cubiertos = set(minutos_de(g)), await _cubiertos(db, g)
     k = {**(_json(g["recovery_metadata"]).get("repone") or {}), "minutos": len(minutos), "repuestos": len(cubiertos),
-         "operaciones": sum(cubiertos.values())}
+         "operaciones": sum(n for n in cubiertos.values() if n is not None)}
+    if None in cubiertos.values():                # la de alguno no se sabe: la suma de los demas no es la de la fila
+        del k["operaciones"]
     if g["venue"] in OTRA:
         clave = OTRA[g["venue"]][0]
         k[clave] = [[a.isoformat(), b.isoformat()] for a, b in _tramos(sorted(_de_otra(g["venue"], k) & cubiertos.keys()))]
