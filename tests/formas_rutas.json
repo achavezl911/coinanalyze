@@ -4135,7 +4135,8 @@
       "binance_spot,binance_usdm,bitget_usdt,bybit_linear,bybit_spot,coinbase_spot,deribit_perp,okx_spot,okx_swap": "num"
      },
      "fotos_esperadas": "num",
-     "niveles": {"[]": {"compra_usd,venta_usd": "null|texto", "n": "num", "nivel": "texto"}}
+     "niveles": {"[]": {"compra_usd,venta_usd": "null|texto", "n": "num", "nivel": "texto"}},
+     "tramos": "{}"
     }
    },
    "venues": {"[]": "texto"}
@@ -4152,7 +4153,7 @@
    "tramos_sin_dato": {"[]": {"desde,estado,hasta,motivo": "texto"}},
    "velas": {
     "[]": {
-     "cubre": "{}",
+     "cubre,tramos": "{}",
      "estado,ts": "texto",
      "fotos": {"binance_spot,binance_usdm,bitget_usdt,bybit_linear,bybit_spot,coinbase_spot,deribit_perp,okx_spot,okx_swap": 0},
      "fotos_esperadas": 2,

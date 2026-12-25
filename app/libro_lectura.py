@@ -246,22 +246,67 @@ def _acumula(f: Any, paso: Decimal, niveles: dict[Decimal, list]) -> list[Decima
     return bordes
 
 
+def _conocido(f: Any, paso: Decimal) -> tuple[Decimal, Decimal] | None:
+    """El primer y el ultimo nivel de salida que la foto conoce ENTEROS por sus dos lados, o None. La compra se sabe desde su
+    nivel mas hondo hacia arriba y la venta desde el suyo hacia abajo: lo que queda entre la mejor compra y la mejor venta
+    es un 0 de verdad. Con un paso tan grueso que un lado no llena ninguno, lo del otro lado solo no es el nivel entero."""
+    fino = f["paso"]
+    honda = f["compra_nivel"] - f["compras"].count(",") * fino
+    alta = f["venta_nivel"] + (f["ventas"].count(",") + 1) * fino
+    desde, hasta = nivel_de(honda, paso), nivel_de(alta, paso) - paso
+    if desde != honda:
+        desde += paso
+    return (desde, hasta) if desde <= hasta else None
+
+
+def _une(tramos: list[tuple[Decimal, Decimal]], paso: Decimal) -> list[tuple[Decimal, Decimal]]:
+    """La union de tramos de niveles. Dos se juntan si se pisan o si el uno empieza en el nivel siguiente al ultimo del otro."""
+    unidos: list[tuple[Decimal, Decimal]] = []
+    for desde, hasta in sorted(tramos):
+        if unidos and desde <= unidos[-1][1] + paso:
+            unidos[-1] = (unidos[-1][0], max(unidos[-1][1], hasta))
+        else:
+            unidos.append((desde, hasta))
+    return unidos
+
+
+def _alcances(vistos: list[tuple[Decimal, Decimal] | None], paso: Decimal) -> tuple[dict[str, str], dict[str, Any] | None] | None:
+    """`cubre` y `tramos` de un venue en una vela, de lo que conoce cada una de sus fotos (en orden de ts). Sin `tramos` si
+    todas vieron lo mismo: `cubre` ya lo dice, y repetirlo hacia la respuesta hasta un 47 % mayor."""
+    tramos = [t for t in vistos if t]
+    if not tramos:
+        return None
+    unidos = _une(tramos, paso)
+    desde, hasta = next(t for t in unidos if t[0] <= tramos[-1][0] <= t[1])  # el tramo en que esta la ultima foto
+    comun = max(t[0] for t in tramos), min(t[1] for t in tramos)
+    if len(tramos) == len(vistos) and unidos == [comun]:
+        return {"desde": texto(desde), "hasta": texto(hasta)}, None
+    return ({"desde": texto(desde), "hasta": texto(hasta)},
+            {"alguna": [[texto(a), texto(b)] for a, b in unidos],
+             "todas": [texto(x) for x in comun] if len(tramos) == len(vistos) and comun[0] <= comun[1] else None})
+
+
 def _total(usd: list) -> Decimal:
     return sum((x for x in usd if x is not None), Decimal(0))
 
 
-def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: str) -> tuple[dict, list]:
+def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: str,
+                  tramos: dict | None = None) -> tuple[dict, list]:
     """Una vela. Cada venue aporta UNA medida por nivel, con la compra y la venta de las mismas fotos (PAN-3): el precio que
     cruza un nivel lo tiene primero de un lado y luego del otro, y medir cada lado por su cuenta lo contaba dos veces.
       media   lo que suman las fotos, entre TODAS las que llegan al nivel: la que no tiene nada ahi cuenta 0.
       maximo  la foto de mayor compra + venta (a igualdad, la primera), con lo que tenia cada lado en ella.
       ultimo  la ultima foto y nada mas: lo que otra vio y esta no, o vale 0 (dentro de su alcance) o no se conoce (fuera).
-    Un lado que no tuvo ninguna de las fotos medidas sale None."""
+    Un lado que no tuvo ninguna de las fotos medidas sale None.
+    En `tramos` deja, por venue, los niveles vistos (REGLA_CELDAS). REV-2: los de las fotos de una vela pueden no tocarse, y
+    los bordes de fuera daban por visto el hueco de en medio."""
     cubre, totales = {}, {}
+    tramos = {} if tramos is None else tramos
     for venue, fotos in por_venue.items():
         medidas: dict[Decimal, list] = {}
         desdes, hastas = [], []
-        for f in fotos[-1:] if estadistica == "ultimo" else fotos:  # en orden de ts, incluido el cero conocido
+        usadas = fotos[-1:] if estadistica == "ultimo" else fotos  # en orden de ts, incluido el cero conocido
+        for f in usadas:
             foto = medidas if estadistica == "media" else {}
             if bordes := _acumula(f, paso, foto):
                 desdes.append(min(bordes))
@@ -272,7 +317,10 @@ def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: s
             continue
         desdes.sort()
         hastas.sort()
-        cubre[venue] = {"desde": texto(desdes[0]), "hasta": texto(hastas[-1])}
+        if alcances := _alcances([_conocido(f, paso) for f in usadas], paso):
+            cubre[venue], suyos = alcances
+            if suyos:
+                tramos[venue] = suyos
         for nivel, lados in medidas.items():
             celda = totales.setdefault(nivel, {"compra_usd": None, "venta_usd": None, "n": 0})
             celda["n"] += 1
@@ -291,6 +339,20 @@ def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: s
     return cubre, niveles
 
 
+REGLA_CELDAS = (
+    "tramos dice, por venue, los niveles [primero, ultimo] que se vieron enteros por los dos lados: alguna, los que vio "
+    "alguna foto de la vela (varios tramos si no se tocan; un nivel entre dos tramos no lo vio ninguna), y todas, los que "
+    "vieron todas (null si ninguno). Un nivel que no sale vale 0 conocido solo dentro de todas; dentro de alguna y fuera de "
+    "todas valia 0 en las fotos que llegan y en las demas no se sabe; fuera de alguna, FALTA DATO. Dentro de un tramo, un "
+    "lado null es que ninguna foto tuvo ordenes de ese lado ahi. cubre es el tramo de alguna en que esta la ultima foto; un "
+    "venue que esta en cubre y no en tramos tiene ese solo tramo, y lo vieron todas. ")
+DIVISOR = {
+    "media": "La media de cada venue divide por las fotos de la vela que llegan al nivel, no por todas.",
+    "maximo": "El maximo de cada venue es el de las fotos de la vela que llegan al nivel.",
+    "ultimo": "De cada venue cuenta solo la ultima foto: cubre es lo que vio.",
+}
+
+
 def _velas_mapa(filas: list[Any], vs: list[str], paso: Decimal, estadistica: str, a: datetime,
                 duracion: timedelta, n_velas: int, esperadas: int) -> dict[str, Any]:
     por_vela = defaultdict(lambda: {v: [] for v in vs})
@@ -299,11 +361,13 @@ def _velas_mapa(filas: list[Any], vs: list[str], paso: Decimal, estadistica: str
             por_vela[f["vela"]][f["venue"]].append(f)
     velas, tramos = [], []
     celdas = faltan = 0
+    cortados = False
     for k in range(n_velas):
         inicio = a + k * duracion
         grupos = por_vela[inicio]
         fotos = {v: sum(f["muestreada"] for f in grupos[v]) for v in vs}
-        cubre, niveles = _niveles_mapa(grupos, paso, estadistica)
+        vistos: dict[str, Any] = {}
+        cubre, niveles = _niveles_mapa(grupos, paso, estadistica, vistos)
         celdas += len(niveles)
         if celdas > TOPE_CELDAS:
             raise Peticion(f"mas de {TOPE_CELDAS} celdas: pide un paso mayor o un rango menor")
@@ -316,10 +380,12 @@ def _velas_mapa(filas: list[Any], vs: list[str], paso: Decimal, estadistica: str
             elif len(tramos) < TOPE_HUECOS:
                 tramos.append({"desde": ts, "hasta": iso(inicio + duracion), "estado": estado,
                                "motivo": "algun venue tiene menos del 90 % de las fotos esperadas"})
+            else:
+                cortados = True  # REV-2: la lista llega a TOPE_HUECOS y no lo decia
         velas.append({"ts": ts, "estado": estado, "fotos": fotos, "fotos_esperadas": esperadas,
-                      "cubre": cubre, "niveles": niveles})
+                      "cubre": cubre, "tramos": vistos, "niveles": niveles})
     return {"estado": {"velas_hecho": n_velas - faltan, "velas_falta_dato": faltan},
-            "tramos_sin_dato": tramos, "celdas": celdas, "velas": velas}
+            "tramos_sin_dato": tramos, **({"tramos_truncados": True} if cortados else {}), "celdas": celdas, "velas": velas}
 
 
 async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, marco: str,
@@ -357,7 +423,7 @@ async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
             "unidad": "USD = cantidad x centro del nivel fino; venues en USD, USDT o USDC sin convertir"
                       ". Total por lado y celda redondeado al centavo (empates al par)",
             "orden": ORDEN, "alcance": ALCANCE, "aviso": AVISO,
-            "regla_celdas": "dentro de cubre, un nivel que no sale vale 0 conocido; fuera de cubre, FALTA DATO",
+            "regla_celdas": REGLA_CELDAS + DIVISOR[estadistica],
             "dato_desde": iso(primera) if primera else None, "ultimo_dato": iso(ultima) if ultima else None,
             "edad_s": _edad(datetime.now(UTC), ultima),
             "tope_celdas": TOPE_CELDAS, "tope_velas": TOPE_VELAS, "tope_fotos": TOPE_FOTOS_MAPA, **matriz}

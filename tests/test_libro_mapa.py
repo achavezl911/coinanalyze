@@ -101,10 +101,24 @@ def referencia(filas, segundos, paso, estadistica):
                     if celda[clave] is not None:
                         celda[clave] = texto(celda[clave].quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN))
                 niveles.append(celda)
-        cubre = {v: {"desde": str(min(ns)), "hasta": str(max(ns))} for v, ns in conocidos.items()}
+        cubre, tramos = {}, {}
+        for v, fs in por_foto.items():  # REV-2: nivel a nivel, lo que vio cada foto entre sus dos extremos
+            vistos = [set(range(min(f), max(f) + 1, paso)) for f in fs]
+            alguna, trozos = sorted(set().union(*vistos)), []
+            for n in alguna:
+                if trozos and trozos[-1][1] == n - paso:
+                    trozos[-1][1] = n
+                else:
+                    trozos.append([n, n])
+            comun = set.intersection(*vistos) if len(vistos) == fotos[v] or estadistica == "ultimo" else set()
+            if comun != set(alguna):  # si todas vieron lo mismo, lo dice cubre
+                tramos[v] = {"alguna": [[str(a), str(b)] for a, b in trozos],
+                             "todas": [str(min(comun)), str(max(comun))] if comun else None}
+            a, b = next(t for t in trozos if t[0] <= min(vistos[-1]) <= t[1])
+            cubre[v] = {"desde": str(a), "hasta": str(b)}
         estado = "HECHO" if min(fotos.values()) >= 0.9 * (segundos // 5) else "FALTA DATO"
         velas.append({"ts": hora(inicio), "estado": estado, "fotos": dict(fotos), "fotos_esperadas": segundos // 5,
-                      "cubre": cubre, "niveles": niveles})
+                      "cubre": cubre, "tramos": tramos, "niveles": niveles})
     return velas
 
 
