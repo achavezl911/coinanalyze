@@ -171,7 +171,7 @@ async def test_las_largas_siguen_acabando_en_la_lectura(monkeypatch):
         await llena(c, CORTE)
         filas = await lee(c, monkeypatch, lectura)
         largas = [(n, s) for n, s in (("3m", 180), ("5m", 300), ("15m", 900), ("18m", 1080), ("30m", 1800))]
-        assert [filas[n] for n, _ in largas] == await rutas_scalp.delta_matrix(c, S, largas, lectura)
+        assert [filas[n] for n, _ in largas] == await scalp_logic.delta_matrix(c, S, largas, lectura)
 
 
 

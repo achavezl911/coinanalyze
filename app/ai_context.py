@@ -46,7 +46,6 @@ from app.scalp_logic import (
     cross_asset,
     cvd_matrix,
     data_quality,
-    delta_matrix,
     divergence_scan,
     feed_quality_view,
     funding_context,
@@ -83,6 +82,7 @@ from app.scalp_logic import trend_matrix as _trend_matrix
 # la campana 132. Y se importa la FUNCION entera, no sus conjuntos de estados: el registro cierra
 # la puerta antes de mirar el estado -libro, cobertura- y ahi no guarda ninguna direccion.
 from app.signal_ledger import classify_signal_observation
+from app.ventana_corta import matriz
 
 AIProfile = Literal["lite", "default", "pro", "max"]
 
@@ -1031,8 +1031,10 @@ async def _armar_sobre(
             ) + corte_de_las_liquidaciones(snap),
             "same_number_twice": (
                 "bajo 'repeatable_read', delta_matrix y cvd_matrix calculan cada ventana "
-                "comun y cada pata sobre LAS MISMAS filas, y structure_horizons.<h> sale "
-                "de la MISMA evaluacion que structure_detail.horizons.<h>"
+                "comun de mas de 1 minuto y cada pata sobre LAS MISMAS filas, y structure_horizons.<h> "
+                "sale de la MISMA evaluacion que structure_detail.horizons.<h>. La de 1m no: en "
+                "delta_matrix acaba en el ultimo tramo de 5 s que ya han servido los dos mercados "
+                "(as_of menos *_end_gap_seconds, mas 5 s) y en cvd_matrix, en as_of"
             ),
         },
         "generated_at": datetime.now(UTC).isoformat(),
@@ -1045,9 +1047,7 @@ async def _armar_sobre(
         "operator_read": build_operator_read(summary, confidence),
         "local_alerts": local_alerts(summary, confidence),
         "cvd_swing_90d": cvd_swing_read(daily_rows),
-        "delta_matrix": await delta_matrix(
-            conn, symbol, limits["delta_windows"], matrix_as_of
-        ),
+        "delta_matrix": await matriz(conn, symbol, limits["delta_windows"], matrix_as_of),
         "orderbook": await latest_orderbook(conn, symbol),
         "market_structure": await market_structure(conn, symbol, matrix_as_of),
         "structure_horizons": await horizon_structure(conn, symbol, matrix_as_of),

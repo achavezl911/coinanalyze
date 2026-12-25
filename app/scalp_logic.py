@@ -3254,14 +3254,14 @@ async def reference_levels(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         sessions[name] = {
             "high": sh,
             "low": sl,
-            "window_utc": f"{a:02d}:00-{b:02d}:00",
+            "window_utc": f"{ini:%H:%M}-{fin:%H:%M}",
             # `velas` es sobre cuantas se calculo; `velas_posibles` es cuantas cabian ya. Si esta
             # ultima es menor que la duracion de la ventana, la sesion esta EN CURSO y su
             # extremo puede moverse todavia. Quien pinte esto tiene que poder decirlo.
             "velas": sn,
             "velas_posibles": caben(ini, fin),
-            "duracion_min": (b - a) * 60,
-            "en_curso": now < fin,
+            "duracion_min": int((fin - ini).total_seconds() // 60),
+            "en_curso": ini <= now < fin,
         }
 
     return {
@@ -5176,7 +5176,9 @@ async def feed_quality_view(
     """
     as_of = as_of or await resolve_matrix_as_of(conn)
     feeds = await feed_quality(conn, symbol)
-    matrix = await delta_matrix(conn, symbol, PROFILE_WINDOWS, as_of)
+    from app.ventana_corta import matriz  # aqui: ese modulo importa este
+
+    matrix = await matriz(conn, symbol, PROFILE_WINDOWS, as_of)
     if scalp is None:
         scalp = compute_scalp_summary(await scalp_context(conn, symbol, as_of))
     if calidad is None:

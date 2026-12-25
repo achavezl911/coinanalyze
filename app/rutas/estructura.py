@@ -49,7 +49,6 @@ from app.scalp_logic import (
     PROFILE_WINDOWS,
     TRADING_PROFILES,
     compute_scalp_summary,
-    delta_matrix,
     divergence_scan,
     execution_cost,
     hypothesis_evidence,
@@ -71,6 +70,7 @@ from app.scalp_logic import (
     zone_analysis,
 )
 from app.setups import DIRECTIONS, SETUP_LABELS, build_setup_context, split_hypothesis
+from app.ventana_corta import matriz
 
 router = APIRouter()
 
@@ -155,7 +155,7 @@ async def hypothesis(
     async with request.app.state.pool.acquire() as conn:
         as_of = await resolve_matrix_as_of(conn)
         trend = await trend_matrix(conn, selected, as_of)
-        matrix = await delta_matrix(conn, selected, PROFILE_WINDOWS, as_of)
+        matrix = await matriz(conn, selected, PROFILE_WINDOWS, as_of)
         ctx = await scalp_context(conn, selected, as_of)
         barriers = await price_barriers(conn, selected)
         structure = await structure_detail(conn, selected, as_of)
@@ -207,7 +207,7 @@ async def trading_profile(request: Request, symbol: str, profile: str = "intradi
     async with request.app.state.pool.acquire() as conn:
         as_of = await resolve_matrix_as_of(conn)
         trend = await trend_matrix(conn, selected, as_of)
-        matrix = await delta_matrix(conn, selected, PROFILE_WINDOWS, as_of)
+        matrix = await matriz(conn, selected, PROFILE_WINDOWS, as_of)
     return {
         "symbol": selected,
         "as_of": as_of.isoformat(),

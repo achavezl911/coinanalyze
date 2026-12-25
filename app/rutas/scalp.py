@@ -19,7 +19,6 @@ from app.scalp_logic import (
     EXECUTION_PROFILES,
     as_float,
     compute_scalp_summary,
-    delta_matrix,
     execution_assessment,
     execution_cost,
     market_impact,
@@ -35,7 +34,7 @@ from app.scalp_logic import (
 from app.scalp_logic import (
     scalp_liquidations as scalp_liquidations_read,
 )
-from app.ventana_corta import CORTA, a_la_lectura, fin_servido
+from app.ventana_corta import matriz
 
 router = APIRouter()
 
@@ -82,13 +81,7 @@ async def scalp_delta_matrix(request: Request, symbol: str) -> list[dict[str, An
     async with request.app.state.pool.acquire() as conn:
         as_of = await resolve_matrix_as_of(conn)
         # PAN-3: hasta el minuto, la ventana acaba en el ultimo tramo de 5 s que ya han servido los dos mercados
-        fin = await fin_servido(conn, selected, as_of)
-        if fin is None:
-            filas = await delta_matrix(conn, selected, windows, as_of)
-        else:
-            filas = await delta_matrix(conn, selected, [w for w in windows if w[1] <= CORTA], fin)
-            filas += await delta_matrix(conn, selected, [w for w in windows if w[1] > CORTA], as_of)
-        return a_la_lectura(filas, dict(windows), fin, as_of)
+        return await matriz(conn, selected, windows, as_of)
 
 
 @router.get("/api/scalp/execution-cost")
