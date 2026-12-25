@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `derivados_vivo` — `sql/schema.sql:3609`, 10 columnas
-  - la llena `app.derivados.escribe` (INSERT) — `app/derivados.py:674`
+  - la llena `app.derivados.escribe` (INSERT) — `app/derivados.py:677`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

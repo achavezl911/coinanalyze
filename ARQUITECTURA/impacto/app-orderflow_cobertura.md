@@ -8,16 +8,16 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_escritos`](#-escritos) | 840 | 0 | **0** | 19 ↑ | **0** |
-| [`_grupos`](#-grupos) | 820 | 0 | **0** | 19 ↑ | **0** |
-| [`_ts`](#-ts) | 168 | 0 | **0** | 19 ↑ | **0** |
-| [`de_las_dudosas`](#de-las-dudosas) | 806 | 0 | **0** | 19 ↑ | **0** |
-| [`dice_salto`](#dice-salto) | 762 | 0 | **19** | 19 | **19** |
-| [`entro`](#entro) | 794 | 0 | **0** | 19 ↑ | **0** |
+| [`_escritos`](#-escritos) | 846 | 0 | **0** | 19 ↑ | **0** |
+| [`_grupos`](#-grupos) | 826 | 0 | **0** | 19 ↑ | **0** |
+| [`_ts`](#-ts) | 170 | 0 | **0** | 19 ↑ | **0** |
+| [`de_las_dudosas`](#de-las-dudosas) | 812 | 0 | **0** | 19 ↑ | **0** |
+| [`dice_salto`](#dice-salto) | 764 | 0 | **19** | 19 | **19** |
+| [`entro`](#entro) | 796 | 0 | **0** | 19 ↑ | **0** |
 
 ## _escritos
 
-`app/orderflow_cobertura.py:840` · clave completa `app.orderflow_cobertura._escritos`
+`app/orderflow_cobertura.py:846` · clave completa `app.orderflow_cobertura._escritos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -94,7 +94,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _grupos
 
-`app/orderflow_cobertura.py:820` · clave completa `app.orderflow_cobertura._grupos`
+`app/orderflow_cobertura.py:826` · clave completa `app.orderflow_cobertura._grupos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -171,7 +171,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/orderflow_cobertura.py:168` · clave completa `app.orderflow_cobertura._ts`
+`app/orderflow_cobertura.py:170` · clave completa `app.orderflow_cobertura._ts`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -248,7 +248,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## de_las_dudosas
 
-`app/orderflow_cobertura.py:806` · clave completa `app.orderflow_cobertura.de_las_dudosas`
+`app/orderflow_cobertura.py:812` · clave completa `app.orderflow_cobertura.de_las_dudosas`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -325,7 +325,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## dice_salto
 
-`app/orderflow_cobertura.py:762` · clave completa `app.orderflow_cobertura.dice_salto`
+`app/orderflow_cobertura.py:764` · clave completa `app.orderflow_cobertura.dice_salto`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -419,7 +419,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## entro
 
-`app/orderflow_cobertura.py:794` · clave completa `app.orderflow_cobertura.entro`
+`app/orderflow_cobertura.py:796` · clave completa `app.orderflow_cobertura.entro`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
