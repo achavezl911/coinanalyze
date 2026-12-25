@@ -12,8 +12,8 @@ incertidumbre, se dice.
 Dashboard interno de microestructura y scalping para perpetuos **BTC, ETH y SOL**. Corre en
 el **LXC 140 (`coinalyze-final`)** del Proxmox `<IP_PROXMOX>`, IP interna `<IP_INTERNA>`.
 
-- Código: `/opt/coinalyze` (los servicios corren **directo del árbol**, con
-  `WorkingDirectory=/opt/coinalyze`; el `scripts/update.sh` legado además hacía `pip install` en el venv; se
+- Código: `/opt/coinalyze/current`, que apunta a `releases/<sha>`: de ahí corren los servicios. El árbol
+  viejo sigue en `/opt/coinalyze` y no lo ejecuta nadie: editarlo no cambia nada (el `scripts/update.sh` legado además hacía `pip install` en el venv; se
   retiró, D-03: ver §5.1).
 - Config: `/etc/coinalyze/coinalyze.env` (systemd `EnvironmentFile`).
 - Servicios: `coinalyze-{api,ingest,ws,scalp,daily}` + `nginx` + `coinalyze-ai-bridge`.
@@ -61,7 +61,7 @@ acumulación / distribución / "solo cambió la magnitud".
 |---|---|---|
 | `daily_session_agg` | **infinita** (`DAILY_SESSION_RETENTION_DAYS=0`) | ~390 sesiones/símbolo desde 2025-07-09. **Es la única historia larga.** |
 | `daily_verdict` | infinita | veredictos del modelo, desde 2026-08-02 |
-| `ohlcv` 1min, OI, funding, `spot_trades_agg` | 14 días | detalle intradía |
+| `ohlcv` 1min, OI, funding, `spot_trades_agg` | 365 días en producción (`HARD_DATA_RETENTION_DAYS`; sin ponerla, 14) | detalle intradía |
 | `ohlcv` daily | **730 días** | memoria estructural/análogos de 2 años; ~2,200 filas para 3 símbolos |
 | `ohlcv` 5min | **400 días** | fuente compacta para pivotes 4h; no se infla a 2 años innecesariamente |
 | `futures_trades_agg` | **168 h** (`SCALP_MINUTE_RETENTION_HOURS`) | subido a propósito para que el job diario cubra una sesión de 24 h |

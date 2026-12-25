@@ -13,6 +13,9 @@ En `push` a `main` omite todo si el árbol ya pasó entero en su PR (artefacto `
 
 ## Runner self-hosted
 
+La CI de los PR (`ci.yml`) la corre el runner `ucs-pruebas`, en el servidor de pruebas. El de esta sección, en 143, solo despliega
+(`deploy-production.yml`).
+
 - **Ubicación:** `/opt/actions-runner` en el LXC 143 `coin-cicd` (NO en producción).
 - **Usuario:** `github-runner` (uid 1001, solo su grupo, **sin sudo**, sin grupos privilegiados).
 - **Servicio:** `github-runner.service` (systemd), `User=github-runner`,

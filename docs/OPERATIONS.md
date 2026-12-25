@@ -8,7 +8,7 @@ Referencia operativa del entorno DEV/CI-CD (LXC 143) y del deploy a producción 
 |---|---|
 | Proxmox | `prox` <IP_PROXMOX> (PVE 9.2.2, Debian 13) |
 | DEV/CI-CD | LXC **143** `coin-cicd`, `<IP_DEV>/<PREFIJO>` vlan10, gw `<GATEWAY>`, DNS `<DNS_INTERNO>,1.1.1.1` |
-| DEV recursos | 4 vCPU / 4 GB / 2 GB swap / rootfs 30 GB en storage `local` |
+| DEV recursos | 8 vCPU / 6 GB / rootfs 69 GB (leído el 2026-12-25) |
 | Producción | LXC **140** `coinalyze-final`, `<IP_INTERNA>` vlan151 |
 | Repo | github.com/achavezl911/coinanalyze (default `main`) |
 
@@ -99,10 +99,10 @@ da la línea entera que se pega en 143, como `devops`: hace el `git archive`, lo
 | Release activo | `/opt/coinalyze/current` → `releases/<sha>` |
 | Estado del deploy | `/var/lib/coinalyze/deployment.json` |
 | Log del wrapper | `/var/log/coinalyze/deploy.log` |
-| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **quedan los 2 más recientes**, sin límite de edad (`PREDEPLOY_KEEP`, `scripts/backup.sh`, y el propio wrapper); solo vuelca el deploy que aplica esquema |
-| Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — **viven 4 días** (`BACKUP_RETENTION_DAYS`): los borra la pasada diaria (03:15 hora de 140, hasta 10 min después) que los encuentra con 5 cumplidos. Fuera del nodo quedan las 7 últimas verificadas (`tools/copia_fuera.py`); la historia larga vive en el disco del nodo |
+| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — en 140 queda **uno, el más reciente** (visto el 2026-12-25): el wrapper y `backup.sh` dejarían 2 (`PREDEPLOY_KEEP`), y la tarea del nodo, cada 6 h, se lleva los demás a su disco, donde solo llega quien administra el nodo; solo vuelca el deploy que aplica esquema |
+| Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — en 140 queda **el último** (visto el 2026-12-25): `backup.sh` guardaría 4 días (`BACKUP_RETENTION_DAYS`), y la tarea del nodo, cada 6 h, se lleva antes los demás a su disco; de ahí los trae quien administra el nodo. Fuera del nodo quedan las 7 últimas verificadas (`tools/copia_fuera.py`); la historia larga vive en el disco del nodo |
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
-| Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |
+| Qué hay puesto | `sudo -n /usr/local/sbin/deploy-coinalyze status` dice el release, los servicios y los releases que quedan; **no prueba nada**: que contesta se mira con `curl -fsS http://127.0.0.1:8000/api/healthz` en 140 |
 
 **`certificacion de señales sin una pasada entera desde hace N min`** en el latido de `scalp:0/1` (y
 `certificacion_atrasada` en el log de `coinalyze-scalp`): lleva 15 minutos o más sin acabar de mirar qué señales faltan
@@ -281,9 +281,9 @@ coin-op cinta-diaria --apaga       # si hay una corrida en marcha, la para; lo y
 - **Deshacer.** Primero `--apaga`: encendida, la corrida siguiente lo volvería a reponer. Después `coin-op repone-cinta` lista las copias, y
   `coin-op repone-cinta --deshace COPIA --escribe` devuelve cada una, de la más nueva a la más vieja.
 - **De una en una.** Mientras corre (de 02:45Z a 06:05Z como mucho), `repone-cinta` y `bordes-cinta` dicen que hay otra orden en marcha y no
-  hacen nada; si la orden a mano va antes, la que no hace nada es la corrida de ese día. Un despliegue la para sin dejar nada a medias y lo
-  que falte lo hace la del día siguiente, pero K138 puede salir rojo hasta que acabe.
-- **Qué noche se pierde.** Un despliegue entre las 02:45Z y las 06:05Z, o una orden de la cinta en marcha a las 02:45Z, dejan esa noche sin
+  hacen nada; si la orden a mano va antes, la que no hace nada es la corrida de ese día. Un despliegue la para sin dejar nada a medias y la
+  vuelve a lanzar al acabar.
+- **Qué noche se pierde.** Una orden de la cinta en marcha a las 02:45Z deja esa noche sin
   corrida: no se recupera hasta la siguiente. Los futuros de Binance de un día solo se pueden reponer la segunda y la tercera noche; perdidas las dos,
   sus minutos cortos quedan para una orden a mano.
 - **Si una bolsa frena** (403, 418 o 429), la corrida para entera y `--estado` dice «PARO». No se lanza `--seco` ni ninguna orden que baje
@@ -882,9 +882,23 @@ medición acumulada, entera.
 - Timezone: `America/Mexico_City`. onboot=1.
 - Backup del contenedor: `vzdump 143` desde Proxmox (storage `local`).
 
+## Lo que se queda como está
+
+Decisiones y hechos que ningún código va a cambiar. Cada uno tiene su línea en `docs/HALLAZGOS.tsv` como `limite`.
+
+- **Libro perdido (apagon-4):** ninguna bolsa publica la historia de su libro con la profundidad que guardamos: un rato sin libro no se repone nunca.
+- **Corte de luz (apagon-7):** que el equipo siga encendido sin corriente depende de su alimentación, no del programa.
+- **Cinta de Coinbase, Bitget y Deribit (CIN3-N1):** no publican un fichero diario: sus minutos cortos solo se reponen a mano, con `coin-op repone-cinta`,
+  mientras su API los guarda. Pedírselo cada día saldría de la misma dirección que la captura en vivo.
+- **Libro quieto (L73T-N4):** un libro hondo sin cambios con la conexión viva cuenta sus segundos hasta los 75 s; un minuto quieto es un cero medido.
+- **Combinada con un mercado corto (CAP4-N8):** con un mercado rehecho y el otro corto, la fila combinada guarda la suma de antes y dice menos de 60 s.
+- **Vuelta atrás (CAP7-N5):** reinicia las tres capturas seguidas: ese minuto queda corto en las tres, y dice sus segundos.
+- **Marcos 1d, 3d y 9d (PAN1-N5):** empiezan de nuevo tras una sesión que falta: 9d necesita 72 sesiones seguidas para tener lado y, hasta entonces, dice sin dato.
+- **Número de operaciones (CAP5-N3):** `fut_trades` de una ventana que cruza el cambio de canal de CAP-5 suma ejecuciones sueltas y operaciones juntas; el volumen y el delta son los mismos.
+
 ## Troubleshooting
 
-- **CI en cola y no arranca:** el runner está caído → `systemctl status github-runner` en LXC 143.
+- **CI de un PR en cola y no arranca:** la corre el runner `ucs-pruebas`, en el servidor de pruebas: se mira allí. El de LXC 143 (`systemctl status github-runner`) solo despliega: si es un despliegue lo que no arranca, es ese.
 - **Deploy falla en smoke:** el wrapper ya hizo rollback; revisa `/var/log/coinalyze/deploy.log`
   y `journalctl -u coinalyze-api -n 120` en prod.
 - **`gh`/git “not logged in” como devops:** la config vive en `~devops/.config/gh`; re-`gh auth login`.
