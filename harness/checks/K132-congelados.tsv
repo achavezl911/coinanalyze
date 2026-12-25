@@ -1,5 +1,5 @@
 # K132 · ficheros de app/ congelados sobre el tope de 2000 lineas: fichero<TAB>cifra (wc -l)<TAB>razon.
 # La cifra la baja una persona cuando el fichero baja (K132 lo avisa); nunca sube sola. Sin muertos: un fichero que
 # ya no existe o baja de 2000 se quita de aqui (K132 da ROJO hasta que se quite).
-app/scalp_logic.py	6241	hasta la fase de trading
+app/scalp_logic.py	6181	hasta la fase de trading
 app/signal_walk_forward.py	3427	hasta la fase de trading

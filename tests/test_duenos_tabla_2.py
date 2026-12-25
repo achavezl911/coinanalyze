@@ -236,7 +236,7 @@ PAN2 = {"app/oi_monedas.py"}  # PAN-2: lo importa app/metrics.py (el cambio del 
 L73S = {"app/escucha.py"}  # L73-S: lo importa app/orderflow.py (si una conexion callada sigue viva); no toca la base
 # PAN-1 y MOT-1: los importa app.scalp_logic; reciben filas y no leen la base
 PAN1 = {"app/direccion.py", "app/medidas_precio.py", "app/divergencias.py"}  # REV-1: la ultima, solo lee
-TAB1 = {"app/edad.py"}  # TAB-1: salieron de app.scalp_logic; solo leen
+TAB1 = {"app/edad.py", "app/presion.py"}  # TAB-1: salieron de app.scalp_logic; solo leen
 
 
 def test_d_cierre_de_imports(tmp_path):

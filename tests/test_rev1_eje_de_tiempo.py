@@ -521,7 +521,10 @@ async def test_el_precio_de_15_minutos_de_las_barreras_no_sale_de_una_vela():
         for i in range(130):
             await vela(c, ahora.replace(hour=0, minute=0) - (i + 1) * DIA, base + 100 * (i % 5), 100, "daily")
         await vela(c, ahora - MIN, base)
+        # TAB-1: el tramo es el de los 15 ultimos minutos que ya estan escritos; sus extremos, justos
+        fin = datetime.fromisoformat((await sl.price_barriers(c, S))["live_pressure"]["window_end"])
+        await vela(c, fin - MIN, base)
         movio = (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"]
         assert movio is None
-        await vela(c, ahora - 14 * MIN, base / 1.01)
+        await vela(c, fin - 16 * MIN, base / 1.01)
         assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(1.0)
