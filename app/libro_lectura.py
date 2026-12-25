@@ -442,14 +442,26 @@ async def _completos_desde(conn: Any, activo: str, a: datetime) -> datetime:
     return viejo or corte
 
 
+async def _nacio(conn: Any, activo: str, vs: list[str]) -> dict[str, datetime]:
+    """CAP-10 · el primer minuto de cada serie: de antes no se esperaba ninguno. Un hueco suyo anterior tambien prueba que ya se seguia. La
+    que no tiene ni una cosa ni la otra no sale."""
+    return {f["venue"]: f["ts"] for f in await conn.fetch(
+        """SELECT venue, min(ts) AS ts FROM (
+                  SELECT v.venue, (SELECT min(ts) FROM libro_cobertura WHERE symbol = $1 AND venue = v.venue) AS ts
+                    FROM unnest($2::text[]) AS v(venue)
+                   UNION ALL
+                  SELECT exchange, start_ts FROM data_gap WHERE feed = 'libro' AND symbol = $1 AND exchange = ANY($2::text[])) x
+            WHERE ts IS NOT NULL GROUP BY venue""", activo, vs)}
+
+
 async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
                     venues: str | None) -> dict[str, Any]:
     activo = activo_de(symbol)
     a, b = instante(desde, "desde"), instante(hasta, "hasta")
     ventana(a, b, RANGO_FOTOS)  # en minutos enteros, como la cobertura de ordenes: una fila es un minuto y no se parte
     vs = venues_de(venues)
-    completos_desde = await _completos_desde(conn, activo, a)
-    esperados = max(0, int((b - max(a, completos_desde)) // timedelta(minutes=1)))
+    guarda, nacio = await _completos_desde(conn, activo, a), await _nacio(conn, activo, vs)
+    completos_desde = {v: max(guarda, nacio.get(v, guarda)) for v in vs}
     filas = {f["venue"]: f for f in await conn.fetch(
         """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
                   sum(segundos)::bigint AS segundos, sum(fotos)::bigint AS fotos, sum(saltos)::bigint AS saltos,
@@ -471,8 +483,8 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
     return {"que": "la cobertura del libro: por venue, minutos con fila, minutos completos (60 s con libro valido), "
                    "fotos, saltos de numeracion y huecos declarados en data_gap; un minuto incompleto se declara y no "
                    "se rellena", "symbol": activo, "desde": iso(a), "hasta": iso(b), "fotos_por_minuto_completo":
-            60 // FOTO_S, "tope_huecos": TOPE_HUECOS, "completos_desde": iso(completos_desde),
-            "venues": [{"venue": v, "minutos_esperados": esperados,
+            60 // FOTO_S, "tope_huecos": TOPE_HUECOS, "completos_desde": iso(min(completos_desde.values())),
+            "venues": [{"venue": v, "minutos_esperados": max(0, int((b - max(a, completos_desde[v])) // timedelta(minutes=1))),
                         **{k: int(filas[v][k]) if v in filas else 0 for k in claves},
                         "huecos_declarados": huecos.get(v, [])[:TOPE_HUECOS],
                         **({"huecos_truncados": True} if len(huecos.get(v, [])) > TOPE_HUECOS else {})} for v in vs]}
