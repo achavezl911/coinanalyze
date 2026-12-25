@@ -49,15 +49,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.libro_lectura.ultimo` — `app/libro_lectura.py:732`
+- `app.libro_lectura.ultimo` — `app/libro_lectura.py:745`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.libro_lectura._escalera` — `app/libro_lectura.py:567`
-- `app.libro_lectura.mensaje` — `app/libro_lectura.py:584`
-- `app.libro_lectura.parametros` — `app/libro_lectura.py:595`
+- `app.libro_lectura._escalera` — `app/libro_lectura.py:580`
+- `app.libro_lectura.mensaje` — `app/libro_lectura.py:597`
+- `app.libro_lectura.parametros` — `app/libro_lectura.py:608`
 - `app.libro_lectura.paso_de` — `app/libro_lectura.py:83`
 - `app.libro_lectura.reagrega` — `app/libro_lectura.py:95`
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:73`

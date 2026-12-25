@@ -72,13 +72,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `futures_trades_agg` — la escribe `app.scalp_collector._write_combined_minute`, `app.scalp_collector.cleanup_expired_rows`
 - `futures_trades_realtime` — la escribe `app.scalp_collector._write_combined_realtime`
-- `libro_cobertura` — la escribe `app.libro.escribe_minuto`, `app.libro.poda`
+- `libro_cobertura` — la escribe `app.libro.declara_cortos`, `app.libro.escribe_minuto`, `app.libro.poda`
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
 - `libro_minuto` — la escribe `app.libro_minuto.Copiador.vuelta`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
-- `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
@@ -260,7 +260,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 56 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 58 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## fenced_transaction
 
@@ -296,13 +296,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `futures_trades_agg` — la escribe `app.scalp_collector._write_combined_minute`, `app.scalp_collector.cleanup_expired_rows`
 - `futures_trades_realtime` — la escribe `app.scalp_collector._write_combined_realtime`
-- `libro_cobertura` — la escribe `app.libro.escribe_minuto`, `app.libro.poda`
+- `libro_cobertura` — la escribe `app.libro.declara_cortos`, `app.libro.escribe_minuto`, `app.libro.poda`
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
 - `libro_minuto` — la escribe `app.libro_minuto.Copiador.vuelta`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
-- `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
@@ -485,7 +485,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 87 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 90 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat
 
@@ -534,7 +534,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
 - `ohlcv` — la escribe `app.daily_agg.asienta`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
@@ -1037,7 +1037,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat_component`
@@ -1166,7 +1166,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat_component`
@@ -1292,7 +1292,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1420,7 +1420,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat_component`
@@ -1546,7 +1546,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1677,7 +1677,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1802,7 +1802,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.scalp_collector.declare_liquidation_silence`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `market_feed_health` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `market_feed_health_shard` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
@@ -2036,7 +2036,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_shard`
 - `scalp_signal_snapshot` — la escribe `app.scalp_collector.persist_scalp_signals`
