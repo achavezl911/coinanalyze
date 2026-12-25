@@ -8,62 +8,62 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_cinta`](#-cinta) | 418 | 0 | **0** | 2 ↑ | **0** |
-| [`_cinta_de_ahora`](#-cinta-de-ahora) | 412 | 0 | **0** | 2 ↑ | **0** |
-| [`_desde`](#-desde) | 249 | 0 | **0** | 2 ↑ | **0** |
-| [`_disco`](#-disco) | 473 | 0 | **0** | 2 ↑ | **0** |
-| [`_dura`](#-dura) | 1064 | 0 | **0** | 2 ↑ | **0** |
-| [`_entero`](#-entero) | 216 | 0 | **0** | 2 ↑ | **0** |
-| [`_guarda`](#-guarda) | 1275 | 0 | **0** | 2 ↑ | **0** |
-| [`_hora`](#-hora) | 606 | 0 | **0** | 2 ↑ | **0** |
-| [`_memoria`](#-memoria) | 965 | 0 | **0** | 2 ↑ | **0** |
-| [`_muestras`](#-muestras) | 224 | 0 | **0** | 2 ↑ | **0** |
-| [`_nodo`](#-nodo) | 559 | 0 | **0** | 2 ↑ | **0** |
-| [`_ojos`](#-ojos) | 311 | 0 | **0** | 2 ↑ | **0** |
-| [`_racha_proveedor`](#-racha-proveedor) | 255 | 0 | **0** | 2 ↑ | **0** |
-| [`_recupera`](#-recupera) | 396 | 0 | **0** | 2 ↑ | **0** |
-| [`_systemctl_show`](#-systemctl-show) | 717 | 0 | **0** | 2 ↑ | **0** |
-| [`apunta_disco`](#apunta-disco) | 449 | 0 | **0** | 2 ↑ | **0** |
-| [`avisos_fuentes`](#avisos-fuentes) | 1069 | 0 | **0** | 2 ↑ | **0** |
-| [`desde_fuentes`](#desde-fuentes) | 978 | 0 | **0** | 2 ↑ | **0** |
-| [`disco_raiz`](#disco-raiz) | 832 | 0 | **0** | 2 ↑ | **0** |
-| [`en_la_base`](#en-la-base) | 1283 | 0 | **0** | 2 ↑ | **0** |
-| [`escribe_estado`](#escribe-estado) | 710 | 0 | **0** | 2 ↑ | **0** |
-| [`inciertos`](#inciertos) | 383 | 0 | **0** | 2 ↑ | **0** |
-| [`juicio_respaldo`](#juicio-respaldo) | 613 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_arranque`](#lee-arranque) | 946 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_cinta`](#lee-cinta) | 810 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_despliegue`](#lee-despliegue) | 878 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_estado`](#lee-estado) | 698 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_meminfo`](#lee-meminfo) | 867 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_nodo`](#lee-nodo) | 735 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_ojos`](#lee-ojos) | 891 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_recupera`](#lee-recupera) | 800 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_serie`](#lee-serie) | 766 | 0 | **0** | 2 ↑ | **0** |
-| [`linea_diario`](#linea-diario) | 1308 | 0 | **0** | 2 ↑ | **0** |
-| [`mensajes`](#mensajes) | 686 | 0 | **0** | 2 ↑ | **0** |
-| [`mide_disco`](#mide-disco) | 784 | 0 | **0** | 2 ↑ | **0** |
-| [`mira_fuentes`](#mira-fuentes) | 1119 | 0 | **0** | 2 ↑ | **0** |
-| [`pasada`](#pasada) | 1143 | 0 | **2** | 2 | **2** |
-| [`pregunta_api`](#pregunta-api) | 841 | 0 | **0** | 2 ↑ | **0** |
-| [`principal`](#principal) | 1295 | 0 | **0** | 2 ↑ | **0** |
+| [`_cinta`](#-cinta) | 425 | 0 | **0** | 2 ↑ | **0** |
+| [`_cinta_de_ahora`](#-cinta-de-ahora) | 419 | 0 | **0** | 2 ↑ | **0** |
+| [`_desde`](#-desde) | 256 | 0 | **0** | 2 ↑ | **0** |
+| [`_disco`](#-disco) | 480 | 0 | **0** | 2 ↑ | **0** |
+| [`_dura`](#-dura) | 1071 | 0 | **0** | 2 ↑ | **0** |
+| [`_entero`](#-entero) | 223 | 0 | **0** | 2 ↑ | **0** |
+| [`_guarda`](#-guarda) | 1282 | 0 | **0** | 2 ↑ | **0** |
+| [`_hora`](#-hora) | 613 | 0 | **0** | 2 ↑ | **0** |
+| [`_memoria`](#-memoria) | 972 | 0 | **0** | 2 ↑ | **0** |
+| [`_muestras`](#-muestras) | 231 | 0 | **0** | 2 ↑ | **0** |
+| [`_nodo`](#-nodo) | 566 | 0 | **0** | 2 ↑ | **0** |
+| [`_ojos`](#-ojos) | 318 | 0 | **0** | 2 ↑ | **0** |
+| [`_racha_proveedor`](#-racha-proveedor) | 262 | 0 | **0** | 2 ↑ | **0** |
+| [`_recupera`](#-recupera) | 403 | 0 | **0** | 2 ↑ | **0** |
+| [`_systemctl_show`](#-systemctl-show) | 724 | 0 | **0** | 2 ↑ | **0** |
+| [`apunta_disco`](#apunta-disco) | 456 | 0 | **0** | 2 ↑ | **0** |
+| [`avisos_fuentes`](#avisos-fuentes) | 1076 | 0 | **0** | 2 ↑ | **0** |
+| [`desde_fuentes`](#desde-fuentes) | 985 | 0 | **0** | 2 ↑ | **0** |
+| [`disco_raiz`](#disco-raiz) | 839 | 0 | **0** | 2 ↑ | **0** |
+| [`en_la_base`](#en-la-base) | 1290 | 0 | **0** | 2 ↑ | **0** |
+| [`escribe_estado`](#escribe-estado) | 717 | 0 | **0** | 2 ↑ | **0** |
+| [`inciertos`](#inciertos) | 390 | 0 | **0** | 2 ↑ | **0** |
+| [`juicio_respaldo`](#juicio-respaldo) | 620 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_arranque`](#lee-arranque) | 953 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_cinta`](#lee-cinta) | 817 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_despliegue`](#lee-despliegue) | 885 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_estado`](#lee-estado) | 705 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_meminfo`](#lee-meminfo) | 874 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_nodo`](#lee-nodo) | 742 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_ojos`](#lee-ojos) | 898 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_recupera`](#lee-recupera) | 807 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_serie`](#lee-serie) | 773 | 0 | **0** | 2 ↑ | **0** |
+| [`linea_diario`](#linea-diario) | 1315 | 0 | **0** | 2 ↑ | **0** |
+| [`mensajes`](#mensajes) | 693 | 0 | **0** | 2 ↑ | **0** |
+| [`mide_disco`](#mide-disco) | 791 | 0 | **0** | 2 ↑ | **0** |
+| [`mira_fuentes`](#mira-fuentes) | 1126 | 0 | **0** | 2 ↑ | **0** |
+| [`pasada`](#pasada) | 1150 | 0 | **2** | 2 | **2** |
+| [`pregunta_api`](#pregunta-api) | 848 | 0 | **0** | 2 ↑ | **0** |
+| [`principal`](#principal) | 1302 | 0 | **0** | 2 ↑ | **0** |
 | [`problemas`](#problemas) | 150 | 0 | **0** | 2 ↑ | **0** |
-| [`recuerda`](#recuerda) | 273 | 0 | **0** | 2 ↑ | **0** |
-| [`recuerda_nodo`](#recuerda-nodo) | 490 | 0 | **0** | 2 ↑ | **0** |
-| [`reparte_externo`](#reparte-externo) | 504 | 0 | **0** | 2 ↑ | **0** |
-| [`repite`](#repite) | 388 | 0 | **0** | 2 ↑ | **0** |
-| [`sigue_fuentes`](#sigue-fuentes) | 983 | 0 | **0** | 2 ↑ | **0** |
-| [`sin_juzgar`](#sin-juzgar) | 657 | 0 | **0** | 2 ↑ | **0** |
-| [`sin_leer`](#sin-leer) | 631 | 0 | **0** | 2 ↑ | **0** |
-| [`sin_leer_ojos`](#sin-leer-ojos) | 359 | 0 | **0** | 2 ↑ | **0** |
-| [`tapados_por`](#tapados-por) | 1111 | 0 | **0** | 2 ↑ | **0** |
-| [`transicion`](#transicion) | 671 | 0 | **0** | 2 ↑ | **0** |
-| [`unidad_bot`](#unidad-bot) | 726 | 0 | **0** | 2 ↑ | **0** |
-| [`unidad_respaldo`](#unidad-respaldo) | 730 | 0 | **0** | 2 ↑ | **0** |
+| [`recuerda`](#recuerda) | 280 | 0 | **0** | 2 ↑ | **0** |
+| [`recuerda_nodo`](#recuerda-nodo) | 497 | 0 | **0** | 2 ↑ | **0** |
+| [`reparte_externo`](#reparte-externo) | 511 | 0 | **0** | 2 ↑ | **0** |
+| [`repite`](#repite) | 395 | 0 | **0** | 2 ↑ | **0** |
+| [`sigue_fuentes`](#sigue-fuentes) | 990 | 0 | **0** | 2 ↑ | **0** |
+| [`sin_juzgar`](#sin-juzgar) | 664 | 0 | **0** | 2 ↑ | **0** |
+| [`sin_leer`](#sin-leer) | 638 | 0 | **0** | 2 ↑ | **0** |
+| [`sin_leer_ojos`](#sin-leer-ojos) | 366 | 0 | **0** | 2 ↑ | **0** |
+| [`tapados_por`](#tapados-por) | 1118 | 0 | **0** | 2 ↑ | **0** |
+| [`transicion`](#transicion) | 678 | 0 | **0** | 2 ↑ | **0** |
+| [`unidad_bot`](#unidad-bot) | 733 | 0 | **0** | 2 ↑ | **0** |
+| [`unidad_respaldo`](#unidad-respaldo) | 737 | 0 | **0** | 2 ↑ | **0** |
 
 ## _cinta
 
-`app/bot/vigia.py:418` · clave completa `app.bot.vigia._cinta`
+`app/bot/vigia.py:425` · clave completa `app.bot.vigia._cinta`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -104,7 +104,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _cinta_de_ahora
 
-`app/bot/vigia.py:412` · clave completa `app.bot.vigia._cinta_de_ahora`
+`app/bot/vigia.py:419` · clave completa `app.bot.vigia._cinta_de_ahora`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -145,7 +145,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _desde
 
-`app/bot/vigia.py:249` · clave completa `app.bot.vigia._desde`
+`app/bot/vigia.py:256` · clave completa `app.bot.vigia._desde`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -186,7 +186,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _disco
 
-`app/bot/vigia.py:473` · clave completa `app.bot.vigia._disco`
+`app/bot/vigia.py:480` · clave completa `app.bot.vigia._disco`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -227,7 +227,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _dura
 
-`app/bot/vigia.py:1064` · clave completa `app.bot.vigia._dura`
+`app/bot/vigia.py:1071` · clave completa `app.bot.vigia._dura`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -268,7 +268,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _entero
 
-`app/bot/vigia.py:216` · clave completa `app.bot.vigia._entero`
+`app/bot/vigia.py:223` · clave completa `app.bot.vigia._entero`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -309,7 +309,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _guarda
 
-`app/bot/vigia.py:1275` · clave completa `app.bot.vigia._guarda`
+`app/bot/vigia.py:1282` · clave completa `app.bot.vigia._guarda`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -350,7 +350,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _hora
 
-`app/bot/vigia.py:606` · clave completa `app.bot.vigia._hora`
+`app/bot/vigia.py:613` · clave completa `app.bot.vigia._hora`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -391,7 +391,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _memoria
 
-`app/bot/vigia.py:965` · clave completa `app.bot.vigia._memoria`
+`app/bot/vigia.py:972` · clave completa `app.bot.vigia._memoria`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -432,7 +432,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _muestras
 
-`app/bot/vigia.py:224` · clave completa `app.bot.vigia._muestras`
+`app/bot/vigia.py:231` · clave completa `app.bot.vigia._muestras`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -473,7 +473,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _nodo
 
-`app/bot/vigia.py:559` · clave completa `app.bot.vigia._nodo`
+`app/bot/vigia.py:566` · clave completa `app.bot.vigia._nodo`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -514,7 +514,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ojos
 
-`app/bot/vigia.py:311` · clave completa `app.bot.vigia._ojos`
+`app/bot/vigia.py:318` · clave completa `app.bot.vigia._ojos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -555,7 +555,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _racha_proveedor
 
-`app/bot/vigia.py:255` · clave completa `app.bot.vigia._racha_proveedor`
+`app/bot/vigia.py:262` · clave completa `app.bot.vigia._racha_proveedor`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -596,7 +596,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _recupera
 
-`app/bot/vigia.py:396` · clave completa `app.bot.vigia._recupera`
+`app/bot/vigia.py:403` · clave completa `app.bot.vigia._recupera`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -637,7 +637,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _systemctl_show
 
-`app/bot/vigia.py:717` · clave completa `app.bot.vigia._systemctl_show`
+`app/bot/vigia.py:724` · clave completa `app.bot.vigia._systemctl_show`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -678,7 +678,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## apunta_disco
 
-`app/bot/vigia.py:449` · clave completa `app.bot.vigia.apunta_disco`
+`app/bot/vigia.py:456` · clave completa `app.bot.vigia.apunta_disco`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -719,7 +719,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## avisos_fuentes
 
-`app/bot/vigia.py:1069` · clave completa `app.bot.vigia.avisos_fuentes`
+`app/bot/vigia.py:1076` · clave completa `app.bot.vigia.avisos_fuentes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -760,7 +760,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## desde_fuentes
 
-`app/bot/vigia.py:978` · clave completa `app.bot.vigia.desde_fuentes`
+`app/bot/vigia.py:985` · clave completa `app.bot.vigia.desde_fuentes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -801,7 +801,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## disco_raiz
 
-`app/bot/vigia.py:832` · clave completa `app.bot.vigia.disco_raiz`
+`app/bot/vigia.py:839` · clave completa `app.bot.vigia.disco_raiz`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -842,7 +842,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## en_la_base
 
-`app/bot/vigia.py:1283` · clave completa `app.bot.vigia.en_la_base`
+`app/bot/vigia.py:1290` · clave completa `app.bot.vigia.en_la_base`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -883,7 +883,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_estado
 
-`app/bot/vigia.py:710` · clave completa `app.bot.vigia.escribe_estado`
+`app/bot/vigia.py:717` · clave completa `app.bot.vigia.escribe_estado`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -924,7 +924,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## inciertos
 
-`app/bot/vigia.py:383` · clave completa `app.bot.vigia.inciertos`
+`app/bot/vigia.py:390` · clave completa `app.bot.vigia.inciertos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -965,7 +965,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## juicio_respaldo
 
-`app/bot/vigia.py:613` · clave completa `app.bot.vigia.juicio_respaldo`
+`app/bot/vigia.py:620` · clave completa `app.bot.vigia.juicio_respaldo`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1006,7 +1006,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_arranque
 
-`app/bot/vigia.py:946` · clave completa `app.bot.vigia.lee_arranque`
+`app/bot/vigia.py:953` · clave completa `app.bot.vigia.lee_arranque`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1047,7 +1047,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_cinta
 
-`app/bot/vigia.py:810` · clave completa `app.bot.vigia.lee_cinta`
+`app/bot/vigia.py:817` · clave completa `app.bot.vigia.lee_cinta`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1088,7 +1088,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_despliegue
 
-`app/bot/vigia.py:878` · clave completa `app.bot.vigia.lee_despliegue`
+`app/bot/vigia.py:885` · clave completa `app.bot.vigia.lee_despliegue`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1129,7 +1129,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_estado
 
-`app/bot/vigia.py:698` · clave completa `app.bot.vigia.lee_estado`
+`app/bot/vigia.py:705` · clave completa `app.bot.vigia.lee_estado`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1170,7 +1170,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_meminfo
 
-`app/bot/vigia.py:867` · clave completa `app.bot.vigia.lee_meminfo`
+`app/bot/vigia.py:874` · clave completa `app.bot.vigia.lee_meminfo`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1211,7 +1211,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_nodo
 
-`app/bot/vigia.py:735` · clave completa `app.bot.vigia.lee_nodo`
+`app/bot/vigia.py:742` · clave completa `app.bot.vigia.lee_nodo`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1252,7 +1252,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_ojos
 
-`app/bot/vigia.py:891` · clave completa `app.bot.vigia.lee_ojos`
+`app/bot/vigia.py:898` · clave completa `app.bot.vigia.lee_ojos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1293,7 +1293,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_recupera
 
-`app/bot/vigia.py:800` · clave completa `app.bot.vigia.lee_recupera`
+`app/bot/vigia.py:807` · clave completa `app.bot.vigia.lee_recupera`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1334,7 +1334,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_serie
 
-`app/bot/vigia.py:766` · clave completa `app.bot.vigia.lee_serie`
+`app/bot/vigia.py:773` · clave completa `app.bot.vigia.lee_serie`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1375,7 +1375,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## linea_diario
 
-`app/bot/vigia.py:1308` · clave completa `app.bot.vigia.linea_diario`
+`app/bot/vigia.py:1315` · clave completa `app.bot.vigia.linea_diario`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1416,7 +1416,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mensajes
 
-`app/bot/vigia.py:686` · clave completa `app.bot.vigia.mensajes`
+`app/bot/vigia.py:693` · clave completa `app.bot.vigia.mensajes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1457,7 +1457,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mide_disco
 
-`app/bot/vigia.py:784` · clave completa `app.bot.vigia.mide_disco`
+`app/bot/vigia.py:791` · clave completa `app.bot.vigia.mide_disco`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1498,7 +1498,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mira_fuentes
 
-`app/bot/vigia.py:1119` · clave completa `app.bot.vigia.mira_fuentes`
+`app/bot/vigia.py:1126` · clave completa `app.bot.vigia.mira_fuentes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1539,7 +1539,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## pasada
 
-`app/bot/vigia.py:1143` · clave completa `app.bot.vigia.pasada`
+`app/bot/vigia.py:1150` · clave completa `app.bot.vigia.pasada`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -1580,7 +1580,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## pregunta_api
 
-`app/bot/vigia.py:841` · clave completa `app.bot.vigia.pregunta_api`
+`app/bot/vigia.py:848` · clave completa `app.bot.vigia.pregunta_api`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1621,7 +1621,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## principal
 
-`app/bot/vigia.py:1295` · clave completa `app.bot.vigia.principal`
+`app/bot/vigia.py:1302` · clave completa `app.bot.vigia.principal`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1703,7 +1703,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recuerda
 
-`app/bot/vigia.py:273` · clave completa `app.bot.vigia.recuerda`
+`app/bot/vigia.py:280` · clave completa `app.bot.vigia.recuerda`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1744,7 +1744,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recuerda_nodo
 
-`app/bot/vigia.py:490` · clave completa `app.bot.vigia.recuerda_nodo`
+`app/bot/vigia.py:497` · clave completa `app.bot.vigia.recuerda_nodo`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1785,7 +1785,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## reparte_externo
 
-`app/bot/vigia.py:504` · clave completa `app.bot.vigia.reparte_externo`
+`app/bot/vigia.py:511` · clave completa `app.bot.vigia.reparte_externo`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1826,7 +1826,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repite
 
-`app/bot/vigia.py:388` · clave completa `app.bot.vigia.repite`
+`app/bot/vigia.py:395` · clave completa `app.bot.vigia.repite`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1867,7 +1867,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sigue_fuentes
 
-`app/bot/vigia.py:983` · clave completa `app.bot.vigia.sigue_fuentes`
+`app/bot/vigia.py:990` · clave completa `app.bot.vigia.sigue_fuentes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1908,7 +1908,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sin_juzgar
 
-`app/bot/vigia.py:657` · clave completa `app.bot.vigia.sin_juzgar`
+`app/bot/vigia.py:664` · clave completa `app.bot.vigia.sin_juzgar`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1949,7 +1949,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sin_leer
 
-`app/bot/vigia.py:631` · clave completa `app.bot.vigia.sin_leer`
+`app/bot/vigia.py:638` · clave completa `app.bot.vigia.sin_leer`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -1990,7 +1990,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sin_leer_ojos
 
-`app/bot/vigia.py:359` · clave completa `app.bot.vigia.sin_leer_ojos`
+`app/bot/vigia.py:366` · clave completa `app.bot.vigia.sin_leer_ojos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -2031,7 +2031,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## tapados_por
 
-`app/bot/vigia.py:1111` · clave completa `app.bot.vigia.tapados_por`
+`app/bot/vigia.py:1118` · clave completa `app.bot.vigia.tapados_por`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -2072,7 +2072,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## transicion
 
-`app/bot/vigia.py:671` · clave completa `app.bot.vigia.transicion`
+`app/bot/vigia.py:678` · clave completa `app.bot.vigia.transicion`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -2113,7 +2113,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## unidad_bot
 
-`app/bot/vigia.py:726` · clave completa `app.bot.vigia.unidad_bot`
+`app/bot/vigia.py:733` · clave completa `app.bot.vigia.unidad_bot`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -2154,7 +2154,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## unidad_respaldo
 
-`app/bot/vigia.py:730` · clave completa `app.bot.vigia.unidad_respaldo`
+`app/bot/vigia.py:737` · clave completa `app.bot.vigia.unidad_respaldo`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
