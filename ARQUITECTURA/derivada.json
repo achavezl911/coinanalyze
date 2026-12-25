@@ -65087,7 +65087,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:274",
+            "tests/test_duenos_tabla_2.py:275",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
           ],
@@ -68406,9 +68406,9 @@
             "tests/test_deploy_wrapper.py:571",
             "tests/test_k20_barrido.py:80",
             "tests/test_l5b_vuelta_atras.py:178",
-            "tests/test_nginx_instala.py:196",
-            "tests/test_nginx_instala.py:252",
-            "tests/test_nginx_instala.py:263",
+            "tests/test_nginx_instala.py:197",
+            "tests/test_nginx_instala.py:253",
+            "tests/test_nginx_instala.py:264",
             "tests/test_nginx_instala_real.py:143",
             "tests/test_pg_reinicio.py:223",
             "tests/test_pool1_ranuras.py:270",
