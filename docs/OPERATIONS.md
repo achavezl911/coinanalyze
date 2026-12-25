@@ -153,6 +153,11 @@ piezas que no se deja leer, se borra o encoge mientras se copia se queda fuera (
 `recuperado/metadata/piezas.txt` dice qué va, qué se quedó fuera y qué no vale, con su motivo, y el journal del respaldo, cuánto
 ocupa. K01b falla si falta algo de `/etc`. Los respaldos sin ese fichero son de antes y no llevan nada de esto.
 
+K01b mira también lo que **no** está en la copia: falla si falta una partición cerrada que 140 tiene, si una tabla con filas en 140 no
+está o está vacía, o si trae menos filas y no es de las que crecen por el final. De las tablas que el rol de lectura no puede contar
+(las privadas del bot) solo mira que estén. Si 140 no contesta por alguna tabla, la prueba queda **SIN JUZGAR** con su número y su
+nombre, y la línea de cada día lo repite hasta la prueba siguiente: no es un respaldo malo, es que no se pudo comparar.
+
 **No van dentro, a propósito:** `/etc/coinalyze-bot` y `/var/lib/coinalyze-bot`, que tienen las claves y los datos privados
 del bot. Sin ellos el bot no arranca: hay que volver a poner sus claves a mano y lo que tenía guardado se pierde.
 
@@ -656,7 +661,10 @@ serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están e
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si
 `harness/checks/rojos-explicados.tsv` trae su nombre entero, su tarea, hasta qué noche vale y la razón; la lista la
 lleva el operador y una línea caducada no explica nada. Una noche en la que más de la quinta parte de los controles no
-pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Un corte de luz puede
+pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Tampoco si a una de las tres
+noches le falta un control de los que traía el release que escribió su tabla (salen con su nombre), ni si uno acabó las tres sin
+veredicto y no tiene su línea en `harness/checks/nomed-explicados.tsv`; los que la tienen se nombran igual, también cuando la
+respuesta es «sí» («Sin medir ninguna de las tres noches: …»). Un corte de luz puede
 dejar roto un fichero del journal de 140. Al arrancar, journald lo aparta con la hora en el nombre (`…@HORA-….journal~`) y no
 escribe más en él: si lo apartó antes de lo que se pide, no puede faltar nada de ese tramo y la puerta contesta igual. Mientras
 el corte esté dentro de las 72 h, o si el fichero roto no lleva esa hora, las condiciones 1, 2, 3, 4 y 7 no se pueden contestar.
@@ -664,6 +672,23 @@ La condición 4 (las unidades) mira además los 35 días de antes de la ventana,
 del journal perdido en esos 35 días no se puede contestar (rc 2), y no se da por buena. La respuesta trae el nombre del fichero;
 borrarlo lo decide el dueño. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
+
+### Lo que dice un check cuando no pudo medir (CTL-1)
+
+`VERDE` quiere decir que miró. Si una sola de sus preguntas a 140, al espejo o a GitHub no se contesta, el check sale **NO MEDIDO** y
+dice cuál fue; si además encontró algo malo, manda el rojo y lo que faltó va detrás. Un NO MEDIDO por el canal no se arregla en el
+check: se mira la línea, la clave de ssh o la carga de 140. La prueba `tests/test_ctl1_canales.py` corta una a una las preguntas de
+cada check y falla si alguno sigue en verde. Lo nuevo que puede salir en rojo por la noche:
+
+- K18 `…(ya_no_esta_en_produccion)` y K104 `TABLA QUE YA NO ESTA`: una tabla entera falta en 140. Si se quitó a propósito, K18 la lleva
+  en `RETIRADAS` y K104 deja de pedirla al quitar su línea de `K104-tablas.tsv`; hasta entonces sigue en rojo cada noche.
+- K81 `falta SOL`: la sesión recién congelada no tiene la fila de una de las tres monedas, o la viva sigue sin ella dos horas después.
+- K80 `sobra N %`: la matriz sirve más de lo que se liquidó. K98 `por debajo del minimo`: queda menos de 1 GiB, haya o no suelo medido.
+- K119 `candidata ACTIVA y parada`: el cursor de la sombra va más de una hora por detrás de la cinta.
+- K125 `falta daemon-reload`: el fichero de la unidad es el bueno y systemd sigue con el de antes.
+
+El aviso del vigía de 143 sale ahora en los mensajes que hagan falta, de 4.000 caracteres como mucho, y solo da por dicho lo que se
+entregó. Si lleva tres pasadas sin poder leer la serie de healthz lo dice una vez (`serie_ilegible`), y otra al volver a leerla.
 
 ### Checks que llevan noches sin medir, y el reloj (CER-2)
 
