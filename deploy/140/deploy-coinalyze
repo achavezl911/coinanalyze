@@ -2143,11 +2143,16 @@ do_backup(){
 
   # Poda TRAS el volcado entero: se quedan el nuevo y el predeploy anterior mas reciente (el del ultimo despliegue que
   # aplico esquema: los que no lo aplican no vuelcan). SOLO por cuenta, nunca por edad: entre dos despliegues con esquema
-  # pasan semanas, y el anterior es la foto de la base de antes del esquema que corre ahora.
-  local f n=0
+  # pasan semanas, y el anterior es la foto de la base de antes del esquema que corre ahora. OPE1-N6: si el anterior es de un
+  # intento que fallo, esa foto es la del release activo, y se queda tambien: tres como mucho, como en scripts/backup.sh.
+  local f n=0 activo; activo=$(readlink -f -- "$CURRENT" 2>/dev/null) || activo=; activo=${activo##*/}
   while IFS= read -r -d '' f; do
-    n=$((n + 1)); [ "$n" -le 2 ] && continue
-    f=${f#* }; rm -f -- "$f" "$f.sha256"; log "pruned pre-deploy backup: $f"
+    n=$((n + 1)); f=${f#* }
+    if [ -n "$activo" ] && [[ ${f##*/} == predeploy-"$activo"-* ]]; then
+      activo=; [ "$n" -le 2 ] || log "kept pre-deploy backup of the active release: $f"; continue
+    fi
+    [ "$n" -le 2 ] && continue
+    rm -f -- "$f" "$f.sha256"; log "pruned pre-deploy backup: $f"
   done < <(find "$BACKUPDIR" -maxdepth 1 -type f -name 'predeploy-*.sql.gz' -printf '%T@ %p\0' | LC_ALL=C sort -z -rn)
 
   log "pre-deploy DB backup: $out"
