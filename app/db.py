@@ -570,6 +570,11 @@ async def heartbeat(
     )
 
 
+async def retira_latido(conn: asyncpg.Connection, service: str) -> None:
+    """VEL-3: quita la fila de un latido que solo escribe esta version, al parar bien. Los que healthz exige no se quitan nunca."""
+    await conn.execute("DELETE FROM pipeline_heartbeat WHERE service = $1", service)
+
+
 async def heartbeat_owned(
     conn: asyncpg.Connection,
     ownership: ServiceOwnership,

@@ -536,6 +536,77 @@ puntos), de 16 a 45 s; 350 MB (lo mismo con 15), de 22 a 35 s; 730 MB (una hora 
 15 minutos), de 48 a más de 64 s. Por eso son 10 y no 15.
 Lo que tardó de verdad queda en el log de Postgres: `redo done at ... elapsed: N s`.
 
+### La vela de un minuto que llegó corta se corrige sola (VEL-3)
+
+Al proveedor de `ohlcv` se le escapan operaciones: unas dos veces cada tres días un minuto queda con menos volumen del que hubo, en las tres
+monedas a la vez, y sus respuestas siguientes vienen igual de cortas. La ingesta lo mira cada 10 minutos (`app/vela_contraste.py`), sobre los
+minutos cerrados de hace entre 5 minutos y 48 horas. Compara cada uno con lo que oyeron nuestras dos capturas y, donde no lo oyeron entero e
+igual, con la vela pública de Binance. Si le falta más del 0,5 %, pide a la bolsa las órdenes de ese minuto y, solo si prueban que está
+entero, pone la vela de 1 minuto y vuelve a sumar la de 5 minutos que la contiene. Las de 4 horas y del día no las toca: si a una de esas le falta
+el máximo o el mínimo que estaba en el minuto corregido, K137 lo dice y la pone `coin-op repone-velas`. Un minuto que falta del todo no es
+suyo: es de `recupera_huecos.py`.
+
+**Cómo verlo.** Una línea por vela en el registro de `coinalyze-ingest`, `vela_corregida`, con la moneda, el minuto y sus ocho campos antes y
+después. Y el latido `ingest:velas`, con las corregidas en 24 horas, las pendientes, las que no se han podido probar y, si la bolsa pidió parar,
+hasta cuándo. Su estado es siempre `ok`: lo que quede mal lo dice K137. Las corregidas, con lo que había:
+
+```sql
+SELECT g.id, g.symbol, g.start_ts, g.recovery_metadata->'repone'->'antes'->'1min'->>'volume' AS antes, o.volume AS ahora,
+       g.recovery_metadata->'repone'->>'deshecha' AS deshecha
+  FROM data_gap g JOIN ohlcv o ON o.symbol = g.symbol AND o.interval = '1min' AND o.ts = g.start_ts
+ WHERE g.status = 'recovered' AND g.feed = 'ohlcv_1min' AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste'
+ ORDER BY g.start_ts DESC;
+```
+
+**Cómo deshacer una.** Con su `id`, en `psql -v ON_ERROR_STOP=1 -v id=...`. Devuelve la vela de 1 minuto como estaba, vuelve a sumar la de 5 y lo
+apunta en la marca, que se queda: ni el proveedor ni la ingesta la vuelven a cambiar. Deshacer dos veces no hace nada.
+
+```sql
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+LOCK TABLE ohlcv IN SHARE ROW EXCLUSIVE MODE;
+WITH marca AS (
+  UPDATE data_gap SET recovery_metadata = jsonb_set(recovery_metadata, '{repone,deshecha}', to_jsonb(now()))
+   WHERE id = :id AND recovery_metadata->'repone'->>'quien' = 'app.vela_contraste' AND NOT recovery_metadata->'repone' ? 'deshecha'
+  RETURNING recovery_metadata->'repone'->'antes'->'1min' AS fila)
+UPDATE ohlcv o SET open = v.open, high = v.high, low = v.low, close = v.close, volume = v.volume, buy_volume = v.buy_volume, tx = v.tx, btx = v.btx
+  FROM marca CROSS JOIN LATERAL jsonb_populate_record(NULL::ohlcv, marca.fila) v
+ WHERE o.symbol = v.symbol AND o.interval = '1min' AND o.ts = v.ts;
+UPDATE ohlcv o SET open = v.open, high = v.high, low = v.low, close = v.close, volume = v.volume, buy_volume = v.buy_volume, tx = v.tx, btx = v.btx
+  FROM (SELECT m.symbol, date_bin('5 minutes', m.ts, 'epoch') AS ts, (array_agg(m.open ORDER BY m.ts))[1] AS open, max(m.high) AS high,
+               min(m.low) AS low, (array_agg(m.close ORDER BY m.ts DESC))[1] AS close, sum(m.volume ORDER BY m.ts) AS volume,
+               sum(m.buy_volume ORDER BY m.ts) AS buy_volume, sum(m.tx)::bigint AS tx, sum(m.btx)::bigint AS btx
+          FROM data_gap g JOIN ohlcv m ON m.symbol = g.symbol AND m.interval = '1min' AND m.ts >= date_bin('5 minutes', g.start_ts, 'epoch')
+                                      AND m.ts < date_bin('5 minutes', g.start_ts, 'epoch') + interval '5 minutes'
+         WHERE g.id = :id AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste'
+         GROUP BY 1, 2 HAVING count(*) = 5) v
+ WHERE o.symbol = v.symbol AND o.interval = '5min' AND o.ts = v.ts;
+COMMIT;
+```
+
+**Los resultados ya guardados.** Los de las señales y los de las entradas esperan 42 minutos antes de guardarse, y la corrección llega normalmente
+antes de 17. Si llega más tarde (la bolsa no contestó, o pidió parar), un resultado guardado puede no salir igual al recalcularlo: K22 y K107 lo
+dirían. Los que tienen dentro un minuto corregido después de guardarse:
+
+```sql
+SELECT count(DISTINCT so.outcome_id) AS senales
+  FROM data_gap g JOIN signal_observation o ON o.symbol = g.symbol
+  JOIN signal_outcome so ON so.observation_id = o.observation_id AND so.window_start <= g.start_ts AND so.window_end > g.start_ts
+ WHERE g.status = 'recovered' AND g.feed = 'ohlcv_1min' AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste'
+   AND so.status = 'evaluated' AND so.finalized_at < g.recovered_at;
+```
+
+**La cuota.** Como mucho una petición cada 2 segundos y 300 de peso en 5 minutos. Con un 403, 418 o 429 para 30 minutos, o lo que pida la bolsa si es
+más, y un reinicio no la despierta antes. Para que no pregunte nada en 30 días, sin desplegar, y para que vuelva:
+
+```sql
+INSERT INTO external_api_rate_event(provider, ts, units) VALUES ('binance_velas', now() + interval '30 days', 300);
+DELETE FROM external_api_rate_event WHERE provider = 'binance_velas' AND units >= 300;
+```
+
+**Si se vuelve a un release anterior.** Al parar bien, la ingesta quita su latido. Si la mataron sin dejarla parar, la fila se queda vieja y
+`/api/healthz` dice `degraded`: `DELETE FROM pipeline_heartbeat WHERE service = 'ingest:velas';`
+
 ### Si calla el proveedor de derivados: qué se rellena y qué no (PROV-1)
 
 `coinalyze-recupera` (cada 30 min) le pide al proveedor lo que falta. Si no lo da y al hueco le queda menos de un cuarto de su plazo

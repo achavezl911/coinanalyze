@@ -110,6 +110,26 @@ class PostgresSlidingWindowRateLimiter:
                             break
             await asyncio.sleep(max(sleep_for, 0.05))
 
+    async def frena(self, segundos: float) -> None:
+        """VEL-3: nadie pasa en `segundos`, tampoco otro proceso ni este despues de reiniciarse. Es la ventana entera ocupada por una fila que
+        caduca entonces: `acquire` ya la respeta. Dos paradas: vale la que acaba mas tarde."""
+        async with self.pool.acquire() as conn, conn.transaction():
+            if self.ownership is not None:
+                await assert_service_ownership(conn, self.ownership)
+            await conn.execute(
+                "INSERT INTO external_api_rate_event(provider,ts,units) VALUES($1, now() + make_interval(secs => $2::double precision), $3)",
+                self.provider, segundos - self.window_seconds, self.max_units,
+            )
+
+    async def quedan_frenado(self) -> float | None:
+        """Los segundos que le quedan a la parada de `frena`, o None si no hay. Una peticion nunca ocupa sola la ventana entera."""
+        async with self.pool.acquire() as conn:
+            quedan = await conn.fetchval(
+                """SELECT extract(epoch FROM max(ts) - now())::double precision + $2::double precision
+                     FROM external_api_rate_event WHERE provider=$1 AND units >= $3""",
+                self.provider, self.window_seconds, self.max_units)
+        return quedan if quedan is not None and quedan > 0 else None
+
 
 @dataclass(frozen=True, slots=True)
 class CoinalyzeRateBudget:
