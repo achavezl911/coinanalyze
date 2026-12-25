@@ -4,13 +4,14 @@ import os
 import subprocess
 import uuid
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import asyncpg
 import pytest
 from borra_base import borra_base
 
 RAIZ = Path(__file__).resolve().parents[1]
-SOCKET = "/var/run/postgresql"
+SOCKET = parse_qs(urlsplit(os.environ.get("TEST_DATABASE_URL", "")).query).get("host", ["/var/run/postgresql"])[0]  # el de la prueba
 
 
 def psql(base, *args, env=None):

@@ -8,6 +8,7 @@ import os
 import sys
 import uuid
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import asyncpg
 
@@ -15,7 +16,8 @@ ROOT = next(p for p in Path(__file__).resolve().parents if (p / "sql/schema.sql"
 for p in (ROOT, ROOT / "tests"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
-SOCKET = "/var/run/postgresql/.s.PGSQL.5432"
+DIR_SOCKET = parse_qs(urlsplit(os.environ.get("TEST_DATABASE_URL", "")).query).get("host", ["/var/run/postgresql"])[0]  # el de la prueba
+SOCKET = f"{DIR_SOCKET}/.s.PGSQL.5432"
 
 
 class Base:
@@ -39,7 +41,7 @@ class Base:
         db = await self.conn.fetchval("SELECT current_database()")
         user = await self.conn.fetchval("SELECT current_user")
         return await asyncpg.create_pool(
-            host=host or "/var/run/postgresql", port=port or 5432, user=user, database=db, ssl=False, min_size=1, max_size=4,
+            host=host or DIR_SOCKET, port=port or 5432, user=user, database=db, ssl=False, min_size=1, max_size=4,
             server_settings={"search_path": f'"{self.esquema}", public', "timezone": "UTC"})
 
 

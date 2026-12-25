@@ -10,6 +10,7 @@ import sys
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 RAIZ = Path(__file__).resolve().parents[1]
 for p in (RAIZ, RAIZ / "tests"):
@@ -38,7 +39,8 @@ def canal(tmp: Path, nombre: str, reglas: list[tuple[str, int, str]]) -> str:
     return CANAL.format(py=sys.executable, reglas=str(f))
 
 
-ADMIN = os.environ.get("OJO2_ADMIN", "postgresql:///postgres?host=/var/run/postgresql")
+DIR_SOCKET = parse_qs(urlsplit(os.environ.get("TEST_DATABASE_URL", "")).query).get("host", ["/var/run/postgresql"])[0]  # el de la prueba
+ADMIN = os.environ.get("OJO2_ADMIN", f"postgresql:///postgres?host={DIR_SOCKET}")
 
 
 def psql(dsn: str, *sql: str) -> str:
@@ -54,7 +56,7 @@ def psql(dsn: str, *sql: str) -> str:
 def bases(cuantas: int = 1):
     """DSN de bases propias con el sql/schema.sql del arbol, que se borran al salir."""
     nombres = [f"ojo2_{os.getpid()}_{uuid.uuid4().hex[:6]}" for _ in range(cuantas)]
-    dsn = [f"postgresql:///{n}?host=/var/run/postgresql" for n in nombres]
+    dsn = [f"postgresql:///{n}?host={DIR_SOCKET}" for n in nombres]
     try:
         for n, d in zip(nombres, dsn, strict=True):
             psql(ADMIN, f'CREATE DATABASE "{n}"')
