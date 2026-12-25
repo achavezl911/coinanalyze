@@ -513,6 +513,18 @@ sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso»
 journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
 ```
 
+### El bot, cuando no lee o Telegram no recibe (BOT-1)
+
+- **Sin leer posiciones desde un arranque.** Si Bybit no deja ni leer la clave, el bot la vuelve a pedir solo (a los 1, 2, 4, 8 y
+  16 min, y luego cada 15) y `coinalyze-bot-vigia` lo dice por Telegram pasados 5 min del arranque, con el motivo. Un bot sin clave, o con
+  una que Bybit ya rechazó, sigue como antes: el aviso fue el del bot.
+- **Con la última lectura de hace más de 3 min**, `/evalua` y el escalado de una ráfaga dicen de qué hora es y no gastan, y el
+  seguimiento se para, lo dice una vez y sigue con la primera lectura buena.
+- **Una CERRADA o una CORRECCION que Telegram rechaza** sale en cuanto las acepte, una vez y en orden, también tras reiniciar. Mientras,
+  `/estado` lo lleva en sus errores. Si Telegram no contestó y no se sabe si llegó, no se repite: `/estado` dice cuál fue.
+- **`/api/posicion`** da `null` y el motivo en `funding_pagado`, `max_favor` y `max_contra` cuando no se sabe con qué tamaño o entrada estuvo
+  la posición en algún momento de su vida.
+
 ### Una operación que falta con la conexión abierta (CAP-1)
 
 Binance numera sus operaciones de una en una, en contado y en futuros, y Bybit solo las de BTC en contado. Si se salta un número, el
