@@ -52,6 +52,12 @@ def test_con_el_precio_clavado_la_absorcion_se_mide_con_un_atr_de_cero(monkeypat
     assert r["location"] == "en_valor", r
 
 
+def test_con_atr_de_cero_un_precio_que_cede_no_aguanta():
+    """Un ATR de cero tambien es vara: si el precio cedio algo, no aguanto. Sin ATR, en cambio, no se sabe."""
+    assert sl._classify_passive(800.0, 1000.0, 0.1, -300.0, "en_valor", 0.0)[:2] == (None, "neutral")
+    assert sl._classify_passive(800.0, 1000.0, 0.1, -300.0, "en_valor", None)[:2] == (None, None)
+
+
 def test_el_mapa_de_liquidaciones_publica_un_atr_de_cero():
     async def corre():
         async with mercado("ohlcv", "liquidations_realtime", "market_feed_health") as c:

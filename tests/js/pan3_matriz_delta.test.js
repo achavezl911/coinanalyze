@@ -68,5 +68,5 @@ test('una completa a la que se le perdonan segundos lo dice, y una parcial no ha
 
 test('la nota existe en la página, debajo de la matriz', () => {
   const html = require('node:fs').readFileSync(INDEX_HTML, 'utf8');
-  assert.match(html, /<tbody id="delta-matrix"><\/tbody><\/table><\/div>\s*<p class="source-note" id="delta-fin-note"><\/p>/);
+  assert.match(html, /<tbody id="delta-matrix"><\/tbody><\/table><\/div>\s*(?:<p class="source-note"[^>]*>[^<]*<\/p>\s*)?<p class="source-note" id="delta-fin-note"><\/p>/);
 });
