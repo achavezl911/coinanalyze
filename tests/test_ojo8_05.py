@@ -12,27 +12,25 @@ from ojo8_util import Base
 
 from app import orderflow_lectura as ol
 
-AHORA = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
-A = AHORA - timedelta(hours=12)
-
 
 @pytest.mark.parametrize("ruidosos", [150, 260], ids=["control", "un_venue_con_260_huecos"])
 async def test_indicadores_el_ultimo_corte_de_las_liquidaciones_se_ve(ruidosos, monkeypatch):
-    simbolo = ol.COINALYZE["BTC"]
+    ahora = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    a, simbolo = ahora - timedelta(hours=12), ol.COINALYZE["BTC"]
     async with Base() as base:
         c = base.conn
         for k in range(ruidosos):
-            m = A + timedelta(minutes=2 * k)
+            m = a + timedelta(minutes=2 * k)
             await c.execute(
                 """INSERT INTO data_gap(feed, feed_class, detection_source, exchange, market, symbol, granularity, start_ts, end_ts, detection_reason, evidence_type, status)
                    VALUES ('liquidations','event_stream','x','binance','futures',$1,'event',$2,$3,'x','disconnect','unresolved')""",
                 simbolo, m, m + timedelta(minutes=1))
-        corte = AHORA - timedelta(hours=2)
+        corte = ahora - timedelta(hours=2)
         await c.execute(
             """INSERT INTO data_gap(feed, feed_class, detection_source, exchange, market, symbol, granularity, start_ts, end_ts, detection_reason, evidence_type, status)
                VALUES ('liquidations','event_stream','x','bybit','futures',$1,'event',$2,$3,'x','disconnect','unresolved')""",
             simbolo, corte, corte + timedelta(minutes=30))
-        r = await ol.indicadores(c, symbol="BTC", desde=ol.iso(A), hasta=ol.iso(AHORA), marco="1h")
+        r = await ol.indicadores(c, symbol="BTC", desde=ol.iso(a), hasta=ol.iso(ahora), marco="1h")
     s = r["sueltas"]
     assert any(h["exchange"] == "bybit" for h in s["huecos"]) or any("trunc" in k and s[k] for k in s), (
         f"{len(s['huecos'])} huecos servidos, el ultimo de {s['huecos'][-1]['hasta']}; el de bybit ({ol.iso(corte)}, 30 min) no esta y "
