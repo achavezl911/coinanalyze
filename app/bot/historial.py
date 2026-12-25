@@ -25,6 +25,7 @@ RUTA = "/var/lib/coinalyze-bot/historial/historial.json"
 DIAS = 729  # con 730 la ventana mas vieja cae en el limite de Bybit (retCode 10001, «earlier than 2 years»)
 VENTANA_MS = 7 * 86400 * 1000  # el tope de Bybit: endTime - startTime <= 7 dias
 CADUCA_S = 7 * 86400
+REPITE_S = 86400
 PAUSA = 0.25
 ESPERAS = (1.0, 2.0, 4.0)  # los reintentos de un fallo pasajero: cortos y limitados
 MAX_PAGINAS = 500  # por ventana y ruta: un cursor que no acaba no deja la tarea viva para siempre
@@ -48,6 +49,11 @@ def ventanas(hasta_ms: int, dias: int = DIAS) -> list[tuple[int, int]]:
     return out
 
 
+def sin_lista(d: dict) -> bool:
+    """Una pagina que dice que fue bien (retCode 0) y no trae su lista: no se sabe que falta."""
+    return bb.error(d) is None and not (isinstance(d.get("result"), dict) and isinstance(d["result"].get("list"), list))
+
+
 async def pide(bybit, ruta: str, dormir, **params) -> dict:
     d: dict = {}
     for espera in (*ESPERAS, None):
@@ -55,14 +61,15 @@ async def pide(bybit, ruta: str, dormir, **params) -> dict:
             d = await bybit.get(ruta, **params)
         except httpx.HTTPError as e:
             d = {"retCode": -1, "retMsg": f"no contesta: {type(e).__name__}"}
-        if not bb.transitorio(d) or espera is None:
+        if not (bb.transitorio(d) or sin_lista(d)) or espera is None:
             return d
         await dormir(espera)
     return d
 
 
 async def ventana(bybit, ruta: str, ini: int, fin: int, dormir, pausa: float) -> tuple[list, dict | None]:
-    """Todas las paginas de una ventana. Devuelve (filas, None) o (lo leido, la respuesta con error)."""
+    """Todas las paginas de una ventana. Devuelve (filas, None) o (lo leido, la respuesta con error). Una pagina sin lista tras
+    los reintentos de pide(), o un cursor que se repite, es una ventana FALLIDA: le faltan cierres (BOT-1)."""
     filas, cursor, vistos = [], None, set()
     for _ in range(MAX_PAGINAS):
         p = {"category": "linear", "startTime": ini, "endTime": fin, "limit": 100}
@@ -72,11 +79,14 @@ async def ventana(bybit, ruta: str, ini: int, fin: int, dormir, pausa: float) ->
         await dormir(pausa)
         if bb.error(d):
             return filas, d
-        res = d.get("result") or {}
-        filas.extend(res.get("list") or [])
-        cursor = res.get("nextPageCursor") or None
-        if not cursor or cursor in vistos:
+        if sin_lista(d):
+            return filas, {"retCode": -3, "retMsg": "pagina sin lista"}
+        filas.extend(d["result"]["list"])
+        cursor = d["result"].get("nextPageCursor") or None
+        if not cursor:
             return filas, None
+        if cursor in vistos:
+            return filas, {"retCode": -4, "retMsg": "cursor repetido"}
         vistos.add(cursor)
     return filas, {"retCode": -2, "retMsg": f"mas de {MAX_PAGINAS} paginas"}
 
@@ -141,7 +151,7 @@ def _escribe(ruta: str, datos: dict):
 def guarda(ruta: str, datos: dict) -> str:
     """Escribe atomico (600, directorio 700) y devuelve donde. Un fichero COMPLETO no se pisa con uno que traiga menos
     filas en el mismo tramo (desde el `desde` nuevo: lo que la ventana movil deja fuera por viejo no cuenta): entonces
-    va a historial.parcial.json, al lado."""
+    va a historial.parcial.json, al lado. Con ventanas fallidas caduca en REPITE_S y no en CADUCA_S: se vuelve a pedir (BOT-1)."""
     carpeta = os.path.dirname(ruta) or "."
     os.makedirs(carpeta, mode=0o700, exist_ok=True)
     os.chmod(carpeta, 0o700)
@@ -156,6 +166,9 @@ def guarda(ruta: str, datos: dict) -> str:
                 or len(datos["ejecuciones"]) < _en(viejo.get("ejecuciones") or [], desde, "execTime")):
             ruta = os.path.join(carpeta, "historial.parcial.json")
     _escribe(ruta, datos)
+    if datos.get("ventanas_fallidas"):
+        t = time.time() - CADUCA_S + REPITE_S
+        os.utime(ruta, (t, t))  # vigente() mira la fecha del fichero
     return ruta
 
 
