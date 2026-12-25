@@ -9,7 +9,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`at`](#at) | 27 | 0 | **0** | 55 ↑ | **0** |
-| [`tramo_certificado`](#tramo-certificado) | 50 | 6 | **0** | 0 | **6** |
+| [`tramo_certificado`](#tramo-certificado) | 50 | 7 | **0** | 0 | **7** |
 
 ## at
 
@@ -172,13 +172,14 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/cutoffs.py:50` · clave completa `app.cutoffs.tramo_certificado`
 
-**Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
-### Por llamada — 6 rutas
+### Por llamada — 7 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/liquidations`](../rutas/api-liquidations.md)
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
@@ -194,5 +195,5 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 12 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 13 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
