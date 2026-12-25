@@ -148,13 +148,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.metrics.session_bounds` | 6 | **0** | 55 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
+| `app.data_gaps._validated_window` | 15 | **0** | 37 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.daily_agg._coverage_complete` | 1 | **0** | 28 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
 | `app.daily_agg._expected_session_samples` | 1 | **0** | 28 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas.cambio_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-oi_monedas.md) |

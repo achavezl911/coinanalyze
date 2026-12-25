@@ -10,9 +10,9 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 |---|---|---|---|---|---|
 | [`assert_service_ownership`](#assert-service-ownership) | 429 | 0 | **0** | 69 ↑ | **0** |
 | [`fenced_transaction`](#fenced-transaction) | 461 | 0 | **0** | 69 ↑ | **0** |
-| [`heartbeat`](#heartbeat) | 537 | 1 | **14** | 61 ↑ | **14** |
+| [`heartbeat`](#heartbeat) | 537 | 1 | **14** | 62 ↑ | **14** |
 | [`heartbeat_owned`](#heartbeat-owned) | 561 | 0 | **0** | 56 ↑ | **0** |
-| [`heartbeat_component`](#heartbeat-component) | 573 | 0 | **14** | 54 ↑ | **14** |
+| [`heartbeat_component`](#heartbeat-component) | 573 | 0 | **14** | 55 ↑ | **14** |
 | [`_duenos_de_otro_reparto`](#-duenos-de-otro-reparto) | 352 | 0 | **0** | 40 ↑ | **0** |
 | [`acquire_service_lock`](#acquire-service-lock) | 374 | 0 | **0** | 40 ↑ | **0** |
 | [`create_pool`](#create-pool) | 237 | 0 | **0** | 40 ↑ | **0** |
@@ -65,7 +65,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`, `app.scalp_collector.declare_liquidation_silence`
+- `data_gap` — la escribe `app.data_gaps.concilia_contra_tabla`, `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`, `app.ingest._declara_liquidaciones`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`, `app.scalp_collector.declare_liquidation_silence`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `external_api_rate_event` — la escribe `app.coinalyze.PostgresSlidingWindowRateLimiter.acquire`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
@@ -290,7 +290,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`, `app.scalp_collector.declare_liquidation_silence`
+- `data_gap` — la escribe `app.data_gaps.concilia_contra_tabla`, `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`, `app.ingest._declara_liquidaciones`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.orderflow_cobertura.dice_salto`, `app.scalp_collector.declare_liquidation_silence`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
@@ -491,7 +491,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:537` · clave completa `app.db.heartbeat`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 61** (mas ancha)
+**Radio exacto: 14 rutas** de 105 · **cota superior: 62** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -520,9 +520,9 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 61 rutas · **cota superior**
+### Por tabla · k<=2 — 62 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (61 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (62 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -531,6 +531,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
+- `data_gap` — la escribe `app.data_gaps.concilia_contra_tabla`, `app.ingest._declara_liquidaciones`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
@@ -555,6 +556,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/daily`](../rutas/api-daily.md)
@@ -612,7 +614,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**60 rutas se enteran SOLO por el dato**, sin
+**61 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -620,6 +622,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/daily`](../rutas/api-daily.md)
@@ -842,7 +845,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:573` · clave completa `app.db.heartbeat_component`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 54** (mas ancha)
+**Radio exacto: 14 rutas** de 105 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -871,14 +874,15 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 54 rutas · **cota superior**
+### Por tabla · k<=2 — 55 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (54 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (55 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
+- `data_gap` — la escribe `app.data_gaps.concilia_contra_tabla`, `app.ingest._declara_liquidaciones`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
@@ -897,6 +901,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/daily`](../rutas/api-daily.md)
@@ -948,13 +953,14 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**54 rutas se enteran SOLO por el dato**, sin
+**55 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/daily`](../rutas/api-daily.md)

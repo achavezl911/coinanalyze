@@ -76,9 +76,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1918`
+- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1925`
 - `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:849`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:1012`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:1031`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:82`
@@ -86,22 +86,22 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 
 - `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:276`
-- `app.data_gaps._anula_diario` — `app/data_gaps.py:1876`
+- `app.data_gaps._anula_diario` — `app/data_gaps.py:1883`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
-- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1860`
+- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1867`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1897`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1904`
 - `app.interpretation._minutos` — `app/interpretation.py:785`
 - `app.interpretation._since` — `app/interpretation.py:916`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:292`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1079`
-- `app.metrics._de_un_feed` — `app/metrics.py:976`
-- `app.metrics._minutos_tocados` — `app/metrics.py:989`
-- `app.metrics._recordado` — `app/metrics.py:1007`
-- `app.metrics._recuerda` — `app/metrics.py:1001`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:984`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1098`
+- `app.metrics._de_un_feed` — `app/metrics.py:995`
+- `app.metrics._minutos_tocados` — `app/metrics.py:1008`
+- `app.metrics._recordado` — `app/metrics.py:1026`
+- `app.metrics._recuerda` — `app/metrics.py:1020`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:1003`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`

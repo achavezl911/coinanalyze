@@ -48,6 +48,13 @@ que necesite una columna nueva la tiene el dia que se anade, sin tocar la ruta.
 `metrics_snapshot` y lo que se publica dejarian de ser lo mismo, y las 8 rutas que leen esa
 tabla podrian divergir entre si.
 
+**PROMESA 3 · lo viejo no se da por actual (ING-1).**
+El precio y las cifras de futuros van a `null` si la ultima vela de 1 min tiene mas de 3 minutos; el interes abierto, el
+funding y el previsto, si su ultima barra de 5 min tiene mas de 15 (`app/metrics.py`, `CADUCAN`). Las liquidaciones de 24 h,
+si el proveedor no trajo un tramo y el silencio no lo explica (`app/ingest.py`, `CUBOS_A_LA_VEZ`).
+
+*Que significa no cumplirlo:* un interes abierto de hace seis horas servido como el de ahora, que es lo que paso.
+
 **Nadie la llama.** Sus tres rastros son menciones (`K31-cubos.py:109`, `README.md:401`,
 `tests/…:89`). Es la puerta directa a la tabla que alimenta a otras 8 rutas, y ninguna la
 usa: todas leen la tabla por su cuenta.

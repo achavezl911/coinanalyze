@@ -308,37 +308,37 @@ La escriben:
 - `app.datos.data_gap.apunta_fallo` — **UPDATE** en `app/datos/data_gap.py:141`
 - `app.datos.data_gap.marca_recuperado` — **UPDATE** en `app/datos/data_gap.py:148`
 - `app.datos.data_gap.apunta_intento_fichero` — **UPDATE** en `app/datos/data_gap.py:159`
-- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:168`
-- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:194`
-- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:223`
-- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:245`
-- `app.datos.data_gap.archiva_sin_eventos` — **UPDATE** en `app/datos/data_gap.py:253`
-- `app.datos.data_gap.archiva_sucesos_perdidos` — **UPDATE** en `app/datos/data_gap.py:264`
-- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:274`
-- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:283`
-- `app.datos.data_gap.trozo` — **INSERT** en `app/datos/data_gap.py:293`
-- `app.datos.data_gap.parte` — **UPDATE** en `app/datos/data_gap.py:304`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:170`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:203`
+- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:232`
+- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:254`
+- `app.datos.data_gap.archiva_sin_eventos` — **UPDATE** en `app/datos/data_gap.py:262`
+- `app.datos.data_gap.archiva_sucesos_perdidos` — **UPDATE** en `app/datos/data_gap.py:273`
+- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:283`
+- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:292`
+- `app.datos.data_gap.trozo` — **INSERT** en `app/datos/data_gap.py:302`
 - `app.datos.data_gap.registra` — **INSERT** en `app/datos/data_gap.py:31`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:350`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:350`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:383`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:383`
+- `app.datos.data_gap.parte` — **UPDATE** en `app/datos/data_gap.py:313`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:359`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:359`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:392`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:392`
 - `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:43`
-- `app.datos.data_gap.recorta_hueco` — **UPDATE** en `app/datos/data_gap.py:452`
-- `app.datos.data_gap.tope_a_cobertura` — **UPDATE** en `app/datos/data_gap.py:464`
-- `app.datos.data_gap.marca_spot` — **INSERT** en `app/datos/data_gap.py:482`
-- `app.datos.data_gap.marca_velas` — **INSERT** en `app/datos/data_gap.py:496`
+- `app.datos.data_gap.recorta_hueco` — **UPDATE** en `app/datos/data_gap.py:461`
+- `app.datos.data_gap.tope_a_cobertura` — **UPDATE** en `app/datos/data_gap.py:473`
+- `app.datos.data_gap.marca_spot` — **INSERT** en `app/datos/data_gap.py:491`
 - `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:50`
-- `app.datos.data_gap.quita_marcas_spot` — **DELETE** en `app/datos/data_gap.py:503`
-- `app.datos.data_gap.junta` — **UPDATE** en `app/datos/data_gap.py:541`
-- `app.datos.data_gap.quita_trozos` — **DELETE** en `app/datos/data_gap.py:549`
-- `app.datos.data_gap.devuelve` — **UPDATE** en `app/datos/data_gap.py:556`
-- `app.datos.data_gap.devuelve_trozo` — **INSERT** en `app/datos/data_gap.py:566`
-- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:573`
-- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:583`
-- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:592`
-- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:593`
-- `app.datos.data_gap.quita_marcas_velas` — **DELETE** en `app/datos/data_gap.py:614`
+- `app.datos.data_gap.marca_velas` — **INSERT** en `app/datos/data_gap.py:505`
+- `app.datos.data_gap.quita_marcas_spot` — **DELETE** en `app/datos/data_gap.py:512`
+- `app.datos.data_gap.junta` — **UPDATE** en `app/datos/data_gap.py:550`
+- `app.datos.data_gap.quita_trozos` — **DELETE** en `app/datos/data_gap.py:558`
+- `app.datos.data_gap.devuelve` — **UPDATE** en `app/datos/data_gap.py:565`
+- `app.datos.data_gap.devuelve_trozo` — **INSERT** en `app/datos/data_gap.py:575`
+- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:582`
+- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:592`
+- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:601`
+- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:602`
+- `app.datos.data_gap.quita_marcas_velas` — **DELETE** en `app/datos/data_gap.py:623`
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:68`
 - `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:88`
 
@@ -1054,7 +1054,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `orderflow_tamano` — la escriben 2: `app/orderflow.py:1659`, `app/orderflow.py:347`
 - `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:329`, `app/orderflow.py:351`
 - `orderflow_umbral` — la escriben 2: `app/orderflow.py:1867`, `app/orderflow.py:1870`
-- `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
+- `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:75`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 2: `app/db.py:404`, `app/db.py:410`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:590`
