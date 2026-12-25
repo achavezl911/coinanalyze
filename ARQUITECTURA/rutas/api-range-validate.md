@@ -52,7 +52,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
 - `app.scalp_logic.range_validate` — `app/scalp_logic.py:1572`
 
@@ -60,7 +60,7 @@ Llamadas directas del handler:
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:146`
 - `app.zones._atr_abs` — `app/zones.py:546`
 - `app.zones._edge_episodes` — `app/zones.py:526`
 - `app.zones._ols_slope` — `app/zones.py:498`
@@ -84,7 +84,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | low must be below high | `app/rutas/estructura.py:324` | el propio handler |
 | 422 | range spans more than 3x; narrow it | `app/rutas/estructura.py:326` | el propio handler |
 | 422 | start_date and end_date must come together | `app/rutas/estructura.py:328` | el propio handler |

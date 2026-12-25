@@ -120,9 +120,9 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.rutas.comun.records` — `app/rutas/comun.py:37`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.rutas.comun.records` — `app/rutas/comun.py:38`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.rutas.series._reloj` — `app/rutas/series.py:1039`
 - `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:987`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
@@ -134,7 +134,7 @@ Llamadas directas del handler:
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`
 - `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:333`
 - `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:216`
@@ -163,7 +163,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | Invalid interval for historical endpoint | `app/rutas/series.py:57` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

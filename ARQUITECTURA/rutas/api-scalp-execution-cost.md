@@ -104,7 +104,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:213`
 - `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:201`
 - `app.rutas.scalp.orden_con_sentido` — `app/rutas/scalp.py:164`
@@ -129,7 +129,7 @@ Llamadas directas del handler:
 - `app.flujo_ventana.juzga` — `app/flujo_ventana.py:345`
 - `app.flujo_ventana.suma` — `app/flujo_ventana.py:420`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
-- `app.metrics.current_nyse_start` — `app/metrics.py:64`
+- `app.metrics.current_nyse_start` — `app/metrics.py:66`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
@@ -180,7 +180,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | — | `app/rutas/scalp.py:125` | el propio handler |
 | 422 | — | `app/rutas/scalp.py:128` | el propio handler |
 | 422 | sizes debe ser una lista de numeros | `app/rutas/scalp.py:134` | el propio handler |

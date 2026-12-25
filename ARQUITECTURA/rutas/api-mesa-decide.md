@@ -123,8 +123,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.build_mesa_decide` — `app/ai_context.py:1648`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:473`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:483`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Alcanzables de forma indirecta (89)</summary>
 
@@ -173,14 +173,14 @@ Llamadas directas del handler:
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
 - `app.giros._de_un_lado` — `app/giros.py:23`
 - `app.giros.giros` — `app/giros.py:36`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1128`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1223`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1134`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1229`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1321`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.current_nyse_start` — `app/metrics.py:64`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:47`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1327`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.current_nyse_start` — `app/metrics.py:66`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:49`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
@@ -235,7 +235,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:478` | el propio handler |
 
 ## Superficie · quien la consume (medido)

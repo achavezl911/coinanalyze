@@ -8,8 +8,8 @@
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 283 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 284 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 284 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 285 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/context/liq-burst` | GET | 4 | 2 | 12 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
@@ -20,8 +20,8 @@
 | `/api/cvd-matrix` | GET | 18 | 1 | 28 | [ficha](rutas/api-cvd-matrix.md) |
 | `/api/cvd/divergence` | GET | 14 | 3 | 22 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 6 | 4 | 28 | [ficha](rutas/api-cvd-spot.md) |
-| `/api/daily` | GET | 12 | 4 | 29 | [ficha](rutas/api-daily.md) |
-| `/api/dashboard/state` | GET | 168 | 16 | 95 | [ficha](rutas/api-dashboard-state.md) |
+| `/api/daily` | GET | 12 | 4 | 32 | [ficha](rutas/api-daily.md) |
+| `/api/dashboard/state` | GET | 168 | 16 | 101 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 8 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 16 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
@@ -87,7 +87,7 @@
 | `/api/scalp/orderbook` | GET | 7 | 1 | 3 | [ficha](rutas/api-scalp-orderbook.md) |
 | `/api/scalp/signals` | GET | 9 | 1 | 3 | [ficha](rutas/api-scalp-signals.md) |
 | `/api/scalp/summary` | GET | 69 | 8 | 39 | [ficha](rutas/api-scalp-summary.md) |
-| `/api/setup` | GET | 8 | 3 | 16 | [ficha](rutas/api-setup.md) |
+| `/api/setup` | GET | 8 | 3 | 23 | [ficha](rutas/api-setup.md) |
 | `/api/signals/execution` | GET | 10 | 2 | 4 | [ficha](rutas/api-signals-execution.md) |
 | `/api/signals/ledger` | GET | 11 | 1 | 4 | [ficha](rutas/api-signals-ledger.md) |
 | `/api/signals/outcomes` | GET | 8 | 2 | 4 | [ficha](rutas/api-signals-outcomes.md) |

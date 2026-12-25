@@ -125,7 +125,7 @@ Llamadas directas del handler:
 
 - `app.external_macro.align_with_internal` — `app/external_macro.py:1163`
 - `app.external_macro.external_macro_context` — `app/external_macro.py:1190`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6148`
 
 <details><summary>Alcanzables de forma indirecta (89)</summary>
@@ -176,9 +176,9 @@ Llamadas directas del handler:
 - `app.medidas_precio.perfil` — `app/medidas_precio.py:158`
 - `app.medidas_precio.rangos_verdaderos` — `app/medidas_precio.py:58`
 - `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.current_nyse_start` — `app/metrics.py:64`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.current_nyse_start` — `app/metrics.py:66`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_de_sesion` — `app/oi_monedas.py:51`
 - `app.oi_monedas.cambio_de_ventana` — `app/oi_monedas.py:79`
@@ -235,7 +235,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

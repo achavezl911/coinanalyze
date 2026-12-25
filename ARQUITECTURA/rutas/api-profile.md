@@ -131,7 +131,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4177`
 - `app.scalp_logic.profile_view` — `app/scalp_logic.py:4385`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2371`
@@ -155,9 +155,9 @@ Llamadas directas del handler:
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
 - `app.giros._de_un_lado` — `app/giros.py:23`
 - `app.giros.giros` — `app/giros.py:36`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.current_nyse_start` — `app/metrics.py:64`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.current_nyse_start` — `app/metrics.py:66`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_de_ventana` — `app/oi_monedas.py:79`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
@@ -206,7 +206,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | — | `app/rutas/estructura.py:203` | el propio handler |
 
 ## Superficie · quien la consume (medido)

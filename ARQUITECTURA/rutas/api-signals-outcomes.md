@@ -55,10 +55,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
-- `app.rutas.comun.records` — `app/rutas/comun.py:37`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:146`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
+- `app.rutas.comun.records` — `app/rutas/comun.py:38`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (11)</summary>
 
@@ -82,8 +82,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:162` | una funcion de su cierre |
 | 422 | — | `app/rutas/senales.py:284` | el propio handler |
 | 422 | — | `app/rutas/senales.py:292` | el propio handler |
 | 422 | since/until necesitan zona horaria explicita | `app/rutas/senales.py:294` | el propio handler |

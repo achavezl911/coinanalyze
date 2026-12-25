@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1446 |
-| `available` | literal en app/interpretation.py:1443 |
-| `current_price` | literal en app/interpretation.py:1444 |
-| `decision` | literal en app/interpretation.py:1445 |
+| `active_zone` | literal en app/interpretation.py:1452 |
+| `available` | literal en app/interpretation.py:1449 |
+| `current_price` | literal en app/interpretation.py:1450 |
+| `decision` | literal en app/interpretation.py:1451 |
 | `intraday_source_interval` | literal en app/scalp_logic.py:1414 |
-| `live_pressure` | literal en app/interpretation.py:1449 |
-| `long_case` | literal en app/interpretation.py:1470 |
-| `method` | literal en app/interpretation.py:1484 |
-| `nearest_resistance` | literal en app/interpretation.py:1448 |
-| `nearest_support` | literal en app/interpretation.py:1447 |
-| `reason` | literal en app/interpretation.py:1330 |
-| `short_case` | literal en app/interpretation.py:1477 |
+| `live_pressure` | literal en app/interpretation.py:1455 |
+| `long_case` | literal en app/interpretation.py:1476 |
+| `method` | literal en app/interpretation.py:1490 |
+| `nearest_resistance` | literal en app/interpretation.py:1454 |
+| `nearest_support` | literal en app/interpretation.py:1453 |
+| `reason` | literal en app/interpretation.py:1336 |
+| `short_case` | literal en app/interpretation.py:1483 |
 | `symbol` | literal en app/scalp_logic.py:1413 |
-| `warning` | literal en app/interpretation.py:1506 |
-| `warnings` | literal en app/interpretation.py:1497 |
+| `warning` | literal en app/interpretation.py:1512 |
+| `warnings` | literal en app/interpretation.py:1503 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -88,7 +88,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1355`
 
 <details><summary>Alcanzables de forma indirecta (14)</summary>
@@ -97,13 +97,13 @@ Llamadas directas del handler:
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.edad.es_actual` — `app/edad.py:18`
 - `app.edad.precio_actual` — `app/edad.py:22`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1128`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1223`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1134`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1229`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1321`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:47`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1327`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:49`
 - `app.presion.presion_viva` — `app/presion.py:34`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1278`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
@@ -122,7 +122,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

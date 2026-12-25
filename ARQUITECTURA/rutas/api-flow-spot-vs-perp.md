@@ -59,10 +59,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:398`
-- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:388`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:408`
+- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:398`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:365`
 - `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5579`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
@@ -88,12 +88,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:382` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:385` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:390` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:392` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:394` | una funcion de su cierre |
 | 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:279` | el propio handler |
 
 ## Superficie · quien la consume (medido)

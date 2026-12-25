@@ -250,16 +250,16 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-283 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+284 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:956`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:235`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
-<details><summary>Alcanzables de forma indirecta (280)</summary>
+<details><summary>Alcanzables de forma indirecta (281)</summary>
 
 - `app.ai_context._armar_sobre` — `app/ai_context.py:974`
 - `app.ai_context._corte_unico` — `app/ai_context.py:920`
@@ -352,36 +352,36 @@ Llamadas directas del handler:
 - `app.giros._de_un_lado` — `app/giros.py:23`
 - `app.giros.giros` — `app/giros.py:36`
 - `app.giros.patron` — `app/giros.py:41`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1128`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1223`
-- `app.interpretation._consecutive_run` — `app/interpretation.py:701`
-- `app.interpretation._cvd_calendar` — `app/interpretation.py:726`
-- `app.interpretation._cvd_counts` — `app/interpretation.py:741`
-- `app.interpretation._cvd_coverage` — `app/interpretation.py:869`
-- `app.interpretation._cvd_missing` — `app/interpretation.py:976`
-- `app.interpretation._cvd_observation` — `app/interpretation.py:754`
-- `app.interpretation._cvd_range` — `app/interpretation.py:822`
-- `app.interpretation._cvd_rows` — `app/interpretation.py:715`
-- `app.interpretation._cvd_side` — `app/interpretation.py:921`
-- `app.interpretation._cvd_vuelve` — `app/interpretation.py:983`
-- `app.interpretation._cvd_window_ok` — `app/interpretation.py:747`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1134`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1229`
+- `app.interpretation._consecutive_run` — `app/interpretation.py:707`
+- `app.interpretation._cvd_calendar` — `app/interpretation.py:732`
+- `app.interpretation._cvd_counts` — `app/interpretation.py:747`
+- `app.interpretation._cvd_coverage` — `app/interpretation.py:875`
+- `app.interpretation._cvd_missing` — `app/interpretation.py:982`
+- `app.interpretation._cvd_observation` — `app/interpretation.py:760`
+- `app.interpretation._cvd_range` — `app/interpretation.py:828`
+- `app.interpretation._cvd_rows` — `app/interpretation.py:721`
+- `app.interpretation._cvd_side` — `app/interpretation.py:927`
+- `app.interpretation._cvd_vuelve` — `app/interpretation.py:989`
+- `app.interpretation._cvd_window_ok` — `app/interpretation.py:753`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:162`
-- `app.interpretation._memory_absent` — `app/interpretation.py:540`
-- `app.interpretation._memory_days` — `app/interpretation.py:492`
-- `app.interpretation._memory_features` — `app/interpretation.py:503`
-- `app.interpretation._memory_reason` — `app/interpretation.py:556`
-- `app.interpretation._minutos` — `app/interpretation.py:865`
+- `app.interpretation._memory_absent` — `app/interpretation.py:546`
+- `app.interpretation._memory_days` — `app/interpretation.py:498`
+- `app.interpretation._memory_features` — `app/interpretation.py:509`
+- `app.interpretation._memory_reason` — `app/interpretation.py:562`
+- `app.interpretation._minutos` — `app/interpretation.py:871`
 - `app.interpretation._pendiente_corta` — `app/interpretation.py:177`
-- `app.interpretation._percentile` — `app/interpretation.py:485`
-- `app.interpretation._session_days` — `app/interpretation.py:689`
-- `app.interpretation._since` — `app/interpretation.py:996`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:929`
-- `app.interpretation.cvd_swing_read` — `app/interpretation.py:1004`
+- `app.interpretation._percentile` — `app/interpretation.py:491`
+- `app.interpretation._session_days` — `app/interpretation.py:695`
+- `app.interpretation._since` — `app/interpretation.py:1002`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:935`
+- `app.interpretation.cvd_swing_read` — `app/interpretation.py:1010`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:206`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:567`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:573`
 - `app.interpretation.notas_de_lo_callado` — `app/interpretation.py:273`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1321`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1327`
 - `app.interpretation.racha_diaria` — `app/interpretation.py:191`
 - `app.liq_escucha._lectura` — `app/liq_escucha.py:90`
 - `app.liq_escucha._silencios` — `app/liq_escucha.py:29`
@@ -405,25 +405,26 @@ Llamadas directas del handler:
 - `app.medidas_precio.signo_publicado` — `app/medidas_precio.py:122`
 - `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
 - `app.medidas_precio.vol_realizada` — `app/medidas_precio.py:90`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1108`
-- `app.metrics._de_un_feed` — `app/metrics.py:1005`
-- `app.metrics._margen` — `app/metrics.py:1167`
-- `app.metrics._minutos_tocados` — `app/metrics.py:1018`
-- `app.metrics._pone_margenes` — `app/metrics.py:1179`
-- `app.metrics._recordado` — `app/metrics.py:1036`
-- `app.metrics._recuerda` — `app/metrics.py:1030`
-- `app.metrics._volumenes` — `app/metrics.py:1116`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:1041`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.corte_de_las_liquidaciones` — `app/metrics.py:430`
-- `app.metrics.current_nyse_start` — `app/metrics.py:64`
-- `app.metrics.enmascara_para_leer` — `app/metrics.py:885`
-- `app.metrics.lo_que_mueven` — `app/metrics.py:1156`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:1013`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:47`
-- `app.metrics.sesiones_con_hueco` — `app/metrics.py:874`
-- `app.metrics.session_bounds` — `app/metrics.py:75`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1142`
+- `app.metrics._de_un_feed` — `app/metrics.py:1039`
+- `app.metrics._margen` — `app/metrics.py:1201`
+- `app.metrics._minutos_tocados` — `app/metrics.py:1052`
+- `app.metrics._pone_margenes` — `app/metrics.py:1213`
+- `app.metrics._recordado` — `app/metrics.py:1070`
+- `app.metrics._recuerda` — `app/metrics.py:1064`
+- `app.metrics._ventanas_sin_dato` — `app/metrics.py:435`
+- `app.metrics._volumenes` — `app/metrics.py:1150`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:1075`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.corte_de_las_liquidaciones` — `app/metrics.py:444`
+- `app.metrics.current_nyse_start` — `app/metrics.py:66`
+- `app.metrics.enmascara_para_leer` — `app/metrics.py:919`
+- `app.metrics.lo_que_mueven` — `app/metrics.py:1190`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:1047`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:49`
+- `app.metrics.sesiones_con_hueco` — `app/metrics.py:908`
+- `app.metrics.session_bounds` — `app/metrics.py:77`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_de_sesion` — `app/oi_monedas.py:51`
 - `app.oi_monedas.cambio_de_ventana` — `app/oi_monedas.py:79`
@@ -559,7 +560,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:123` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -634,7 +635,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
-| _… y 259 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 260 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

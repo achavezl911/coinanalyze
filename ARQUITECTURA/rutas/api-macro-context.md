@@ -48,12 +48,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.macro_context` — `app/scalp_logic.py:1917`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
-- `app.metrics.current_nyse_start` — `app/metrics.py:64`
+- `app.metrics.current_nyse_start` — `app/metrics.py:66`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_de_sesion` — `app/oi_monedas.py:51`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
@@ -80,7 +80,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

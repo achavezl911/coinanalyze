@@ -45,10 +45,10 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`align_down`](#align-down) | 241 | 17 | **0** | 0 | **17** |
 | [`coverage_entry`](#coverage-entry) | 262 | 14 | **0** | 0 | **14** |
 | [`declared_gap_windows`](#declared-gap-windows) | 206 | 12 | **0** | 0 | **12** |
-| [`ventana_de_sesion`](#ventana-de-sesion) | 1904 | 4 | **0** | 0 | **4** |
-| [`_anula_diario`](#-anula-diario) | 1883 | 3 | **0** | 0 | **3** |
-| [`_huecos_diarios`](#-huecos-diarios) | 1867 | 3 | **0** | 0 | **3** |
-| [`enmascara_diario`](#enmascara-diario) | 1925 | 3 | **0** | 0 | **3** |
+| [`ventana_de_sesion`](#ventana-de-sesion) | 1904 | 6 | **0** | 0 | **6** |
+| [`_anula_diario`](#-anula-diario) | 1883 | 5 | **0** | 0 | **5** |
+| [`_huecos_diarios`](#-huecos-diarios) | 1867 | 5 | **0** | 0 | **5** |
+| [`enmascara_diario`](#enmascara-diario) | 1925 | 5 | **0** | 0 | **5** |
 
 ## sin_pisar_captura
 
@@ -3493,15 +3493,17 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/data_gaps.py:1904` · clave completa `app.data_gaps.ventana_de_sesion`
 
-**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
 
-### Por llamada — 4 rutas
+### Por llamada — 6 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/setup`](../rutas/api-setup.md)
 - [`/api/verdicts`](../rutas/api-verdicts.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
@@ -3519,15 +3521,17 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/data_gaps.py:1883` · clave completa `app.data_gaps._anula_diario`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
-### Por llamada — 3 rutas
+### Por llamada — 5 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/setup`](../rutas/api-setup.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -3544,15 +3548,17 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/data_gaps.py:1867` · clave completa `app.data_gaps._huecos_diarios`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
-### Por llamada — 3 rutas
+### Por llamada — 5 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/setup`](../rutas/api-setup.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -3569,15 +3575,17 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/data_gaps.py:1925` · clave completa `app.data_gaps.enmascara_diario`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
-### Por llamada — 3 rutas
+### Por llamada — 5 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/setup`](../rutas/api-setup.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -3588,5 +3596,5 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

@@ -58,8 +58,8 @@ Llamadas directas del handler:
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:115`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:104`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
-- `app.rutas.comun.records` — `app/rutas/comun.py:37`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.records` — `app/rutas/comun.py:38`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.rutas.estructura._session_window` — `app/rutas/estructura.py:99`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
@@ -95,7 +95,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | — | `app/rutas/estructura.py:454` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -150,7 +150,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.ventana_de_sesion` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.ventana_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-data_gaps.md) |
 | `app.daily_agg.sesiones_por_version` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-daily_agg.md) |
 | `app.daily_agg.versiones_de_veredicto` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-daily_agg.md) |
 | `app.rutas.estructura._session_window` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |

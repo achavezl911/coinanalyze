@@ -62,7 +62,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3128`
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
@@ -80,8 +80,8 @@ Llamadas directas del handler:
 - `app.medidas_precio.falta_vol` — `app/medidas_precio.py:105`
 - `app.medidas_precio.rangos_verdaderos` — `app/medidas_precio.py:58`
 - `app.medidas_precio.vol_realizada` — `app/medidas_precio.py:90`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1841`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1278`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
@@ -100,7 +100,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
