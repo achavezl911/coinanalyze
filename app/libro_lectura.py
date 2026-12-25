@@ -485,11 +485,19 @@ HONDA_RANGO_SQL = """SELECT * FROM libro_honda WHERE symbol = $1 AND venue = ANY
                       ORDER BY ts, venue LIMIT $5"""
 
 
+# Desde cuando `ts` es la hora de llegada (L45): su release quedo en produccion el 2026-12-22 a las 03:03Z, y dos minutos mas del
+# reinicio. Lo unico que separa una fila de antes de una de ahora es CUANDO se guardo: de las de ahora, una de cada 5.000 llega
+# justo en un multiplo de 5 s, y en las de antes el libro iba desde 0,084 s por delante de su ts (4.320 fotos de 140 del 2026-12-14).
+L45_EN_PRODUCCION = datetime(2026, 12, 22, 3, 5, tzinfo=UTC)
+
+
 def hora_de_foto(f: Any) -> datetime:
-    """La hora contra la que se juzga una foto de un rango: la suya. Las de antes de L45 llevan la hora PREVISTA (siempre en
-    la rejilla de 5 s) y su libro es algo posterior: se juzgan en la de su libro, o los dias guardados saldrian sin niveles.
-    Las nuevas van al ms de su llegada, fuera de la rejilla: un venue con el reloj adelantado sigue saliendo rancio."""
-    return max(f["ts"], f["ts_libro"]) if f["ts"].timestamp() % 5 == 0 else f["ts"]
+    """La hora contra la que se juzga una foto de un rango: la suya. Las de antes de L45 (L45_EN_PRODUCCION) llevan la hora
+    PREVISTA, siempre en la rejilla de 5 s, y su libro es algo posterior: se juzgan en la de su libro, o los dias guardados
+    saldrian sin niveles. Las demas, en la de su llegada caiga donde caiga: un venue con el reloj adelantado sale rancio en
+    directo y al repetirlo (REV-3)."""
+    vieja = f["ts"] < L45_EN_PRODUCCION and f["ts"].timestamp() % 5 == 0
+    return max(f["ts"], f["ts_libro"]) if vieja else f["ts"]
 
 
 def honda_fila(f: Any, ahora: datetime) -> dict[str, Any]:
