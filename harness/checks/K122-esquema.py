@@ -181,7 +181,7 @@ def carga_banco(ruta: Path):
 def base_de_usar_y_tirar():
     """Una base vacia, por el socket local; al salir no queda."""
     socket = os.environ.get("K122_SOCKET", "/var/run/postgresql")
-    nombre = f"k122_{os.getpid()}"
+    nombre = f"{os.environ.get('K122_PREFIJO', 'k122_')}{os.getpid()}"  # el control pone el suyo
     r = subprocess.run(["createdb", "-h", socket, nombre], capture_output=True, text=True, timeout=60)
     if r.returncode:
         raise SystemExit(f"sin base donde llamar a las rutas: {r.stderr.strip()[:200]}")

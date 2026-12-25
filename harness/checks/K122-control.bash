@@ -5,11 +5,11 @@
 #   sin_hora_hecha     K112-banco sin orderflow_hora_hecha en TABLAS_OF (B1): ROJO nombrando la tabla y K112-banco.py
 #   sin_cinta          K109-banco sin orderflow_cinta en TABLAS_OF (B2): ROJO nombrando la tabla y K109-banco.py
 #   bancos_de_fdab736  los dos bancos de main@fdab736 (DDL a mano): ROJO, y nombra las cinco que les faltan
-#   data_gap_a_mano    K112-banco.py de 231b8870 (data_gap escrita a mano, sin resolution_reason): ROJO nombrando la ruta de
+#   data_gap_a_mano    K112-banco.py de bfb8a8af (data_gap escrita a mano, sin resolution_reason): ROJO nombrando la ruta de
 #                      indicadores y la columna (FIN1-N7: con el nombre de la tabla bastaba y salia VERDE)
 #   sin_python         NO MEDIDO (rc 2), ni ROJO ni VERDE
 #   sin_base           NO MEDIDO (rc 2): sin donde llamar a las rutas no hay VERDE
-#   sin_restos         ninguna base k122_* al acabar
+#   sin_restos         ninguna base de ESTE control al acabar (K122_PREFIJO: otro K122 que corra a la vez tiene las suyas)
 #   arbol_intacto      git status del arbol igual al empezar y al acabar
 # Cada plantado es una COPIA en un directorio temporal (la del arbol no se toca) y su `sed` tiene que MORDER una linea
 # exactamente o el plantado cuenta como fallido. Sin red y sin puertos; las rutas, sobre una base vacia que se tira. Segundos.
@@ -42,6 +42,7 @@ muerde() {  # fichero patron sustitucion -> 1 si cambia exactamente una linea
   [ "$antes" = 1 ] && [ "$(diff "$AQUI/$(basename "$f")" "$f" | grep -c '^<')" = 1 ]
 }
 
+export K122_PREFIJO="k122c$$_"
 corre "$AQUI"
 ok=0; [ $rc = 0 ] && head -1 "$T/sal" | grep -q '^VERDE' && ok=1
 juicio bueno $ok "rc=$rc $(head -c 400 "$T/sal")"
@@ -74,7 +75,7 @@ fi
 juicio bancos_de_fdab736 $ok "rc=$rc $(head -c 400 "$T/sal")"
 
 copia "$T/p4"
-git -C "$REPO" show 231b8870:harness/checks/K112-banco.py > "$T/p4/harness/checks/K112-banco.py" 2>/dev/null
+git -C "$REPO" show bfb8a8af:harness/checks/K112-banco.py > "$T/p4/harness/checks/K112-banco.py" 2>/dev/null
 corre "$T/p4/harness/checks"
 ok=0; [ $rc = 1 ] && head -1 "$T/sal" | grep -q '^ROJO: K112-banco.py: /api/orderflow/indicadores no contesta .*resolution_reason' && ok=1
 juicio data_gap_a_mano $ok "rc=$rc $(head -c 400 "$T/sal")"
@@ -87,7 +88,7 @@ K122_REPO="$REPO" K122_SOCKET="$T/no_hay" bash "$CHK" > "$T/sal" 2>&1; rc=$?
 ok=0; [ $rc = 2 ] && head -1 "$T/sal" | grep -q '^NO MEDIDO.*sin base' && ok=1
 juicio sin_base $ok "rc=$rc $(head -c 400 "$T/sal")"
 
-quedan=$(psql -h /var/run/postgresql -d postgres -XAtc "SELECT count(*) FROM pg_database WHERE datname LIKE 'k122\_%'" 2>&1)
+quedan=$(psql -h /var/run/postgresql -d postgres -XAtc "SELECT count(*) FROM pg_database WHERE datname LIKE 'k122c$$\_%'" 2>&1)
 ok=0; [ "$quedan" = 0 ] && ok=1
 juicio sin_restos $ok "quedan: $quedan"
 

@@ -97,7 +97,26 @@ def test_con_el_sujeto_y_las_liquidaciones_sembradas_cada_ruta_contesta_con_dato
     assert "unrecoverable" in json.dumps(ind) or ind["sueltas"].get("huecos"), "y su hueco irrecuperable"
 
 
-def test_el_control_de_k122_pasa():
+def test_los_commits_que_planta_el_control_de_k122_estan_en_main():
+    """Un commit de rama desaparece al fusionar aplastado y podar: el control no podria plantar nada. bfb8a8af es de main."""
+    citados = set(re.findall(r"\b[0-9a-f]{7,40}(?=:harness)", (CHECKS / "K122-control.bash").read_text(encoding="utf-8")))
+    assert len(citados) >= 2
+    fuera = [c for c in citados if subprocess.run(["git", "-C", str(RAIZ), "merge-base", "--is-ancestor", c, "bfb8a8af"], capture_output=True).returncode]
+    assert not fuera, f"no estan en la historia de main: {fuera}"
+
+
+@pytest.fixture
+def base_de_otro_k122():
+    """La que tendria abierta otro K122 a la vez (en la CI los ficheros de prueba van en paralelo)."""
+    nombre = f"k122_{uuid.uuid4().hex[:10]}"
+    subprocess.run(["createdb", "-h", SOCKET, nombre], check=True)
+    try:
+        yield nombre
+    finally:
+        tira(nombre)
+
+
+def test_el_control_de_k122_pasa(base_de_otro_k122):
     if subprocess.run(["git", "-C", str(RAIZ), "cat-file", "-e", "fdab736:harness/checks/K109-banco.py"], capture_output=True).returncode:
         pytest.fail("el clon no trae fdab736: el control no puede plantar los bancos de entonces")
     r = subprocess.run(["bash", str(CHECKS / "K122-control.bash")], capture_output=True, text=True, env={**os.environ, "K122_PY": sys.executable})
