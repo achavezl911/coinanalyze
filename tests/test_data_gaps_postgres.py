@@ -345,10 +345,11 @@ async def test_postgres_metric_cvd_fails_closed_only_for_related_blocking_gap() 
             """
             INSERT INTO ohlcv(
               ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx
-            ) VALUES($1,'BTCUSDT_PERP.A','1min',100,101,99,100,10,7,10,7)
+            ) SELECT g,'BTCUSDT_PERP.A','1min',100,101,99,100,10,7,10,7
+              FROM generate_series($1::timestamptz - interval '1439 minutes',$1,interval '1 minute') g
             ON CONFLICT(symbol,interval,ts) DO UPDATE SET buy_volume=EXCLUDED.buy_volume
             """,
-            candle,
+            candle,  # REV-3: las 24 h enteras; con una vela sola la sesion ya no se publica
         )
         healthy = await compute_snapshot(conn, "BTCUSDT_PERP.A", "BTC", now)
         assert healthy["cvd_session"] is not None
