@@ -435,7 +435,9 @@ async function refreshOverview(forceContext = false) {
   if (wyckoffButton) wyckoffButton.disabled = !state.wyckoff.available;
   renderHealth(health);
   renderDataConfidence(confidence);
-  setConnection({ salud: health.status === 'ok' ? 'ok' : 'bad' });
+  const llego = !(state.errors || {})['/api/healthz'];
+  if (llego) state.saludAt = Date.now();
+  setConnection({ salud: health.status === 'ok' ? 'ok' : 'bad', ...(llego ? { muda: null } : {}) });
 }
 
 async function loadSection(id, force = false) {

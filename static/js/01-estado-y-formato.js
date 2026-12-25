@@ -181,6 +181,7 @@ function rate(value) { const n = asNumber(value); return n === null ? '—' : `$
 // UN COLOR PARA EL SIGNO DEL FUNDING, en todas las paginas: positivo, pagan los largos, en rojo; negativo en verde. Es lo
 // que ya hacian la tabla diaria y la tarjeta de funding; el mapa por dia iba al reves.
 function claseFunding(value) { const n = asNumber(value); return n === null ? 'neutral' : signClass(-n); }
+function horaUTC(ms) { return `${new Date(ms).toISOString().slice(11, 19)} UTC`; }
 function dateTime(value) { return value ? new Date(value).toLocaleString('es-MX', { hour12: false }) : '—'; }
 // dateTime() pinta la hora del NAVEGADOR en todas las tablas: se dice una vez, en la cabecera, con el desfase de verdad.
 function zonaDelNavegador(ahora = new Date()) {

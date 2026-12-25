@@ -73,6 +73,7 @@ async function terminal({ caida = false, datosLibro = libro } = {}) {
       return { ok: true, json: async () => respuesta(url, datosLibro) };
     },
   });
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, 'static/mesa/mesa-datos.js'), 'utf8'), ctx, { filename: 'mesa-datos.js' }); // va antes en terminal.html
   for (const id of paneles) {
     const nombre = 'terminal-' + id + '.js';
     vm.runInContext(fs.readFileSync(path.join(RAIZ, 'static/terminal', nombre), 'utf8'), ctx, { filename: nombre });
