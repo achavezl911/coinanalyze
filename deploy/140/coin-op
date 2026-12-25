@@ -23,7 +23,8 @@
 # flujo de futuros de dos mercados desde orderflow, sin red, y rehace los minutos cortos de futuros de la última semana.
 # repone-velas compara las velas guardadas con los ficheros públicos de la bolsa y pone enteras las que faltan o están
 # mal; no borra ninguna. Un lote es un día o un mes, y --deshace lo devuelve como estaba. --recibe y --sha256, como
-# repone-sesiones, con lo ya leído de esos ficheros; --prueba lee aquí uno y lo compara con el recibido.
+# repone-sesiones, con lo ya leído de esos ficheros; --prueba lee aquí uno y lo compara con el recibido. Con --certifica no pone ninguna:
+# cierra los huecos de velas que la bolsa no tiene, con el fichero que lo dice guardado en la fila, y --deshace los vuelve a abrir.
 # repone-oi solo inserta barras de interés abierto que faltan, y --deshace quita las de su
 # lote que nadie cambió después. repone-oi-historia, lo mismo por lotes de días enteros.
 # repara-cierres solo dice cuentas: ni una cifra, ni una orden, ni un símbolo.
@@ -438,6 +439,8 @@ repone_velas() {
         opciones+=(--ficheros "$fichero" --sha256 "$2")
         shift 2
     fi
+    # CAB-2: --certifica no pone velas; cierra, con su prueba, los huecos de las que la bolsa no tiene.
+    if [[ ${1-} == --certifica && ${opciones[5]-} =~ ^(1min|5min)$ ]]; then opciones+=(--certifica); shift; fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
     opciones+=("$@")
     unidad=coinop-repone-velas-$(date -u +%Y%m%dT%H%M%S%NZ)
@@ -1596,7 +1599,7 @@ case "$#:${1-}" in
     [1-4789]:repone-cinta|[3-9]:bordes-cinta) repone_cinta "$@" ;;
     2:cinta-diaria) cinta_diaria "$2" ;;
     [3-7]:repone-spot|[3-8]:repone-sesiones) repone_dias "$@" ;;
-    [345789]:repone-velas|10:repone-velas) repone_velas "${@:2}" ;;
+    [345789]:repone-velas|1[01]:repone-velas) repone_velas "${@:2}" ;;
     2:pg-conf-retira)
         [[ $2 =~ ^[0-9]{2}-coinalyze-[a-z0-9-]+\.conf$ ]] || rechaza 'nombre inválido'
         bloquea_conf

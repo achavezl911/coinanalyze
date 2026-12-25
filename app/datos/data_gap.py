@@ -619,5 +619,15 @@ async def marca_velas(conn: asyncpg.Connection, feed: str, symbol: str, interval
     return await conn.fetchval(MARCA_VELAS_SQL, feed, symbol, intervalo, desde, hasta, fuente, meta)
 
 
+async def adjunta_prueba(conn: asyncpg.Connection, feed: str, symbol: str, intervalo: str, desde: datetime, hasta: datetime, fuente: str,
+                         meta: str) -> str:
+    """CAB-2: a lo recien archivado por `fuente`, que se pregunto, cuando y que contesto la bolsa. K04 no mira esa clave."""
+    return await conn.execute("""
+        UPDATE data_gap SET recovery_metadata = recovery_metadata || $7::jsonb
+         WHERE feed=$1 AND exchange='binance' AND market='perpetual' AND symbol=$2 AND granularity=$3 AND start_ts>=$4 AND end_ts<=$5
+           AND status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence'
+           AND recovery_metadata->>'proof_source'=$6 AND NOT recovery_metadata ? 'prueba'""", feed, symbol, intervalo, desde, hasta, fuente, meta)
+
+
 async def quita_marcas_velas(conn: asyncpg.Connection, ids: list[int], fuente: str) -> str:
     return await conn.execute("DELETE FROM data_gap WHERE id = ANY($1::bigint[]) AND detection_source = $2", ids, fuente)

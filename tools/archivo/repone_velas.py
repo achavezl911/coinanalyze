@@ -5,6 +5,8 @@ USO (en 140, por la puerta: coin-op repone-velas ...; el programa corre como el 
                                                                     dias enteros UTC; el de --hasta no entra
   coin-op repone-velas --recibe --sha256 HUELLA < CARPETA.tar       lo ya leido en otra maquina; con --sha256 sale de ahi
   coin-op repone-velas --prueba FICHERO.zip --sha256 HUELLA         baja y lee aqui ese, y lo compara con lo recibido byte a byte
+  coin-op repone-velas --desde ... --hasta ... --intervalo 1min|5min [--sha256 HUELLA] --certifica [--escribe]
+                                                                    cierra los huecos declarados de lo que la bolsa no tiene
   coin-op repone-velas --deshace LOTE [--escribe]
 Sin --escribe hace lo mismo, bajadas incluidas, menos escribir. Y en otra maquina, sin base ni red:
   repone_velas.py --lee ZIP... --en CARPETA                         lo leido de cada fichero de aggTrades, a CARPETA
@@ -36,6 +38,14 @@ dias); lo demas, por dias. Un minuto sin operaciones no tiene vela en 1min, y en
 LO QUE LA FUENTE NO TIENE. El 2026-10-27, de 00:02:46 a 00:30:05, los ficheros de aggTrades de las tres monedas no traen ninguna orden, con
 los numeros seguidos y 38.458 operaciones sueltas de menos en BTC. El fichero de velas si trae esos minutos, pero no tx ni btx, y la tabla
 no admite una vela sin ellos: quedan sin juzgar, y su hueco declarado.
+
+--certifica NO PONE NINGUNA VELA. Mira los huecos sin resolver de esa serie, y cierra (unrecoverable, source_response_absence, la prueba
+que K04 vuelve a derivar) el que solo espera velas que el fichero de la bolsa no puede dar enteras: no hay ninguna orden, o las que hay
+se cortan en un agujero de la propia bolsa. La fila guarda la pregunta, el fichero con su sha256, cuando se miro y que contesto. No vale
+de prueba un fichero al que le saltan los numeros de orden (esas ordenes existen), que empieza tarde o acaba pronto, ni uno sin publicar;
+y si el fichero trae la vela, se dice y se pone con la orden de siempre. Un hueco con parte de sus velas en la tabla se parte, como hace
+recupera_huecos.py --parte: por eso no lo cerraba nadie. Las filas dobles (los dos detectores de la ingesta miran cada tramo, uno la
+respuesta y otro la tabla, y el detector entra en la clave) se cierran las dos.
 
 --intervalo ratio es long_short_ratio (5 min), desde los ficheros `metrics`. El proveedor da long_pct = 100·x/(1+x) con dos decimales, el
 resto hasta 100 y su cociente con cuatro; con x = count_long_short_ratio sale igual hasta la ultima cifra (4.190 de 4.190 filas del 8 al
@@ -94,7 +104,14 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from app.config import FUTURES_PAIR_MAP  # noqa: E402
-from app.data_gaps import BLOQUEA_SQL  # noqa: E402
+from app.data_gaps import (  # noqa: E402
+    BLOQUEA_SQL,
+    PARTITION_DETECTION_SOURCE,
+    archive_source_response_absence,
+    close_partitioned_gap,
+    partition_gap_by_source_coverage,
+    partition_runs,
+)
 from app.datos import data_gap, long_short_ratio, ohlcv  # noqa: E402
 from scripts import orderflow_repone as R  # noqa: E402
 from scripts import sesiones_repone as SES  # noqa: E402
@@ -118,6 +135,7 @@ CONTRASTE_MINIMO = 12                          # filas de long_short_ratio guard
 CERROJO_S = 2                                  # menos que lo que espera el vivo (3 s, app/db.py): no cae ninguno por esperar a este
 VUELTAS = 5
 CABECERA = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker"
+ESPERA_CERTIFICA = timedelta(days=9)           # el proveedor aun puede dar lo de las ultimas 192 h (scripts/recupera_huecos.py HORIZONTE)
 ZIP = re.compile(r"([A-Z]+)-aggTrades-(\d{4}-\d\d)(-\d\d)?\.zip", re.ASCII)
 LOTE = re.compile(r"repone-velas-\d{8}T\d{12}Z-(?:1min|5min|4hour|daily|ratio)-(\d{4}-\d\d-\d\d)", re.ASCII)
 
@@ -687,6 +705,8 @@ async def escribe_lote(conn: Any, serie: Serie, plan: Plan, antes: dict[Clave, s
 async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion: dict[str, int]) -> int:
     """Cuantas filas vuelven a estar como antes del lote. Todo o nada. Las que la retencion ya se llevo no cuentan."""
     copia = S._lee_lote(ruta)
+    if "certifica" in copia:
+        return await deshace_certificado(conn, copia, escribe=escribe)
     serie = serie_de(copia["intervalo"])
     claves = [(s, t) for s, t, _, _ in copia["filas"]]
     symbols, desde, hasta = {s for s, _ in claves}, min(t for _, t in claves), max(t for _, t in claves) + 1
@@ -716,6 +736,193 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion: dict[str, 
             if any(hay.get(k) != a for k, a, _ in filas):
                 raise R.NoDeshace("lo devuelto no es lo de la copia; no se deshace nada")
     return len(filas)
+
+
+# ---------------------------------------------------------------------------------------------------- certificar (CAB-2)
+CERTIFICA = f"{FUENTE} --certifica"
+
+
+def lo_que_no_tiene(o: Ordenes, dia: date, segundos: int) -> tuple[dict[int, str], tuple[int, int, int]]:
+    """(vela -> por que la bolsa no la da; cuantas da enteras, y la primera y la ultima con alguna orden) de un dia. Malo si el fichero no prueba nada: con los numeros de orden
+    saltados faltan ordenes que existen, y uno que empieza tarde o acaba pronto no llega a hablar de ese rato."""
+    ini, fin = _seg(dia), _seg(dia + UN_DIA)
+    if sum(f[6] for f in o.minutos.values()) != o.ultima[0] - o.primera[0] + 1:
+        raise Malo("al fichero le faltan ordenes: sus numeros saltan")
+    if any(a <= ini * 1000 or b >= fin * 1000 - 1 for a, b in o.faltas):
+        raise Malo("el fichero no llega de medianoche a medianoche")
+    no: dict[int, str] = {}
+    enteras = 0
+    for t in range(ini, fin, segundos):
+        corta = next(((a, b) for a, b in o.faltas if a // 1000 < t + segundos and b // 1000 >= t), None)
+        if velas(o.minutos, t, segundos) is None:
+            no[t] = "ninguna orden"
+        elif corta:
+            no[t] = f"solo una parte: la bolsa no tiene ninguna orden entre {_ms(corta[0])} y {_ms(corta[1])}"
+        else:
+            enteras += 1
+    con = o.minutos.keys()
+    return no, (enteras, min(con) // segundos * segundos, max(con) // segundos * segundos)
+
+
+def _ms(ms: int) -> str:
+    return f"{_hora(ms / 1000):%Y-%m-%dT%H:%M:%S.%f}"[:-3] + "Z"
+
+
+HUECOS_DEL_DIA_SQL = """
+    SELECT g.id, g.status, g.feed_class, g.start_ts, g.end_ts, g.detection_source, row_to_json(g)::text AS fila FROM data_gap g
+     WHERE g.feed = $1 AND g.exchange = 'binance' AND g.market = 'perpetual' AND g.symbol = $2 AND g.granularity = $3
+       AND g.start_ts < $5 AND g.end_ts > $4 ORDER BY g.id"""
+
+
+async def _del_dia(conn: Any, serie: Serie, symbol: str, dia: date, cola: str = "") -> list[Any]:
+    return await conn.fetch(HUECOS_DEL_DIA_SQL + cola, serie.feed, symbol, serie.intervalo, _hora(_seg(dia)), _hora(_seg(dia + UN_DIA)))
+
+
+def _esperan(g: Any, hay: set[int], segundos: int, esta: bool = False) -> list[int]:
+    """Las velas del hueco que no estan en la tabla (o, con `esta`, las que si)."""
+    return [t for t in range(int(g["start_ts"].timestamp()), int(g["end_ts"].timestamp()), segundos) if (t in hay) is esta]
+
+
+def _por_que_no(g: Any, huecos: list[Any], hay: set[int], no: dict[int, str], serie: Serie, dia: date, limite: datetime) -> str:
+    """Por que este hueco no se puede cerrar aqui, o ""."""
+    esperan = _esperan(g, hay, serie.segundos)
+    if g["end_ts"] > limite:
+        return f"el proveedor aun puede darla; se mira a los {ESPERA_CERTIFICA.days} dias"
+    if g["start_ts"] < _hora(_seg(dia)) or g["end_ts"] > _hora(_seg(dia + UN_DIA)):
+        return "cruza la medianoche, y se mira dia a dia"
+    if not esperan:
+        return "ya tiene todas sus velas: lo cierra la recuperacion sola"
+    if trae := [t for t in esperan if t not in no]:
+        return f"el fichero de la bolsa trae {len(trae)} de las que faltan, desde {_dice(trae[0])}: se ponen con la misma orden sin --certifica"
+    hijos = {(h["start_ts"], h["end_ts"]) for h in huecos if h["detection_source"] == PARTITION_DETECTION_SOURCE
+             and h["start_ts"] < g["end_ts"] and h["end_ts"] > g["start_ts"] and h["id"] != g["id"]}
+    return "ya se partio de otra manera" if hijos and hijos != {(a, b) for a, b, _ in _trozos(g, hay, serie.segundos)} else ""
+
+
+def _trozos(g: Any, hay: set[int], segundos: int) -> tuple[tuple[datetime, datetime, bool], ...]:
+    return partition_runs(g["start_ts"], g["end_ts"], timedelta(seconds=segundos), [_hora(t) for t in _esperan(g, hay, segundos, True)])
+
+
+async def _cierra_hueco(conn: Any, serie: Serie, symbol: str, dia: date, g: Any, hay: set[int], prueba: str,
+                        contesta: tuple[int, int, int]) -> None:
+    """Cierra una fila sin resolver; si tiene velas dentro, la parte y cierra sus trozos. La gemela encuentra los trozos ya hechos."""
+    trozos = _trozos(g, hay, serie.segundos)
+    de_antes = {(h["start_ts"], h["end_ts"]) for h in await _del_dia(conn, serie, symbol, dia)
+                if h["detection_source"] == PARTITION_DETECTION_SOURCE and h["id"] != g["id"]}
+    if len(trozos) > 1 and trozos[0][:2] not in de_antes:
+        await partition_gap_by_source_coverage(conn, gap_id=g["id"], proof_source=CERTIFICA,
+                                               present_buckets=[_hora(t) for t in _esperan(g, hay, serie.segundos, True)])
+    for a, b, esta in trozos:
+        if not esta:
+            await archive_source_response_absence(
+                conn, feed=serie.feed, exchange="binance", market="perpetual", symbol=symbol, granularity=serie.intervalo, window_start=a,
+                window_end=b, response_first_bucket=_hora(contesta[1]), response_last_bucket=_hora(contesta[2]), window_returned_rows=0,
+                response_returned_rows=contesta[0], proof_source=CERTIFICA)
+            await data_gap.adjunta_prueba(conn, serie.feed, symbol, serie.intervalo, a, b, CERTIFICA, prueba)
+            continue
+        for h in await _del_dia(conn, serie, symbol, dia):
+            if (h["start_ts"], h["end_ts"], h["detection_source"], h["status"]) == (a, b, PARTITION_DETECTION_SOURCE, "unresolved"):
+                await data_gap.recupera_por_cadencia(conn, h["id"], a, b, CERTIFICA)
+    if len(trozos) > 1:
+        await close_partitioned_gap(conn, gap_id=g["id"], proof_source=CERTIFICA)
+
+
+async def _certifica_dia(conn: Any, serie: Serie, dia: date, sabe: dict[str, Any], *, escribe: bool, copias: Path | None, lote: str,
+                         log: Callable[[str], None]) -> tuple[int, int, int]:
+    """(huecos que se cierran, filas que cambian, los que se quedan abiertos) de un dia, en una transaccion y con su copia antes de confirmar."""
+    limite = await conn.fetchval("SELECT now() - $1::interval", ESPERA_CERTIFICA)
+    cierra, cambios, fuera = 0, [], 0
+    async with conn.transaction():
+        await conn.execute(f"SET LOCAL lock_timeout = '{CERROJO_S}s'")
+        if escribe:
+            await serie.dueno.cerrojo(conn)
+        for symbol, (o, suyos, no, contesta) in sabe.items():
+            antes = await _del_dia(conn, serie, symbol, dia, " FOR UPDATE OF g NOWAIT" if escribe else "")
+            hay = {t for _, t in await _filas(conn, serie, [symbol], _seg(dia), _seg(dia + UN_DIA))}
+            (nombre, suma), = suyos.items()
+            for g in antes:
+                if g["status"] != "unresolved" or g["feed_class"] != "cadence":
+                    continue
+                que = f"{g['id']} {symbol} {serie.intervalo} {_dice(g['start_ts'].timestamp())} a {_dice(g['end_ts'].timestamp())}"
+                if motivo := _por_que_no(g, antes, hay, no, serie, dia, limite):
+                    log(f"se queda abierto {que}: {motivo}")
+                    fuera += 1
+                    continue
+                dicho = {_dice(t): no[t] for t in _esperan(g, hay, serie.segundos)}
+                log(f"la bolsa no la tiene {que} ({g['detection_source']}): " + "; ".join(f"{t} {x}" for t, x in dicho.items()))
+                cierra += 1
+                if escribe:
+                    await _cierra_hueco(conn, serie, symbol, dia, g, hay, json.dumps({"prueba": {
+                        "pregunta": f"las velas de {serie.intervalo} que faltan de {symbol}, en el fichero de ordenes de la bolsa de ese dia",
+                        "fichero": f"{VISION}daily/aggTrades/{FUTURES_PAIR_MAP[symbol]}/{nombre}", "sha256": suma,
+                        "visto": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}", "ordenes": [o.primera[0], o.ultima[0]],
+                        "agujeros": [[_ms(a), _ms(b)] for a, b in o.faltas], "contesta": dicho, "lote": lote}}), contesta)
+            if escribe:
+                eran = {g["id"]: g["fila"] for g in antes}
+                cambios += [[g["id"], eran.get(g["id"]), g["fila"]] for g in await _del_dia(conn, serie, symbol, dia) if eran.get(g["id"]) != g["fila"]]
+        if cambios:
+            S._guarda(copias / f"{lote}.json.gz", {"v": 1, "lote": lote, "intervalo": serie.intervalo, "certifica": cambios})  # type: ignore[operator]
+    return cierra, len(cambios), fuera
+
+
+async def certifica(conn: Any, red: Any, desde: date, hasta: date, intervalo: str, *, escribe: bool, copias: Path | None = None,
+                    symbols: Iterable[str] = tuple(FUTURES_PAIR_MAP), log: Callable[[str], None] = print,
+                    recibidos: SES.Recibidos | None = None) -> int:
+    """Los huecos sin resolver de [desde, hasta) cuyas velas la bolsa no tiene. Solo se pide el fichero del dia que tenga alguno."""
+    ficheros = Ficheros(red, copias / "leidos" if copias and copias.is_dir() else None, recibidos)
+    serie, corrida, sale, total = serie_de(intervalo), f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z", 0, 0
+    if escribe:
+        R._cabe(copias)
+    for dia in _dias(desde, hasta):
+        sabe: dict[str, Any] = {}
+        for symbol in sorted(symbols):
+            if not any(g["status"] == "unresolved" and g["feed_class"] == "cadence" for g in await _del_dia(conn, serie, symbol, dia)):
+                continue
+            try:
+                x = ficheros.ordenes(FUTURES_PAIR_MAP[symbol], dia, dia + UN_DIA)
+                if x is None:
+                    raise Malo("el fichero no esta publicado")
+                sabe[symbol] = (*x, *lo_que_no_tiene(x[0], dia, serie.segundos))
+            except (R.Pendiente, Malo) as e:
+                log(f"sin mirar {symbol} {intervalo} {dia}: {e}")
+                sale = 2
+        if not sabe:
+            continue
+        lote = f"repone-velas-{corrida}-{intervalo}-{dia}"
+        try:
+            cierra, filas, fuera = await _certifica_dia(conn, serie, dia, sabe, escribe=escribe, copias=copias, lote=lote, log=log)
+        except (asyncpg.LockNotAvailableError, asyncpg.DeadlockDetectedError):
+            log(f"{dia} sin escribir: la tabla esta ocupada")
+            sale = 2
+            continue
+        except ValueError as e:                                          # el fichero no rodea el hueco: archive_source_response_absence no lo admite
+            log(f"{dia} sin escribir: {e}")
+            sale = 2
+            continue
+        total, sale = total + cierra, 2 if fuera else sale
+        log(f"{dia} {intervalo} huecos={cierra} abiertos={fuera}" + (f" filas={filas}" + (f" lote={lote}" if filas else "") if escribe else " ensayo"))
+    log(f"TOTAL {intervalo} certificados={total}")
+    return sale
+
+
+async def deshace_certificado(conn: Any, copia: dict[str, Any], *, escribe: bool) -> int:
+    """Las filas de data_gap como estaban, byte a byte, y fuera los trozos que abrio el lote. Todo o nada."""
+    cambios = copia["certifica"]
+    async with conn.transaction():
+        await conn.execute(f"SET LOCAL lock_timeout = '{CERROJO_S}s'")
+        hay = {f["id"]: f["fila"] for f in await conn.fetch(
+            "SELECT id, row_to_json(g)::text AS fila FROM data_gap g WHERE id = ANY($1::bigint[])" + (" FOR UPDATE NOWAIT" if escribe else ""),
+            [i for i, _, _ in cambios])}
+        if all(hay.get(i) == a for i, a, _ in cambios):
+            return 0                                                     # no llego a confirmarse, o ya se deshizo
+        if any(hay.get(i) != d for i, _, d in cambios):
+            raise R.NoDeshace("hay filas que ya no son las que dejo este lote; no se deshace ninguna")
+        if escribe:
+            await data_gap.quita_marcas_velas(conn, [i for i, a, _ in cambios if a is None], PARTITION_DETECTION_SOURCE)
+            for _, a, _ in cambios:
+                if a is not None:
+                    await data_gap.devuelve(conn, a)
+    return len(cambios)
 
 
 # ---------------------------------------------------------------------------------------------------- la corrida
@@ -810,6 +1017,10 @@ async def _corre(args: argparse.Namespace) -> int:
     carpeta = Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS)
     async with R._conexion(args.dsn) as conn:
         try:
+            if args.certifica:
+                return await certifica(conn, S.Despacio(), args.desde, args.hasta, args.intervalo, escribe=args.escribe, copias=carpeta,
+                                       symbols=set(ajustes.SYMBOLS) & set(FUTURES_PAIR_MAP),
+                                       recibidos=SES.Recibidos(args.ficheros, args.sha256, CABECERA_LEIDOS) if args.ficheros else None)
             if not args.deshace:
                 return await repone(conn, S.Despacio(), args.desde, args.hasta, args.intervalo, escribe=args.escribe, retencion=retencion,
                                     copias=carpeta, symbols=set(ajustes.SYMBOLS) & set(FUTURES_PAIR_MAP),
@@ -830,6 +1041,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--desde", type=S._fecha, help="AAAA-MM-DD, UTC; entra")
     ap.add_argument("--hasta", type=S._fecha, help="igual; no entra")
     ap.add_argument("--intervalo", choices=tuple(SEGUNDOS))
+    ap.add_argument("--certifica", action="store_true", help="con un tramo de 1min o 5min: cierra los huecos de lo que la bolsa no tiene")
     ap.add_argument("--deshace", metavar="LOTE")
     ap.add_argument("--escribe", action="store_true")
     ap.add_argument("--ficheros", type=Path, metavar="FICHERO", help="lo que dejo --junta, en vez de bajar los de ordenes; con su --sha256")
@@ -848,6 +1060,8 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--deshace lleva el nombre de un lote")
     if tramo and not (args.desde and args.hasta and args.desde < args.hasta and args.intervalo):
         ap.error("faltan --desde, --hasta (posterior) o --intervalo")
+    if args.certifica and args.intervalo not in ("1min", "5min"):
+        ap.error("--certifica va con --desde, --hasta y --intervalo 1min o 5min")
     if bool(args.lee) != bool(args.en) or args.escribe and not (tramo or args.deshace):
         ap.error("--lee va con --en, y --escribe, con un tramo o con --deshace")
     if (bool(args.ficheros) != bool(args.sha256) or args.prueba and not args.ficheros

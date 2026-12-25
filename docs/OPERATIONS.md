@@ -381,6 +381,12 @@ pasada; las sesiones ya cerradas, con `coin-op repone-sesiones`; lo que se apunt
 Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. Las velas de ese tramo quedan sin juzgar y las que faltan siguen faltando. Y el de BTC del
 2026-06-04 salta 664 operaciones sueltas entre dos órdenes seguidas, a las 00:24:48Z: tampoco se juzgan sus velas de 4hour y daily.
 
+Un hueco declarado de esas velas no lo cierra nada solo si tiene alguna guardada dentro. `coin-op repone-velas --desde 2026-10-27 --hasta
+2026-10-28 --intervalo 1min --certifica` dice cuáles cerraría y por qué, y con `--escribe` las cierra como «la bolsa no lo tiene»: la fila
+guarda la pregunta, el fichero con su sha256, cuándo se miró y qué contestó, y K04 la vuelve a comprobar. No escribe ninguna vela, no
+acepta un fichero al que le salten los números de orden, y si el fichero trae la vela lo dice y no cierra nada. `--deshace LOTE --escribe`
+las vuelve a abrir. Vale para `1min` y `5min`, con más de nueve días.
+
 **Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
 `deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
 Es el único camino: el fichero vivo lleva el token interno, y ni se edita a mano ni se pasa el token en los argumentos de una
