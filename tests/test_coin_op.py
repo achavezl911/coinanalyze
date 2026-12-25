@@ -240,7 +240,7 @@ def test_liquidaciones_y_diario_incluso_si_falla(m, verbo, opciones, rc):
     programa = (f"tools/archivo/restaura_liq.py {m.raiz}/var/tmp/liq-evento"
                 if verbo == "restaura-liq" else "-m app.liq_canal_mudo")
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python {programa} {opciones}"
     ).rstrip()
@@ -271,7 +271,7 @@ def test_repara_diario_y_su_diario_incluso_si_falla(m, opciones, rc):
     unidad = re.search(r"--unit=(coinop-repara-diario-[0-9TZ]+) ", orden)[1]
     fichero = "" if opciones.startswith("--deshace") else f"{filas} "
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python "
         f"tools/archivo/repara_diario.py repara {fichero}{opciones}"
@@ -461,7 +461,7 @@ def test_repone_oi_corre_como_coinalyze_con_su_fichero_fijo(m, opciones, rc):
     unidad = re.search(r"--unit=(coinop-repone-oi-[0-9TZ]+) ", orden)[1]
     fichero = "" if opciones.startswith("--deshace") else f"{filas} "
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python tools/archivo/repone_oi.py repone {fichero}{opciones}")
     assert diario.startswith("journalctl ") and f"-u {unidad}" in diario and foto(m.raiz) == antes
@@ -575,7 +575,7 @@ def test_repara_cierres_corre_como_el_bot_y_con_lo_que_su_unidad_le_deja(m, opci
     texto = m.llama("repara-cierres", *opciones.split(), rc=rc, rc_liq=rc)
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repara-cierres-[0-9TZ]+) ", orden)[1]
-    assert orden.startswith(f"systemd-run --wait -q --unit={unidad} -p User=coinalyze-ai -p Group=coinalyze-ai ")
+    assert orden.startswith(f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze-ai -p Group=coinalyze-ai ")
     # las claves las lee systemd del fichero de la unidad del bot: aqui solo va su nombre
     propias = {f"EnvironmentFile={m.raiz}/etc/coinalyze-bot/secretos.env", f"WorkingDirectory={m.actual}"}
     servicio = (DEPLOY / "coinalyze-bot.service").read_text().partition("[Service]\n")[2].partition("[Install]")[0]
@@ -642,7 +642,7 @@ def test_repone_velas_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repone-velas-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} -p StateDirectory=coinalyze/repone-velas -p StateDirectoryMode=0750 -p Nice=10 "
         f"{m.actual}/.venv/bin/python tools/archivo/repone_velas.py {opciones}")
     assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
@@ -766,7 +766,7 @@ def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repone-cinta-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
         f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
@@ -952,7 +952,7 @@ def test_bordes_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-bordes-cinta-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
         f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
@@ -1011,7 +1011,7 @@ PROGRAMA = {"repone-cinta": "orderflow_repone.py", "bordes-cinta": "orderflow_bo
 
 def _orden(m, verbo, opciones):
     unidad = re.search(rf"--unit=(coinop-{verbo}-[0-9TZ]+) ", m.llamadas[0])[1]
-    return (f"systemd-run --wait -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+    return (f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
             f"-p WorkingDirectory={m.actual} -p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
             f"{m.actual}/.venv/bin/python scripts/{PROGRAMA[verbo]} {opciones}")
 
@@ -1088,7 +1088,7 @@ def test_repone_spot_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repone-spot-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
         f"-p StateDirectory=coinalyze/repone-spot -p StateDirectoryMode=0750 "
@@ -1224,7 +1224,7 @@ def test_repone_sesiones_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repone-sesiones-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
         f"-p StateDirectory=coinalyze/repone-sesiones -p StateDirectoryMode=0750 "

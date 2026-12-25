@@ -242,6 +242,8 @@ coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
 
 Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan un núcleo más de una hora: las dos órdenes corren con
 `Nice=10`, por detrás de la captura en vivo. Si se corta la sesión, la corrida sigue en su unidad (`coinop-<orden>-<hora>`).
+Una orden que falla sale con su código, lo dice su diario y su unidad no se queda cargada; si se cortó la sesión, el fallo se busca con
+`journalctl -u 'coinop-*' --since today | grep -i failed`.
 
 - **Contra la vela.** `tools/minutos_cortos.sql` (solo lee) escribe esa lista con los minutos de los futuros de Binance que dicen 60 s y
   suman menos que su vela desde el 2026-11-11: `psql -XAtq -f tools/minutos_cortos.sql > lista.tsv`. El 2026-12-24 eran tres:
