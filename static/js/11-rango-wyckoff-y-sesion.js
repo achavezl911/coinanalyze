@@ -179,7 +179,7 @@ function renderWyckoff(result) {
   rangeGrid.className = 'wyckoff-range';
   const rangeItems = [
     ['Soporte', nivel(range.low)],
-    ['Mitad', money(range.mid, 2)],
+    ['Mitad', nivel(range.mid)],
     ['Resistencia', nivel(range.high)],
     ['Validación', `${validation.passed || 0}/${validation.evaluated || 0} pruebas`],
   ];

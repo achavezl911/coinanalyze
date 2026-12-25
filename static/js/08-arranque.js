@@ -89,7 +89,7 @@ function pintaDirecto(payload) {
   const row = (payload.rows || []).find(item => item.symbol === asset);
   const scalp = (payload.scalp || []).find(item => item.symbol === full);
   const book = (payload.books || []).find(item => item.symbol === full);
-  if (row && row.last_px) { $('live-price').textContent = `Px ${money(row.last_px, 2)}`; }
+  if (row && row.last_px) { $('live-price').textContent = `Px ${nivel(row.last_px)}`; }
   if (scalp) {
     $('live-delta').textContent = `Fut Δ5s ${money(scalp.fut_delta_5s)}`;
     $('live-delta').className = `live-pill ${signClass(scalp.fut_delta_5s)}`;

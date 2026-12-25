@@ -100,6 +100,19 @@ test('las tarjetas de corto y medio plazo dan el nivel entero', () => {
   assert.ok(corto.includes('$1,738.77') && corto.includes('$1,735.21'), corto);
 });
 
+test('dos niveles distintos no se pintan iguales', () => {
+  // los de ETH a 1.57K: 1.566,10, 1.570,76 y 1.574,71 salian los tres «$1.57K»
+  app.state.sobre = { volume_profile: { available: true, session: { poc: 1570.76, vah: 1574.71, val: 1566.1, hvn: [1571.2, 1573.4], lvn: [1568.05] },
+    vwap: { utc_day: 1570.31, weekly: 1572.88, bands: { plus_1sigma: 1574.02, minus_1sigma: 1567.44, plus_2sigma: 1577.7, minus_2sigma: 1563.15 } } } };
+  app.renderPerfilVolumen();
+  const perfil = texto(nodo('perfil-vol-body'));
+  for (const v of ['1,570.76', '1,574.71', '1,566.10', '1,571.20', '1,573.40', '1,568.05', '1,570.31', '1,572.88', '1,574.02', '1,567.44', '1,577.70', '1,563.15']) assert.ok(perfil.includes(`$${v}`), `${v}: ${perfil}`);
+  app.renderExecutionLevels({ session_vwap: 1570.31, basis_bps: 1 });
+  assert.ok(texto(nodo('levels')).includes('$1,570.31'), texto(nodo('levels')));
+  const fuente = ['06-perfiles-y-niveles', '08-arranque', '11-rango-wyckoff-y-sesion'].map(f => require('node:fs').readFileSync(`${__dirname}/../../static/js/${f}.js`, 'utf8')).join('');
+  for (const v of ['nivel(vaLow)', 'nivel(vaHigh)', 'nivel(row.last_px)', 'nivel(range.mid)']) assert.ok(fuente.includes(v), v);
+});
+
 // -------------------------------------------------------------------------------------------------------------- PAN1-N4
 test('las lineas S y R del grafico dicen cuantos rechazos son de su lado', () => {
   const lineas = [];

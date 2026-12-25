@@ -71,7 +71,7 @@ function rowDL(container, name, value, cls = '') { const row = document.createEl
 function renderExecutionLevels(scalp) {
   const levels = $('levels');
   levels.replaceChildren();
-  rowDL(levels, 'VWAP sesión', money(scalp.session_vwap, 2), 'neutral');
+  rowDL(levels, 'VWAP sesión', nivel(scalp.session_vwap), 'neutral');
   // Sin basis utilizable se dice POR QUE, no se pinta un guion mudo.
   rowDL(levels, 'Basis perp-spot',
     scalp.basis_bps === null || scalp.basis_bps === undefined

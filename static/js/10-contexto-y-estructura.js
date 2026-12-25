@@ -1065,23 +1065,23 @@ function renderPerfilVolumen() {
   if (faltaSes) fila('Perfil de sesión', faltaSes, 'neutral');
   else {
     for (const [k, r] of [['poc', 'POC'], ['vah', 'VAH'], ['val', 'VAL']]) {
-      fila(r, faltaDe(ses, k) || money(ses[k], 2), 'neutral');
+      fila(r, faltaDe(ses, k) || nivel(ses[k]), 'neutral');
     }
     // HVN y LVN son LISTAS: vacia y ausente no son lo mismo, y ninguna es un cero.
     for (const [k, r] of [['hvn', 'HVN · nodos de alto volumen'], ['lvn', 'LVN · nodos de bajo volumen']]) {
       const f = faltaDe(ses, k);
-      fila(r, f || ses[k].map(x => money(x, 2)).join(' · '), 'neutral');
+      fila(r, f || ses[k].map(x => nivel(x)).join(' · '), 'neutral');
     }
   }
   const faltaVw = faltaDe(vp, 'vwap');
   if (faltaVw) fila('VWAP', faltaVw, 'neutral');
   else {
-    fila('VWAP día', faltaDe(vw, 'utc_day') || money(vw.utc_day, 2), 'neutral');
-    fila('VWAP semana', faltaDe(vw, 'weekly') || money(vw.weekly, 2), 'neutral');
+    fila('VWAP día', faltaDe(vw, 'utc_day') || nivel(vw.utc_day), 'neutral');
+    fila('VWAP semana', faltaDe(vw, 'weekly') || nivel(vw.weekly), 'neutral');
     const fb = faltaDe(vw, 'bands');
     if (fb) fila('Bandas σ', fb, 'neutral');
     else for (const [k, r] of [['plus_1sigma', '+1σ'], ['minus_1sigma', '−1σ'], ['plus_2sigma', '+2σ'], ['minus_2sigma', '−2σ']]) {
-      fila(`VWAP ${r}`, faltaDe(vw.bands, k) || money(vw.bands[k], 2), 'neutral');
+      fila(`VWAP ${r}`, faltaDe(vw.bands, k) || nivel(vw.bands[k]), 'neutral');
     }
   }
   if (sub) {

@@ -98,7 +98,7 @@ function renderDeltaProfile(result) {
 
   const netShare = asNumber(result.net_delta_share_pct);
   rowDL(stats, 'POC', nivel(result.poc), 'neutral');
-  rowDL(stats, 'Área de valor 70%', `${money(vaLow, 2)} – ${money(vaHigh, 2)}`, 'neutral');
+  rowDL(stats, 'Área de valor 70%', `${nivel(vaLow)} – ${nivel(vaHigh)}`, 'neutral');
   rowDL(stats, 'Volumen de la ventana', money(result.total_volume_usd), 'neutral');
   rowDL(stats, 'Delta neto', `${money(result.net_delta_usd)} (${pct(netShare)})`, signClass(result.net_delta_usd));
   rowDL(stats, 'Niveles delgados', number(rows.filter(r => r.thin).length, 0), 'neutral');
