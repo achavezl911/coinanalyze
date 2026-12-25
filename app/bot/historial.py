@@ -125,7 +125,9 @@ def _t(f: dict, *claves: str) -> int | None:
 
 
 def _en(filas: list, desde: int, *claves: str) -> int:
-    return sum(1 for f in filas if (_t(f, *claves) or 0) >= desde)
+    """Las filas de `desde` en adelante. La que no trae hora cuenta: puede ser de ese tramo, y sin contarla un fichero con ella se
+    pisaba con otro que ya no la tiene (AUS-1)."""
+    return sum(1 for f in filas if (t := _t(f, *claves)) is None or t >= desde)
 
 
 def completo(d: dict) -> bool:
