@@ -174,6 +174,7 @@ async def test_bug4_si_la_base_no_registra_el_aviso_no_se_repite(base, monkeypat
         [(m, cen.SIMBOLO[a], *x) for a, f in filas.items() for m, x in f.items()])
     cuenta: dict = {}
     bot = sv.Bot(ENTORNO, _SinEventos(base), _mundo([[]], [], cuenta))
+    bot.bybit_leida = datetime.fromtimestamp((dia + 302) * 60, UTC).isoformat()  # BOT-1: sin haber leido, cada rafaga dice que no lo sabe
     for minuto in (dia + 302, dia + 303):  # como el bucle real (cada): lo que revienta se anota y otra vuelta
         monkeypatch.setattr(sv.time, "time", lambda m=minuto: m * 60 + 20)
         try:
@@ -224,7 +225,7 @@ async def test_bug6_una_escalada_no_para_el_minuto():
         empieza.set()
         await asyncio.Event().wait()  # no acaba nunca: quien la espere se queda en la red de abajo
     bot.evento, bot.manda, bot.escala = nada, nada, escala_lenta
-    bot.pos = {"BTCUSDT:Buy:1": {"symbol": "BTCUSDT"}}
+    bot.pos, bot.bybit_leida = {"BTCUSDT:Buy:1": {"symbol": "BTCUSDT"}}, sv.ahora_iso()  # BOT-1: leida ahora
     r = {"activo": "BTCUSDT", "minuto": int(time.time() // 60), "lado": 1, "z": 5.0, "v": 3.0, "imb": 0.5, "precio": 1.0,
          "clase": None, "clase_min": None}
     rafaga = asyncio.create_task(bot.rafaga(r, int(time.time() // 60), {"BTCUSDT": {}}))

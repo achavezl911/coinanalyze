@@ -284,6 +284,7 @@ def test_d_cierre_de_imports(tmp_path):
         ganan[modulo] |= {"app/libro_reposicion.py"}
         ganan[modulo] |= {"app/direccion.py"}  # PAN-1: lo importa app.scalp_logic; no lee la base
         ganan[modulo] |= {"app/bot/errores.py"}  # LOG-1-R: el texto de un error; no toca la base
+        ganan[modulo] |= {"app/bot/al_dia.py"}  # BOT-1: parte de Bot; solo lee bot_evaluacion
     for modulo in ("app.scalp_collector", "app.bot", "app.bot.vigia"):  # MOT-1: ATR, perfil y cuadrante; no lee la base
         ganan[modulo] |= {"app/medidas_precio.py"}
     for modulo in ("app.scalp_collector", "app.bot", "app.bot.vigia"):  # REV-1: las ventanas de minutos; solo lee
