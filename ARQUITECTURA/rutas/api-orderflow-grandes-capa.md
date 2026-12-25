@@ -81,7 +81,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/compara_rutas.py:100` | — |
-| **tests** | — | `tests/test_orderflow_capa.py:2` |
+| **tests** | — | `tests/js/pag1_05.test.js:10`, `tests/test_orderflow_capa.py:2` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

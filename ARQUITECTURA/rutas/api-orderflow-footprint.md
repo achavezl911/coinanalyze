@@ -83,9 +83,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K108-orderflow.py:971`, `harness/checks/K108-orderflow.py:973`, `harness/checks/K108-orderflow.py:1009`, `harness/checks/K108-orderflow.py:1011` _(+8)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
 | **herramientas** | `tools/compara_rutas.py:90` | — |
-| **tests** | `tests/js/l76a_rechazos.test.js:100`, `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_compara_rutas.py:62`, `tests/test_compara_rutas.py:65` _(+12)_ | — |
+| **tests** | `tests/js/l76a_rechazos.test.js:100`, `tests/js/libro_hueco_vivo.test.js:92`, `tests/js/pag1_01.test.js:19`, `tests/test_compara_rutas.py:62` _(+13)_ | — |
 
-**No la llama el panel**, pero si 29 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 30 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

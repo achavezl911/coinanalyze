@@ -69369,6 +69369,7 @@
             "tests/test_libro.py:679"
           ],
           "menciones": [
+            "tests/js/pag1_06.test.js:15",
             "tests/test_l19_libro_cada.py:1",
             "tests/test_t19_convenio_simbolo.py:8"
           ]
@@ -69377,7 +69378,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 8,
-        "n_menciones": 10,
+        "n_menciones": 11,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -72112,8 +72113,8 @@
             "harness/checks/K112-banco.py:160",
             "harness/checks/K113-raton.py:417",
             "harness/checks/K113-raton.py:454",
-            "harness/checks/K113-raton.py:967",
-            "harness/checks/K113-raton.py:1054"
+            "harness/checks/K113-raton.py:1014",
+            "harness/checks/K113-raton.py:1101"
           ],
           "menciones": [
             "harness/checks/K111-banco.py:255",
@@ -72429,7 +72430,8 @@
         "tests": {
           "llamadas": [
             "tests/js/l76a_rechazos.test.js:100",
-            "tests/js/libro_hueco_vivo.test.js:89",
+            "tests/js/libro_hueco_vivo.test.js:92",
+            "tests/js/pag1_01.test.js:19",
             "tests/test_compara_rutas.py:62",
             "tests/test_compara_rutas.py:65",
             "tests/test_compara_rutas.py:337",
@@ -72450,7 +72452,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 29,
+        "n_llamadas": 30,
         "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -72852,6 +72854,7 @@
         "tests": {
           "llamadas": [],
           "menciones": [
+            "tests/js/pag1_05.test.js:10",
             "tests/test_orderflow_capa.py:2"
           ]
         }
@@ -72859,7 +72862,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 1,
-        "n_menciones": 1,
+        "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -73245,9 +73248,9 @@
             "harness/checks/K112-control.bash:249",
             "harness/checks/K120-banco.py:185",
             "harness/checks/K120-banco.py:194",
-            "harness/checks/K120-liq.py:248",
             "harness/checks/K120-liq.py:250",
-            "harness/checks/K120-liq.py:441"
+            "harness/checks/K120-liq.py:252",
+            "harness/checks/K120-liq.py:443"
           ],
           "menciones": [
             "harness/checks/K120-banco.py:20",
@@ -73263,7 +73266,8 @@
         },
         "tests": {
           "llamadas": [
-            "tests/js/flujo_ind_refresco.test.js:16"
+            "tests/js/flujo_ind_refresco.test.js:16",
+            "tests/js/pag1_01.test.js:20"
           ],
           "menciones": [
             "tests/test_hue1_liquidaciones.py:68",
@@ -73275,7 +73279,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 11,
+        "n_llamadas": 12,
         "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -73827,13 +73831,15 @@
             "tests/test_compara_rutas.py:59",
             "tests/test_rutas_mercado.py:129"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_pag1_03.py:4"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 6,
-        "n_menciones": 0,
+        "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -81543,32 +81549,32 @@
             "harness/checks/K109-banco.py:173",
             "harness/checks/K109-banco.py:174",
             "harness/checks/K109-banco.py:175",
-            "harness/checks/K109-footprint.py:306",
-            "harness/checks/K109-footprint.py:942",
-            "harness/checks/K109-footprint.py:947",
-            "harness/checks/K109-footprint.py:950",
+            "harness/checks/K109-footprint.py:317",
+            "harness/checks/K109-footprint.py:959",
+            "harness/checks/K109-footprint.py:964",
+            "harness/checks/K109-footprint.py:967",
             "harness/checks/K112-banco.py:255",
             "harness/checks/K112-banco.py:256",
             "harness/checks/K112-banco.py:257",
             "harness/checks/K112-control.bash:246",
-            "harness/checks/K112-indicadores.py:402",
-            "harness/checks/K112-indicadores.py:1322",
-            "harness/checks/K112-indicadores.py:1329",
-            "harness/checks/K112-indicadores.py:1332",
-            "harness/checks/K112-indicadores.py:1336",
+            "harness/checks/K112-indicadores.py:418",
+            "harness/checks/K112-indicadores.py:1344",
+            "harness/checks/K112-indicadores.py:1351",
+            "harness/checks/K112-indicadores.py:1354",
+            "harness/checks/K112-indicadores.py:1358",
             "harness/checks/K113-control.bash:172",
             "harness/checks/K113-raton.py:472",
-            "harness/checks/K113-raton.py:1640",
-            "harness/checks/K113-raton.py:1646",
-            "harness/checks/K113-raton.py:1649",
-            "harness/checks/K113-raton.py:1652",
-            "harness/checks/K113-raton.py:1701",
-            "harness/checks/K113-raton.py:1706",
+            "harness/checks/K113-raton.py:1687",
+            "harness/checks/K113-raton.py:1693",
+            "harness/checks/K113-raton.py:1696",
+            "harness/checks/K113-raton.py:1699",
+            "harness/checks/K113-raton.py:1748",
+            "harness/checks/K113-raton.py:1753",
             "harness/checks/K120-control.bash:68",
-            "harness/checks/K120-liq.py:207",
-            "harness/checks/K120-liq.py:243",
-            "harness/checks/K120-liq.py:391",
-            "harness/checks/K120-liq.py:493",
+            "harness/checks/K120-liq.py:209",
+            "harness/checks/K120-liq.py:245",
+            "harness/checks/K120-liq.py:393",
+            "harness/checks/K120-liq.py:495",
             "harness/checks/K121-control.bash:137",
             "harness/checks/K121-trazos.py:376",
             "harness/checks/K121-trazos.py:516",
@@ -81687,6 +81693,12 @@
             "tests/test_hal3_k44_pantallas.py:85",
             "tests/test_hal3_k44_pantallas.py:120",
             "tests/test_hal3_k44_pantallas.py:163",
+            "tests/test_pag1_02.py:3",
+            "tests/test_pag1_03.py:2",
+            "tests/test_pag1_04.py:2",
+            "tests/test_pag1_08.py:2",
+            "tests/test_pag1_09.py:2",
+            "tests/test_pag1_12.py:2",
             "tests/test_pan3_jueces.py:1",
             "tests/test_pan3_sesiones.py:1",
             "tests/test_rutas_operacion.py:5"
@@ -81696,7 +81708,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 78,
-        "n_menciones": 49,
+        "n_menciones": 55,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -81750,17 +81762,17 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K111-libro.py:488",
-            "harness/checks/K111-libro.py:1676",
-            "harness/checks/K111-libro.py:1681",
-            "harness/checks/K111-libro.py:1684",
+            "harness/checks/K111-libro.py:528",
+            "harness/checks/K111-libro.py:1727",
+            "harness/checks/K111-libro.py:1732",
+            "harness/checks/K111-libro.py:1735",
             "harness/checks/K114-raton-libro.py:178",
             "harness/checks/K114-raton-libro.py:788",
             "harness/checks/K114-raton-libro.py:793",
             "harness/checks/K120-control.bash:68",
             "harness/checks/K120-control.bash:76",
-            "harness/checks/K120-liq.py:226",
-            "harness/checks/K120-liq.py:494",
+            "harness/checks/K120-liq.py:228",
+            "harness/checks/K120-liq.py:496",
             "harness/checks/K123-banco.py:34",
             "harness/checks/K123-espacio.py:338",
             "harness/checks/K44-control.bash:1186",
@@ -81786,7 +81798,7 @@
             "harness/checks/K120-liq.py:4",
             "harness/checks/K120-liq.py:11",
             "harness/checks/K120-liq.py:12",
-            "harness/checks/K120-liq.py:235",
+            "harness/checks/K120-liq.py:237",
             "harness/checks/K123-banco.py:14",
             "harness/checks/K123-el-espacio-de-varios-graficos.sh:13"
           ]
@@ -81807,6 +81819,7 @@
         "tests": {
           "llamadas": [
             "tests/js/liq_precio.test.js:109",
+            "tests/js/pag1_06.test.js:27",
             "tests/js/vivo1_libro_mudo.test.js:94",
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_hal3_k44_pantallas.py:68",
@@ -81827,18 +81840,25 @@
             "tests/js/libro_doble_clic.test.js:2",
             "tests/js/libro_hueco_vivo.test.js:2",
             "tests/js/libro_perfil_borde.test.js:2",
+            "tests/js/pag1_01.test.js:2",
+            "tests/js/pag1_06.test.js:2",
             "tests/js/vivo1_libro.test.js:2",
             "tests/js/vivo1_libro_mudo.test.js:2",
             "tests/test_hal3_k44_pantallas.py:85",
             "tests/test_k122_esquema_lector.py:18",
+            "tests/test_pag1_02.py:2",
+            "tests/test_pag1_02.py:3",
+            "tests/test_pag1_07.py:2",
+            "tests/test_pag1_10.py:2",
+            "tests/test_pag1_13.py:2",
             "tests/test_rutas_operacion.py:5"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 33,
-        "n_menciones": 31,
+        "n_llamadas": 34,
+        "n_menciones": 38,
         "sin_ninguno": false,
         "solo_mencion": false
       },
