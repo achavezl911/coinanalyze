@@ -133,10 +133,9 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(SETTINGS.TRUSTED_HO
 
 
 def valid_internal_token(request: Request) -> bool:
-    token = request.headers.get("X-Internal-Token") or ""
-    return bool(SETTINGS.API_INTERNAL_TOKEN) and hmac.compare_digest(
-        token, SETTINGS.API_INTERNAL_TOKEN
-    )
+    # En bytes, que compare_digest no admite texto con acentos: starlette lee la cabecera como latin-1 y con eso vuelve a ser la que llego.
+    token = (request.headers.get("X-Internal-Token") or "").encode("latin-1")
+    return bool(SETTINGS.API_INTERNAL_TOKEN) and hmac.compare_digest(token, SETTINGS.API_INTERNAL_TOKEN.encode())
 
 
 def client_ip_allowed(request: Request) -> bool:
