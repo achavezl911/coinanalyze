@@ -41,7 +41,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `futures_trades_realtime` — la escribe `app.scalp_collector._write_combined_realtime`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
 - `scalp_signal_snapshot` — la escribe `app.scalp_collector.persist_scalp_signals`
