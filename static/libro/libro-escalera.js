@@ -499,7 +499,8 @@ function creaEscalera(raiz, opciones) {
       }
       if (ext) {
         partes.push('sesión UTC máx ' + nivelTexto(ext.hi, P) + ' · mín ' + nivelTexto(ext.lo, P)
-          + (ext.de_perfil ? '' : ' (solo la cinta: sin perfil)'));
+          + (ext.de_perfil ? '' : ' (solo la cinta: sin perfil)')
+        + (ext.nota || ''));
       }
       if (ultima) {
         partes.push('última ' + (ultima.agresor || '?') + ' '

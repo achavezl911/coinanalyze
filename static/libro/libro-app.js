@@ -542,7 +542,10 @@ async function lateSesion(mia) {
   if (mia !== CARGA || window.LIBRO_HITOS.congelado) return;
   window.LIBRO_HITOS.recibidos.perfil += 1;
   if (sobre.ok) {
-    CINTA.perfil = { dia, niveles: sobre.datos.niveles || [] };
+    // (PAG-1 F11) lo que le falta al dia, con el margen con que se escribe el ultimo minuto; entero, nada que decir
+    const c = sobre.datos.cobertura;
+    const faltan = minutosPerdidos(c, Date.parse(dia + 'T00:00:00Z'), t, Date.parse(sobre.datos.as_of) || ahora());
+    CINTA.perfil = Object.assign({ dia, niveles: sobre.datos.niveles || [] }, faltan ? { faltan, esperados: c.minutos_esperados } : {});
     CINTA.perfilFallo = null;
   } else {
     CINTA.perfilFallo = 'HTTP ' + sobre.http;
@@ -562,10 +565,10 @@ function paraVivo() {
   if (VIVO.tic !== null) clearInterval(VIVO.tic);
   VIVO.reintento = VIVO.columna = VIVO.huella = VIVO.honda = VIVO.tic = null;
   VIVO.pidiendoHonda = false;
+  VIVO.recupera = null;
   if (VIVO.ws) {
     const ws = VIVO.ws;
     VIVO.ws = null;
-  VIVO.recupera = null;
     ws.close();
   }
   VIVO.canal = 'ninguno';
@@ -663,6 +666,10 @@ function pintaEstado(pidiendo) {
   if (VIVO.fallo && !VISTA.hasta) {
     linea(noSe('error', 'vivo: HTTP ' + VIVO.fallo.http + ' · ' + (VIVO.fallo.motivo || '')))
       .setAttribute('data-estado', 'error');
+  }
+  if (CINTA.perfilFallo && !VISTA.hasta) {
+    linea(noSe('error', 'máximo y mínimo de la sesión: el perfil respondió ' + CINTA.perfilFallo
+      + (CINTA.perfil ? ' (se ve el de antes)' : ''))).setAttribute('data-estado', 'error');
   }
   if (MODELO && !MODELO.columnas.some((c) => c.estado === 'foto')) {
     linea(noSe('nulo', 'la ventana no tiene ni una foto de esta familia: no hay libro que pintar'))

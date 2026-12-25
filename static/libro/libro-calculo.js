@@ -433,14 +433,14 @@ function juntaHonda(columnas, d, venues, paso, pasoGuardado, desdeMs) {
       + '): no se pinta', columnas: 0 };
   }
   const por = hondaPorVenue(d);
+  const m = Math.round(Number(paso) / Number(pasoGuardado));
   columnas.forEach((col) => {
     if (col.estado !== 'foto' || !col.suma || (desdeMs !== undefined && col.ts < desdeMs)) return;
     if (!col.sinHonda) col.sinHonda = col.suma;
     const extras = [];
-    venues.forEach((venue) => {
     col.parcial = [];
+    venues.forEach((venue) => {
       const x = hondaEn(por, venue, col.ts);
-      if (!x) return;
       let L = (col.libros || []).find((y) => y.venue === venue) || null;
       let fina = null;
       if (!col.libros) {
@@ -637,25 +637,34 @@ function recienteEn(rec, k, unidad) {
 }
 
 /* MAXIMO Y MINIMO DE LA SESION UTC: los niveles extremos de /api/orderflow/perfil desde las 00:00Z (`perfil` =
- * { dia, niveles }), ampliados por la cinta del mismo dia. Un dia nuevo en la cinta deja atras lo del perfil. */
+ * { dia, niveles }), ampliados por la cinta del mismo dia. Un dia nuevo en la cinta deja atras lo del perfil: ya no
+ * cuenta como de perfil (PAG-1 F11). Si al perfil le faltan minutos (`faltan` de `esperados`), `nota` lo dice: los
+ * extremos son los de lo escuchado. */
 function extremosSesion(perfil, rec, paso) {
   const P = Number(paso);
   let lo = null;
   let hi = null;
   let dia = null;
-  if (perfil && perfil.niveles.length) {
+  let delPerfil = !!(perfil && perfil.niveles.length);
+  if (delPerfil) {
     const ks = perfil.niveles.map((n) => kDe(n.nivel, P));
     lo = Math.min(...ks);
     hi = Math.max(...ks);
     dia = perfil.dia;
   }
   if (rec && rec.dia !== null && (dia === null || rec.dia >= dia)) {
-    if (dia !== null && rec.dia > dia) lo = hi = null;
+    if (dia !== null && rec.dia > dia) {
+      lo = hi = null;
+      delPerfil = false;
+    }
     dia = rec.dia;
     lo = lo === null ? rec.kmin : Math.min(lo, rec.kmin);
     hi = hi === null ? rec.kmax : Math.max(hi, rec.kmax);
   }
-  return lo === null ? null : { lo, hi, dia, de_perfil: !!(perfil && perfil.niveles.length) };
+  if (lo === null) return null;
+  const falta = perfil && perfil.dia === dia && perfil.faltan > 0
+    ? { nota: ' (faltan ' + perfil.faltan + ' de ' + perfil.esperados + ' minutos-venue del día: es el de lo escuchado)' } : {};
+  return Object.assign({ lo, hi, dia, de_perfil: delPerfil }, falta);
 }
 
 if (typeof module !== 'undefined' && module.exports) {

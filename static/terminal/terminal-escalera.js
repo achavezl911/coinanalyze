@@ -48,6 +48,14 @@
   function pinta() {
     S.pendiente = false;
     if (!S.esc) return;
+    // (PAG-1) el fallo del sondeo y el del perfil se guardaban y no los decia nadie
+    const f = el('esc-fallo');
+    if (f) {
+      const dice = [S.fallo ? 'FALTA DATO: el libro respondió HTTP ' + (S.fallo.http || '—') + (S.fallo.motivo ? ' · ' + S.fallo.motivo : '') : null,
+        S.perfilFallo ? 'máximo y mínimo de la sesión: el perfil respondió ' + S.perfilFallo + (S.perfil ? ' (se ve el de antes)' : '') : null].filter(Boolean);
+      f.hidden = !dice.length;
+      f.textContent = dice.join(' · ');
+    }
     S.esc.pinta(V, venues(), S.libros, S.canal, ahora(), { rec: S.cinta.rec, cinta: S.cinta.estado, motivo: S.cinta.fallo, perfil: S.perfil });
   }
   const pide = () => { if (S.pendiente) return; S.pendiente = true; requestAnimationFrame(pinta); };
@@ -88,7 +96,13 @@
       paso: V.paso, venues: venues().join(','), unidad: 'base' });
     S.pidiendoPerfil = false;
     if (mia !== S.t) return;
-    if (sobre.ok) { S.perfil = { dia: isoZ(t).slice(0, 10), niveles: sobre.datos.niveles || [] }; S.perfilFallo = null; }
+    if (sobre.ok) {
+      // (PAG-1 F11) lo que le falta al dia, como en /libro
+      const dia = isoZ(t).slice(0, 10), c = sobre.datos.cobertura;
+      const faltan = minutosPerdidos(c, Date.parse(dia + 'T00:00:00Z'), t, Date.parse(sobre.datos.as_of) || ahora());
+      S.perfil = Object.assign({ dia, niveles: sobre.datos.niveles || [] }, faltan ? { faltan, esperados: c.minutos_esperados } : {});
+      S.perfilFallo = null;
+    }
     else { S.perfilFallo = 'HTTP ' + sobre.http; }
     pide();
   }
@@ -102,7 +116,7 @@
 
   function montaDOM() {
     el('escalera-wrap').innerHTML = '<article><div class="row"><h2>Libro vivo · escalera · <span id="esc-activo"></span></h2><small class="mut">sondeo cada ' + SONDEO_S + ' s · el dato lleva su edad en la tabla de venues</small></div>' +
-      '<div id="esc-ctl"></div>' + ARMAZON +
+      '<div id="esc-ctl"></div><p id="esc-fallo" class="warn" hidden></p>' + ARMAZON +
       '<p class="mut sup">Es la escalera del libro de producción, con sus mismas reglas: un venue sin libro válido se dice con su motivo y nunca se pinta con su último libro; un nivel que ningún venue conoce está vacío (DESCONOCIDO, no cero); una acumulada con «≥» es un mínimo. @bid y @ask son lo ya ejecutado en la cinta reciente. No lleva veredicto ni predice precio.</p></article>';
     S.esc = creaEscalera(el('escalera'), { pide, limpia: () => { S.cinta.rec = limpiaReciente(S.cinta.rec); pide(); } });
   }
