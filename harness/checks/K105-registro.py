@@ -316,7 +316,9 @@ def main() -> int:
     combos = _carga(directorio, "combos.json", [])
     abiertos = _carga(directorio, "abiertos.json", [])
     usados = set(_carga(directorio, "codigos_usados.json", []))
-    velas = _carga(directorio, "velas.json", {"comparadas": 0, "difieren": 0})
+    # sin fichero, o con null: la consulta no contesto. 0 comparadas es otra cosa, y es verdad (CTL1)
+    velas = _carga(directorio, "velas.json", {"comparadas": None})
+    sin_velas = velas.get("comparadas") is None
     ahora = _instante((directorio / "ahora").read_text(encoding="utf-8").strip())
     retencion = (directorio / "retencion").read_text(encoding="utf-8").strip()
     retencion_dias = int(retencion) if retencion.isdigit() else None
@@ -358,6 +360,9 @@ def main() -> int:
         primero = rojos[0]
         print(f"ROJO  K105 {primero} ({nombres[primero]}): {resultado[primero][0]} "
               f"(juzgado: {sujeto})")
+    elif sin_velas:
+        print(f"NO MEDIDO: K105 no pudo comparar las velas de las fotos con las asentadas: la consulta no contesto "
+              f"(juzgado: {sujeto})")
     elif sin_bls:
         print(f"NO MEDIDO: K105 f (calendario): {sin_bls[0]} (juzgado: {sujeto})")
     elif hay == 0:
@@ -375,8 +380,8 @@ def main() -> int:
               + (f" · {resultado[k][0]}" if resultado[k] else ""))
         for e in resultado[k][1:4] + falta:
             print(f"      {e}")
-    print(f"  dato  velas de la foto comparadas con las asentadas: {velas['comparadas']}, "
-          f"difieren: {velas['difieren']}")
+    print("  dato  velas de la foto comparadas con las asentadas: "
+          + ("SIN MEDIR, la consulta no contesto" if sin_velas else f"{velas['comparadas']}, difieren: {velas['difieren']}"))
     print(f"  dato  {hay} DISPARADOS y SOMBRAS en {ventana} dias; {len(vivos)} DISPARADOS en el "
           f"registro; {len(abiertos)} VIGILANDO abiertos; {len(registradas)} filas de reglamento")
     por_v: dict[str, int] = {}
@@ -387,7 +392,7 @@ def main() -> int:
           f"corre {', '.join(v['version'] for v in R.versiones_en_curso(doc))}")
     if rojos:
         return 1
-    return 2 if hay == 0 or sin_bls else 0
+    return 2 if hay == 0 or sin_bls or sin_velas else 0
 
 
 if __name__ == "__main__":

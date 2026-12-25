@@ -65,6 +65,7 @@ def _corre(k105, tmp_path, monkeypatch, capsys, *, bls, ahora: str = AHORA, rete
     for nombre, texto in {
         "sujeto": "local:prueba", "ventana_dias": "7", "ahora": ahora, "retencion": retencion,
         "registradas.json": json.dumps(registradas), "disparadores.json": json.dumps(disparadores),
+        "velas.json": json.dumps(dict(comparadas=0, difieren=0)),  # el .sh la escribe siempre; sin ella no se sabe: NO MEDIDO (CTL1)
     }.items():
         (d / nombre).write_text(texto + "\n", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["K105-registro.py", str(d), str(ROOT)])
