@@ -253,9 +253,10 @@ def _esquema_de_main() -> str:
     """El schema.sql de antes de v5: la lista, la pareja y el comentario de siempre."""
     sql = SCHEMA_SQL
     for nuevo, viejo in (
-        ("'daily-verdict-v4','daily-verdict-v5')\n    OR regime", "'daily-verdict-v4')\n    OR regime"),
-        ("logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND", "logic_version = 'daily-verdict-v4' AND"),
-        ("'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, or a completely",
+        ("'daily-verdict-v4','daily-verdict-v5','daily-verdict-v6')\n", "'daily-verdict-v4')\n"),
+        ("(logic_version <> 'daily-verdict-v6' AND regime_logic_version IS NOT DISTINCT FROM 2)", "regime_logic_version IS NOT DISTINCT FROM 2"),
+        ("logic_version IN ('daily-verdict-v4','daily-verdict-v5','daily-verdict-v6') AND", "logic_version = 'daily-verdict-v4' AND"),
+        ("'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, v6 requires v3, or a completely",
          "'Daily verdict v2/v3/v4 requires regime logic v2 or a completely"),
     ):
         assert sql.count(nuevo) == 1, nuevo

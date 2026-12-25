@@ -82,12 +82,14 @@ MAIN_SQL = re.sub(r" {4}-- L51 cierre >>>\n.*?-- <<< L51 cierre\n", "", MAIN_SQL
 MAIN_SQL = re.sub(r"-- L51 cadencia >>>\n.*?-- <<< L51 cadencia\n\n", "", MAIN_SQL, flags=re.S)
 # Y sin la lista de swing_components en daily_verdict (L26-V).
 MAIN_SQL = re.sub(r"-- L26V componentes >>>\n.*?-- <<< L26V componentes\n\n", "", MAIN_SQL, flags=re.S)
-# Y sin daily-verdict-v5 en el CHECK de procedencia del veredicto (L26-V): la lista, la pareja y su comentario.
+# Y sin daily-verdict-v5 ni v6 en el CHECK de procedencia del veredicto (L26-V): la lista, la pareja y su comentario.
 MAIN_SQL = re.sub(r" {4}-- L26-V: .*?\n( {4}OR \()", r"\1", MAIN_SQL, count=1, flags=re.S)
 for _nuevo, _viejo in (
-    ("'daily-verdict-v4','daily-verdict-v5')\n    OR regime", "'daily-verdict-v4')\n    OR regime"),
-    ("logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND", "logic_version = 'daily-verdict-v4' AND"),
-    ("'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, or a completely",
+    ("'daily-verdict-v4','daily-verdict-v5','daily-verdict-v6')\n", "'daily-verdict-v4')\n"),
+    ("    -- PAN1-N1: v6 nace con el regimen 3 y no tiene filas con el 2: esa pareja se rechaza.\n", ""),
+    ("(logic_version <> 'daily-verdict-v6' AND regime_logic_version IS NOT DISTINCT FROM 2)", "regime_logic_version IS NOT DISTINCT FROM 2"),
+    ("logic_version IN ('daily-verdict-v4','daily-verdict-v5','daily-verdict-v6') AND", "logic_version = 'daily-verdict-v4' AND"),
+    ("'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, v6 requires v3, or a completely",
      "'Daily verdict v2/v3/v4 requires regime logic v2 or a completely"),
 ):
     MAIN_SQL = MAIN_SQL.replace(_nuevo, _viejo)
