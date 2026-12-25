@@ -978,17 +978,22 @@ def _returned_inside(
 
 
 def _retest_done(
-    bars: list[dict[str, Any]], signo: int, boundary: float | None, bsign: int, atr: float | None,
+    bars: list[dict[str, Any]], apertura: int | None, boundary: float | None, bsign: int, atr: float | None,
     zone: dict[str, Any], *, tf: str | None, source: str | None, as_of: str | None,
 ) -> dict[str, Any]:
-    """Retest (SECONDARY): ruptura previa -> vuelta al nivel dentro de tolerancia -> reaccion."""
+    """Retest (SECONDARY): ruptura previa -> vuelta al nivel dentro de tolerancia -> reaccion.
+
+    Se busca desde la vela que abre el EPISODIO (`_apertura`), como `_returned_inside`: el de una ruptura anterior del mismo
+    nivel no es el de la que se juzga (OJO6-04).
+    """
     if boundary is None or bsign == 0 or not bars:
         return _obs(None, OBS_PENDING, timeframe=tf, source=source, as_of=as_of,
                     retest_status="pending", coverage="sin frontera o sin velas")
-    idx = next((i for i, b in enumerate(bars) if (b["close"] - boundary) * bsign > 0), None)
+    idx = None if apertura is None else next(
+        (i for i in range(apertura, len(bars)) if (bars[i]["close"] - boundary) * bsign > 0), None)
     if idx is None:
         return _obs(None, OBS_PENDING, timeframe=tf, source=source, as_of=as_of,
-                    retest_status="none", coverage="sin ruptura previa")
+                    retest_status="none", coverage="sin ruptura en el episodio que se juzga")
     tol, tol_src = _tolerance(atr, zone, boundary, RETEST_ATR_MULT)
     if tol is None:
         return _obs(None, OBS_UNAVAILABLE, timeframe=tf, source=source, as_of=as_of,
@@ -1190,6 +1195,7 @@ def setup_observables(
     bars = _norm_bars(bundle)
 
     boundary, bsign = _breakout_frontier(setup, signo, zone)
+    apertura = _apertura(setup, signo, zone, bars)
     return {
         "zone_low": zone.get("low"),
         "zone_high": zone.get("high"),
@@ -1198,10 +1204,10 @@ def setup_observables(
         "bars_closed_beyond": _bars_closed_beyond(
             bars, boundary, bsign, bar_seconds=bar_seconds, tf=tf, source=source, as_of=as_of),
         "returned_inside": _returned_inside(
-            bars, setup, signo, boundary, bsign, zone, _apertura(setup, signo, zone, bars),
+            bars, setup, signo, boundary, bsign, zone, apertura,
             tf=tf, source=source, as_of=as_of),
         "retest_done": _retest_done(
-            bars, signo, boundary, bsign, atr, zone, tf=tf, source=source, as_of=as_of),
+            bars, apertura, boundary, bsign, atr, zone, tf=tf, source=source, as_of=as_of),
         "pullback_pct": _pullback(
             bars, signo, pivots, atr, tf=tf, source=source, as_of=as_of),
         "level_defended": _level_defended(

@@ -148,17 +148,18 @@ def test_sin_cierre_fuera_returned_inside_no_evaluable() -> None:
 
 
 def test_retest_con_contacto_y_reaccion() -> None:
-    # rompe (100.6), vuelve a tocar la frontera 100.0 (low=100.02), y reacciona por encima.
-    bars = _bars(0, [(100.6, 100.8, 100.4), (100.2, 100.4, 100.02), (100.9, 101.0, 100.5)])
+    # rompe (100.6), vuelve a tocar la frontera 100.0 (low=100.02), y reacciona por encima. SEN-1: con la vela de dentro
+    # delante, que es la que hace ruptura a la siguiente: sin cruce a la vista no hay episodio, ni retest suyo.
+    bars = _bars(0, [99.2, (100.6, 100.8, 100.4), (100.2, 100.4, 100.02), (100.9, 101.0, 100.5)])
     obs = setup_observables(direction="long", setup="ruptura", zone=ZONE, bundle=_bundle(bars))
     r = obs["retest_done"]
     assert r["value"] is True and r["retest_status"] == "done"
-    assert r["retest_time"] == bars[1]["ts"]
+    assert r["retest_time"] == bars[2]["ts"]
 
 
 def test_sin_retest_es_false_no_bloquea() -> None:
-    # rompe y sigue subiendo sin volver a tocar el nivel.
-    bars = _bars(0, [(100.6, 100.8, 100.5), (101.5, 101.7, 101.3)])
+    # rompe (con la vela de dentro delante, SEN-1) y sigue subiendo sin volver a tocar el nivel.
+    bars = _bars(0, [99.2, (100.6, 100.8, 100.5), (101.5, 101.7, 101.3)])
     obs = setup_observables(direction="long", setup="ruptura", zone=ZONE, bundle=_bundle(bars))
     assert obs["retest_done"]["value"] is False
     assert obs["retest_done"]["retest_status"] == "not_yet"
