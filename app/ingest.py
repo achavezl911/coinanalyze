@@ -179,10 +179,12 @@ async def upsert_ohlcv(
     interval: str = "1min",
     observed: dict[str, set[datetime]] | None = None,
     desalineadas: dict[str, int] | None = None,
+    guardadas: dict[str, set[datetime]] | None = None,
 ) -> int:
     """Guarda las velas validas. Una vela lleva la marca del inicio de su intervalo: la que no cae en el (12:03:30 en
     1min) se rechaza y se cuenta, en el registro y en `desalineadas` por simbolo (L54, Z2-19). Guardada, pasaria por
-    un minuto mas de su ranura."""
+    un minuto mas de su ranura. `observed` son las validas; `guardadas`, las que ademas entraron: la tabla no cambia una vela por
+    otra con menos volumen (REV4-N3)."""
     if interval not in OHLCV_INTERVAL_SECONDS:
         raise ValueError("unsupported OHLCV interval")
     paso = OHLCV_INTERVAL_SECONDS[interval]
@@ -235,6 +237,9 @@ async def upsert_ohlcv(
     records = await sin_pisar_captura(conn, "ohlcv", records)
     if records:
         await datos_ohlcv.upsert(conn, records)
+        if guardadas is not None:
+            for symbol, ts in await datos_ohlcv.entraron(conn, records):
+                guardadas.setdefault(symbol, set()).add(ts)
     return aceptadas
 
 

@@ -19,6 +19,7 @@ funcion app.scalp_collector.drenar_liquidaciones escribe liquidations_realtime #
 funcion app.scalp_collector.persist_liquidation_health_snapshot ya no llama a app.scalp_collector.persist_liquidation_event_loss # CAP9-N2: por _declara_perdidas
 funcion app.libro.declara_cortos escribe libro_cobertura # CAP9-N4: el minuto ya escrito al que vuelve el reloj deja de decir 60 s
 funcion app.daily_agg.asienta escribe ohlcv # L39P-N3: la cerrada que el proveedor no dio, con nuestros minutos
+funcion app.datos.ohlcv.pon_rehechas escribe ohlcv # REV4-N3: la cerrada a medias, con nuestros minutos aunque traiga menos volumen
 funcion app.datos.ohlcv.quita escribe ohlcv # L39P-N3: la que se quedo a medias y no se puede rehacer
 funcion app.datos.ohlcv.repone escribe ohlcv # VEL-1: la vela del fichero de la bolsa, o al deshacer la de antes
 funcion app.datos.long_short_ratio.quita escribe long_short_ratio # VEL-1: al deshacer, la fila que puso el lote
