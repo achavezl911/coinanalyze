@@ -146,6 +146,15 @@ async def test_la_historia_que_no_llega_a_lo_pedido_no_es_una_ventana_entera(con
     assert {b["requested_window"]["undeclared_buckets"] for b in patas.values()} == {552}
 
 
+async def test_a_la_pata_con_mas_historia_no_le_falta_lo_que_si_tiene(conn):
+    """El contado empieza dos horas despues: las filas tambien, y de lo pedido solo le faltan cubos a el."""
+    await siembra(conn, 0, None, horas=4)
+    await siembra(conn, None, 0, horas=2)
+    r, patas = await pide(conn, limit=48)
+    assert len(r["rows"]) == 24 and r["coverage"]["served_window"]["complete"] is False
+    assert {p: (b["status"], b["requested_window"]["undeclared_buckets"]) for p, b in patas.items()} == {"fut": ("clean", 0), "spot": ("undeclared", 24)}
+
+
 def test_el_pie_de_la_grafica_dice_cual_y_desde_cuando():
     entorno = {k: v for k, v in os.environ.items() if k != "NODE_TEST_CONTEXT"} | {"VENV_PY": sys.executable}
     r = subprocess.run(["node", "--test", "--test-reporter=tap", "tests/js/fin1_cvd_parada.test.js"], cwd=RAIZ, env=entorno, capture_output=True,

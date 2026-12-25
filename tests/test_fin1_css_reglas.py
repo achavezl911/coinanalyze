@@ -29,6 +29,12 @@ def test_la_regla_no_corta_su_texto(fichero, selector):
         assert not re.search(r"text-overflow|line-clamp|white-space:\s*nowrap", d), (selector, d)
 
 
+def test_la_fila_del_mapa_se_desplaza_y_no_recorta():
+    """De alto fijo (149 rC r1): lo que no cabe se alcanza desplazandola; con `hidden` en vertical la leyenda volveria a perder su final."""
+    suyas = [d for s, d, _ in reglas("libro/libro.css") if s == ".encaje-fila" and "overflow" in d]
+    assert suyas and all(re.search(r"overflow:\s*hidden\s+auto", d) for d in suyas), suyas
+
+
 class Rejillas(HTMLParser):
     """Las clases de cada `.panel` que es hijo directo de una `.context-grid`."""
 
