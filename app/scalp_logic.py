@@ -1590,8 +1590,9 @@ async def zone_analysis(
         f"""
         SELECT s.* FROM unnest($2::date[], $3::date[]) WITH ORDINALITY AS u(desde, hasta, i), LATERAL (
             SELECT CASE WHEN COUNT(cvd_spot_usd)=COUNT(*) THEN SUM(cvd_spot_usd) END AS cvd_spot, COUNT(*)::int AS n,
-                   (array_agg({monedas_sql('oi_close', 'price_close')} ORDER BY session_date)
-                      FILTER (WHERE {monedas_sql('oi_close', 'price_close')} IS NOT NULL))[1] AS oi_first,
+                   CASE WHEN COUNT({monedas_sql('oi_close', 'price_close')}) > 1 THEN  -- REV-1: con una sola sesion medida, la primera es la ultima
+                     (array_agg({monedas_sql('oi_close', 'price_close')} ORDER BY session_date)
+                      FILTER (WHERE {monedas_sql('oi_close', 'price_close')} IS NOT NULL))[1] END AS oi_first,
                    (array_agg({monedas_sql('oi_close', 'price_close')} ORDER BY session_date DESC)
                       FILTER (WHERE {monedas_sql('oi_close', 'price_close')} IS NOT NULL))[1] AS oi_last,
                    AVG(fr_avg) AS fr

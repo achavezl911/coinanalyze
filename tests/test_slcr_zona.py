@@ -38,7 +38,9 @@ FUNDING = ("SELECT fr_avg FROM daily_session_agg WHERE symbol=$1 AND fr_avg IS N
            "ORDER BY session_date DESC LIMIT 365")
 SESIONES = """
 SELECT count(*)::int AS count, CASE WHEN COUNT(cvd_spot_usd)=COUNT(*) THEN SUM(cvd_spot_usd) END AS cvd_spot_usd,
-       (array_agg(oi_close / price_close ORDER BY session_date) FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_first,
+       -- REV-1: con una sola sesion medida no hay primera de la que partir
+       CASE WHEN count(oi_close) > 1 THEN
+         (array_agg(oi_close / price_close ORDER BY session_date) FILTER (WHERE oi_close IS NOT NULL))[1] END AS oi_first,
        (array_agg(oi_close / price_close ORDER BY session_date DESC) FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_last,
        AVG(fr_avg) AS funding_avg
   FROM daily_session_agg WHERE symbol=$1 AND session_date BETWEEN $2 AND $3
@@ -185,9 +187,9 @@ def test_la_sesion_sin_medir_es_la_primera_la_ultima_o_la_unica_de_la_visita(rec
             assert (v["from"], v["sessions"]["count"]) == (primera, 1 if cual == "unica" else 2)
             if "cvd_spot_usd" in nulas:  # una suma a la que le falta una sesion no se da, y no es 0
                 assert v["sessions"]["cvd_spot_usd"] is None
-            if "oi_close" in nulas:  # con una sola medida, es la primera y la ultima
-                assert v["sessions"]["oi_first"] == v["sessions"]["oi_last"]
-                assert (v["sessions"]["oi_first"] is None) is (cual == "unica")
+            if "oi_close" in nulas:  # REV-1: con una sola medida hay ultima y no primera, y el cambio no es 0
+                assert v["sessions"]["oi_first"] is None
+                assert (v["sessions"]["oi_last"] is None) is (cual == "unica")
             await igual_que_su_consulta(c, recibido)
 
     asyncio.run(caso())
