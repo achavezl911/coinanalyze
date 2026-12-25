@@ -122,7 +122,7 @@ async function cargaIndicadores(e, w, alAcabar) {
     pide.push(['indicadores', RUTA_IND, { symbol: e.activo, desde: w.desde, hasta: w.hasta, marco: e.marco }]);
   }
   if ((e.ind || []).includes('grandes')) {
-    pide.push(['grandes', RUTA_GRANDES, { symbol: e.activo, desde: w.desde, hasta: w.hasta,
+    pide.push(['grandes', RUTA_GRANDES, { symbol: e.activo, desde: w.primera || w.desde, hasta: w.hasta,
                                           venues: FAMILIAS[e.familia].venues.join(','), limit: 5000 }]);
   }
   if (!pide.some(([n]) => n === 'indicadores')) IND.datos = null;
