@@ -53,7 +53,7 @@ VEREDICTOS = ("A FAVOR", "EN CONTRA", "NO EVALUABLE")
 PARTE_HORA_UTC = calidad.PARTE_HORA_UTC  # 13: 07:00 en Ciudad de Mexico; vive en calidad, que cuenta los partes que tocaban
 # lo de bot_estado que solo el bot sabe y carga() recupera: sin cargar no se escribe encima (remate 9)
 GUARDADO = ("libro", "cursor_cierres", "errores_cierres", "cierres_pendientes", "correcciones_pendientes",
-            "clave_avisada", "estructura", "seguimiento")
+            "clave_avisada", "estructura", "seguimiento", "cierres_dichos")
 UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegram avisa una vez al cruzar cada uno (R10)
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
 RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de la lectura ligera (AV-LIQ R5)
@@ -346,6 +346,7 @@ def espera_429(r: httpx.Response) -> float:
 
 class Telegram:
     no_antes = 0.0  # hasta cuando pidio Telegram no mandar nada (429)
+    codigo = None  # el HTTP del ultimo rechazo
 
     def __init__(self, token: str, chat: str, http: httpx.AsyncClient):
         self.url, self.chat, self.http, self.offset, self.ajenos = f"https://api.telegram.org/bot{token}", str(chat), http, 0, 0
@@ -358,7 +359,7 @@ class Telegram:
             if r.status_code != 200:
                 log.warning("CAUSA=TELEGRAM_%s sendMessage no entrego%s", r.status_code,
                             " (token invalido)" if r.status_code == 401 else "")
-                ok = False
+                ok, self.codigo = False, r.status_code
                 if r.status_code == 429:
                     self.no_antes = max(self.no_antes, time.time() + espera_429(r))
         return ok
@@ -601,6 +602,7 @@ class Bot(al_dia.AlDia):
         pend = guardado.get("cierres_pendientes") if isinstance(guardado, dict) else None
         self.cierres_pendientes = {i: x for i, x in pend.items() if i in self.evaluadas and isinstance(x, dict) and "pnl" in x
                                    and "ordenes" in x and "nota" in x} if isinstance(pend, dict) else {}
+        await self.restaura_al_dia(guardado)
         self.restaura_estructura(guardado.get("estructura") if isinstance(guardado, dict) else None)
         x = seg.restaura(guardado.get("seguimiento") if isinstance(guardado, dict) else None)
         if x is not None:
@@ -657,7 +659,7 @@ class Bot(al_dia.AlDia):
         propio = {"libro": self.libro.estado(), "cursor_cierres": self.cursor_cierres, "errores_cierres": pendientes,
                   "cierres_pendientes": self.cierres_pendientes,
                   "correcciones_pendientes": self.correcciones_pendientes, "clave_avisada": self.clave_avisada,
-                  "estructura": self.estructura, "seguimiento": self.seguimiento}
+                  "estructura": self.estructura, "seguimiento": self.seguimiento, "cierres_dichos": self.cierres_dichos}
         for k in GUARDADO:
             if self.cargado:
                 self.estado[k] = propio[k]
@@ -689,6 +691,8 @@ class Bot(al_dia.AlDia):
         self.sin_confirmar = False
         if ok:
             self.bien("sendMessage")
+        else:  # (BOT-1) un rechazo por codigo tambien se ve en /estado; al journal ya lo llevo Telegram.manda
+            self.anota("TELEGRAM", f"TELEGRAM_{self.tg.codigo}: sendMessage no entrego", "sendMessage", al_journal=False)
         return ok
 
     # ---------- laboratorio y Opus ----------
@@ -899,6 +903,7 @@ class Bot(al_dia.AlDia):
             await self.avisa_bybit()
         await self.avisa_caducidad()
         await self.caduca_veredicto()
+        await self.di_cierres()  # (BOT-1) aqui y no abajo: lo que falta por decir no espera a que Bybit conteste
         if not self.estado["bybit"]["activo"]:
             return
         try:
@@ -1367,13 +1372,8 @@ class Bot(al_dia.AlDia):
         self.bien("registro cierre")
         self.evaluadas.pop(i, None)
         self.cierres_pendientes.pop(i, None)
-        if ya:
-            return
-        sym, lado = i.split(":")[:2]
-        resultado = "sin puntuar" if pnl is None else f"{pnl:+.2f} USD"
-        await self.manda(f"CERRADA {sym} {'LARGO' if lado == 'Buy' else 'CORTO'}: {resultado} · el veredicto era {v}"
-                         f" -> {'sin puntuar' if acierto is None else ('ACIERTO' if acierto else 'FALLO')}"
-                         f"\n{calidad.linea_cierre(m)}" + (f"\n{res['nota']}" if res["nota"] else ""))
+        self.por_decir = True  # la CERRADA sale de su fila (BOT-1), tambien si la fila entro y la base no llego a contestarlo
+        await self.di_cierres()
 
     async def apertura_de(self, i: str, v: str, db) -> dict:
         """Lo que se sabia al abrir una vida ya cerrada (para su correccion): la medicion de su primer cierre (R2) o, si es
@@ -1420,14 +1420,8 @@ class Bot(al_dia.AlDia):
             return self.anota("BASE", f"no registro la correccion de {i} (la reintento): {type(e).__name__}", "registro correccion")
         self.bien("registro correccion")
         self.correcciones_pendientes.pop(k, None)
-        if ya:
-            return
-        sym, lado = i.split(":")[:2]
-        anterior = "sin puntuar" if c["pnl_antes"] is None else f"{c['pnl_antes']:+.2f}"
-        nueva = "sin puntuar" if c["pnl"] is None else f"{c['pnl']:+.2f} USD"
-        await self.manda(f"CORRECCION {sym} {'LARGO' if lado == 'Buy' else 'CORTO'}: {anterior} -> {nueva}"
-                         f" · el veredicto era {v} -> {'sin puntuar' if acierto is None else ('ACIERTO' if acierto else 'FALLO')}"
-                         f"\n{calidad.linea_cierre(m)}\n{c['nota']}")
+        self.por_decir = True
+        await self.di_cierres()
 
     # ---------- C3, C5 ----------
     async def calcula(self, texto: str) -> str:

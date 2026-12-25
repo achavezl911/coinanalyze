@@ -421,6 +421,8 @@ class BaseFalsa:
         self._mira(sql)
         if "sum(coste_usd)" in sql:
             return 0.0
+        if "FROM now()) * 1000000" in sql:  # BOT-1: la hora de la base, en us
+            return int(self.reloj[0] * 1000)
         if "tipo = 'parte'" in sql:
             return None
         if "detalle->'correccion'->>'orden'" in sql:  # R8: esa correccion ya apuntada
@@ -453,6 +455,10 @@ class BaseFalsa:
         self._mira(sql)
         if "tipo IN ('rafaga', 'clase')" in sql or "detalle->>'semana'" in sql or "WHERE tipo = 'validacion'" in sql:
             return []
+        if "detalle->'correccion'->>'origen' IS NULL" in sql:  # BOT-1: las CERRADA y CORRECCION sin decir
+            return [Rec({"us": int(e["ts"] * 1000), "posicion": e["posicion"], "veredicto": e["veredicto"], "pnl_usd": e["pnl"],
+                         "acierto": e["acierto"], "detalle": json.dumps(e["detalle"])})
+                    for e in sorted(self.evaluacion, key=lambda e: e["ts"]) if e["tipo"] == "cierre" and int(e["ts"] * 1000) > a[0]]
         if "DISTINCT ON (posicion)" in sql:
             cerradas = {e["posicion"] for e in self.evaluacion if e["tipo"] == "cierre"}
             primero: dict = {}
