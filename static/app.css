@@ -267,7 +267,8 @@ main { width: 100%; min-width: 0; max-width: 1680px; padding: 0 var(--sp-7) var(
 .summary-card { display: grid; grid-template-rows: auto auto auto 1fr; min-height: 84px; padding: var(--sp-5) var(--sp-5) 0; }
 .summary-card .label { color: var(--muted); font-size: var(--fs-micro); font-weight: 700; text-transform: uppercase; }
 .summary-card .value { margin-top: var(--sp-3); overflow: hidden; font-size: var(--fs-figure); font-weight: 780; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
-.summary-card .sub { margin-top: var(--sp-2); overflow: hidden; color: var(--muted); font-size: var(--fs-small); text-overflow: ellipsis; white-space: nowrap; }
+/* FIN1-N4 · lo que dice de que es una cifra («en monedas», «sin dato», «parcial») va al final del texto: se parte, no se recorta. */
+.summary-card .sub { margin-top: var(--sp-2); overflow-wrap: anywhere; color: var(--muted); font-size: var(--fs-small); }
 .spark { display: block; align-self: end; width: calc(100% + 24px); height: 26px; margin: var(--sp-4) -12px 0; }
 .spark-line { fill: none; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
 .spark.up .spark-line { stroke: var(--green); }
@@ -573,11 +574,8 @@ tbody tr:hover { background: rgba(98, 168, 255, .045); }
 }
 .session-map-track-head span {
   min-width: 0;
-  overflow: hidden;
   color: var(--muted);
   font-size: var(--fs-micro);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .session-price-svg { width: 100%; height: 102px; }
 .session-flow-svg { width: 100%; height: 110px; }
@@ -723,7 +721,7 @@ tbody tr:hover { background: rgba(98, 168, 255, .045); }
 .wyckoff-chart-button { justify-self: start; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--border); border-radius: 4px; color: var(--text); background: rgba(88,166,255,.10); font: inherit; font-size: var(--fs-body); cursor: pointer; }
 .swing-components { display: grid; gap: var(--sp-4); margin-top: var(--sp-6); }
 .swing-component { display: grid; grid-template-columns: minmax(90px, 132px) minmax(80px, 1fr) 38px; gap: var(--sp-4); align-items: center; font-size: var(--fs-micro); }
-.swing-component-name { overflow: hidden; color: #bec4cb; text-overflow: ellipsis; white-space: nowrap; }
+.swing-component-name { overflow-wrap: anywhere; color: #bec4cb; }
 .evidence-track { position: relative; height: 10px; background: #1d2126; }
 .evidence-track::after { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 1px; background: #505861; content: ""; }
 .evidence-fill { position: absolute; top: 0; bottom: 0; }
@@ -953,10 +951,17 @@ footer { padding: var(--sp-6); border-top: 1px solid var(--border-soft); color: 
 .positioning-panel { grid-column: span 4; }
 .execution-panel { grid-column: span 6; }
 .impact-panel { grid-column: span 6; }
+/* FIN1-N8 · cinco paneles de Estructura nunca tuvieron el suyo: 92 px de ancho a 1440 y 20 px en un telefono. */
+.cross-asset-panel, .volatilidad-panel { grid-column: span 6; }
+.invalida-panel, .perfil-vol-panel, .liq-burst-panel { grid-column: span 4; }
 
 @media (max-width: 1100px) {
   .overview-price, .levels-panel, .funding-panel,
-  .positioning-panel, .execution-panel, .impact-panel { grid-column: span 12; }
+  .positioning-panel, .execution-panel, .impact-panel,
+  .cross-asset-panel, .volatilidad-panel, .invalida-panel, .perfil-vol-panel, .liq-burst-panel { grid-column: span 12; }
+}
+@media (max-width: 700px) {
+  #carry-tabla { display: block; overflow-x: auto; } /* siete columnas: «quién paga» y «días» quedaban fuera del panel */
 }
 
 /* ═══ EL ESCALON ANCHO · la mesa usa la mesa ══════════════════════════════════════════════════

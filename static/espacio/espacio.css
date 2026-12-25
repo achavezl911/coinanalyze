@@ -38,11 +38,10 @@ body {
   align-items: center;
   gap: 10px;
   flex: 0 0 auto;
-  height: 28px;
+  flex-wrap: wrap; /* FIN1-N4 · a menos de 900 px los botones de cuatro marcos quedaban fuera de la barra */
+  min-height: 28px;
   padding: 0 8px;
   border-bottom: 1px solid var(--borde);
-  white-space: nowrap;
-  overflow: hidden;
 }
 
 .marca {
@@ -79,8 +78,6 @@ body {
 
 .ayuda {
   color: var(--tx-mudo);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .enlace {
