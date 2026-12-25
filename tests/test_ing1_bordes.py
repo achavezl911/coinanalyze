@@ -68,13 +68,13 @@ def _tramo(desde: int, hasta: int) -> tuple[datetime, datetime]:
     return FIN - desde * M5, FIN - hasta * M5
 
 
-@pytest.mark.parametrize(("cuantos", "declara"), [(1, False), (5, False), (11, False), (12, True), (13, True)])
+@pytest.mark.parametrize(("cuantos", "declara"), [(1, False), (5, False), (11, False), (12, True), (13, True), (35, True), (36, True)])
 @pytest.mark.parametrize("al_final", [False, True])
 async def test_los_tres_a_la_vez_una_hora(cuantos, declara, al_final) -> None:
     primero = 0 if al_final else 100
     sin = await _faltan({s: set(range(primero, primero + cuantos)) for s in SIMBOLOS})
     assert sin.tramos == {s: [_tramo(primero + cuantos, primero)] if declara else [] for s in SIMBOLOS}
-    assert sin.calla is (declara and al_final)
+    assert sin.calla is (cuantos == 36 and al_final), "healthz sigue con el limite del latido"
 
 
 async def test_doce_sin_los_tres_a_la_vez_es_silencio() -> None:
@@ -100,11 +100,11 @@ async def test_un_cubo_vacio_con_un_suceso_nuestro_falta_y_sin_el_no() -> None:
 
 
 async def test_el_ultimo_cubo_puede_no_haber_llegado() -> None:
-    """El ultimo no se juzga por el directo; el anterior si, y corta sin degradar; con una hora ya no es un retraso."""
+    """El ultimo no se juzga por el directo; el anterior si, y corta el certificado sin degradarlo hasta el limite del latido."""
     assert not any((await _faltan({BTC: {0}}, (BTC, 0))).tramos.values())
     corta = await _faltan({BTC: {0, 1}}, (BTC, 0), (BTC, 1))
     assert corta.tramos[BTC] == [_tramo(2, 0)] and not corta.calla
-    for n, calla in ((10, False), (11, True), (12, True)):
+    for n, calla in ((11, False), (34, False), (35, True)):
         sin = await _faltan({BTC: set(range(n + 1))}, (BTC, n))
         assert sin.tramos[BTC] == [_tramo(n + 1, 0)] and sin.calla is calla, n
 

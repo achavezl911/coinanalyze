@@ -696,7 +696,7 @@ class SinLiquidaciones(NamedTuple):
 
     tramos: dict[str, list[tuple[datetime, datetime]]]  # todos
     con_sucesos: set[tuple[str, datetime]]  # los cubos sin fila en que nuestro directo si oyo algo
-    calla: bool  # al final faltan mas de los que explica el silencio, y no es un retraso: la fuente no los esta trayendo
+    calla: bool  # a alguno le faltan al final los del limite del latido (LATIDO_VACIOS_LIQUIDACIONES): el certificado no esta sano
 
 
 def _rachas(cubos: Iterable[datetime]) -> list[tuple[datetime, datetime]]:
@@ -728,7 +728,7 @@ async def _liquidaciones_que_faltan(
     con_sucesos = {(s, c) for s, c in oidos if c in vacios.get(s, ())}
     a_la_vez = set.intersection(*vacios.values()) if len(symbols) > 1 else set()
     de_todos = {c for a, b in _rachas(a_la_vez) if (b - a) / CUBO_5M >= CUBOS_A_LA_VEZ for c in rejilla if a <= c < b}
-    calla = end - CUBO_5M in de_todos
+    calla = False
     tramos = {}
     for s in symbols:
         suyos = set(de_todos)
@@ -737,7 +737,7 @@ async def _liquidaciones_que_faltan(
             largo_al_final = b == end and (b - a) / CUBO_5M >= LATIDO_VACIOS_LIQUIDACIONES
             if largo_al_final or primero is not None:
                 suyos |= {c for c in vacios[s] if a <= c < b}
-            calla |= largo_al_final or (b == end and primero is not None and (b - primero) / CUBO_5M >= CUBOS_A_LA_VEZ)
+            calla |= largo_al_final  # antes de ese limite el certificado se corta, pero healthz, que mira su estado, sigue como estaba
         tramos[s] = _rachas(suyos)
     return SinLiquidaciones(tramos, con_sucesos, calla)
 
