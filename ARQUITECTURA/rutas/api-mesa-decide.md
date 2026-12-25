@@ -76,8 +76,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:982`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:558`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:614`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:687`
+  - la llena `app.db.retira_latido` (DELETE) — `app/db.py:575`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:619`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:692`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1646`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas

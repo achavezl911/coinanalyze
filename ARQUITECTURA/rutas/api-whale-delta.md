@@ -42,8 +42,9 @@ LEE:
   - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:558`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:614`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:687`
+  - la llena `app.db.retira_latido` (DELETE) — `app/db.py:575`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:619`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:692`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:109`
   - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:123`

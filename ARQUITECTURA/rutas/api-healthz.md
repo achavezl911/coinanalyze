@@ -44,8 +44,9 @@ LEE:
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:558`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:614`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:687`
+  - la llena `app.db.retira_latido` (DELETE) — `app/db.py:575`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:619`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:692`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
