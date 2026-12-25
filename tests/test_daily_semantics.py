@@ -527,10 +527,10 @@ async def test_daily_date_limit_applies_to_current_projection_only() -> None:
     assert result["quick_read"]["available"] is False
 def test_pr20_v7_daily_tail_helpers_do_not_bridge_missingness() -> None:
     rows = [
-        {"session_date": "d1", "price_close": 101.0, "cvd_spot_usd": 1.0},
-        {"session_date": "d2", "price_close": None, "cvd_spot_usd": None},
-        {"session_date": "d3", "price_close": 103.0, "cvd_spot_usd": 2.0},
-        {"session_date": "d4", "price_close": 104.0, "cvd_spot_usd": 3.0},
+        {"session_date": _dia(1), "price_close": 101.0, "cvd_spot_usd": 1.0},
+        {"session_date": _dia(2), "price_close": None, "cvd_spot_usd": None},
+        {"session_date": _dia(3), "price_close": 103.0, "cvd_spot_usd": 2.0},
+        {"session_date": _dia(4), "price_close": 104.0, "cvd_spot_usd": 3.0},
     ]
     assert _complete_tail_values(rows, "cvd_spot_usd", 3) is None
     assert _complete_tail_values(rows, "cvd_spot_usd", 2) == [2.0, 3.0]

@@ -1021,8 +1021,10 @@ def _sign_vote(value: float | None) -> bool | None:
 
 
 def _complete_tail_values(rows: list, key: str, count: int) -> list[float] | None:
-    # Exact last-N semantics: missing evidence invalidates the requested tail.
-    if count <= 0 or len(rows) < count:
+    # Exact last-N semantics: missing evidence invalidates the requested tail. Y las N son de fechas seguidas (REV-1): una sesion sin
+    # fila falta igual que una con NULL, y saltarla dejaba «6 sesiones» en 7 dias.
+    dias = [row["session_date"] for row in rows[-count:]]
+    if count <= 0 or len(rows) < count or any(b - a != timedelta(days=1) for a, b in zip(dias, dias[1:], strict=False)):
         return None
     values = [as_float(row[key]) for row in rows[-count:]]
     if any(value is None for value in values):
@@ -2198,7 +2200,7 @@ async def divergence_scan(
         lab for lab in sustained_windows if windows[lab]["divergence"] in ("alcista", "bajista")
     ]
     biases = {windows[lab]["divergence"] for lab in active}
-    summary = "sin_divergencia"
+    summary = "sin_divergencia" if sustained_windows else None  # sin una ventana leida no se sabe si la hay
     if len(biases) == 1 and active:
         summary = f"{biases.pop()}_en_{len(active)}_de_{len(sustained_windows)}_ventanas"
     elif active:

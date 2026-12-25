@@ -220,3 +220,36 @@ async def test_sin_velas_para_medir_el_ruido_no_se_dice_que_no_hay_divergencia()
         await minutos(c, sin_vela=(1, 2, 3, 5, 6, 8))
         w = (await intradia(c))["windows"]["9m"]
         assert (w["available"], w["divergence"], w["reason"]) == (False, None, "missing_price_bars")
+
+
+# ------------------------------------------------------------------------------------------------------- 6 · las sesiones
+@pytest.mark.parametrize("falta", [17, 13], ids=["falta_una_de_dentro", "control_falta_la_de_antes"])
+async def test_la_ventana_de_sesiones_pide_fechas_seguidas(falta):
+    async with mercado("daily_session_agg") as c:
+        await diarias(c, [i for i in range(13, 21) if i != falta])
+        lectura = await sl.divergence_scan(c, S, include_intraday=False)
+        w = lectura["windows"]["6d"]
+        if falta == 13:
+            assert (w["available"], w["price_change_pct"], w["cvd_spot_change_usd"], lectura["windows_confirming"]) == (True, 5.26, -30000, 1)
+        else:
+            assert (w["available"], w["reason"], lectura["summary"]) == (False, "missing_daily_evidence", None)
+            assert lectura["windows"]["2d"]["available"]  # y las que no llegan al hueco siguen
+
+
+@pytest.mark.parametrize(("falta", "hay"), [(14, False), (19, False), (20, True)], ids=["el_ancla", "la_penultima", "la_ultima"])
+async def test_el_hueco_al_principio_y_al_final_de_la_ventana(falta, hay):
+    """Sin la ultima sesion la ventana acaba en la de antes: son otras seis, y seguidas."""
+    async with mercado("daily_session_agg") as c:
+        await diarias(c, [i for i in range(13, 21) if i != falta])
+        assert (await sl.divergence_scan(c, S, include_intraday=False))["windows"]["6d"]["available"] is hay
+
+
+@pytest.mark.parametrize(("dia", "horas"), [(date(2026, 3, 8), 23), (date(2026, 11, 1), 25)], ids=["23_h", "25_h"])
+async def test_la_sesion_de_23_y_la_de_25_horas_son_un_dia(dia, horas):
+    """El cambio de hora no parte la serie: las sesiones van por su fecha y no por sus horas."""
+    a, b = session_bounds(dia)
+    assert (b - a) == horas * HORA
+    filas = [{"session_date": dia + k * DIA, "price_close": 100.0 + k} for k in range(-3, 4)]
+    assert sl._complete_tail_values(filas, "price_close", 7) == [97.0, 98.0, 99.0, 100.0, 101.0, 102.0, 103.0]
+    dias, cierres = [f["session_date"] for f in filas], [f["price_close"] for f in filas]
+    assert sl._forward_returns(dias, cierres, 6)[0] == igual((103 / 97 - 1) * 100)
