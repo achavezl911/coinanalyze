@@ -280,7 +280,9 @@ jobs:
           base=$(mktemp -d)
           git worktree add --detach --force "$base" FETCH_HEAD \
             || { echo "::error::no se pudo crear el worktree de main: el gate no puede medir"; exit 1; }
-          trap 'git worktree remove --force "$base" >/dev/null 2>&1 || true' EXIT
+          verdes=$(mktemp -d) \
+            || { echo "::error::no hay donde apuntar que checks estan VERDE: el gate no puede medir"; exit 1; }
+          trap 'git worktree remove --force "$base" >/dev/null 2>&1 || true; rm -rf "$verdes"' EXIT
 
           # Cuenta los VERDE de un arbol. Si un check queda en NOMED devuelve 99, que
           # ninguna comparacion puede tomar por buena.
@@ -300,7 +302,7 @@ jobs:
               # el check NO ARRANCO, y un check que no arranca no puede medir: cuenta
               # como NOMED, nunca como ROJO.
               case "$rc" in
-                0) verde=$((verde+1)) ;;
+                0) verde=$((verde+1)); basename "$c" .sh >> "$verdes/$etiqueta" ;;
                 1) ;;
                 *) nomed=$((nomed+1)) ;;
               esac
@@ -319,8 +321,13 @@ jobs:
           if [ "$suelo" = "99" ] || [ "$verde" = "99" ]; then
             echo "::error::algun check quedo en NOMED: el PR ha roto la capacidad de medir"; exit 1
           fi
+          # NOMBRE A NOMBRE, y no solo cuantos (CTL1 F11): un PR que arregla uno y rompe otro deja la cuenta igual.
+          caidos=$(sort "$verdes/main" 2>/dev/null | comm -23 - <(sort "$verdes/PR" 2>/dev/null) | tr '\n' ' ')
           if [ "$verde" -lt "$suelo" ]; then
-            echo "::error::los VERDE bajan de $suelo (main) a $verde (PR)"; exit 1
+            echo "::error::los VERDE bajan de $suelo (main) a $verde (PR): $caidos"; exit 1
+          fi
+          if [ -n "$caidos" ]; then
+            echo "::error::estan VERDE en main y no en el PR: $caidos"; exit 1
           fi
 
       # LA MARCA DEL ARBOL PROBADO, y por eso es lo ULTIMO: sin `if: always()` solo llega aqui si
