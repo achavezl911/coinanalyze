@@ -119,6 +119,19 @@ test('16 y 18: la nota de la ballena lee su umbral de la ruta y la hora es UTC d
   } finally { if (antes === undefined) delete process.env.TZ; else process.env.TZ = antes; }
 });
 
+test('CTR1-N2: con dos ventanas o mas el grafico sale y la nota sigue diciendo cuantas son y la ultima', async () => {
+  const p = await panel();
+  const cubos = (ultima) => [{ time: Date.parse('2026-12-23T03:15:00Z') / 1000, value: 6e6 }, { time: Date.parse('2026-12-23T03:30:00Z') / 1000, value: 0 },
+    { time: Date.parse('2026-12-24T03:15:00Z') / 1000, value: ultima }];
+  const pinta = (ultima) => { p.evalua('renderWhaleActivity')(cubos(ultima), {}); return p.id('whale-note'); };
+  const nota = pinta(14.2e6);
+  assert.equal(nota.hidden, false);
+  assert.equal(p.id('whale-chart').hidden, false);
+  assert.match(nota.textContent, /^2 de 3 ventanas de 15 min .*14[.,]2/);
+  assert.notEqual(pinta(-7e6).textContent, '', 'la nota sigue ahi');
+  assert.match(p.id('whale-note').textContent, /7[.,]0/);
+});
+
 // --------------------------------------------------------------------------------- 17 · las cifras que nunca salian
 test('17: las tres medias del funding salen con su ventana, y la que falta dice «Sin dato»', async () => {
   const p = await panel();

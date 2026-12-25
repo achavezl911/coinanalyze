@@ -417,8 +417,17 @@ def test_puntuacion_sin_peso_medido_no_es_cero():
 @pytest.mark.parametrize(("largo", "corto", "sesgo", "ventaja"), [
     (0.0, 0.0, "No Trade", 0.0), (60, 40, "Long", 20.0), (40, 60, "Short", 20.0), (None, 0.0, None, None), (0.0, None, None, None)])
 def test_lectura_del_operador(largo, corto, sesgo, ventaja):
-    o = ai_context.build_operator_read({"long_score": largo, "short_score": corto, "state": "Long Bias"}, {"status": "ok"})
+    o = ai_context.build_operator_read({"long_score": largo, "short_score": corto, "state": "Long Bias", "book_status": "ok"}, {"status": "ok"})
     assert (o["bias"], o["edge"]) == (sesgo, ventaja)
+
+
+@pytest.mark.parametrize("libro", ["stale", "missing", None])
+@pytest.mark.parametrize("estado", ["No Trade", "Sin datos suficientes"])
+def test_sin_libro_de_ahora_no_hay_lado_ni_ventaja(libro, estado):
+    """CRUZ2-N1: con todo parado Mesa ensenaba «Long, ventaja 39,80» hecha con un libro de hace 3.031 s, al lado de «Sin datos suficientes»."""
+    o = ai_context.build_operator_read({"long_score": 69.9, "short_score": 30.1, "state": estado, "book_status": libro}, {"status": "ok"})
+    assert (o["state"], o["bias"], o["edge"]) == (estado, None, None)
+    assert o["no_trade_reasons"] == ["book_not_ok"]
 
 
 @pytest.mark.parametrize(("largo", "corto", "estado", "lado"), [

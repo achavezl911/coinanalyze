@@ -501,8 +501,8 @@ function renderWhaleActivity(bars, sobre) {
   const active = bars.filter(bar => bar.value !== 0);
   const quiet = active.length < 2;
   chart.hidden = quiet;
-  note.hidden = !quiet;
-  if (!quiet) { try { state.charts['whale-chart'].resize(chart.clientWidth, chart.clientHeight); } catch (_) {} return; }
+  note.hidden = false;  // tambien con el grafico a la vista: el lienzo no dice ninguna cifra (CTR1-N2)
+  if (!quiet) { try { state.charts['whale-chart'].resize(chart.clientWidth, chart.clientHeight); } catch (_) {} }
   if (!bars.length) { note.textContent = 'Sin ventanas medidas en el periodo.'; return; }
   // CERO ACTIVAS NO ES «no hubo manos grandes»: es que el instrumento no llega. Se dice con las
   // mismas letras que el resto, y el cero NO vota en nada que se derive de el.
