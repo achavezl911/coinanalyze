@@ -65,7 +65,9 @@ def pide(foto: str, modelo: str = MODELO, effort: str = EFFORT, binario: str | N
         try:
             r = subprocess.run(cmd, input=INSTRUCCIONES + "\n" + foto, cwd=vacio, env=env, capture_output=True,
                                text=True, timeout=timeout)
-        except (OSError, subprocess.TimeoutExpired) as e:
+        except OSError as e:  # no llego a arrancar: no gasto nada, y se sabe
+            return {**reg, "coste_usd": 0.0, "error": f"no corrio: {type(e).__name__} {str(e)[:200]}"}
+        except subprocess.TimeoutExpired as e:  # arranco: lo que gasto no se sabe
             return {**reg, "error": f"no corrio: {type(e).__name__} {str(e)[:200]}"}
     init, res, limite = None, None, None
     for ln in r.stdout.splitlines():

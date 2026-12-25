@@ -53,6 +53,7 @@ SEMILLA = 20261115
 DESDE, HASTA = 1785542400, 1794009600  # 2026-08-01 y 2026-11-07, 00:00Z (ambos incluidos: 99 dias)
 N_DIAS, N_DOBLES = 64, 16
 DIR = os.environ.get("DIARIO_CIEGO_DIR", "/srv/coinanalyze/diario-ciego")
+TOPE_LLAMADA = 2.0  # USD: lo mas que puede gastar una (--max-budget-usd)
 INTENTOS = 2
 
 
@@ -252,11 +253,18 @@ def _json(ruta: str, obj) -> None:
     os.replace(tmp, ruta)
 
 
+def coste_de(reg: dict) -> float:
+    """Lo que gasto una llamada. Si no lo dice (se corto a medias), su tope, que es lo mas que pudo gastar: con 0, el tope de la
+    corrida no la veia (AUS-1)."""
+    c = reg.get("coste_usd")
+    return reg.get("tope_usd", TOPE_LLAMADA) if c is None else c
+
+
 def gastado(carpeta: str) -> float:
     total = 0.0
     for r in glob.glob(os.path.join(carpeta, "respuestas", "*.json")) + glob.glob(os.path.join(carpeta, "errores", "*.json")):
         with open(r) as f:
-            total += json.load(f).get("coste_usd") or 0.0
+            total += coste_de(json.load(f))
     return total
 
 
@@ -315,10 +323,11 @@ def _corre(carpeta, tope_usd, maximo, effort, modelo, banco, semilla) -> dict:
                 _json(os.path.join(carpeta, "claves", f"{iid}.json"), clave)
                 with open(os.path.join(carpeta, "fotos", f"{iid}.txt"), "w") as f:
                     f.write(texto)
-                reg = pr.pide(texto, modelo, effort, tope_usd=min(2.0, max(tope_usd - gasto, 0.05)))
-                reg["iid"] = iid
+                tope = min(TOPE_LLAMADA, max(tope_usd - gasto, 0.05))
+                reg = pr.pide(texto, modelo, effort, tope_usd=tope)
+                reg.update(iid=iid, tope_usd=tope)
                 est["llamadas"] += 1
-                gasto += reg.get("coste_usd") or 0.0
+                gasto += coste_de(reg)
                 if reg["error"] and "TENIA herramientas" not in reg["error"]:
                     _json(os.path.join(carpeta, "errores", f"{iid}.{len(errs) + 1}.json"), reg)
                     est["fallos"] += 1

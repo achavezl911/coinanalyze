@@ -72,8 +72,6 @@ app/delta_profile.py	profile_read	bar.get('buy_volume') or 0.0	1	por revisar	com
 app/delta_profile.py	profile_read	delta_by_bucket.get(index, 0.0)	3	0 es verdad	acumulador
 app/delta_profile.py	profile_read	volume_by_bucket.get(index, 0.0)	1	0 es verdad	acumulador
 app/derivados.py	Colector._declara	0.0 if s.contado is None else min(rato, self.paso_s)	1	0 es verdad	ninguna lectura fallo: nada es de su motivo
-app/diario/ciego.py	_corre	reg.get('coste_usd') or 0.0	1	por revisar	coste desconocido = 0 contra el tope de gasto
-app/diario/ciego.py	gastado	json.load(f).get('coste_usd') or 0.0	1	por revisar	coste desconocido = 0 contra el tope de gasto
 app/diario/fuentes.py	aviso	if r['filtro'] and (med[i] is None or rng[i] < med[i]): return 0	1	0 es verdad	0 es «sin aviso»: sin mediana el filtro no se pasa
 app/diario/marcador.py	calcula	rechazos.get(f, 0)	1	0 es verdad	cuenta
 app/diario/velas.py	filas_a_velas	r.get('coverage_pct') or 0	1	por revisar	cobertura ausente = 0: descarta la vela
