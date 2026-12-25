@@ -31,8 +31,8 @@ async def marca(c, *horas: datetime, perdida: bool = False) -> None:
 async def cambia_u(c, desde: datetime) -> None:
     """Lo que escribe recalcula_umbrales: cierra el vigente y abre el nuevo, los dos en `desde`."""
     await c.execute("UPDATE orderflow_umbral SET hasta = $1 WHERE symbol = 'BTC' AND hasta IS NULL", desde)
-    await c.execute("INSERT INTO orderflow_umbral (symbol, tipo, nivel, usd, escalon, desde, origen, dias, calibrada)"
-                    " SELECT symbol, tipo, nivel, round(power(2::float8, (escalon + 2) / 2.0))::numeric, escalon + 2, $1, 'semanal', 7, true FROM orderflow_umbral"
+    await c.execute("INSERT INTO orderflow_umbral (symbol, tipo, nivel, usd, escalon, desde, origen, dias, calibrada, creada)"
+                    " SELECT symbol, tipo, nivel, round(power(2::float8, (escalon + 2) / 2.0))::numeric, escalon + 2, $1, 'semanal', 7, true, $1 FROM orderflow_umbral"
                     " WHERE symbol = 'BTC' AND hasta = $1", desde)
 
 
