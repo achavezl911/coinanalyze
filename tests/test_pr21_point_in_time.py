@@ -198,6 +198,10 @@ class _RetentionConnection:
         self.queries.append(query)
         return "DELETE 0"
 
+    async def fetchval(self, *_args):
+        """OPE1-N1: apply_retention mira antes cuantas fechas se irian; aqui, ninguna."""
+        return None
+
 
 @pytest.mark.asyncio
 async def test_pr21_snapshot_not_subject_to_daily_retention(monkeypatch) -> None:

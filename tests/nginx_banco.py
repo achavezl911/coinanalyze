@@ -297,8 +297,8 @@ class Banco:
         return entero, f"{espias}:/usr/bin:/bin"
 
     def guion(self, *args: str, rc: int | None = 0, corte: int = 0, senal: str = "KILL", cuando: str = "antes", con: dict | None = None,
-              al_recargar: str = ":") -> str:
-        """El guion, con ENTER a todas sus preguntas. Mira /proc cada 5 ms mientras corre."""
+              al_recargar: str = ":", clave: str = "") -> str:
+        """El guion, con ENTER a todas sus preguntas, menos la primera si se teclea una `clave` de Coinalyze. Mira /proc cada 5 ms mientras corre."""
         entero, ordenes = self.monta_guion()
         entorno = {"PATH": ordenes, "AL_RECARGAR": al_recargar, "CORTE": str(corte), "SENAL": senal, "CUANDO": cuando, **(con or {})}
         visto: set[bytes] = set()  # lo de sus ordenes
@@ -317,7 +317,7 @@ class Banco:
         hilo = threading.Thread(target=muestrea)
         hilo.start()
         try:
-            r = subprocess.run(["bash", entero, *args], cwd=RAIZ, input=b"\n" * 13, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            r = subprocess.run(["bash", entero, *args], cwd=RAIZ, input=clave.encode() + b"\n" * 13, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                start_new_session=True, env=entorno, timeout=240)
         finally:
             fin.set()

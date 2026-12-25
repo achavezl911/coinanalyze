@@ -1156,6 +1156,54 @@ async def retencion_senales(
         LOGGER.info("signal_retencion meses=%s filas=%d lotes=%d", sorted(borrados), filas, lotes)
 
 
+# OPE1-N1 · Una pasada no se lleva de golpe mas dias de los que explica un dia corriente. La pasada es horaria: lo normal son una
+# o dos fechas por tabla (la hora que cruza el corte, y la medianoche). Con la maquina parada cinco dias se juntan siete (cinco
+# dias y las dos horas que tarda la primera pasada con poda tocan siete fechas). Mas de siete no lo hace el tiempo: lo hace una
+# retencion acortada, por una mano o por un guion, y los minimos de la configuracion (365 -> 14, 90 -> 30, 1500 -> 400) quitan
+# decenas. Se cuentan FECHAS CON FILAS y no filas ni la distancia a la mas vieja: vale igual para una tabla rala, y una fila suelta
+# de hace anos no para la poda.
+PODA_MAX_FECHAS = 7
+
+# Que retencion corta cada una, y la primera fila que se iria desde un instante. La MISMA condicion que su DELETE.
+PODA_PRIMERA = {
+    "ohlcv 1min": ("hard", "SELECT ts FROM ohlcv WHERE interval='1min' AND ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "ohlcv 5min": ("htf", "SELECT ts FROM ohlcv WHERE interval='5min' AND ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "ohlcv 4hour": ("htf", "SELECT ts FROM ohlcv WHERE interval='4hour' AND ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "open_interest": ("hard", "SELECT ts FROM open_interest WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "oi_bybit": ("hard", "SELECT ts FROM oi_bybit WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "funding_rate": ("hard", "SELECT ts FROM funding_rate WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "predicted_funding_rate": ("hard", "SELECT ts FROM predicted_funding_rate WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "liquidations": ("hard", "SELECT ts FROM liquidations WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "long_short_ratio": ("hard", "SELECT ts FROM long_short_ratio WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "spot_trades_agg": ("hard", "SELECT ts FROM spot_trades_agg WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "metrics_snapshot": ("snapshot", "SELECT ts FROM metrics_snapshot WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "daily_session_agg": ("daily", "SELECT session_date::timestamp AT TIME ZONE 'UTC' FROM daily_session_agg WHERE session_date >= ($1::timestamptz AT TIME ZONE 'UTC')::date AND session_date < (current_date - $2::int) ORDER BY session_date LIMIT 1"),
+    "daily_verdict": ("daily", "SELECT session_date::timestamp AT TIME ZONE 'UTC' FROM daily_verdict WHERE session_date >= ($1::timestamptz AT TIME ZONE 'UTC')::date AND session_date < (current_date - $2::int) ORDER BY session_date LIMIT 1"),
+}
+AJUSTE_DE = {"hard": "HARD_DATA_RETENTION_DAYS", "htf": "HTF_DATA_RETENTION_DAYS", "snapshot": "SNAPSHOT_RETENTION_DAYS",
+             "daily": "DAILY_SESSION_RETENTION_DAYS"}
+
+
+class PodaDesmedida(RuntimeError):
+    """La poda se llevaria de golpe mas de lo que explica el paso del tiempo. No se ha borrado nada."""
+
+
+async def poda_pendiente(conn: asyncpg.Connection, dias: dict[str, int], tope: int | None = None) -> dict[str, tuple[datetime, int]]:
+    """Por tabla con algo que podar, la fecha de su fila mas vieja y cuantas fechas con filas se irian; con `tope`, sin contar mas
+    alla de una de sobra. Lee: una sonda por fecha."""
+    salen: dict[str, tuple[datetime, int]] = {}
+    for tabla, (cual, sql) in PODA_PRIMERA.items():
+        if cual == "daily" and dias[cual] <= 0:
+            continue
+        desde, primera, fechas = datetime(1970, 1, 1, tzinfo=UTC), None, 0
+        while (tope is None or fechas <= tope) and (ts := await conn.fetchval(sql, desde, dias[cual])) is not None:
+            primera, fechas = primera or ts, fechas + 1
+            desde = ts.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        if primera is not None:
+            salen[tabla] = (primera, fechas)
+    return salen
+
+
 async def apply_retention(
     conn: asyncpg.Connection,
     hard_days: int,
@@ -1163,7 +1211,18 @@ async def apply_retention(
     snapshot_days: int,
     rt_hours: int,
     daily_days: int,
+    *,
+    max_fechas: int | None = PODA_MAX_FECHAS,
 ) -> None:
+    """Con `max_fechas`, si a UNA tabla le tocaria perder mas fechas de golpe no borra nada de ninguna y lanza PodaDesmedida. Sin
+    el solo la llama la orden de acortar (`acorta_retencion`), que corre una persona."""
+    if max_fechas is not None:
+        dias = {"hard": hard_days, "htf": htf_days, "snapshot": snapshot_days, "daily": daily_days}
+        fuera = {t: x for t, x in (await poda_pendiente(conn, dias, max_fechas)).items() if x[1] > max_fechas}
+        if fuera:
+            ajustes = sorted({f"{AJUSTE_DE[PODA_PRIMERA[t][0]]}:{dias[PODA_PRIMERA[t][0]]}" for t in fuera})
+            raise PodaDesmedida(f"mas de {max_fechas} fechas de golpe en {len(fuera)} tablas ({' '.join(ajustes)}) la mas vieja "
+                                f"{min(x[0] for x in fuera.values()):%F}")
     # 'daily' no se purga a proposito: son 3 filas por dia y sostienen market_memory_2y.
     await ohlcv.retencion(conn, hard_days, htf_days)
     await open_interest.retencion(conn, hard_days)
@@ -1184,6 +1243,9 @@ async def apply_retention(
             daily_days,
         )
     await apply_temporal_retention(conn, "spot_trades_realtime", rt_hours)
+
+
+PODA_PARADA = "parada:"
 
 
 async def retencion_o_aplazar(
@@ -1209,7 +1271,48 @@ async def retencion_o_aplazar(
     except asyncpg.exceptions.LockNotAvailableError as exc:
         LOGGER.warning("daily_retention_deferred reason=lock_timeout detail=%s", exc)
         return "aplazada_bloqueo"
+    except PodaDesmedida as exc:
+        LOGGER.error("daily_retention_stopped nada_borrado %s; si la retencion se acorto a proposito: python -m app.daily_agg "
+                     "--acorta-retencion (docs/OPERATIONS.md)", exc)
+        return f"{PODA_PARADA} {exc}"
     return "aplicada"
+
+
+async def acorta_retencion(escribe: bool) -> int:
+    """La orden de quien acorta una retencion a proposito: dice que se iria con la configuracion de ahora y, con `escribe`, lo borra
+    de una vez, sin el tope. Con el cerrojo de `daily`: el servicio tiene que estar parado."""
+    settings = get_settings()
+    ajustes = (settings.HARD_DATA_RETENTION_DAYS, settings.HTF_DATA_RETENTION_DAYS, settings.SNAPSHOT_RETENTION_DAYS,
+               settings.REALTIME_RETENTION_HOURS, settings.DAILY_SESSION_RETENTION_DAYS)
+    dias = dict(zip(("hard", "htf", "snapshot", "daily"), (*ajustes[:3], ajustes[4]), strict=True))
+    try:
+        lock = await acquire_service_lock(settings, "daily") if escribe else None
+    except RuntimeError as exc:
+        print(f"coinalyze-daily esta en marcha ({exc}): paralo antes. No se ha borrado nada")
+        return 1
+    # Aparte del pool: borrar meses no cabe en su statement_timeout de 20 s.
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"timezone": "UTC", "lock_timeout": "3s", "application_name": "coinalyze-daily-acorta"})
+    try:
+        pendiente = await poda_pendiente(conn, dias)
+        for tabla, (primera, fechas) in pendiente.items():
+            cual = PODA_PRIMERA[tabla][0]
+            print(f"{tabla}: {fechas} fechas con filas, desde {primera:%F %H:%MZ}, fuera de {AJUSTE_DE[cual]}={dias[cual]}")
+        if not pendiente:
+            print("nada que podar con la configuracion de ahora")
+        elif lock is None:
+            print("no se ha borrado nada: con --escribe, y coinalyze-daily parado, se borra para siempre")
+        if lock is not None:
+            async with fenced_transaction(conn, lock):
+                await apply_retention(conn, *ajustes, max_fechas=None)
+            print(f"borrado lo anterior de {len(pendiente)} tablas")
+    except asyncpg.exceptions.LockNotAvailableError:
+        print("otra sesion tiene cogida una de las tablas: no se ha borrado nada, repite la orden")
+        return 1
+    finally:
+        await conn.close()
+        if lock is not None:
+            await lock.close()
+    return 0
 
 
 # Ventanas con baseline y de que intervalo se construyen. 1min cubre hasta 1 h; por encima el
@@ -1539,10 +1642,12 @@ async def cycle(
             f"cadencia_recuperada={barrido['recuperadas']},"
             f"retencion={retencion}"
         )
+        # La poda parada pone el latido, y con el /api/healthz, en degraded hasta que alguien decida: en el detalle solo no lo ve nadie.
+        estado = "degraded" if retencion.startswith(PODA_PARADA) else "ok"
         if ownership is None:
-            await heartbeat(conn, "daily", detail=heartbeat_detail)
+            await heartbeat(conn, "daily", status=estado, detail=heartbeat_detail[:500])
         else:
-            await heartbeat_owned(conn, ownership, "daily", detail=heartbeat_detail)
+            await heartbeat_owned(conn, ownership, "daily", status=estado, detail=heartbeat_detail[:500])
     LOGGER.info(
         "daily_cycle_complete daily_candles=%d h4_candles=%d inserted=%d "
         "verdicts=%d outcomes=%d",
@@ -1671,4 +1776,14 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+
+    ordenes = argparse.ArgumentParser(description="Sin argumentos, el servicio coinalyze-daily.")
+    ordenes.add_argument("--acorta-retencion", action="store_true", help="que se iria al acortar una retencion a proposito")
+    ordenes.add_argument("--escribe", action="store_true", help="con --acorta-retencion: borrarlo, con coinalyze-daily parado")
+    pedido = ordenes.parse_args()
+    if pedido.escribe and not pedido.acorta_retencion:
+        ordenes.error("--escribe va con --acorta-retencion")
+    if pedido.acorta_retencion:
+        raise SystemExit(asyncio.run(acorta_retencion(pedido.escribe)))
     asyncio.run(run())
