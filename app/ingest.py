@@ -30,7 +30,7 @@ from app.config import (
     get_settings,
 )
 from app.cutoffs import OHLCV_1M_REFRESH_LOOKBACK_SECONDS, ClosedCutoff
-from app.data_gaps import CadenceCoverage, reconcile_cadence_coverage, sin_pisar_captura
+from app.data_gaps import CadenceCoverage, concilia_contra_tabla, reconcile_cadence_coverage, sin_pisar_captura
 from app.datos import funding_rate as datos_funding_rate
 from app.datos import liquidations as datos_liquidations
 from app.datos import long_short_ratio as datos_long_short_ratio
@@ -643,6 +643,7 @@ async def _reconcile_response_cadence(
     end: datetime,
     cadence: timedelta,
     devueltos: dict[str, set[datetime]] | None = None,
+    guardados: Iterable[datetime] = (),
 ) -> CadenceCoverage:
     return await reconcile_cadence_coverage(
         conn,
@@ -657,6 +658,7 @@ async def _reconcile_response_cadence(
         cadence=cadence,
         detection_source=RESPONSE_CADENCE_DETECTION_SOURCE,
         source_response_buckets=None if devueltos is None else devueltos.get(symbol),
+        guardados=guardados,
     )
 
 
@@ -924,6 +926,12 @@ def _lo_que_hay(
     return CadenceCoverage(desde, fin, paso, total, total - ausentes, ausentes, tuple(tramos), 0)
 
 
+def _presentes(cobertura: CadenceCoverage, desde: datetime) -> list[datetime]:
+    """Los cubos que SI estan desde ``desde``: los que no caen en ningun tramo ausente de la cobertura."""
+    cubos = (desde + cobertura.cadence * i for i in range(int((cobertura.end - desde) / cobertura.cadence)))
+    return [cubo for cubo in cubos if not any(a <= cubo < b for a, b in cobertura.missing_windows)]
+
+
 def _ausentes_al_final(cobertura: CadenceCoverage) -> int:
     """Cuantos cubos seguidos faltan justo antes del corte; 0 si el mas nuevo esta."""
     if not cobertura.missing_windows or cobertura.missing_windows[-1][1] < cobertura.end:
@@ -1041,6 +1049,7 @@ async def ingest_ohlcv_cycle(
                     exchange="binance", market="perpetual", symbol=symbol, interval="1min",
                     start=response_start, end=cutoff.exclusive_boundary,
                     cadence=timedelta(minutes=1),
+                    guardados=_presentes(persisted, response_start),
                 )
                 activo = WS_SYMBOL_MAP.get(symbol, symbol)
                 ohlcv_coverages.append(SerieDelLatido("ohlcv_1min@binance:persisted24h", persisted, activo))
@@ -1206,14 +1215,15 @@ async def ingest_metrics_cycle(
             }
             for observation_key, feed, exchange in cadence_sources:
                 for symbol in symbols:
+                    ya = guardados.get((TABLA_DE_LA_SERIE[observation_key], symbol), set())
                     proof = await _reconcile_response_cadence(
                         conn, observations=metric_observations[observation_key],
                         feed=feed, exchange=exchange, market="perpetual", symbol=symbol,
                         interval="5min", start=coverage_start, end=cutoff.exclusive_boundary,
                         cadence=timedelta(minutes=5),
                         devueltos=devueltos_por_fuente[observation_key],
+                        guardados=ya,
                     )
-                    ya = guardados.get((TABLA_DE_LA_SERIE[observation_key], symbol), set())
                     contra = _cobertura_de(
                         ya, devueltos_por_fuente[observation_key].get(symbol, ()), coverage_start,
                         cutoff.exclusive_boundary, timedelta(minutes=5),
@@ -1221,6 +1231,12 @@ async def ingest_metrics_cycle(
                     metrics_coverages.append(SerieDelLatido(
                         f"{feed}@{exchange}:response24h", proof, WS_SYMBOL_MAP.get(symbol, symbol), contra,
                         _lo_que_hay(proof, ya=ya)))
+            # OJO3-07: un cubo que la fuente se salto ayer y hoy trae ya no falta, pero su fila quedo archivada y reconciliar solo
+            # cierra las pendientes. La cierra la misma regla de cada media hora (L4), sin esperarla: hasta entonces callaba la foto.
+            await concilia_contra_tabla(
+                conn, series=[(TABLA_DE_LA_SERIE[k], feed, exchange, "5min") for k, feed, exchange in cadence_sources],
+                desde=coverage_start, hasta=cutoff.exclusive_boundary, proof_source=RESPONSE_CADENCE_DETECTION_SOURCE,
+            )
             # Cuantas filas mando la fuente frente a cuantas aceptamos. Si sobran,
             # las tiramos nosotros y eso SI es nuestro. Se cuenta aqui y no dentro de
             # cada upsert_* para no cambiarles la firma.
