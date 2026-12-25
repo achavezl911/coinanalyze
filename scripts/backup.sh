@@ -171,6 +171,14 @@ pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" volcado.dump
 # Solo la base, con sitio para una vez el fichero (en lugar de los pasos 2, 3 y 4):
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzOf - --wildcards 'database/coinalyze.dump*' > solo.dump
 
+# 5. Lo que arrancaba solo, con las unidades ya en /etc/systemd/system, la maquina vieja apagada y las del bot solo si ya tiene
+# sus claves. Sin esto todo anda hasta el siguiente corte de luz, y entonces no arranca nada. Las habilita; no las arranca
+systemctl daemon-reload
+xargs -r -d '\n' systemctl enable < recuperado/metadata/habilitadas.txt
+# 6. El interruptor de la reposicion diaria de la cinta. Si no esta en el respaldo, estaba apagada y se queda asi
+install -d -o coinalyze -g coinalyze -m 750 /var/lib/coinalyze-cinta
+install -o coinalyze -g coinalyze -m 640 recuperado/rootfs/var/lib/coinalyze-cinta/encendida.json /var/lib/coinalyze-cinta/
+
 Asi la base queda a nombre de root y vale para mirar los datos. Para que la use la aplicacion tienen que existir antes del
 paso 4 los roles coinalyze (su clave es PG_PASSWORD, en recuperado/rootfs/etc/coinalyze/coinalyze.env), coinalyze-ai y
 coinalyze_ro, y en el paso 4 van createdb -O coinalyze "$BASE" y pg_restore sin --no-owner ni --no-privileges.
@@ -181,6 +189,11 @@ dice que va, que se quedo fuera y que no vale. Los respaldos sin ese fichero son
 
 NO VAN DENTRO, a proposito: /etc/coinalyze-bot y /var/lib/coinalyze-bot, que tienen las claves y los datos privados del bot.
 Sin ellos el bot no arranca: hay que volver a poner sus claves a mano y lo que tenia guardado se pierde.
+
+NO VAN DENTRO y no hay otra copia que el repositorio nombre: las cuentas del sistema (coinalyze, coinalyze-ai, coinalyze_ro), los
+atributos de los roles coinalyze y coinalyze-ai de Postgres, la lista de paquetes instalados, /etc/nginx/nginx.conf, si nginx y
+postgresql estaban habilitados, el acceso ssh de 143 y de los despliegues, y la memoria, el disco y la red del contenedor. La tabla
+de que copia tiene cada cosa esta en docs/OPERATIONS.md, «Qué copia tiene cada cosa».
 RESTORE
 )
 
@@ -213,6 +226,7 @@ STATE_DB = "/var/lib/coinalyze-ai-bridge/state.db"
 # CER-2: sin esto la maquina se rehacia de memoria. Lo del bot (/etc/coinalyze-bot, /var/lib/coinalyze-bot) NO va: son claves.
 MAQUINA = ("/etc/postgresql", "/etc/sudoers.d", "/etc/systemd/system/postgresql*.d", "/etc/systemd/system/nginx*.d")
 DESHACER = "/var/lib/coinalyze"
+CINTA = "/var/lib/coinalyze-cinta/encendida.json"
 
 tar = tarfile.open(fileobj=sys.stdout.buffer, mode="w|", bufsize=1 << 20, copybufsize=1 << 20,
                    format=tarfile.GNU_FORMAT)
@@ -431,6 +445,19 @@ def piezas():
     mete_bytes("metadata/piezas.txt", b"".join(lineas))
 
 
+def arranque():
+    """metadata/habilitadas.txt: las unidades coin* que arrancan solas, una por linea, de los enlaces de *.wants y *.requires. Y el
+    interruptor de la cinta. OPE1-N4: iban las unidades y no que estuvieran habilitadas."""
+    enlaces = [x for tipo in ("wants", "requires") for x in glob.glob(real(f"/etc/systemd/system/*.{tipo}/coin*")) if os.path.islink(x)]
+    nombres = sorted({os.path.basename(x) for x in enlaces})
+    mete_bytes("metadata/habilitadas.txt", "".join(f"{x}\n" for x in nombres).encode("utf-8", "surrogateescape"))
+    print(f"respaldo: {len(nombres)} unidades coin* habilitadas en metadata/habilitadas.txt", file=sys.stderr)
+    if not os.path.lexists(real(CINTA)):
+        print(f"respaldo: {CINTA} no esta: la reposicion diaria de la cinta esta apagada", file=sys.stderr)
+        return
+    intenta(CINTA, lambda ruta, por: print(f"respaldo: {ruta!r} {por}", file=sys.stderr))
+
+
 def volcado():
     orden = ["pg_dump", "-h", os.environ["PG_HOST"], "-p", os.environ["PG_PORT"], "-U", os.environ["PG_USER"],
              "-d", os.environ["PG_DB"], "--format=custom", "--compress=9"]
@@ -492,6 +519,7 @@ for patron in SUELTOS:
             nodo(ruta)
 if os.path.isfile(real(STATE_DB)):
     state_db()
+arranque()
 piezas()
 mete_bytes("metadata/versions.txt", os.environb[b"VERSIONES"] + b"\n")
 mete_bytes("MANIFEST.sha256", "".join(linea(n, manifiesto[n]) for n in sorted(manifiesto)).encode("utf-8", "surrogateescape"))
