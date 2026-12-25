@@ -205,16 +205,16 @@ async def test_a_ventanas_cortas_contra_referencia(conn) -> None:
         assert ventanas[m]["usd"] == str(usd)
 
 
-async def test_a_sin_cinta_ceros_y_edad_nula(conn) -> None:
+async def test_a_sin_cinta_falta_dato_y_edad_nula(conn) -> None:
+    """CAP9-N12: eran ceros y HECHO. Sin una sola operacion de la moneda no se estaba escuchando, y no saber no es 0."""
     await _cinta(conn, CINTA_A)  # cinta de BTC; ETH no tiene
     d = await lec.grandes_ahora(conn, symbol="ETH")
     assert d["ultimo_dato"] is None and d["edad_s"] is None
     for v in d["ventanas"]:
         for tipo in ("perp", "spot"):
-            assert v[tipo]["volumen_usd"] == {"compra": "0", "venta": "0", "total": "0"}
+            assert v[tipo]["volumen_usd"] == {"compra": None, "venta": None, "total": None}
             for nivel in ("grande", "muy_grande"):
-                for lado in ("compra", "venta", "total"):
-                    assert v[tipo][nivel][lado] == {"n": 0, "usd": "0", "pct_volumen": None}
+                assert v[tipo][nivel]["estado"] == "FALTA DATO" and "total" not in v[tipo][nivel]
 
 
 async def test_a_sin_umbral_falta_dato(conn) -> None:
