@@ -133,6 +133,22 @@ async def test_un_suceso_suelto_no_calla_la_foto(monkeypatch) -> None:
             assert motivos == ([] if hay else ["liquidation history has no rows: our own realtime channel heard 10000 USD"])
 
 
+async def test_un_hueco_de_otro_origen_tambien_calla_la_foto(monkeypatch) -> None:
+    """El certificado no sabe de el (solo corta por los suyos): lo para la foto, que pregunta a data_gap por su cuenta."""
+    arregla(monkeypatch)
+    ahora = en_punto()
+    async with mercado(*TABLAS) as c:
+        await siembra_velas(c, ahora - 26 * HORA, ahora + 2 * M5)
+        for hace, hay in ((30, True), (10, False)):  # fuera de las 24 h, y dentro
+            await c.execute(
+                "INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,"
+                "detection_source) VALUES ('liquidations_history','event_stream','binance','perpetual',$1,'5min',$2,$3,'source_failure','x','mano')",
+                BTC, ahora - hace * HORA, ahora - hace * HORA + M5)
+            await _ciclo(c, None)
+            fotos = await c.fetch("SELECT DISTINCT ON (symbol) symbol, long_liq_24h FROM metrics_snapshot ORDER BY symbol, ts DESC")
+            assert {f["symbol"]: f["long_liq_24h"] is not None for f in fotos} == {BTC: hay, ETH: True, SOL: True}, hace
+
+
 async def test_el_ultimo_cubo_puede_no_haber_llegado() -> None:
     """El ultimo no se juzga por el directo; el anterior si, y corta el certificado sin degradarlo hasta el limite del latido."""
     assert not any((await _faltan({BTC: {0}}, (BTC, 0))).tramos.values())
