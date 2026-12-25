@@ -96,3 +96,11 @@ ruta /api/scalp/delta-matrix lee spot_trades_realtime # PAN3-N8: hasta donde han
 funcion app.orderflow.cambia_marca_orden escribe orderflow_orden_hecha # CAP-6: la hora repuesta sin sus ordenes, por perdida, y su deshacer
 ruta /api/scalp/delta-matrix lee ohlcv # PAN-2: el precio de cada barra, para el cambio del OI en monedas
 funcion app.datos.data_gap.apunta_intento_fichero escribe data_gap  # CER-1: el fichero diario tampoco trajo lo archivado
+funcion app.delta_profile.value_area pasa a app.medidas_precio.value_area  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._atr pasa a app.medidas_precio.atr  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._oi_quadrant pasa a app.medidas_precio.cuadrante_oi  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._profile pasa a app.medidas_precio.perfil  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._realized_vol pasa a app.medidas_precio.vol_realizada  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._tr_series pasa a app.medidas_precio.rangos_verdaderos  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._closes_1min retirada  # MOT-1: volatility_context lee las velas cerradas con su hora
+funcion app.scalp_logic._profile.center retirada  # MOT-1: el centro de cada cubo se calcula al hacer las filas
