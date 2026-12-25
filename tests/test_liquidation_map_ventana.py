@@ -41,9 +41,12 @@ class _Conexion:
     async def fetchval(self, query: str, *_args: object):
         if "SELECT now()" in query:
             return AHORA
-        if "FROM ohlcv" in query:
-            return PRECIO
         raise AssertionError(f"fetchval inesperado: {query}")
+
+    async def fetchrow(self, query: str, *_args: object):
+        if "FROM ohlcv" in query:  # TAB-1: el precio va con la hora de su vela, que ahora se mira
+            return {"ts": datetime.now(UTC), "close": PRECIO}
+        raise AssertionError(f"fetchrow inesperado: {query}")
 
     async def fetch(self, query: str, *args: object):
         if "liquidations_realtime" in query:

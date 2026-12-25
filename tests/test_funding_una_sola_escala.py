@@ -67,6 +67,8 @@ class ConexionDeLaMismaLectura:
         # las dos ramas no discrimina.
         if "AS velas" in sql:
             return dict(FILA_RANGO)
+        if "AS tasa" in sql:  # TAB-1: la tasa se lee con la hora de su barra
+            return {"ts": datetime.now(UTC), "tasa": FR_CLOSE_CRUDO}
         return {"media": FR_CLOSE_CRUDO, "observados": 96}
 
 

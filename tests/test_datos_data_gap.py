@@ -167,7 +167,9 @@ def test_d_cierre_de_imports(tmp_path):
         pool1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
         cap4 = {"app/minuto_entero.py"} if modulo == "app.scalp_collector" else set()  # rehace el minuto corto; escribe el colector
         pan2 = {"app/oi_monedas.py"} if modulo == "app.scalp_collector" else set()  # el cambio del OI en monedas; solo lee ohlcv
-        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1 | pan2, modulo
+        # TAB-1: los giros, el esfuerzo de 15 minutos y la edad del dato, que salieron de app.scalp_logic; solo leen
+        tab1 = {"app/edad.py"} if modulo == "app.scalp_collector" else set()
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1 | pan2 | tab1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)
