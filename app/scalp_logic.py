@@ -3495,9 +3495,8 @@ async def liquidation_map(
                 "distance_atr": round((b - px) / atr, 2) if atr else None,
             }
         )
-    # A4 (DATOS A, F3-F6): una ventana sin filas es «sin liquidaciones» SOLO si el feed se estaba
-    # escuchando: los dos venues sanos, frescos y sin perdidas en TODA la ventana (la misma regla que
-    # data_quality, market_feed_health). Si no, un cero es «sin dato» y se dice por que.
+    # A4 (DATOS A, F3-F6): sin filas es «sin liquidaciones» SOLO si los dos venues se escucharon TODA la ventana: sanos (la regla de
+    # data_quality) y sin un hueco declarado, que el canal mudo tiene la salud «ok» (TAB-1). Si no, un cero es «sin dato» y se dice.
     salud = {
         str(r["exchange"]): dict(r)
         for r in await conn.fetch(
@@ -3506,8 +3505,9 @@ async def liquidation_map(
         )
     }
     feed_status, feed_reason = _liquidation_feed_quality_status(
-        salud, ("binance", "bybit"), _as_utc_datetime(window_end) or window_end, minutes * 60
-    )
+        salud, ("binance", "bybit"), _as_utc_datetime(window_end) or window_end, minutes * 60)
+    if feed_status == "OK" and (sordo := await liq_escucha.motivo(conn, symbol, window_end, minutes * 60)):
+        feed_status, feed_reason = "PARTIAL", sordo
     feed_alive = feed_status == "OK"
 
     def _medido(valor: float) -> float | None:

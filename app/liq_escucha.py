@@ -1,4 +1,4 @@
-"""Que parte del canal de liquidaciones en directo se escucho (LR3). Lo usan liquidation_burst y scalp_liquidations (app/scalp_logic.py)."""
+"""Que parte del canal de liquidaciones en directo se escucho (LR3). Lo usan liquidation_burst, scalp_liquidations y liquidation_map."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -141,6 +141,12 @@ async def por_ventana(conn: asyncpg.Connection, symbol: str, ahora: datetime, ve
     silencios = await _silencios(conn, symbol, ahora - timedelta(seconds=max(ventanas.values())), ahora)
     return {nombre: [(venue, max(inicio, desde), min(fin, ahora), cota) for venue, inicio, fin, cota in silencios if fin > desde]
             for nombre, segundos in ventanas.items() if (desde := ahora - timedelta(seconds=segundos))}
+
+
+async def motivo(conn: asyncpg.Connection, symbol: str, ahora: datetime, segundos: int) -> str | None:
+    """Por que no se escucho entera la ventana que acaba en ``ahora``; None si se escucho. La salud sola no ve el canal mudo."""
+    silencios = (await por_ventana(conn, symbol, ahora, {"": segundos}))[""]
+    return _lectura(_tramos(silencios), 0, 0.0) if silencios else None
 
 
 def ventana(nombre: str, suma: Mapping[str, Any], silencios: list[Silencio]) -> dict[str, Any]:
