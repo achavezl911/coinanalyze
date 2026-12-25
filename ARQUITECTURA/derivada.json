@@ -62614,6 +62614,7 @@
             "tests/test_compara_rutas.py:505",
             "tests/test_compara_rutas.py:507",
             "tests/test_contrato_rutas.py:98",
+            "tests/test_ojo2_02.py:26",
             "tests/test_rutas_mercado.py:52"
           ],
           "menciones": [
@@ -62634,7 +62635,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 58,
+        "n_llamadas": 59,
         "n_menciones": 26,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -65674,9 +65675,13 @@
         },
         "tests": {
           "llamadas": [
+            "tests/canales_que_fallan.py:185",
             "tests/test_deploy_wrapper.py:382",
             "tests/test_l8_estado_dashboard.py:131",
             "tests/test_metrics_endpoint.py:260",
+            "tests/test_ojo2_02.py:15",
+            "tests/test_ojo2_02.py:34",
+            "tests/test_ojo2_02.py:39",
             "tests/test_rutas_mercado.py:304",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
@@ -65691,7 +65696,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 31,
+        "n_llamadas": 35,
         "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -68172,8 +68177,8 @@
           "llamadas": [
             "harness/checks/K03-hueco-declarado.sh:55",
             "harness/checks/K05-control.bash:307",
-            "harness/checks/K05-latidos.sh:127",
-            "harness/checks/K05-latidos.sh:388",
+            "harness/checks/K05-latidos.sh:128",
+            "harness/checks/K05-latidos.sh:389",
             "harness/checks/K08-control.bash:37",
             "harness/checks/K08-control.bash:63",
             "harness/checks/K08-que-base.sh:71",
@@ -68211,6 +68216,7 @@
         },
         "tests": {
           "llamadas": [
+            "tests/canales_que_fallan.py:185",
             "tests/js/vivo1_conexion.test.js:91",
             "tests/nginx_casos.py:22",
             "tests/nginx_casos.py:79",
@@ -68265,7 +68271,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 47,
+        "n_llamadas": 48,
         "n_menciones": 23,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -72401,11 +72407,11 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K108-orderflow.py:971",
-            "harness/checks/K108-orderflow.py:973",
-            "harness/checks/K108-orderflow.py:1009",
-            "harness/checks/K108-orderflow.py:1011",
-            "harness/checks/K108-orderflow.py:1368",
+            "harness/checks/K108-orderflow.py:979",
+            "harness/checks/K108-orderflow.py:981",
+            "harness/checks/K108-orderflow.py:1017",
+            "harness/checks/K108-orderflow.py:1019",
+            "harness/checks/K108-orderflow.py:1372",
             "harness/checks/K109-banco.py:83",
             "harness/checks/K109-banco.py:90",
             "harness/checks/K109-banco.py:187",
@@ -73239,7 +73245,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K108-orderflow.py:1074",
+            "harness/checks/K108-orderflow.py:1078",
             "harness/checks/K112-banco.py:152",
             "harness/checks/K112-control.bash:176",
             "harness/checks/K112-control.bash:249",
@@ -73394,7 +73400,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K108-orderflow.py:1080",
+            "harness/checks/K108-orderflow.py:1084",
             "harness/checks/K112-banco.py:153"
           ],
           "menciones": []
@@ -73543,8 +73549,8 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K108-orderflow.py:978",
-            "harness/checks/K108-orderflow.py:980",
+            "harness/checks/K108-orderflow.py:986",
+            "harness/checks/K108-orderflow.py:988",
             "harness/checks/K109-banco.py:84",
             "harness/checks/K112-banco.py:156"
           ],
@@ -77291,7 +77297,7 @@
             "harness/checks/K43-foto-unica.sh:227",
             "harness/checks/K80-la-matriz-cambia-de-universo.sh:171",
             "harness/checks/K80-la-matriz-cambia-de-universo.sh:172",
-            "harness/checks/K80-la-matriz-cambia-de-universo.sh:214"
+            "harness/checks/K80-la-matriz-cambia-de-universo.sh:175"
           ],
           "menciones": []
         },
@@ -77303,6 +77309,7 @@
         },
         "tests": {
           "llamadas": [
+            "tests/canales_que_fallan.py:185",
             "tests/pool1_carga.py:35"
           ],
           "menciones": []
@@ -77311,7 +77318,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "llega_dentro_del_sobre": true,
-        "n_llamadas": 7,
+        "n_llamadas": 8,
         "n_menciones": 0,
         "peticion_propia_del_panel": false,
         "sin_ninguno": false,
@@ -78167,7 +78174,8 @@
             "tests/test_compara_rutas.py:54",
             "tests/test_compara_rutas.py:108",
             "tests/test_compara_rutas.py:154",
-            "tests/test_compara_rutas.py:162"
+            "tests/test_compara_rutas.py:162",
+            "tests/test_ojo2_03.py:52"
           ],
           "menciones": [
             "tests/test_signals_execution.py:1"
@@ -78176,7 +78184,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 10,
+        "n_llamadas": 11,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -78985,7 +78993,8 @@
             "tests/test_compara_rutas.py:114",
             "tests/test_compara_rutas.py:155",
             "tests/test_compara_rutas.py:161",
-            "tests/test_compara_rutas.py:163"
+            "tests/test_compara_rutas.py:163",
+            "tests/test_ojo2_03.py:30"
           ],
           "menciones": [
             "tests/test_signals_visibility.py:1"
@@ -78994,7 +79003,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 12,
+        "n_llamadas": 13,
         "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
