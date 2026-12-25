@@ -247,3 +247,18 @@ async def test_lo_dicho_no_crece_sin_fin_ni_vuelve_a_salir(base, monkeypatch):  
         bot.por_decir = True
         await tic(bot, monkeypatch, t + n * M)
     assert _dichas(mundo) == [f"CERRADA SOLUSDT LARGO: +{n}.00 USD" for n in range(7)] and len(bot.cierres_dichos["ids"]) == 3
+
+
+async def test_rechazada_guardada_y_reiniciado_sale_sin_esperar_a_otro_cierre(base, monkeypatch):  # noqa: F811
+    """El caso corriente: Telegram la rechaza, el latido del minuto guarda el estado (ya sin nada pendiente) y el bot se reinicia."""
+    t = int(time.time() * 1000) // M * M
+    mundo = Mundo([])
+    _rechaza(mundo, 1)
+    bot = await _bot(base, mundo, L)
+    await bot.cierre(L, bot.cierres_pendientes[L])
+    await bot.latido()
+    bot = await _bot(base, mundo)
+    assert bot.cierres_pendientes == {} and _dichas(mundo) == []
+    for n in range(3):
+        await tic(bot, monkeypatch, t + n * M)
+    assert _dichas(mundo) == TODAS[:1]
