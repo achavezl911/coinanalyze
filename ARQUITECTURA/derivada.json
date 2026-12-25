@@ -5782,7 +5782,8 @@
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.bot.al_dia.AlDia.di_cierres",
-          "app.bot.entregas.Entregas._guarda_entregas",
+          "app.bot.entregas.Entregas._guarda_cola",
+          "app.bot.entregas.Entregas._lee_cola",
           "app.bot.servicio.Bot.aviso_sombra",
           "app.bot.servicio.Bot.cada",
           "app.bot.servicio.Bot.carga",
@@ -5842,7 +5843,8 @@
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.bot.al_dia.AlDia.di_cierres",
-          "app.bot.entregas.Entregas._guarda_entregas",
+          "app.bot.entregas.Entregas._guarda_cola",
+          "app.bot.entregas.Entregas._lee_cola",
           "app.bot.errores.nombra",
           "app.bot.servicio.Bot.atiende",
           "app.bot.servicio.Bot.aviso_sombra",
@@ -76619,7 +76621,7 @@
             "harness/checks/K110-control.bash:205"
           ],
           "menciones": [
-            "harness/checks/K110-libro.py:583",
+            "harness/checks/K110-libro.py:584",
             "harness/checks/K111-banco.py:32",
             "harness/checks/K111-banco.py:222"
           ]
@@ -88577,12 +88579,12 @@
             "harness/checks/K112-indicadores.py:1369",
             "harness/checks/K113-control.bash:174",
             "harness/checks/K113-raton.py:472",
-            "harness/checks/K113-raton.py:1696",
-            "harness/checks/K113-raton.py:1702",
-            "harness/checks/K113-raton.py:1705",
-            "harness/checks/K113-raton.py:1708",
-            "harness/checks/K113-raton.py:1757",
-            "harness/checks/K113-raton.py:1762",
+            "harness/checks/K113-raton.py:1694",
+            "harness/checks/K113-raton.py:1700",
+            "harness/checks/K113-raton.py:1703",
+            "harness/checks/K113-raton.py:1706",
+            "harness/checks/K113-raton.py:1755",
+            "harness/checks/K113-raton.py:1760",
             "harness/checks/K120-control.bash:70",
             "harness/checks/K120-liq.py:209",
             "harness/checks/K120-liq.py:245",
