@@ -53,7 +53,8 @@ VEREDICTOS = ("A FAVOR", "EN CONTRA", "NO EVALUABLE")
 PARTE_HORA_UTC = calidad.PARTE_HORA_UTC  # 13: 07:00 en Ciudad de Mexico; vive en calidad, que cuenta los partes que tocaban
 # lo de bot_estado que solo el bot sabe y carga() recupera: sin cargar no se escribe encima (remate 9)
 GUARDADO = ("libro", "cursor_cierres", "errores_cierres", "cierres_pendientes", "correcciones_pendientes",
-            "clave_avisada", "estructura", "seguimiento", "cierres_dichos")
+            "clave_avisada", "estructura", "seguimiento", "cierres_dichos",
+            "centinela_desde")
 UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegram avisa una vez al cruzar cada uno (R10)
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
 RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de la lectura ligera (AV-LIQ R5)
@@ -659,7 +660,8 @@ class Bot(al_dia.AlDia):
         propio = {"libro": self.libro.estado(), "cursor_cierres": self.cursor_cierres, "errores_cierres": pendientes,
                   "cierres_pendientes": self.cierres_pendientes,
                   "correcciones_pendientes": self.correcciones_pendientes, "clave_avisada": self.clave_avisada,
-                  "estructura": self.estructura, "seguimiento": self.seguimiento, "cierres_dichos": self.cierres_dichos}
+                  "estructura": self.estructura, "seguimiento": self.seguimiento, "cierres_dichos": self.cierres_dichos,
+                  "centinela_desde": self.desde_minuto}
         for k in GUARDADO:
             if self.cargado:
                 self.estado[k] = propio[k]
@@ -775,7 +777,7 @@ class Bot(al_dia.AlDia):
         for dia in dias:
             for r in cen.rafagas_del_dia(filas, dia, hasta):
                 await self.rafaga(r, ahora, filas)
-        self.desde_minuto = ahora - 15
+        self.desde_minuto = al_dia.minuto_visto(desde, ahora, filas)  # (BOT-1) no mas alla de las velas que han llegado
         if all(filas.values()):
             self.bien("velas")
 
