@@ -66,7 +66,8 @@ async def corre_la_ingesta(monkeypatch, dsn: str, vueltas: int = 1, en_medio=Non
         os.kill(os.getpid(), signal.SIGTERM)
 
     tope = threading.Event()
-    asyncio.get_running_loop().call_later(3.0, tope.set)  # el codigo de antes no tiene esa tarea: se para igual
+    # el codigo de antes no tiene esa tarea: se para igual. El de ahora la acaba siempre: con la maquina cargada, en mas de 3 s
+    asyncio.get_running_loop().call_later(45.0 if importlib.util.find_spec("app.vela_contraste") else 3.0, tope.set)
     monkeypatch.setattr(ingest, "run_aligned_feed", tarea)
     monkeypatch.setattr(Settings, "pg_dsn", property(lambda _s: dsn))
     ajustes = Settings(API_KEY="x", PG_DB=urlsplit(dsn).path.lstrip("/"), OPCIONES_OI_ENABLED=False, RATIO_POSICIONES_ENABLED=False)

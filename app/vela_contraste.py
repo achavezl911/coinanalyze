@@ -287,10 +287,10 @@ async def lee_minuto(bolsa: Bolsa, par: str, ini: int) -> Lectura:
             if despues is None and o.primera - antes.ultima - 1 > SALTO:
                 raise SinProbar(f"entre la orden {antes.numero} y la {o.numero} faltan {o.primera - antes.ultima - 1} operaciones sueltas")
             antes = o
-            if o.ms < fin:
+            if ini <= o.ms < fin:  # cada orden, por su hora: una de antes con el numero de una del minuto no es suya
                 m = abre(o.precio) if m is None else m
                 suma(m, o.precio, o.cantidad, o.compra)
-            elif despues is None:
+            elif o.ms >= fin and despues is None:
                 despues = o.numero
         if despues is not None:  # la pagina se acaba de leer: una del minuto con el numero de una de despues tambien es suya
             if m is None:
@@ -332,6 +332,12 @@ SELECT * FROM (
                         AND g.symbol = o.symbol AND g.granularity = '1min' AND g.start_ts > o.ts - interval '24 hours'
                         AND g.start_ts <= o.ts AND g.end_ts > o.ts AND g.status = 'recovered' AND g.detection_source = $7)
 ) v WHERE oido IS NULL OR volume < $5::float8 * oido ORDER BY ts DESC, symbol"""
+
+# La vela de 5min que puso repone_velas del fichero de la bolsa ya esta entera. La misma marca que miran ohlcv.UPSERT_SQL y quita().
+REPUESTA_5M_SQL = """
+SELECT EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'ohlcv_5min' AND g.exchange = 'binance' AND g.market = 'perpetual' AND g.symbol = $1
+   AND g.granularity = '5min' AND g.start_ts > $2::timestamptz - interval '24 hours' AND g.start_ts <= $2 AND g.end_ts > $2
+   AND g.status = 'recovered' AND g.detection_source = $3)"""
 
 GUARDADA_SQL = "SELECT o.*, to_jsonb(o)::text AS entera FROM ohlcv o WHERE o.symbol = $1 AND o.interval = $2 AND o.ts = $3"
 
@@ -546,8 +552,10 @@ class Contraste:
         return True
 
     async def _suma_la_de_cinco(self, conn: Any, symbol: str, cinco: datetime, vieja: Any) -> None:
-        """La de 5min, de sus cinco minutos guardados. Sin los cinco se queda como estaba; y si diria menos que ahora, tambien (la puso
-        repone_velas del fichero, con otro de sus minutos aun corto)."""
+        """La de 5min, de sus cinco minutos guardados. Sin los cinco se queda como estaba; si diria menos que ahora, tambien; y la que puso
+        repone_velas del fichero no se toca: ya esta entera, y su lote no se deja deshacer si cambia un solo byte."""
+        if await conn.fetchval(REPUESTA_5M_SQL, symbol, cinco, FUENTE):
+            return
         try:
             async with conn.transaction():
                 await ohlcv.rollup_5m(conn, [symbol], int(cinco.timestamp()), int(cinco.timestamp()) + 299, False)

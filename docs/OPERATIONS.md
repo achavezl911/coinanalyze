@@ -542,7 +542,8 @@ Al proveedor de `ohlcv` se le escapan operaciones: unas dos veces cada tres día
 monedas a la vez, y sus respuestas siguientes vienen igual de cortas. La ingesta lo mira cada 10 minutos (`app/vela_contraste.py`), sobre los
 minutos cerrados de hace entre 5 minutos y 48 horas. Compara cada uno con lo que oyeron nuestras dos capturas y, donde no lo oyeron entero e
 igual, con la vela pública de Binance. Si le falta más del 0,5 %, pide a la bolsa las órdenes de ese minuto y, solo si prueban que está
-entero, pone la vela de 1 minuto y vuelve a sumar la de 5 minutos que la contiene. Las de 4 horas y del día no las toca: si a una de esas le falta
+entero, pone la vela de 1 minuto y vuelve a sumar la de 5 minutos que la contiene (si esa la puso `coin-op repone-velas`, ya está entera y no la
+toca). Las de 4 horas y del día no las toca: si a una de esas le falta
 el máximo o el mínimo que estaba en el minuto corregido, K137 lo dice y la pone `coin-op repone-velas`. Un minuto que falta del todo no es
 suyo: es de `recupera_huecos.py`.
 
@@ -559,7 +560,9 @@ SELECT g.id, g.symbol, g.start_ts, g.recovery_metadata->'repone'->'antes'->'1min
 ```
 
 **Cómo deshacer una.** Con su `id`, en `psql -v ON_ERROR_STOP=1 -v id=...`. Devuelve la vela de 1 minuto como estaba, vuelve a sumar la de 5 y lo
-apunta en la marca, que se queda: ni el proveedor ni la ingesta la vuelven a cambiar. Deshacer dos veces no hace nada.
+apunta en la marca, que se queda: ni el proveedor ni la ingesta la vuelven a cambiar. Deshacer dos veces no hace nada. Con un lote de
+`coin-op repone-velas` es distinto: `--deshace` quita sus marcas, y si alguno de sus minutos de 1min tiene menos de 48 horas y vuelve a quedar
+corto, la ingesta lo corrige otra vez a los pocos minutos. Si no se quiere, primero se apaga (abajo).
 
 ```sql
 BEGIN;
@@ -580,7 +583,9 @@ UPDATE ohlcv o SET open = v.open, high = v.high, low = v.low, close = v.close, v
                                       AND m.ts < date_bin('5 minutes', g.start_ts, 'epoch') + interval '5 minutes'
          WHERE g.id = :id AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste'
          GROUP BY 1, 2 HAVING count(*) = 5) v
- WHERE o.symbol = v.symbol AND o.interval = '5min' AND o.ts = v.ts;
+ WHERE o.symbol = v.symbol AND o.interval = '5min' AND o.ts = v.ts
+   AND NOT EXISTS (SELECT 1 FROM data_gap r WHERE r.feed = 'ohlcv_5min' AND r.symbol = v.symbol AND r.start_ts <= v.ts AND r.end_ts > v.ts
+                      AND r.status = 'recovered' AND r.detection_source = 'tools.archivo.repone_velas');
 COMMIT;
 ```
 
@@ -597,7 +602,8 @@ SELECT count(DISTINCT so.outcome_id) AS senales
 ```
 
 **La cuota.** Como mucho una petición cada 2 segundos y 300 de peso en 5 minutos. Con un 403, 418 o 429 para 30 minutos, o lo que pida la bolsa si es
-más, y un reinicio no la despierta antes. Para que no pregunte nada en 30 días, sin desplegar, y para que vuelva:
+más, y un reinicio no la despierta antes. Para que no pregunte nada en 30 días, sin desplegar, y para que vuelva
+(si una pasada estaba esperando su cuota, hasta 5 minutos después):
 
 ```sql
 INSERT INTO external_api_rate_event(provider, ts, units) VALUES ('binance_velas', now() + interval '30 days', 300);

@@ -333,6 +333,33 @@ async def test_un_agujero_de_la_propia_bolsa_entre_dos_numeros_seguidos(m, suelt
         await _nada(m)
 
 
+async def test_cada_orden_va_al_minuto_de_su_hora_y_no_al_de_su_numero(m):
+    """En cada borde, una orden con el numero de una del minuto y la hora del de al lado, y al reves. La fila es la de sus horas."""
+    await m.tramo()
+    todas, ini = m.bolsa.ordenes["ETHUSDT"], B.ms(T0)
+    i = next(k for k, x in enumerate(todas) if x["T"] >= ini)
+    j = next(k for k, x in enumerate(todas) if x["T"] >= ini + 60_000)
+    todas[i]["T"], todas[i + 1]["T"], todas[i + 1]["p"] = ini + 1, ini - 1, "150.00"  # la segunda del minuto es del de antes
+    todas[j]["T"], todas[j + 1]["T"] = ini + 60_001, ini + 59_999                      # y la segunda de despues, suya
+    suyas = m.suyas(ETH, T0)
+    assert todas[i + 1] not in suyas and todas[j + 1] in suyas
+    leido = await V.lee_minuto(m.v.bolsa, "ETHUSDT", ini)
+    assert leido.fila == B.de(suyas) and leido.fila[1] < 150
+
+
+async def test_si_la_bolsa_no_da_la_de_antes_la_primera_del_minuto_no_se_pierde(m):
+    """Nadie opera en los 2 s de antes y falta la orden anterior. La primera del minuto es tan pequena que el volumen no lo diria."""
+    await m.tramo()
+    todas, ini = m.bolsa.ordenes["ETHUSDT"], B.ms(T0)
+    i = next(k for k, x in enumerate(todas) if x["T"] >= ini)
+    for x in todas[:i]:
+        x["T"] = min(x["T"], ini - 5_000)
+    todas[i]["q"] = "0.001"
+    todas.pop(i - 1)
+    with pytest.raises(V.SinProbar, match="la orden de antes"):
+        await V.lee_minuto(m.v.bolsa, "ETHUSDT", ini)
+
+
 async def test_un_agujero_de_otro_minuto_de_la_misma_pagina_no_importa(m):
     await m.tramo()
     for x in m.bolsa.ordenes["ETHUSDT"]:
@@ -673,6 +700,22 @@ async def test_dos_minutos_del_mismo_tramo_y_las_de_4_horas_y_del_dia_quietas(m)
 
 
 # ------------------------------------------------------------------------------------------- deshacer, con lo que dice el manual
+async def test_la_de_cinco_que_puso_repone_velas_no_se_toca_ni_al_deshacer(m):
+    """Ya esta entera. Sumada otra vez cambiaria en el ultimo decimal, y al deshacer el minuto se quedaria corta; con cualquiera de las dos,
+    `coin-op repone-velas --deshace` de su lote se niega."""
+    verdad, corta = await m.tramo()
+    cinco = T0.replace(minute=15)
+    await m.c.execute("INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,"
+                      "detection_source,status,resolved_at,recovered_at,resolution_reason) VALUES ('ohlcv_5min','event_stream','binance',"
+                      "'perpetual',$1,'5min',$2,$3,'source_failure','x',$4,'recovered',now(),now(),'x')", ETH, cinco - 10 * MIN, cinco + 5 * MIN, V.FUENTE)
+    await m.c.execute("UPDATE ohlcv SET volume = volume * 0.9, buy_volume = buy_volume * 0.5 WHERE interval = '5min' AND ts = $1", cinco)  # que se note
+    antes = await m.vela(t=cinco, intervalo="5min")
+    assert (await m.v.pasada()).corregidas == 1 and await m.vela() == verdad and await m.vela(t=cinco, intervalo="5min") == antes
+    deshace = next(b for b in re.findall(r"```sql\n(.*?)```", _manual(), re.S) if b.startswith("BEGIN"))
+    await _psql(m.c, deshace, "-v", f"id={await m.c.fetchval('SELECT max(id) FROM data_gap')}")
+    assert await m.vela() == corta and await m.vela(t=cinco, intervalo="5min") == antes
+
+
 def _manual() -> str:
     return (RAIZ / "docs/OPERATIONS.md").read_text(encoding="utf-8").split("(VEL-3)\n", 1)[1].split("\n### ", 1)[0]
 
@@ -718,6 +761,23 @@ async def test_se_apaga_y_se_enciende_con_las_ordenes_del_manual(m, monkeypatch)
     assert (await m.v.pasada()).pendientes == 1 and not m.bolsa.pedidas and await m.v.quedan_parada() > 29 * 86_400
     await _psql(m.c, enciende)
     assert (await m.v.pasada()).corregidas == 1
+
+
+async def test_apagarla_con_una_pasada_esperando_su_cuota_no_la_duerme_hasta_que_caduque(m, monkeypatch):
+    """La espera de la cuota se media contra la fila que caduca: con la de apagar, 30 dias, y quitarla no despertaba a nadie hasta reiniciar."""
+    monkeypatch.setattr(V, "PESO_MAX", 20)
+    monkeypatch.setattr(V, "VENTANA_S", 0.5)
+    v = m.otro()
+    *_, cuota = re.findall(r"```sql\n(.*?)```", _manual(), re.S)
+    apaga, enciende = cuota.strip().splitlines()
+    await v.limite.acquire(20)
+    espera = asyncio.create_task(v.limite.acquire(20))
+    await asyncio.sleep(0.1)
+    await _psql(m.c, apaga)
+    await asyncio.sleep(1.2)
+    assert not espera.done()
+    await _psql(m.c, enciende)
+    await asyncio.wait_for(espera, 5)
 
 
 # -------------------------------------------------------------------------------------------------------------- el latido

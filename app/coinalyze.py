@@ -108,7 +108,8 @@ class PostgresSlidingWindowRateLimiter:
                                 self.window_seconds - (db_now - event_ts).total_seconds() + 0.05
                             )
                             break
-            await asyncio.sleep(max(sleep_for, 0.05))
+            # Lo que caduca solo no tarda mas que la ventana. Una parada (`frena`) si, y se puede quitar antes: se vuelve a mirar.
+            await asyncio.sleep(min(max(sleep_for, 0.05), self.window_seconds + 0.05))
 
     async def frena(self, segundos: float) -> None:
         """VEL-3: nadie pasa en `segundos`, tampoco otro proceso ni este despues de reiniciarse. Es la ventana entera ocupada por una fila que
