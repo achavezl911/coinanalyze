@@ -262,11 +262,27 @@ def lee_vista(h: str) -> dict:
     return e
 
 
+def perdidos(c: dict, desde: int, minutos: int, as_of: int) -> tuple:
+    """(PAG-1 F7) los minutos-venue ya pasados y no escuchados enteros de un rango en curso, (menor, mayor): su fila se
+    escribe a los 10 s de cerrarse el minuto y a los 30 ya esta; entre medias caben las dos cuentas."""
+    if not c.get("minutos_esperados"):
+        return 0, 0
+    por = c["minutos_esperados"] / minutos
+    menor, mayor = (max(0, round(por * max(0, min(minutos, (as_of - m - desde) // 60)) - (c.get("minutos_completos") or 0)))
+                    for m in (30, 10))
+    return menor, max(menor, mayor)
+
+
+def sin_oir(v: dict) -> bool:
+    """(PAG-1 F7) en curso, con minutos ya perdidos y sin una fila: sus ceros no son un dato."""
+    return v["_est"][0] == "abierta" and bool(v["_est"][1]) and not (v.get("cobertura") or {}).get("minutos_con_fila")
+
+
 def estado_vela(v: dict, as_of: int, marco: str) -> tuple:
     """(estado, faltan) de una vela servida contra el reloj de su respuesta (la regla de OF-2, aqui con su aritmetica)."""
     c = v.get("cobertura") or {}
     if ms(v["ts"]) + MARCOS[marco] * 60000 + CIERRE_S * 1000 > as_of:
-        return "abierta", None
+        return "abierta", perdidos(c, ms(v["ts"]) // 1000, MARCOS[marco], as_of // 1000)[0] or None
     if not c.get("minutos_con_fila"):
         return "hueco", c.get("minutos_esperados")
     if not c.get("completa"):
@@ -300,7 +316,7 @@ def cvd(velas: list[dict]) -> list[tuple]:
     """(valor, origen) por vela: desde la primera y, tras un HUECO, otra vez desde 0. None en el hueco."""
     out, acum, origen = [], Decimal(0), None
     for v in velas:
-        if v["_est"][0] == "hueco":
+        if v["_est"][0] == "hueco" or sin_oir(v):
             out.append((None, None))
             origen = None
             continue
@@ -626,7 +642,7 @@ def juzga_delta(caja: dict, visibles: list, y_de, malos: list) -> int:
     huecos = {h["ts"] for h in caja["huecos"]}
     n = 0
     for _i, v, r in visibles:
-        hueco = v["_est"][0] == "hueco"
+        hueco = v["_est"][0] == "hueco" or sin_oir(v)
         p = pts.pop(r["ts"], None)
         if hueco:
             if p is not None:

@@ -261,10 +261,21 @@ def desequilibrios(niveles: list, s: Decimal, cero_cuenta: bool = False) -> list
     return [tuple(x) for x in out]
 
 
+def perdidos(c: dict, desde: int, minutos: int, as_of: int) -> tuple:
+    """(PAG-1 F7) los minutos-venue ya pasados y no escuchados enteros de un rango en curso, (menor, mayor): su fila se
+    escribe a los 10 s de cerrarse el minuto y a los 30 ya esta; entre medias caben las dos cuentas."""
+    if not c.get("minutos_esperados"):
+        return 0, 0
+    por = c["minutos_esperados"] / minutos
+    menor, mayor = (max(0, round(por * max(0, min(minutos, (as_of - m - desde) // 60)) - (c.get("minutos_completos") or 0)))
+                    for m in (30, 10))
+    return menor, max(menor, mayor)
+
+
 def estado(v: dict, as_of: int, marco: str) -> tuple:
     c = v.get("cobertura") or {}
     if epoch(v["ts"]) + MARCOS[marco] * 60 + CIERRE_S > as_of:
-        return "abierta", None
+        return "abierta", perdidos(c, epoch(v["ts"]), MARCOS[marco], as_of)[0] or None
     if not c.get("minutos_con_fila"):
         return "hueco", c.get("minutos_esperados")
     if not c.get("completa"):
@@ -400,11 +411,16 @@ def juzga_vista(vista: str, vio: dict, rojos: list, nomed: list, info: list) -> 
             f_malos.append(f"vela {r['ts']} pintada y no servida")
             continue
         st, faltan = estado(v, as_of, e["marco"])
+        esp = (v.get("cobertura") or {}).get("minutos_esperados")
+        if st == "abierta":  # en los 20 s que siguen a un borde de minuto manda la cuenta de antes, que aqui no se sabe
+            menor, mayor = perdidos(v.get("cobertura") or {}, epoch(v["ts"]), MARCOS[e["marco"]], as_of)
+            if menor <= (r.get("faltan") or 0) <= mayor:
+                faltan = r.get("faltan")
         if (r["estado"], r.get("faltan")) != (st, faltan):
             f_malos.append(f"vela {r['ts']}: pintada {r['estado']} (faltan {r.get('faltan')}) y su cobertura "
                            f"servida dice {st} (faltan {faltan})")
-        marca = {"abierta": "en curso", "hueco": "hueco", "vacia": "0 ops",
-                 "incompleta": f"faltan {faltan}/{(v.get('cobertura') or {}).get('minutos_esperados')}"}.get(st)
+        marca = {"abierta": "en curso" + (f" · faltan {faltan}/{esp}" if faltan else ""), "hueco": "hueco", "vacia": "0 ops",
+                 "incompleta": f"faltan {faltan}/{esp}"}.get(st)
         if r.get("marca") is not None and r["marca"] != marca:
             f_malos.append(f"vela {r['ts']}: su marca dice «{r['marca']}» y su estado es «{marca}»")
         sn = {D(n["nivel"]): n for n in v["niveles"]}
@@ -512,7 +528,8 @@ def estado_rango(sv: dict) -> tuple:
     c = sv.get("cobertura") or {}
     esp = c.get("minutos_esperados")
     if epoch(sv["hasta"]) + CIERRE_S > epoch(sv["as_of"]):
-        return "abierta", True, None, esp
+        desde = epoch(sv["desde"])
+        return "abierta", True, perdidos(c, desde, (epoch(sv["hasta"]) - desde) // 60, epoch(sv["as_of"]))[0] or None, esp
     if not c.get("minutos_con_fila"):
         return "hueco", False, esp, esp
     if not c.get("completa"):

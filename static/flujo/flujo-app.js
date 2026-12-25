@@ -217,8 +217,8 @@ function parametros(e, desde, hasta, paso) {
 }
 
 /* Una vela servida, con lo que la pantalla le calcula: su estado contra el reloj y sus desequilibrios. */
-function prepara(v, paso, asOfMs) {
-  return Object.assign({}, v, estadoVela(v, asOfMs, VISTA.marco), { des: desequilibrios(v.niveles, paso) });
+function prepara(v, paso, asOfMs, antes) {
+  return Object.assign({}, v, estadoVela(v, asOfMs, VISTA.marco, antes && antes.estado === 'abierta' ? antes.faltan : null), { des: desequilibrios(v.niveles, paso) });
 }
 
 function modelo(d) {
@@ -343,7 +343,7 @@ async function late() {
     else if (t > Date.parse(MODELO.velas[MODELO.velas.length - 1].ts)) MODELO.velas.push(nueva);
   });
   MODELO.velas.forEach((v, i) => {
-    if (v.estado === 'abierta') MODELO.velas[i] = Object.assign(v, estadoVela(v, ULTIMA.asOfMs, VISTA.marco));
+    if (v.estado === 'abierta') MODELO.velas[i] = Object.assign(v, estadoVela(v, ULTIMA.asOfMs, VISTA.marco, v.faltan));
   });
   LIENZO.actualiza();
   pintaEstado();
@@ -399,6 +399,7 @@ function pararLatido() {
   VIVO_DATO = null;
   if (LIENZO) LIENZO.vivo(null);
   if (LATIDO_TPO !== null) clearInterval(LATIDO_TPO);
+    const nueva = prepara(v, MODELO.paso, ULTIMA.asOfMs, MODELO.velas[porTs.get(t)]);
   LATIDO_TPO = null;
   paraCinta(); // OF-5a
 }
@@ -447,7 +448,7 @@ function pintaEstado(pidiendo) {
     estadoTPO(pon, titulo);
   } else if (MODELO) {
     const huecos = MODELO.velas.filter((v) => v.estado === 'hueco').length;
-    const inc = MODELO.velas.filter((v) => v.estado === 'incompleta').length;
+    const inc = MODELO.velas.filter((v) => v.estado === 'incompleta' || (v.estado === 'abierta' && v.faltan > 0)).length;
     const fam = FAMILIAS[VISTA.familia];
     pon(el('b', null, VISTA.activo + ' · ' + VISTA.marco + ' · ' + fam.rotulo));
     pon(' · paso ' + MODELO.paso + (MODELO.paso_auto ? ' auto' : ' fijado') + ' · '

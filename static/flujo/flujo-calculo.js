@@ -159,17 +159,37 @@ function ventanaViva(marco, ahoraMs) {
   return { desde: isoZ(Math.floor((ahoraMs - CIERRE_S * 1000) / m) * m), hasta: isoZ((Math.floor(ahoraMs / m) + 1) * m) };
 }
 
+/* LOS MINUTOS-VENUE YA PERDIDOS de un rango [desde, hasta) que no ha acabado (PAG-1 F7), de su cobertura y la hora de la
+ * respuesta. El colector escribe cada minuto a los ESCRIBE_S de cerrarse (app/orderflow.py): a los JUZGA_S su fila ya
+ * tiene que estar. Entre ESCRIBE_S y JUZGA_S el minuto recien cerrado puede estar contado o no (hasta N completos de mas):
+ * la cuenta queda entre dos cotas y manda la de antes (`antes`), sin parpadeo; sin ella, la menor. */
+const ESCRIBE_S = 10;
+const JUZGA_S = 30;
+
+function minutosPerdidos(c, desdeMs, hastaMs, asOfMs, antes) {
+  const largo = Math.round((hastaMs - desdeMs) / 60000);
+  if (!c || !c.minutos_esperados || !(largo > 0)) return 0;
+  const debidos = (margen) => (c.minutos_esperados / largo)
+    * Math.max(0, Math.min(largo, Math.floor((Math.min(asOfMs, 8.64e15) - margen * 1000 - desdeMs) / 60000)));
+  const menor = Math.max(0, debidos(JUZGA_S) - (c.minutos_completos || 0));
+  const mayor = Math.max(menor, debidos(ESCRIBE_S) - (c.minutos_completos || 0));
+  return Math.max(menor, Math.min(mayor, antes || 0));
+}
+
 /* ------------------------------------------------------- el estado de una vela
- *   abierta     no ha cerrado (o no hace CIERRE_S): lo que falte todavia puede llegar
+ *   abierta     no ha cerrado (o no hace CIERRE_S): lo que falte todavia puede llegar. (PAG-1 F7) `faltan` son los
+ *               minutos-venue YA PASADOS (cerrados hace JUZGA_S) que no se escucharon enteros; null si no hay ninguno
  *   hueco       cerrada y SIN una sola fila de cobertura: nadie la escucho. Se dice AUSENTE; no es cero
  *   incompleta  cerrada y con minutos-venue que no se escucharon enteros: `faltan` de `esperados`
  *   vacia       cerrada, escuchada entera y sin operaciones: ese cero si es un dato
  *   completa    cerrada, escuchada entera y con operaciones */
-function estadoVela(v, asOfMs, marco) {
+function estadoVela(v, asOfMs, marco, antes) {
   const fin = Date.parse(v.ts) + FLUJO_MARCOS[marco] * 60000;
   const c = v.cobertura || {};
   const esperados = c.minutos_esperados === undefined ? null : c.minutos_esperados;
-  if (fin + CIERRE_S * 1000 > asOfMs) return { estado: 'abierta', faltan: null, esperados };
+  if (fin + CIERRE_S * 1000 > asOfMs) {
+    return { estado: 'abierta', faltan: minutosPerdidos(c, Date.parse(v.ts), fin, asOfMs, antes) || null, esperados };
+  }
   if (!c.minutos_con_fila) return { estado: 'hueco', faltan: esperados, esperados };
   if (!c.completa) return { estado: 'incompleta', faltan: esperados - c.minutos_completos, esperados };
   if (!(v.niveles || []).length) return { estado: 'vacia', faltan: 0, esperados };
@@ -374,10 +394,12 @@ function ventanaCapas(w, ses, marco) {
 
 /* El estado de un RANGO de minutos [desde, hasta) servido por /perfil (el dinamico y el fijo): como una vela de
  * cualquier largo. Si no ha cerrado (hasta + CIERRE_S despues de as_of), «en curso»: lo que falta aun puede llegar. */
-function estadoRango(desdeMs, hastaMs, c, asOfMs) {
+function estadoRango(desdeMs, hastaMs, c, asOfMs, antes) {
   const cob = c || {};
   const esperados = cob.minutos_esperados === undefined ? null : cob.minutos_esperados;
-  if (hastaMs + CIERRE_S * 1000 > asOfMs) return { estado: 'abierta', en_curso: true, faltan: null, esperados };
+  if (hastaMs + CIERRE_S * 1000 > asOfMs) {
+    return { estado: 'abierta', en_curso: true, faltan: minutosPerdidos(cob, desdeMs, hastaMs, asOfMs, antes) || null, esperados };
+  }
   if (!cob.minutos_con_fila) return { estado: 'hueco', en_curso: false, faltan: esperados, esperados };
   if (!cob.completa) {
     return { estado: 'incompleta', en_curso: false, faltan: esperados - cob.minutos_completos, esperados };
@@ -517,7 +539,49 @@ function sesionDe(ts, ses) {
  * escribe. Lo que no se escucho no se suma ni se supone: una vela HUECO no lleva CVD, y desde ella (o desde un arranque
  * con minutos sin escuchar, o una vela incompleta) el CVD de la sesion es `incompleta`: le falta lo que no se escucho,
  * como a una vela incompleta, y se dice. -> [{valor (texto) | null, estado, sesion}] */
-function cvdSesion(velas, ses, arranques) {
+/* (PAG-1 F2) CUANDO LA SESION NO EMPIEZA O NO ACABA EN BORDE DE VELA (Nueva York a las 13:30 en 1h, 4h o 1d): el valor de
+ * una vela es el delta de la sesion HASTA EL FINAL de la vela o de la sesion, lo que llegue antes. Lo de dentro de la
+ * vela de la apertura y la del cierre solo lo sabe el servidor: `arranques[inicio].puntos` = [{corte, delta, estado,
+ * faltan}] de /api/orderflow/sesiones. Desde un punto conocido se anda por las velas ENTERAS, hacia delante (sumando) y
+ * hacia atras (restando). Sin punto no hay cifra: nunca la suma sin la apertura ni lo operado despues del cierre. La vela
+ * que contiene la apertura es de esa sesion. */
+function sesionDeVela(ts, ses, m) {
+  const s = sesionDe(ts, ses);
+  if (s !== null) return s;
+  const t = Date.parse(ts);
+  const ini = inicioSesion(t + m, ses);
+  return ini > t ? ini : null;
+}
+
+/* Las sesiones de las velas que no caen en borde, y lo que hay que pedir para saber su CVD: [{ini, corte}]. Una acabada,
+ * su corte; la que esta en curso, el final de su vela de apertura (cuando ya cerro). `asOfMs`, la hora del servidor. */
+function puntosCvd(velas, ses, marcoMin, asOfMs) {
+  const m = marcoMin * 60000;
+  const out = [];
+  const vistas = new Set();
+  velas.forEach((v) => {
+    const s = sesionDeVela(v.ts, ses, m);
+    if (s === null || vistas.has(s)) return;
+    vistas.add(s);
+    const t = Date.parse(v.ts);
+    const fin = s + ses.minutos * 60000;
+    const entra = (s - t) % m !== 0;
+    if (!entra && (fin - t) % m === 0) return;
+    if (fin + CIERRE_S * 1000 <= asOfMs) out.push({ ini: s, corte: fin });
+    else if (entra) {
+      const borde = t + (Math.floor((s - t) / m) + 1) * m;
+      if (borde < fin && borde + CIERRE_S * 1000 <= asOfMs) out.push({ ini: s, corte: borde });
+    }
+  });
+  return out;
+}
+
+/* Una vela de la que no se escucho ni un minuto de los que ya pasaron: sus ceros no son un dato. */
+function sinOir(v) {
+  return v.estado === 'abierta' && v.faltan > 0 && !(v.cobertura || {}).minutos_con_fila;
+}
+
+function cvdSesion(velas, ses, arranques, marcoMin) {
   let e = 0;
   velas.forEach((v) => { e = Math.max(e, decimales(v.delta)); });
   Object.values(arranques || {}).forEach((a) => { if (a && a.delta !== null) e = Math.max(e, decimales(a.delta)); });
@@ -544,11 +608,11 @@ function cvdSesion(velas, ses, arranques) {
       }
     }
     if (s === null || acum === null) return { valor: null, estado: null, sesion: s };
-    if (v.estado === 'hueco') {
+    if (v.estado === 'hueco' || sinOir(v)) {
       estado = 'incompleta';
       return { valor: null, estado: null, sesion: s };
     }
-    if (v.estado === 'incompleta') estado = 'incompleta';
+    if (v.estado === 'incompleta' || v.faltan > 0) estado = 'incompleta';
     acum += entero(v.delta, e);
     return { valor: deEntero(acum, e), estado, sesion: s };
   });
@@ -559,6 +623,55 @@ function cvdSesion(velas, ses, arranques) {
 function deEntero(n, e) {
   const neg = n < 0n;
   const s = (neg ? -n : n).toString().padStart(e + 1, '0');
+/* Las velas de las sesiones que no caen en borde (las demas, sin entrada: las cuenta cvdSesion como siempre). `C`: lo
+ * acumulado de la sesion en un instante y cuantos minutos-venue le faltan. */
+function cvdPartidas(velas, ses, arranques, m, e) {
+  const out = [];
+  const grupos = new Map();
+  velas.forEach((v, i) => {
+    const s = sesionDeVela(v.ts, ses, m);
+    if (s === null) return;
+    const t = Date.parse(v.ts);
+    if ((s - t) % m === 0 && (s + ses.minutos * 60000 - t) % m === 0) return;
+    if (!grupos.has(s)) grupos.set(s, []);
+    grupos.get(s).push(i);
+  });
+  const lleva = (v) => (v.estado === 'hueco' || v.estado === 'incompleta' || v.faltan > 0 ? v.faltan || 1 : 0);
+  grupos.forEach((is, s) => {
+    const fin = s + ses.minutos * 60000;
+    const C = new Map();
+    const t0 = Date.parse(velas[is[0]].ts);
+    if (s >= t0 && (s - t0) % m === 0) C.set(s, { q: 0n, falta: 0 });
+    const a = arranques[s];
+    (a ? [Object.assign({ corte: t0 }, a, a.corte ? { corte: a.corte } : {})].concat(a.puntos || []) : []).forEach((p) => {
+      const x = typeof p.corte === 'number' ? p.corte : Date.parse(p.corte);
+      const hay = p.delta !== null && p.delta !== undefined;
+      if (C.has(x) || (!hay && p.estado !== 'hueco')) return;
+      C.set(x, { q: hay ? entero(p.delta, e) : 0n, falta: p.estado === 'completa' ? 0 : p.faltan || Infinity });
+    });
+    const anda = (i, atras) => {
+      const v = velas[i];
+      const b = Date.parse(v.ts);
+      if (b < s || b + m > fin) return;
+      const [de, a_] = atras ? [b + m, b] : [b, b + m];
+      if (!C.has(de) || C.has(a_) || (atras && v.estado === 'abierta')) return;
+      const x = C.get(de);
+      const d = entero(v.delta, e);
+      C.set(a_, atras ? { q: x.q - d, falta: Math.max(0, x.falta - lleva(v)) } : { q: x.q + d, falta: x.falta + lleva(v) });
+    };
+    is.forEach((i) => anda(i, false));
+    is.slice().reverse().forEach((i) => anda(i, true));
+    is.forEach((i) => {
+      const v = velas[i];
+      const x = C.get(Math.min(Date.parse(v.ts) + m, fin));
+      if (v.estado === 'hueco' || sinOir(v)) out[i] = { valor: null, estado: null, sesion: s };
+      else if (!x) out[i] = { valor: null, estado: 'incompleta', sesion: s };
+      else out[i] = { valor: deEntero(x.q, e), estado: x.falta > 0 ? 'incompleta' : 'completa', sesion: s };
+    });
+  });
+  return out;
+}
+
   let r = e ? s.slice(0, s.length - e) + '.' + s.slice(s.length - e) : s;
   if (e) r = r.replace(/0+$/, '').replace(/\.$/, '');
   return (neg && r !== '0' ? '-' : '') + r;
@@ -567,7 +680,7 @@ function deEntero(n, e) {
 /* F-10: las filas de resumen de una vela, en texto: lo servido tal cual (volumen, delta, operaciones), el delta % y
  * el CVD de sesion; null = no hay dato (una vela HUECO no tiene ninguna). */
 function resumenVela(v, cvd) {
-  if (v.estado === 'hueco') return { vol: null, compra: null, venta: null, delta: null, deltap: null, cvd: null, ops: null };
+  if (v.estado === 'hueco' || sinOir(v)) return { vol: null, compra: null, venta: null, delta: null, deltap: null, cvd: null, ops: null };
   const tot = Number(v.total);
   return { vol: v.total, compra: v.compra, venta: v.venta, delta: v.delta, deltap: tot ? String((Number(v.delta) / tot) * 100) : null,
            cvd: cvd ? cvd.valor : null, ops: String(v.operaciones) };
@@ -611,3 +724,4 @@ if (typeof module !== 'undefined' && module.exports) {
                                   deEntero, referencia, pasoColor, sesionDe, cvdSesion, resumenVela });
   Object.assign(module.exports, { REINTENTO_503_MS, RECHAZADA, pedirFirme, sinDato });
 }
+  Object.assign(module.exports, { minutosPerdidos, ESCRIBE_S, JUZGA_S, sinOir, sesionDeVela, puntosCvd, parteCubo });
