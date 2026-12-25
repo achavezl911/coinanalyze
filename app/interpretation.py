@@ -354,7 +354,7 @@ def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
     prior_defense = next(
         (
             row
-            for row in reversed(rows[-4:-1])
+            for row in reversed(_cvd_calendar(rows)[-4:-1])  # cuatro sesiones por FECHA: la que no tiene fila ocupa su sitio (REV-3)
             if row.get("price_response") == "venta_sin_caida"
             and _rango_spot(row, 50.0) <= 25
         ),
