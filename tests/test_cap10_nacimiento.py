@@ -48,3 +48,17 @@ async def test_g_control_la_que_no_tiene_ni_una_fila_se_espera_entera(modulo, ta
         corte = _corte(modulo, clave)
         v, _ = await _cob(modulo, base.conn, venue, corte + 60 * M, corte + 70 * M)
         assert (v["minutos_esperados"], v["completos"]) == (10, 0)
+
+
+@pytest.mark.parametrize(("modulo", "tabla", "clave", "venue"), DOS, ids=["libro", "orderflow"])
+async def test_g_cada_bolsa_cuenta_desde_su_propio_primer_minuto(modulo, tabla, clave, venue):
+    """Dos series de la misma respuesta: la que nacio 30 min despues no debe los minutos de la otra, ni la otra los pierde."""
+    async with Base() as base:
+        nace, otra = datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(days=1), "okx_spot"
+        assert otra != venue
+        await _siembra(base.conn, tabla, venue, nace, 40)
+        await _siembra(base.conn, tabla, otra, nace + 30 * M, 10)
+        r = await modulo.cobertura(base.conn, symbol="BTC", desde=(nace - 60 * M).isoformat(), hasta=(nace + 40 * M).isoformat(),
+                                   venues=f"{venue},{otra}")
+        assert {v["venue"]: (v["minutos_esperados"], v["completos"]) for v in r["venues"]} == {venue: (40, 40), otra: (10, 10)}
+        assert datetime.fromisoformat(r["completos_desde"]) == nace  # la de la mas antigua
