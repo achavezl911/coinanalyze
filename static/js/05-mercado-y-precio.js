@@ -444,6 +444,23 @@ function renderNotaTramosCvd(cvd, spot, fut, diff) {
   nodo.textContent += ` · Hay ${huecos === 1 ? '1 hueco' : `${huecos} huecos`} en la ventana${que ? `: ${que}` : ''}.`
     + (noEsLaResta ? ' Después de un hueco de un solo mercado, Diferencia ya no es Spot menos Futuros.' : '');
 }
+// FIN1-N2 · Cuando un mercado se para, las tres lineas acaban ahi y nada en lo dibujado lo dice: el hueco del final queda fuera
+// de las filas. Cual se paro y desde cuando lo trae el sobre, con su limite (`max_age_seconds`); aqui no se escribe otro.
+function renderNotaParadaCvd(sobreCvd) {
+  const nodo = $('cvd-gaps');
+  const patas = safeArray(sobreCvd && sobreCvd.data_gaps && sobreCvd.data_gaps.legs);
+  const edad = p => asNumber(p.age_seconds);
+  const paradas = patas.filter(p => edad(p) === null || edad(p) > asNumber(p.max_age_seconds));
+  if (!nodo || !paradas.length) return;
+  const nombre = p => p.leg === 'spot' ? 'Spot' : 'Futuros';
+  const hace = s => s < 3600 ? `${Math.floor(s / 60)} min` : s < 172800 ? `${number(s / 3600, 1)} h` : `${number(s / 86400, 1)} días`;
+  const dicho = paradas.map(p => edad(p) === null ? `${nombre(p)}: ningún dato guardado`
+    : `${nombre(p)}: sin datos desde ${new Date(p.as_of).toISOString().slice(0, 16).replace('T', ' ')} UTC (hace ${hace(edad(p))})`);
+  const sigue = patas.filter(p => !paradas.includes(p)).map(nombre);
+  nodo.textContent += ` · ${dicho.join('; ')}. Las tres líneas acaban ahí`
+    + (sigue.length ? `; ${sigue.join(' y ')} sigue llegando y sus horas de después no se dibujan.` : '.');
+  nodo.className = 'source-note has-gaps';
+}
 function renderFlowCharts(sobreCvd, oi, whale) {
   const cvd = filasDe(sobreCvd);
   // `Number(null)` es 0 y 0 SI es finito, asi que el filtro `Number.isFinite` de antes no
@@ -455,6 +472,7 @@ function renderFlowCharts(sobreCvd, oi, whale) {
   const gapDiff = setGappedLine('cvdDiff', cvd, r => ts(r.bucket), r => r.cvd_diff);
   renderGapNote('cvd-gaps', gapDiff, sobreCvd && sobreCvd.tramos);
   renderNotaTramosCvd(cvd, spot, fut, gapDiff);
+  renderNotaParadaCvd(sobreCvd);
   if (oi !== null) renderOiChart(oi);
   const whaleBars = seriesPoints(filasDe(whale), r => ts(r.bucket), r => r.whale_delta)
     .map(p => ({ ...p, color: p.value >= 0 ? COLORS.green : COLORS.red }));

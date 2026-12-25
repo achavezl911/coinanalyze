@@ -13,6 +13,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import asyncpg
 import pytest
@@ -130,7 +131,10 @@ async def contado(conn, minutos, compra=0.0, venta=0.0):
 
 
 async def divergencia(conn, interval="5min", limit=12):
-    return await series.cvd_divergence(peticion(conn), ACTIVO, interval, limit)
+    """La ruta, un minuto despues del ultimo que tenga cualquiera de las dos patas (FIN1-N2: el sobre se mide hasta ahora)."""
+    ultimo = await conn.fetchval("SELECT GREATEST((SELECT max(ts) FROM ohlcv), (SELECT max(ts) FROM spot_trades_agg))")
+    with mock.patch.object(series, "_reloj", lambda: (ultimo or T) + MIN):
+        return await series.cvd_divergence(peticion(conn), ACTIVO, interval, limit)
 
 
 async def quita(conn, tabla, *minutos):
@@ -156,7 +160,8 @@ async def test_divergencia_con_todo_presente_es_la_de_siempre(conn) -> None:
     # Minutos nativos, no cubos de 5 min: 60 por pata.
     assert cuentas(r) == ({"ohlcv_1min": (60, 60), "spot_trades": (60, 60)}, True)
     assert r["coverage"]["served_window"]["expected_buckets"] == 120
-    assert set(r) == {"symbol", "interval", "rows", "tramos", "coverage"}
+    assert set(r) == {"symbol", "interval", "rows", "tramos", "coverage", "data_gaps"}
+    assert r["data_gaps"]["status"] == "clean" and r["data_gaps"]["age_seconds"] == 0
 
 
 def falta(pata, desde, minutos=1):
@@ -218,11 +223,12 @@ async def test_divergencia_con_un_minuto_de_contado_corto_no_dice_que_esta_compl
     """CAP7-N9: desde CAP-7 el minuto que se corta en un reinicio tiene fila. La cifra sale igual; «complete» no."""
     await futuro(conn, range(-15, 62))
     await contado(conn, range(-15, 62))
-    limpia = await divergencia(conn, interval)
+    lo_que_hay = 12 if interval == "5min" else 5  # a 15min hay cinco cubos: pedir doce es una ventana que no esta entera
+    limpia = await divergencia(conn, interval, lo_que_hay)
     assert limpia["coverage"]["served_window"]["complete"] is True
     for m, s in segundos.items():
         assert await conn.execute("UPDATE spot_trades_agg SET covered_seconds=$2 WHERE ts=$1", T + m * MIN, s) == "UPDATE 1"
-    r = await divergencia(conn, interval)
+    r = await divergencia(conn, interval, lo_que_hay)
     assert r["coverage"]["served_window"].pop("complete") is entera and limpia["coverage"]["served_window"].pop("complete")
     assert r == limpia
 
@@ -238,7 +244,11 @@ async def test_divergencia_da_lo_mismo_con_y_sin_fila_en_data_gap(conn, pata) ->
         sin_declarar = await divergencia(conn)
         await hueco(conn, *identidad, T + 32 * MIN, T + 33 * MIN)
         declarado = await divergencia(conn)
-        assert sin_declarar == declarado
+        # el sobre si dice si lo apunto alguien; las cifras y la cobertura son las mismas
+        pata_de = {b["leg"]: b for b in declarado["data_gaps"]["legs"]}[pata]
+        assert pata_de["status"] == "declared" and len(pata_de["requested_window"]["declared"]) == 1
+        assert sin_declarar["data_gaps"]["status"] == "clean"
+        assert {k: v for k, v in sin_declarar.items() if k != "data_gaps"} == {k: v for k, v in declarado.items() if k != "data_gaps"}
         await conn.execute("DELETE FROM data_gap")
         await futuro(conn, [32])
         await contado(conn, [32])
@@ -446,6 +456,14 @@ def oraculo(fut, spot, declarados, paso, limite):
     return filas, malos
 
 
+def no_llega(datos, ahora, paso, limite, tope):
+    """FIN1-N2: el ultimo minuto de la pata acabo hace mas de ``tope`` segundos, o a los ``limite`` cubos cerrados de ahora les
+    faltan mas que los que caben en ese tope."""
+    fin = ahora // paso
+    vacios = sum(not any(m in datos for m in range(c * paso, (c + 1) * paso)) for c in range(fin - limite, fin))
+    return (ahora - max(datos) - 1) * 60 > tope or vacios > -(-tope // (paso * 60))
+
+
 def ventana_al_azar(azar, paso):
     """Dos patas con minutos sueltos y trozos seguidos ausentes: {pata: {minuto: USD}}."""
     largo = azar.randint(paso + 1, 200)
@@ -461,7 +479,7 @@ def ventana_al_azar(azar, paso):
 
 async def test_divergencia_contra_un_oraculo_en_300_ventanas_al_azar(conn) -> None:
     azar = random.Random(341)
-    nulas = cortadas = 0
+    nulas = cortadas = enteras = cortas = 0
     for n in range(300):
         paso, limite = azar.choice([1, 3, 5, 15]), azar.randint(10, 40)
         for tabla in ("ohlcv", "spot_trades_agg", "data_gap"):
@@ -504,9 +522,14 @@ async def test_divergencia_contra_un_oraculo_en_300_ventanas_al_azar(conn) -> No
             rangos = [x for t in r["tramos"] for x in t["missing_minutes"] if x["leg"] == pata]
             minutos = [(x["start"] - T) // MIN + i for x in rangos for i in range(x["minutes"])]
             assert minutos == sorted(malos[pata]) and all(x["end"] - x["start"] == x["minutes"] * MIN for x in rangos), n
-        assert r["coverage"]["served_window"]["complete"] is not bool(malos["fut"] | malos["spot"]), n
+        ahora = max(max(datos["fut"]), max(datos["spot"])) + 1
+        corta = any(no_llega(datos[p], ahora, paso, limite, tope) for p, tope in (("fut", 120), ("spot", 300)))
+        assert r["coverage"]["served_window"]["complete"] is not bool(malos["fut"] | malos["spot"] or corta), n
+        enteras += r["coverage"]["served_window"]["complete"]
+        cortas += corta and not (malos["fut"] | malos["spot"])
         nulas += sum(f["cvd_diff"] is None for f in r["rows"])
         cortadas += len(r["tramos"]) > 1
+    assert enteras > 10 and cortas > 2, (enteras, cortas)
     assert nulas > 500 and cortadas > 100, "el azar tiene que haber cortado de verdad"
 
 

@@ -2753,13 +2753,44 @@
     },
     "status": "null"
    },
+   "data_gaps": {
+    "age_seconds": "num",
+    "as_of,status": "texto",
+    "legs": {
+     "[]": {
+      "age_seconds,max_age_seconds": "num",
+      "as_of,feed,leg,market,status,symbol": "texto",
+      "exchanges": {"[]": "texto"},
+      "requested_window": {"declared": "[]", "limit,undeclared_buckets": "num", "window_end,window_start": "texto"}
+     }
+    },
+    "requested_window": {"limit": "num", "window_end,window_start": "texto"}
+   },
    "interval,symbol": "texto",
    "rows": {"[]": {"bucket": "texto", "cvd_diff,cvd_fut,cvd_spot": "null|num", "tramo": "num"}},
    "tramos": {
     "[]": {"bars": "num", "end,start": "texto", "missing_minutes": {"[]": {"end,leg,start": "texto", "minutes": "num"}}}
    }
   },
-  "vacia": {"coverage": {"served_window": "null", "status": "texto"}, "interval,symbol": "texto", "rows,tramos": "[]"}
+  "vacia": {
+   "coverage": {"served_window": "null", "status": "texto"},
+   "data_gaps": {
+    "age_seconds,as_of": "null",
+    "legs": {
+     "[]": {
+      "age_seconds,as_of": "null",
+      "exchanges": {"[]": "texto"},
+      "feed,leg,market,status,symbol": "texto",
+      "max_age_seconds": "num",
+      "requested_window": {"declared": "[]", "limit,undeclared_buckets": 576, "window_end,window_start": "texto"}
+     }
+    },
+    "requested_window": {"limit": 576, "window_end,window_start": "texto"},
+    "status": "texto"
+   },
+   "interval,symbol": "texto",
+   "rows,tramos": "[]"
+  }
  },
  "cvd/spot": {
   "con_dato": {
