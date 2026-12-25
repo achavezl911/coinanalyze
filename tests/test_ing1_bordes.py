@@ -50,17 +50,19 @@ FIN = INI + CUBOS * M5
 class Directo:
     """La consulta de los cubos con sucesos de nuestro canal: devuelve los que se le digan, desordenados y con uno de fuera."""
 
-    def __init__(self, *oidos) -> None:
-        self.oidos = oidos
+    def __init__(self, *oidos, usd: float = ingest.OIDO_MINIMO_USD) -> None:
+        self.oidos, self.usd = oidos, usd
 
     async def fetch(self, _sql, _symbols, desde, hasta):
-        return [{"symbol": s, "cubo": c} for s, c in reversed(self.oidos) if desde <= c < hasta] + [{"symbol": "OTRO", "cubo": INI}]
+        return [{"symbol": s, "cubo": c, "usd": self.usd} for s, c in reversed(self.oidos) if desde <= c < hasta] + [
+            {"symbol": "OTRO", "cubo": INI, "usd": 1e9}]
 
 
-async def _faltan(vacios: dict[str, set[int]], *oidos: tuple[str, int]) -> ingest.SinLiquidaciones:
+async def _faltan(vacios: dict[str, set[int]], *oidos: tuple[str, int], usd: float = ingest.OIDO_MINIMO_USD) -> ingest.SinLiquidaciones:
     """`vacios`: los cubos sin fila, contados desde el final (0 = el ultimo)."""
     presentes = {s: {FIN - (n + 1) * M5 for n in range(CUBOS) if n not in vacios.get(s, set())} for s in SIMBOLOS}
-    return await ingest._liquidaciones_que_faltan(Directo(*((s, FIN - (n + 1) * M5) for s, n in oidos)), SIMBOLOS, presentes, INI, FIN)
+    directo = Directo(*((s, FIN - (n + 1) * M5) for s, n in oidos), usd=usd)
+    return await ingest._liquidaciones_que_faltan(directo, SIMBOLOS, presentes, INI, FIN)
 
 
 def _tramo(desde: int, hasta: int) -> tuple[datetime, datetime]:
@@ -68,19 +70,19 @@ def _tramo(desde: int, hasta: int) -> tuple[datetime, datetime]:
     return FIN - desde * M5, FIN - hasta * M5
 
 
-@pytest.mark.parametrize(("cuantos", "declara"), [(1, False), (5, False), (11, False), (12, True), (13, True), (35, True), (36, True)])
+@pytest.mark.parametrize(("cuantos", "declara"), [(1, False), (14, False), (23, False), (24, True), (25, True), (35, True), (36, True)])
 @pytest.mark.parametrize("al_final", [False, True])
-async def test_los_tres_a_la_vez_una_hora(cuantos, declara, al_final) -> None:
+async def test_los_tres_a_la_vez_dos_horas(cuantos, declara, al_final) -> None:
     primero = 0 if al_final else 100
     sin = await _faltan({s: set(range(primero, primero + cuantos)) for s in SIMBOLOS})
     assert sin.tramos == {s: [_tramo(primero + cuantos, primero)] if declara else [] for s in SIMBOLOS}
     assert sin.calla is (cuantos == 36 and al_final), "healthz sigue con el limite del latido"
 
 
-async def test_doce_sin_los_tres_a_la_vez_es_silencio() -> None:
-    """Doce vacios en cada uno, pero en el cubo once hay una fila de SOL: a la vez solo son once."""
-    vacios = {s: set(range(100, 112)) for s in SIMBOLOS}
-    vacios[SOL] -= {111}
+async def test_24_sin_los_tres_a_la_vez_es_silencio() -> None:
+    """24 vacios en cada uno, pero en el ultimo hay una fila de SOL: a la vez solo son 23."""
+    vacios = {s: set(range(100, 124)) for s in SIMBOLOS}
+    vacios[SOL] -= {123}
     assert not any((await _faltan(vacios)).tramos.values())
 
 
@@ -97,6 +99,37 @@ async def test_un_cubo_vacio_con_un_suceso_nuestro_falta_y_sin_el_no() -> None:
     assert (await _faltan({BTC: {50}}, (BTC, 50))).tramos == {BTC: [_tramo(51, 50)], ETH: [], SOL: []}
     assert not any((await _faltan({BTC: {50}}, (ETH, 50), (BTC, 51))).tramos.values()), "el suceso es de otro activo, o de otro cubo"
     assert (await _faltan({BTC: {50, 51, 52, 60}}, (BTC, 51), (BTC, 51))).tramos[BTC] == [_tramo(53, 50)], "la racha entera, y solo esa"
+
+
+async def test_lo_que_oimos_tiene_que_pesar() -> None:
+    """Un suceso suelto que el proveedor se deja (91 USD el 12-21) no calla un dia la suma de las tres monedas. Se juzga la racha entera."""
+    minimo = ingest.OIDO_MINIMO_USD
+    for usd in (91.12, 3919.0, minimo - 0.01):
+        assert not any((await _faltan({BTC: {50}}, (BTC, 50), usd=usd)).tramos.values()), usd
+    assert (await _faltan({BTC: {50}}, (BTC, 50), usd=minimo)).tramos[BTC] == [_tramo(51, 50)]
+    dos = {BTC: {50, 51}}
+    assert (await _faltan(dos, (BTC, 50), (BTC, 51), usd=minimo / 2)).tramos[BTC] == [_tramo(52, 50)], "entre los dos cubos si pesan"
+    assert not any((await _faltan({BTC: {50, 52}}, (BTC, 50), (BTC, 52), usd=minimo / 2)).tramos.values()), "dos rachas, cada una la suya"
+    assert not any((await _faltan({BTC: {0, 1}}, (BTC, 1), usd=91.12)).tramos.values()), "al final igual: no corta el certificado"
+
+
+async def test_un_suceso_suelto_no_calla_la_foto(monkeypatch) -> None:
+    """La forma del 12-21 en 140: BTC sin fila en un cubo de hace 10 h y 91 USD nuestros en el. Con 10.000, si calla."""
+    arregla(monkeypatch)
+    ahora = en_punto()
+    cubo = ahora - 10 * HORA
+    async with mercado(*TABLAS) as c:
+        await siembra_velas(c, ahora - 26 * HORA, ahora + 2 * M5)
+        for usd, hay in ((91.12, True), (ingest.OIDO_MINIMO_USD, False)):
+            await c.execute("DELETE FROM liquidations_realtime")
+            await c.executemany("INSERT INTO liquidations_realtime(ts,symbol,exchange,side,notional_usd,price,qty,event_id)"
+                                " VALUES ($1,$2,'binance','short',$3,45558.9,0.002,$4)",
+                                [(cubo + k * M5 / 60, BTC, usd / 2, f"suelto{k}") for k in (1, 2)])
+            await _ciclo(c, None, cambia=_sin([BTC], cubo, cubo + M5))
+            fotos = await c.fetch("SELECT DISTINCT ON (symbol) symbol, long_liq_24h FROM metrics_snapshot ORDER BY symbol, ts DESC")
+            assert [f["long_liq_24h"] is not None for f in fotos] == [hay] * 3, usd
+            motivos = [f["detection_reason"] for f in await c.fetch("SELECT detection_reason FROM data_gap WHERE feed='liquidations_history'")]
+            assert motivos == ([] if hay else ["liquidation history has no rows: our own realtime channel heard 10000 USD"])
 
 
 async def test_el_ultimo_cubo_puede_no_haber_llegado() -> None:
@@ -142,10 +175,10 @@ def _sin(simbolos, desde, hasta, serie="liquidation-history"):
 
 
 async def test_el_tramo_se_declara_una_vez_y_se_cierra_cuando_llega(monkeypatch) -> None:
-    """Dos horas de los tres: una fila por activo aunque se repita la pasada; a medias sigue abierto lo que falta; entero, se cierra."""
+    """Cuatro horas de los tres: una fila por activo aunque se repita la pasada; a medias sigue abierto lo que falta; entero, se cierra."""
     arregla(monkeypatch)
     ahora = en_punto()
-    ini, fin = ahora - 10 * HORA, ahora - 8 * HORA
+    ini, fin = ahora - 10 * HORA, ahora - 6 * HORA
 
     async def huecos():
         return [tuple(f) for f in await c.fetch(
@@ -159,8 +192,8 @@ async def test_el_tramo_se_declara_una_vez_y_se_cierra_cuando_llega(monkeypatch)
             assert foto["long_liq_24h"] is None and foto["price"] is not None
         # por orden: el latido solo da la alarma en la pasada que declara
         assert "alarma" not in await c.fetchval("SELECT detail FROM pipeline_heartbeat WHERE service='ingest:metrics_5m'")
-        await _ciclo(c, None, cambia=lambda e, r: _sin([SOL], ini, fin)(e, _sin(SIMBOLOS, ini, ini + HORA)(e, r)))
-        assert await huecos() == [(s, ini, fin) for s in SIMBOLOS], "sigue faltando una hora"
+        await _ciclo(c, None, cambia=lambda e, r: _sin([SOL], ini, fin)(e, _sin(SIMBOLOS, ini, ini + 2 * HORA)(e, r)))
+        assert await huecos() == [(s, ini, fin) for s in SIMBOLOS], "siguen faltando dos horas"
         await _ciclo(c, None, cambia=_sin([SOL], ini, fin))
         assert await huecos() == [], "eran los tres a la vez: SOL solo, callado, es silencio"
         foto = await c.fetchrow("SELECT * FROM metrics_snapshot WHERE symbol=$1 ORDER BY ts DESC LIMIT 1", BTC)

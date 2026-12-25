@@ -529,9 +529,10 @@ serie que falta queda declarada en `data_gap`. Pasados 150 s de ciclo no se pide
 La foto no da por actual lo viejo, lo diga o no un hueco. Con la última vela de 1 min a más de 3 minutos del corte salen sin dato el precio y
 las cifras de futuros; con la última barra de 5 min a más de 15, el interés abierto, el funding o el funding previsto, cada uno por la suya.
 
-Un cubo sin liquidaciones es normal y no se dice. Falta de verdad cuando nuestro canal en directo de Binance oyó algo en él, o cuando les faltan
-12 seguidos (una hora) a las tres monedas a la vez; en la semana medida lo más largo fueron 5. Al final de la ventana vale además, para una
-moneda sola, el límite de 36 del latido.
+Un cubo sin liquidaciones es normal y no se dice. Falta de verdad cuando nuestro canal en directo de Binance oyó 10.000 USD o más en el tramo sin
+filas, o cuando les faltan 24 cubos seguidos (dos horas) a las tres monedas a la vez; en cuatro meses lo más largo en calma fueron 14. Por debajo
+de 10.000 USD no se dice: el proveedor se deja algún suceso suelto (del 15 al 21 de diciembre, cinco cubos, 3.919 USD el mayor) y la suma de 24 h
+queda corta en eso. Al final de la ventana vale además, para una moneda sola, el límite de 36 del latido.
 
 - Si falta **el final**, el latido `ingest:liquidations_history` certifica solo hasta el último cubo que vino. Con 36 cubos
   (3 h) se pone `degraded` con `missing_tail`, a la vez que `ingest:metrics_5m`: el límite de `healthz` no cambia.

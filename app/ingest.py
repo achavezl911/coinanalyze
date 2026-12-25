@@ -682,10 +682,15 @@ async def _reconcile_response_cadence(
 # OJO3-02 · CUANDO UN CUBO DE LIQUIDACIONES SIN FILA NO ES SILENCIO. El proveedor no publica el cubo sin liquidaciones, asi que uno vacio
 # no prueba nada. Medido en la MUESTRA de 140 (12-07 a 12-14, 2.014 cubos por moneda, 2.189 de ellos sin fila entre las tres): en
 # ninguno de los vacios trajo nuestro directo de binance una sola liquidacion, y los tres activos a la vez no pasaron de 5 cubos vacios
-# seguidos (un activo solo, de 17). Por eso lo que falta, falta de verdad si nuestro directo tiene ahi un suceso, o si a los tres a la
-# vez les faltan CUBOS_A_LA_VEZ seguidos: 12, una hora, mas del doble de lo visto. Al final de la ventana vale ademas, para un activo
-# solo, el limite que ya tenia el latido (LATIDO_VACIOS_LIQUIDACIONES).
-CUBOS_A_LA_VEZ = 12
+# seguidos (un activo solo, de 17). Por eso lo que falta, falta de verdad si nuestro directo oyo ahi OIDO_MINIMO_USD, o si a los tres a la
+# vez les faltan CUBOS_A_LA_VEZ seguidos. Al final de la ventana vale ademas, para un activo solo, el limite que ya tenia el latido
+# (LATIDO_VACIOS_LIQUIDACIONES).
+# Los dos limites, medidos en 140 (auditoria, 12-25). El dinero, en 45 dias: el proveedor se deja sucesos sueltos, 5 cubos de 24.000 (del
+# 12-15 al 12-21), de 72 a 3.919 USD; declararlos callaba un dia entero las sumas de las tres monedas por 91 USD. 10.000 deja 2,5x y no
+# llega al 1 % de las 24 h de SOL en un dia flojo (1,2 M). Los tres a la vez, en 130 dias: callaron 14 cubos seguidos dos fines de
+# semana; 24, dos horas, deja 1,7x.
+OIDO_MINIMO_USD = 10_000.0
+CUBOS_A_LA_VEZ = 24
 FEED_LIQUIDACIONES = "liquidations_history"  # el que ya mira /api/liquidations; «liquidations» son los huecos del canal en directo
 FUENTE_LIQUIDACIONES = "ingest.liquidations_history"
 A_LA_VEZ = "all symbols at once"  # va en el motivo: con que hay que cerrar la fila
@@ -695,7 +700,7 @@ class SinLiquidaciones(NamedTuple):
     """Lo que a la tabla le falta y el silencio no explica, por activo, en la ventana del barrido."""
 
     tramos: dict[str, list[tuple[datetime, datetime]]]  # todos
-    con_sucesos: set[tuple[str, datetime]]  # los cubos sin fila en que nuestro directo si oyo algo
+    con_sucesos: dict[tuple[str, datetime], float]  # los cubos sin fila en que nuestro directo si oyo algo, y cuantos USD
     calla: bool  # a alguno le faltan al final los del limite del latido (LATIDO_VACIOS_LIQUIDACIONES): el certificado no esta sano
 
 
@@ -710,6 +715,11 @@ def _rachas(cubos: Iterable[datetime]) -> list[tuple[datetime, datetime]]:
     return tramos
 
 
+def _oido(con_sucesos: dict[tuple[str, datetime], float], symbol: str, desde: datetime, hasta: datetime) -> float:
+    """Los USD que nuestro directo oyo de ``symbol`` en los cubos sin fila de [desde, hasta)."""
+    return sum(usd for (quien, cubo), usd in con_sucesos.items() if quien == symbol and desde <= cubo < hasta)
+
+
 async def _liquidaciones_que_faltan(
     conn: asyncpg.Connection,
     symbols: Sequence[str],
@@ -721,11 +731,11 @@ async def _liquidaciones_que_faltan(
     pasada dentro. El ultimo cubo no se mira por el directo: puede no haber llegado aun, y el certificado ya no cuenta con el."""
     rejilla = [start + CUBO_5M * i for i in range(int((end - start) / CUBO_5M))]
     vacios = {s: {c for c in rejilla if c not in presentes[s]} for s in symbols}
-    oidos = {(f["symbol"], f["cubo"]) for f in await conn.fetch(
-        "SELECT DISTINCT symbol, date_bin('5 minutes', ts, '1970-01-01'::timestamptz) AS cubo FROM liquidations_realtime"
-        " WHERE symbol = ANY($1::text[]) AND exchange = 'binance' AND ts >= $2 AND ts < $3",
+    oidos = {(f["symbol"], f["cubo"]): float(f["usd"]) for f in await conn.fetch(
+        "SELECT symbol, date_bin('5 minutes', ts, '1970-01-01'::timestamptz) AS cubo, sum(notional_usd) AS usd"
+        " FROM liquidations_realtime WHERE symbol = ANY($1::text[]) AND exchange = 'binance' AND ts >= $2 AND ts < $3 GROUP BY 1, 2",
         list(symbols), start, end - ENTREGA_TARDIA)}
-    con_sucesos = {(s, c) for s, c in oidos if c in vacios.get(s, ())}
+    con_sucesos = {(s, c): usd for (s, c), usd in oidos.items() if c in vacios.get(s, ())}
     a_la_vez = set.intersection(*vacios.values()) if len(symbols) > 1 else set()
     de_todos = {c for a, b in _rachas(a_la_vez) if (b - a) / CUBO_5M >= CUBOS_A_LA_VEZ for c in rejilla if a <= c < b}
     calla = False
@@ -733,9 +743,8 @@ async def _liquidaciones_que_faltan(
     for s in symbols:
         suyos = set(de_todos)
         for a, b in _rachas(vacios[s]):
-            primero = min((c for quien, c in con_sucesos if quien == s and a <= c < b), default=None)
             largo_al_final = b == end and (b - a) / CUBO_5M >= LATIDO_VACIOS_LIQUIDACIONES
-            if largo_al_final or primero is not None:
+            if largo_al_final or _oido(con_sucesos, s, a, b) >= OIDO_MINIMO_USD:
                 suyos |= {c for c in vacios[s] if a <= c < b}
             calla |= largo_al_final  # antes de ese limite el certificado se corta, pero healthz, que mira su estado, sigue como estaba
         tramos[s] = _rachas(suyos)
@@ -777,8 +786,9 @@ async def _declara_liquidaciones(
         for a, b in tramos:
             if a == start or b == end or any(f["symbol"] == s and f["start_ts"] <= a and b <= f["end_ts"] for f in abiertas):
                 continue
-            sucesos = sum(1 for quien, c in sin.con_sucesos if quien == s and a <= c < b)
-            motivo = (f"{sucesos} buckets with our own realtime events" if sucesos else f"{A_LA_VEZ}, {CUBOS_A_LA_VEZ} or more buckets")
+            oido = _oido(sin.con_sucesos, s, a, b)
+            motivo = (f"our own realtime channel heard {oido:.0f} USD" if oido >= OIDO_MINIMO_USD
+                      else f"{A_LA_VEZ}, {CUBOS_A_LA_VEZ} or more buckets")
             gap_id = await record_data_gap(
                 conn, feed=FEED_LIQUIDACIONES, feed_class="event_stream", exchange="binance", market="perpetual", symbol=s,
                 granularity="5min", start=a, end=b, evidence_type="source_failure",

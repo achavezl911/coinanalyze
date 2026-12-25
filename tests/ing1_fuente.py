@@ -61,10 +61,11 @@ class Fuente:
         return {"t": t, "o": v, "h": v, "l": v, "c": v}
 
     async def siembra_directo(self, conn, desde: datetime, hasta: datetime) -> None:
-        """Un suceso de binance en cada cubo con liquidaciones, que es lo que se midio: ninguno en los vacios."""
+        """Un suceso de binance en cada cubo con liquidaciones, que es lo que se midio: ninguno en los vacios. Cada uno pesa lo que hace falta
+        para que su cubo solo ya cuente (app/ingest.py OIDO_MINIMO_USD)."""
         await conn.executemany(
             "INSERT INTO liquidations_realtime(ts,symbol,exchange,side,notional_usd,price,qty,event_id)"
-            " VALUES ($1,$2,'binance','long',1000,100,10,$3)",
+            " VALUES ($1,$2,'binance','long',10000,100,100,$3)",
             [(datetime.fromtimestamp(t + 7, UTC), s, f"{s}{t}") for s in SIMBOLOS
              for t in range(int(desde.timestamp()), int(hasta.timestamp()), 300) if self.hubo_liquidacion(s, t)])
 
