@@ -18,7 +18,7 @@ from app import orderflow_lectura
 from app.config import SIMBOLO_POR_NOMBRE, SUPPORTED_SYMBOLS, activo_pedido, get_settings
 from app.daily_agg import liquidaciones_que_faltan
 from app.data_gaps import GapRequirement, blocking_requirement_keys
-from app.interpretation import daily_flow_read, motivo_sin_racha
+from app.interpretation import daily_flow_read, motivo_sin_racha, racha_diaria
 from app.scalp_logic import as_float
 from app.signal_replay import con_la_regla_vigente, regla_vigente
 
@@ -249,13 +249,16 @@ async def daily_data(
           SELECT * FROM daily_session_agg
           WHERE symbol=$1 AND ($3::date IS NULL OR session_date <= $3)
           ORDER BY session_date DESC LIMIT $2
-        ), segmented AS (
-          SELECT selected.*,
-                 SUM(CASE WHEN cvd_spot_usd IS NULL THEN 1 ELSE 0 END)
-                   OVER (ORDER BY session_date) AS spot_gap_group,
-                 SUM(CASE WHEN cvd_diff_usd IS NULL THEN 1 ELSE 0 END)
-                   OVER (ORDER BY session_date) AS diff_gap_group
+        ), dated AS (  -- una fecha SIN FILA reinicia el acumulado igual que un NULL: la regla de DAILY_HISTORY_QUERY (TAB-1, F9)
+          SELECT selected.*, COALESCE(session_date - lag(session_date) OVER (ORDER BY session_date) > 1, false) AS after_absent
           FROM selected
+        ), segmented AS (
+          SELECT dated.*,
+                 SUM(CASE WHEN cvd_spot_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+                   OVER (ORDER BY session_date) AS spot_gap_group,
+                 SUM(CASE WHEN cvd_diff_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+                   OVER (ORDER BY session_date) AS diff_gap_group
+          FROM dated
         )
         SELECT s.session_date,s.symbol,s.cvd_spot_usd,s.cvd_fut_usd,s.cvd_diff_usd,
                s.cvd_fut_2v_usd,s.cvd_diff_2v_usd,s.cvd_fut_2v_minutes,
@@ -314,18 +317,7 @@ async def daily_data(
                     row[clasificacion] = "sin_dato"
     # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana (LR5-N3).
     measured = bool(values) and as_float(values[-1].get("cvd_spot_usd")) is not None
-    streak: int | None = 0 if measured else None
-    for row in reversed(values if measured else []):
-        spot = as_float(row.get("cvd_spot_usd"))
-        if spot is None or spot == 0:
-            break
-        sign = 1 if spot > 0 else -1
-        if streak == 0:
-            streak = sign
-        elif (streak > 0 and sign > 0) or (streak < 0 and sign < 0):
-            streak += sign
-        else:
-            break
+    streak = racha_diaria(values) if measured else None
     return {
         "symbol": symbol,
         "streak": streak,
