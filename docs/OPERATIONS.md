@@ -1161,8 +1161,8 @@ un `INSERT` a la vez que los minutos. Con la tabla cerrada: hasta 10 s de cerrar
 
 `ORDERFLOW_UMBRAL_7_DIAS=1` en `/etc/coinalyze/coinalyze.env`, y reiniciar `coinalyze-orderflow`, hace que el umbral se calibre con los últimos 7 días
 completos de los 14 anteriores, aunque no sean seguidos. Viene **apagado**: con los tres días de cinta medidos, lo que se pinta como grande o muy grande
-cambia más de un 20 %. Sin esa línea manda la regla de siempre, la semana natural entera, que también calibra (y mueve lo mismo) el primer lunes en
-que la tenga.
+cambia más de un 20 %. `ORDERFLOW_UMBRAL_SEMANA=1` enciende en su lugar la regla de la semana natural entera, que mueve lo mismo el primer lunes en que
+la tenga. Sin ninguna de las dos (así viene desde el tren 16, CTR1-N8) el umbral vigente no cambia: encender una es decisión del operador.
 
 - Completo es el 98 % (V-12) de los USD de `orderflow_minuto` en el histograma y de los segundos oídos, en perp y en spot.
 - `orderflow_umbral_dias` en el journal dice qué días usa y cuáles deja fuera y por qué; con menos de 7, `el umbral sigue como estaba`.

@@ -218,6 +218,13 @@ def umbral_movil() -> bool:
     return os.environ.get("ORDERFLOW_UMBRAL_7_DIAS") == "1"
 
 
+def umbral_calibra() -> bool:
+    """CTR1-N8 · El umbral no cambia solo: lo calibra la regla de la semana natural (ORDERFLOW_UMBRAL_SEMANA=1) o la de los 7 ultimos dias
+    completos (umbral_movil), y sin ninguna de las dos sigue el vigente. La de la semana estaba siempre en marcha, y el primer lunes con siete
+    dias enteros movia lo mismo que la otra sin que nadie lo decidiera."""
+    return umbral_movil() or os.environ.get("ORDERFLOW_UMBRAL_SEMANA") == "1"
+
+
 async def _incompletos(conn: Any, activo: str, a: date, b: date) -> dict[date, str]:
     """Por que no cuenta cada dia de [a, b); '' si esta completo. Completo (V-12): su histograma tiene COMPLETO de los USD de
     orderflow_minuto y se oyo COMPLETO de sus segundos, en perp y en spot."""

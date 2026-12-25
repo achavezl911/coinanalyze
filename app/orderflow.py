@@ -112,6 +112,7 @@ from app.orderflow_juicio import (  # noqa: F401
     dias_del_umbral,
     escalon,
     juzga_dia,
+    umbral_calibra,
     umbral_de,
     umbral_movil,
 )
@@ -1439,7 +1440,7 @@ async def vuelta_horaria(pool: asyncpg.Pool, own: ServiceOwnership | None, avisa
         LOGGER.exception("orderflow_tamanos_failed")
     try:
         semana = datetime.now(UTC).isocalendar()[:2]
-        for activo, tipo, nivel, accion, k, dias in await recalcula_umbrales(pool, own):
+        for activo, tipo, nivel, accion, k, dias in (await recalcula_umbrales(pool, own) if umbral_calibra() else ()):
             if accion == "nuevo":
                 LOGGER.warning("orderflow_umbral_nuevo symbol=%s tipo=%s nivel=%s escalon=%d usd=%s dias=%d",
                                activo, tipo, nivel, k, borde_usd(k), dias)
