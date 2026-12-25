@@ -46,15 +46,14 @@
     let r;
     try {
       const op = { headers: { Accept: 'application/json' }, cache: 'no-store' }, u = ruta();
-      // un despliegue de la API corta las conexiones ~1-2 s: un solo reintento a los 2 s
-      const x = await fetch(u, op).catch(() => new Promise((ok) => setTimeout(ok, 2000)).then(() => fetch(u, op)));
+      const x = await pideOtraVez(u, op);
       if (!x.ok) {
         let det = '';
         try { det = (await x.json()).detail || ''; } catch (e) { /* no JSON */ }
         r = { datos: null, error: 'HTTP ' + x.status + (det ? ' · ' + (typeof det === 'string' ? det : JSON.stringify(det)) : ''), t: t0 };
       } else r = { datos: await x.json(), error: null, t: ahoraS() };
     } catch (e) {
-      r = { datos: null, error: 'sin conexión con el API', t: t0 };
+      r = { datos: null, error: motivoDeRed(e), t: t0 };
     }
     E.cargando = false;
     E.cache[k] = r.datos || !c ? r : Object.assign({}, c, { error: r.error });

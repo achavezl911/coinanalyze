@@ -31,7 +31,7 @@ function renderGlobalBar(health) {
     const ultimo = lastEndpointError();
     err.textContent = ultimo ? `Error: ${ultimo.path.split('?')[0]}${ultimo.count > 1 ? ` (+${ultimo.count - 1})` : ''}` : 'Sin errores';
     err.className = `live-pill ${ultimo ? 'estado-malo' : 'neutral'}`;
-    err.title = ultimo ? `${ultimo.path} — ${ultimo.message}` : 'Ningún endpoint ha fallado';
+    err.title = ultimo ? `${ultimo.path} — ${ultimo.message}, desde las ${horaUTC(ultimo.desde)}` : 'Ningún endpoint ha fallado';
   }
 }
 

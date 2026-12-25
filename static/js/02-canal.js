@@ -5,22 +5,40 @@
 // El orden de los <script defer> de index.html ES el orden de este fichero: no se
 // reordena nada, porque en scripts clasicos un `const` de primer nivel solo existe a
 // partir del script que lo declara.
+// UNA PETICION TIENE UN PLAZO (CAB-1). Sin el, la que se queda colgada -la red de un telefono que cambia de antena- no falla nunca:
+// su refresco no acaba y lo de antes sigue en pantalla. nginx corta a los 30 s, asi que a los 35 ya no va a llegar nada. Vencido es
+// un fallo como los demas: se apunta, se dice, y el refresco siguiente la vuelve a pedir.
+const PLAZO_S = 35;
+function conPlazo(opciones) {
+  return typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { ...opciones, signal: AbortSignal.timeout(PLAZO_S * 1000) } : opciones;
+}
 async function api(path) {
-  const response = await fetch(path, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+  const response = await fetch(path, conPlazo({ headers: { Accept: 'application/json' }, cache: 'no-store' }));
   if (!response.ok) { const text = await response.text(); console.error('API_ERROR', path, response.status, text.slice(0, 500)); throw new Error(`${response.status} ${path}`); }
   return response.json();
 }
 // Un endpoint caido y un endpoint sin datos NO son lo mismo. Antes ambos devolvian el
 // fallback vacio y el operador leia "sin datos" ante un 500 de la API o un Postgres caido.
 // Ahora el error se conserva en state.errors y la barra global lo muestra.
+// Una ruta que se pide «desde hace un dia» lleva otra hora en cada URL: su fallo es el mismo, y al contestar se va. Devuelve desde cuando.
+function sueltaError(path) {
+  const ruta = p => p.replace(/&(?:desde|hasta)=[^&]*/g, '');
+  const suyos = Object.keys(state.errors || {}).filter(k => ruta(k) === ruta(path));
+  const desde = suyos.length ? Math.min(...suyos.map(k => state.errors[k].desde || Infinity)) : null;
+  for (const k of suyos) delete state.errors[k];
+  return Number.isFinite(desde) ? desde : null;
+}
 async function maybe(path, fallback) {
   try {
     const result = await api(path);
-    if (state.errors) delete state.errors[path];
+    sueltaError(path);
     return result;
   } catch (error) {
     if (state.errors) {
-      state.errors[path] = { message: String(error && error.message || error), at: Date.now() };
+      const at = Date.now();
+      const message = error && error.name === 'TimeoutError' ? `sin respuesta en ${PLAZO_S} s` : String(error && error.message || error);
+      const desde = sueltaError(path) || at; // el primero de los seguidos
+      state.errors[path] = { message, at, desde };
     }
     console.error('endpoint fallo', path, error);
     return fallback;

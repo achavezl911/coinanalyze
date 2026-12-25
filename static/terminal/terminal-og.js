@@ -52,19 +52,10 @@ function ruta(id, activo) {
   return '/api/orderflow/grandes-' + id + '?' + q.toString();
 }
 
-// Un despliegue de la API corta las conexiones ~1-2 s: un solo reintento a los 2 s antes de declarar FALTA DATO.
-async function traer(url) {
-  const op = { headers: { Accept: 'application/json' }, cache: 'no-store' };
-  try { return await fetch(url, op); } catch (e) {
-    await new Promise((ok) => setTimeout(ok, 2000));
-    return fetch(url, op);
-  }
-}
-
 async function pedir(id, activo) {
   const t0 = ahoraS();
   try {
-    const r = await traer(ruta(id, activo));
+    const r = await pideOtraVez(ruta(id, activo), { headers: { Accept: 'application/json' }, cache: 'no-store' });
     if (!r.ok) {
       let det = '';
       try { det = (await r.json()).detail || ''; } catch (e) { /* cuerpo no JSON */ }
@@ -72,7 +63,7 @@ async function pedir(id, activo) {
     }
     return { estado: 'HECHO', datos: await r.json(), error: null, t: ahoraS() };
   } catch (e) {
-    return { estado: 'FALTA DATO', datos: null, error: 'sin conexión con el API', t: t0 };
+    return { estado: 'FALTA DATO', datos: null, error: motivoDeRed(e), t: t0 };
   }
 }
 

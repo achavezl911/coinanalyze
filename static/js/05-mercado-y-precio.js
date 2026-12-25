@@ -520,7 +520,8 @@ function renderWhaleActivity(bars, sobre) {
 }
 // EL ESTADO DE LA CONEXION SON DOS HECHOS, y ninguno tapa al otro: `salud` (lo que dice /api/healthz: null si aun no
 // contesto, 'ok' o 'bad') y `directo` (/api/stream: 'esperando' su primer mensaje, 'vivo' o 'muerto'). Cada uno llega por su
-// lado, y el punto y el texto los decide SOLO esta funcion. `fallo` es el del arranque: con el no hay ni sondeo que contar.
+// lado, y el punto y el texto los decide SOLO esta funcion. `muda` es la hora de la ultima salud que llego, cuando ya hace
+// demasiado (vigilaSondeo). `fallo` es el del arranque: con el no hay ni sondeo que contar.
 // El texto es corto porque comparte fila con los enlaces de arriba; la frase entera va en el title.
 function setConnection(hecho) {
   const c = { salud: null, directo: 'esperando', fallo: null, ...state.conexion, ...hecho };
@@ -533,6 +534,10 @@ function setConnection(hecho) {
   }
   if (c.fallo) {
     punto = 'bad'; texto = c.fallo;
+  } else if (c.muda) {
+    // la salud que se sabe es de entonces: con ella no se dice «En línea»
+    punto = 'bad'; texto = `Sin noticias desde las ${horaUTC(c.muda)}`;
+    frase = `La última respuesta del sondeo es de esa hora. Se vuelve a pedir cada 15 s${c.directo === 'vivo' ? '; el directo (precio, delta y libro) sí llega' : ''}.`;
   } else if (c.salud === 'bad') {
     punto = 'bad'; texto = c.directo === 'muerto' ? 'Pipeline degradado, sin directo' : 'Pipeline degradado';
   } else if (c.directo === 'vivo') {
