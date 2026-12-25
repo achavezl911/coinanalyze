@@ -180,7 +180,7 @@ def test_reglas_al_cruzar_un_cierre_de_4h_no_proponen_desde_la_vela_vieja(tmp_pa
     assert _filas(tmp_path, "rechazo") == []
 
 
-@pytest.mark.parametrize("admision, sale", [(900, "propuesta"), (901, "rechazo")])
+@pytest.mark.parametrize("admision, sale", [(900, "propuesta"), (901, None)])  # BOT-1: sin precio y fresco, espera sin sellar
 def test_el_precio_de_una_regla_tambien_se_juzga_con_la_admision(tmp_path, monkeypatch, reloj, admision, sale):
     T = D0 + 8 * 3600
     reloj[0] = float(T + 20)
@@ -188,9 +188,7 @@ def test_el_precio_de_una_regla_tambien_se_juzga_con_la_admision(tmp_path, monke
     v5["BTC"] = {t: (105.0,) * 4 for t in v5["BTC"]}
     _refresca(monkeypatch, reloj, T + admision, v5, _senal(T))
     _corre(tmp_path)
-    f, = _filas(tmp_path)
-    assert (f["tipo"], f["sello"]) == (sale, T + admision)
-    assert sale == "propuesta" or f["motivo"].startswith("sin precio de 140 al sellar")
+    assert [(f["tipo"], f["sello"]) for f in _filas(tmp_path)] == ([(sale, T + admision)] if sale else [])
 
 
 def test_reglas_tras_el_cruce_la_siguiente_corrida_sella_la_vela_nueva_una_vez(tmp_path, monkeypatch, reloj):

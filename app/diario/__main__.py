@@ -101,12 +101,18 @@ def resuelve_todo(L: lb.Libro, filas: list, v5: dict, ahora: int, publicas: dict
     return n, huecos
 
 
-def sella(L: lb.Libro, ps: list, v5: dict, ahora: int, vistos: set) -> tuple[int, int]:
+def sella(L: lb.Libro, ps: list, v5: dict, ahora: int, vistos: set, esperan: list | None = None) -> tuple[int, int]:
+    """Sin precio de 140, el aviso de una REGLA no se sella ni se rechaza: queda sin ver y `reglas` lo vuelve a dar en la
+    corrida siguiente mientras sea fresco (FRESCO_S), como espera el buzon. `esperan`: donde se apuntan los que se quedan asi;
+    sin ella (la rejilla, que se rehace sola) se rechaza."""
     s = r = 0
     for p in ps:
         if p["id"] in vistos:
             continue
         motivo = fu.valida(p, fu.precio(v5.get(p["activo"], {}), ahora), ahora, vistos)
+        if motivo == fu.SIN_PRECIO and esperan is not None:
+            esperan.append(f"{p['id']}: sin precio de 140, espera a la corrida siguiente")
+            continue
         if motivo:
             L.anade("rechazo", {"fuente": p["fuente"], "id": p["id"], "motivo": motivo, "cruda": None, "sello": ahora}, ahora)
             r += 1
@@ -147,7 +153,7 @@ def _corre(orden: str, carpeta: str, fija: int | None, red: bool, entregar: bool
         props, res = mc.operaciones(L.lee())
         abiertas = {(p["fuente"][6:], p["activo"]) for i, p in props.items() if p["fuente"].startswith("regla:") and i not in res}
         ps, est["notas"] = fu.reglas(v4, admision, abiertas)
-        est["reglas"] = sella(L, ps, v5, admision, vistos)
+        est["reglas"] = sella(L, ps, v5, admision, vistos, est["notas"])
         precios = {a: fu.precio(v5.get(a, {}), admision) for a in vl.ACTIVOS}
         est["buzon"] = fu.sella_buzon(L, buzon, precios, admision, vistos, fichs)
     else:

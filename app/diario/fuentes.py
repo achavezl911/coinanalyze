@@ -46,6 +46,7 @@ REGLAS = {
 STOP_MIN = 0.005  # el stop mas cerca que se sella: con 0.1 % un salto de apertura daba +0.48 R (R3b H6)
 REJILLA_PCT, REJILLA_STOP, REJILLA_OBJ, REJILLA_CADUCA_D, REJILLA_PLAZO_D = (0.02, 0.04, 0.06), 0.03, 0.06, 5, 10
 FRESCO_S = 3600
+SIN_PRECIO = "sin precio de 140 al sellar (vela de 5 min de hace mas de 15 min)"
 FORMATO = "diario-entradas/1"
 CAMPOS = ("id", "activo", "lado", "orden", "entrada", "stop", "objetivo", "caduca", "plazo_h", "riesgo_usd", "porque")
 ID_MAX, HONDO_MAX = 200, 20  # caracteres de un id del buzon; niveles de la propuesta cruda que se copian al libro
@@ -165,7 +166,7 @@ def valida(p: dict, px: float | None, ahora: int, vistos: set) -> str | None:
     if abs(p["entrada"] - p["stop"]) / p["entrada"] < STOP_MIN:
         return f"stop a {abs(p['entrada'] - p['stop']) / p['entrada']:.2%} de la entrada, minimo {STOP_MIN:.1%}"
     if px is None:
-        return "sin precio de 140 al sellar (vela de 5 min de hace mas de 15 min)"
+        return SIN_PRECIO
     if p["orden"] == "limite" and s * p["entrada"] >= s * px:
         return f"ya llena al sellar: limite {p['lado']} a {p['entrada']:g} con el precio en {px:g}"
     if p["orden"] == "mercado" and s * p["stop"] >= s * px:
