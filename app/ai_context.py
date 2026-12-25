@@ -44,7 +44,6 @@ from app.scalp_logic import (
     compute_scalp_summary,
     context_metadata,
     cross_asset,
-    cvd_matrix,
     data_quality,
     divergence_scan,
     feed_quality_view,
@@ -82,7 +81,7 @@ from app.scalp_logic import trend_matrix as _trend_matrix
 # la campana 132. Y se importa la FUNCION entera, no sus conjuntos de estados: el registro cierra
 # la puerta antes de mirar el estado -libro, cobertura- y ahi no guarda ninguna direccion.
 from app.signal_ledger import classify_signal_observation
-from app.ventana_corta import matriz
+from app.ventana_corta import cvd, matriz
 
 AIProfile = Literal["lite", "default", "pro", "max"]
 
@@ -1031,10 +1030,10 @@ async def _armar_sobre(
             ) + corte_de_las_liquidaciones(snap),
             "same_number_twice": (
                 "bajo 'repeatable_read', delta_matrix y cvd_matrix calculan cada ventana "
-                "comun de mas de 1 minuto y cada pata sobre LAS MISMAS filas, y structure_horizons.<h> "
-                "sale de la MISMA evaluacion que structure_detail.horizons.<h>. La de 1m no: en "
-                "delta_matrix acaba en el ultimo tramo de 5 s que ya han servido los dos mercados "
-                "(as_of menos *_end_gap_seconds, mas 5 s) y en cvd_matrix, en as_of"
+                "comun y cada pata sobre LAS MISMAS filas, y structure_horizons.<h> "
+                "sale de la MISMA evaluacion que structure_detail.horizons.<h>. La de 1m, en las "
+                "dos, no acaba en as_of sino en el ultimo tramo de 5 s que ya han servido los dos "
+                "mercados (as_of menos end_gap_seconds, mas 5 s)"
             ),
         },
         "generated_at": datetime.now(UTC).isoformat(),
@@ -1052,7 +1051,7 @@ async def _armar_sobre(
         "market_structure": await market_structure(conn, symbol, matrix_as_of),
         "structure_horizons": await horizon_structure(conn, symbol, matrix_as_of),
         "structure_detail": await structure_detail(conn, symbol, matrix_as_of),
-        "cvd_matrix": await cvd_matrix(conn, symbol, matrix_as_of),
+        "cvd_matrix": await cvd(conn, symbol, matrix_as_of),
         "passive_flow": await _passive_flow(conn, symbol, matrix_as_of),
         "trend_matrix": await _trend_matrix(conn, symbol, matrix_as_of),
         "oi_context": await oi_context(conn, symbol),

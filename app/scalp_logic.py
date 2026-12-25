@@ -2706,12 +2706,12 @@ async def _cvd_src(
     table: str,
     symbol: str,
     is_agg: bool,
-    as_of: datetime | None = None,
+    as_of: datetime | None = None, ventanas: tuple[tuple[str, int], ...] = _CVD_WINDOWS,
 ):
     """Net/gross flow per exchange, bounded by one explicit event-time cutoff."""
     cutoff = await resolve_matrix_as_of(conn, as_of)
     parts = []
-    for lab, sec in _CVD_WINDOWS:
+    for lab, sec in ventanas:
         parts.append(f"SUM(d) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' AND ts <= $2) AS w_{lab}")
         parts.append(f"SUM(gross) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' AND ts <= $2) AS v_{lab}")
         parts.append(
@@ -2745,7 +2745,7 @@ async def _cvd_src(
                 "volume": as_float(r[f"v_{lab}"]),
                 "n": int(r[f"n_{lab}"] or 0),
             }
-            for lab, _ in _CVD_WINDOWS
+            for lab, _ in ventanas
         }
         for r in rows
     }
@@ -2753,18 +2753,18 @@ async def _cvd_src(
 
 
 async def cvd_matrix(
-    conn: asyncpg.Connection, symbol: str, as_of: datetime | None = None
+    conn: asyncpg.Connection, symbol: str, as_of: datetime | None = None, ventanas: tuple[tuple[str, int], ...] = _CVD_WINDOWS
 ) -> dict[str, Any]:
     """CVD por ventana (1m-7d) spot/fut/diff por-venue. Ventanas cortas desde *_trades_realtime
     y spot largo desde agg 1min mas una cola realtime sin solapamiento."""
     ws = WS_SYMBOL_MAP[symbol]
     cutoff = await resolve_matrix_as_of(conn, as_of)
     rt_fut, rtf_lo, rtf_hi = await _cvd_src(
-        conn, "futures_trades_realtime", symbol, False, cutoff
+        conn, "futures_trades_realtime", symbol, False, cutoff, ventanas
     )
-    spot_flows = await spot_con_guarda(conn, ws, _CVD_WINDOWS, cutoff)
+    spot_flows = await spot_con_guarda(conn, ws, ventanas, cutoff)
     futures_requirements: list[GapRequirement] = []
-    for label, seconds in _CVD_WINDOWS:
+    for label, seconds in ventanas:
         start = cutoff - timedelta(seconds=seconds)
         for exchange in ("binance", "bybit"):
             futures_requirements.append(
@@ -2801,11 +2801,11 @@ async def cvd_matrix(
     # esta misma cola de realtime cubre. Ahora la ventana que el realtime no alcanza cae al
     # MISMO empalme que usa el spot. Lo que el realtime SI cubre no cambia de fuente ni de
     # cifra: solo se rellena lo que hoy es null.
-    fut_flows = await futures_flow_windows(conn, symbol, _CVD_WINDOWS, cutoff)
+    fut_flows = await futures_flow_windows(conn, symbol, ventanas, cutoff)
     # Las dos matrices viajan en el mismo /api/ai/context y deciden con la misma regla (app/flujo_ventana.py): medido en 140 el
     # 2026-09-01, SOL 8h daba -47 951 783 aqui y null alli. El hueco se publica como un hecho; ya no decide nada.
     fut_huecos = {lab: await max_internal_gap(conn, "futures_trades_realtime", symbol, "combined", sec, cutoff)
-                  for lab, sec in _CVD_WINDOWS if rtf_obs >= sec}
+                  for lab, sec in ventanas if rtf_obs >= sec}
 
     def pick_fut(sec, lab):
         spliced = (fut_flows.get(lab) or {}).get("combined") or {}
@@ -2830,7 +2830,7 @@ async def cvd_matrix(
         return c.get("delta"), c.get("volume"), bool(c.get("complete")) and c.get("delta") is not None
 
     windows = {}
-    for lab, sec in _CVD_WINDOWS:
+    for lab, sec in ventanas:
         fgap, fsource, freason = pick_fut(sec, lab)
         # 'realtime' o el empalme; la distincion importa porque la precision no es la misma.
         from_agg = fsource is not None and fsource != "realtime"

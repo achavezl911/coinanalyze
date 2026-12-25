@@ -127,3 +127,6 @@ ruta /api/profile lee futures_trades_realtime
 ruta /api/profile lee spot_trades_realtime
 ruta /api/dashboard/state ya no lee signal_execution_snapshot  # CERT1-N1: la tasa base la cuenta vigila_tasa_base cada hora
 ruta /api/dashboard/state ya no lee signal_outcome  # CERT1-N1: lo mismo
+# LEC-1: la ventana de 1 minuto acaba en el ultimo cubo de 5 s comun, que mira app/ventana_corta.py
+ruta /api/cvd-matrix lee futures_trades_realtime
+ruta /api/cvd-matrix lee spot_trades_realtime
