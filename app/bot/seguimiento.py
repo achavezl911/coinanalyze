@@ -313,11 +313,12 @@ def senales(d: dict, activo: str, ahora: int) -> tuple[list[dict], list[str]]:
                       f"{activo}: {usd / 1e6:.2f} M$ de {que} en {n} operaciones grandes de contado en 1 min, de los minutos mas"
                       " cargados de 10 dias", registro=True))
     # DIV: contado y perpetuo del bloque, sin `combined`
-    dc, dpp = _por_bloque(d["cont"]).get(b, 0.0), _por_bloque(d["perp"]).get(b, 0.0)
-    out.append(_c("DIV", "DIV", dc * dpp < 0 and abs(dc) >= co["div_cont"] and abs(dpp) >= co["div_perp"], None,
-                  f"{activo}: el contado {'compra' if dc > 0 else 'vende'} {abs(dc) / 1e6:.2f} M$ en 5 min y el perpetuo hace lo"
-                  f" contrario ({abs(dpp) / 1e6:.2f} M$). / Los dos mercados tiran en sentidos opuestos; despues hay algo mas de"
-                  " movimiento, sin lado medido."))
+    dc, dpp = _por_bloque(d["cont"]).get(b), _por_bloque(d["perp"]).get(b)
+    if dc is not None and dpp is not None:  # sin el bloque de uno no es un NO: el estado se queda como estaba (AUS-1)
+        out.append(_c("DIV", "DIV", dc * dpp < 0 and abs(dc) >= co["div_cont"] and abs(dpp) >= co["div_perp"], None,
+                      f"{activo}: el contado {'compra' if dc > 0 else 'vende'} {abs(dc) / 1e6:.2f} M$ en 5 min y el perpetuo hace lo"
+                      f" contrario ({abs(dpp) / 1e6:.2f} M$). / Los dos mercados tiran en sentidos opuestos; despues hay algo mas de"
+                      " movimiento, sin lado medido."))
     s = _serie(d["velas"])
     if s is None or ahora - s[1] > 3 or s[1] < b + 4:  # sin velas frescas no se juzga el precio (el centinela avisa del retraso)
         return out, ctx
@@ -342,6 +343,8 @@ def senales(d: dict, activo: str, ahora: int) -> tuple[list[dict], list[str]]:
     mov = c5[b] - v[b - 1][2]
     dperp = sum((2 * v[m][3] - v[m][4]) * v[m][2] for m in range(b, b + 5))
     for mercado, dl, um in (("perpetuo", dperp, co["abs_perp"]), ("contado", dc, co["abs_cont"])):
+        if dl is None:
+            continue
         sg = 1 if dl > 0 else -1
         out.append(_c("ABS", f"ABS|{mercado}|{sg}", dl != 0 and abs(dl) >= um and sg * mov <= ABS_QUIETO_ATR * atr, -sg,
                       f"{activo}: absorcion en {mercado}, delta {dl / 1e6:+.2f} M$ en 5 min y el precio {mov / atr:+.2f} ATR",

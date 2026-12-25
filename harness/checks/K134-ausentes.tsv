@@ -25,8 +25,6 @@ app/bot/llm.py	llama	u.get('cache_creation_input_tokens') or 0	1	0 es verdad	la 
 app/bot/llm.py	llama	u.get('cache_read_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
 app/bot/seguimiento.py	_por_bloque	out.get(int(b), 0.0)	1	0 es verdad	acumulador
 app/bot/seguimiento.py	por_senal	n.get(s, 0)	1	0 es verdad	cuenta
-app/bot/seguimiento.py	senales	_por_bloque(d['cont']).get(b, 0.0)	1	por revisar	bloque sin dato = delta 0; no llega al umbral
-app/bot/seguimiento.py	senales	_por_bloque(d['perp']).get(b, 0.0)	1	por revisar	bloque sin dato = delta 0; no llega al umbral
 app/bot/servicio.py	Bot.clave_aviso	self.rearme_stop.get(self._pos_stop(p), 0)	1	0 es verdad	cuenta de veces
 app/bot/servicio.py	Bot.evalua_una	self.intentos.get(i, 0)	1	0 es verdad	cuenta de veces
 app/bot/servicio.py	Bot.gastado_hoy	coalesce(sum(coste_usd), 0)	1	0 es verdad	suma de las llamadas que hay
