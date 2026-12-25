@@ -82,7 +82,8 @@ async def test_minutos_enteros_dan_lo_que_daban(pide):
     assert cifras(await pide(M, M + UN_MIN)) == (1, 1, 1, 60, 12)
     assert cifras(await pide(M, M + 2 * UN_MIN)) == (2, 2, 1, 90, 18)
     assert cifras(await pide(M, M + 3 * UN_MIN)) == cifras(await pide(M, M + 3 * UN_MIN)) == (3, 3, 2, 150, 30)
-    assert cifras(await pide(M - UN_MIN, M)) == (1, 0, 0, 0, 0)  # el minuto sin fila se espera y no se cuenta
+    assert cifras(await pide(M - UN_MIN, M)) == (0, 0, 0, 0, 0)  # CAP-10: la serie nace en M; antes ese minuto se esperaba
+    assert cifras(await pide(M, M + 4 * UN_MIN)) == (4, 3, 2, 150, 30)  # el minuto sin fila se espera y no se cuenta
     cinco_y_media = timezone(timedelta(hours=5, minutes=30))
     assert cifras(await pide(M.astimezone(cinco_y_media), M + UN_MIN)) == (1, 1, 1, 60, 12)
 
