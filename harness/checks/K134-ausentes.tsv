@@ -19,6 +19,7 @@ app/bot/calidad.py	_texto_operaciones	o.get('sin_pnl', 0)	1	0 es verdad	la clave
 app/bot/calidad.py	resumen	falsas.get(d, 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('BARRIDO', 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('CASCADA', 0)	1	0 es verdad	cuenta
+app/bot/estructura.py	rafagas	0.0 if minimo and lb[k] is None else float(lb[k])	1	0 es verdad	en un minimo, el lado del que no se oyo nada no suma
 app/bot/historial.py	_en	_t(f, *claves) or 0	1	por revisar	fila sin hora no se cuenta y no se dice
 app/bot/llm.py	coste	usage.get(k) or 0	1	por revisar	uso ausente = coste 0
 app/bot/llm.py	llama	u.get('cache_creation_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
@@ -37,6 +38,9 @@ app/bot/servicio.py	Bot.opus	self.sin_registrar.get(hoy, 0.0)	1	0 es verdad	suma
 app/bot/servicio.py	Bot.rearma_stop	self.rearme_stop.get(k, 0)	1	0 es verdad	cuenta de veces
 app/bot/servicio.py	Bot.salud	coalesce(sum(coste_usd), 0)	1	0 es verdad	suma de las llamadas que hay
 app/bot/servicio.py	Bot.tic_bybit	self.proxima_eval.get(i, 0)	1	0 es verdad	nunca evaluada: le toca ya
+app/bot/sombra.py	Sombra.tic_candidata.flujo	f[c.columna] if f is not None else 0.0	1	0 es verdad	minuto con dato y sin fila de ese flujo: no hubo
+app/bot/vidas.py	Libro._filas_de	bisect.bisect_right(horas, k['vacia']) if k['vacia'] is not None else 0	1	0 es verdad	indice: desde el principio
+app/bot/vidas.py	Libro._vidas.entre	bisect.bisect_right(h, a) if a is not None else 0	1	0 es verdad	indice: desde el principio
 app/bot/vidas.py	Libro.desde	x[1].get('visto') or 0	1	por revisar	lectura sin hora se ordena la primera
 app/bot/vidas.py	_suma	f['q'] or 0	1	por revisar	fila sin cantidad suma 0
 app/bot/vigia.py	_ojos	m.get('api_fallos') or 0	1	0 es verdad	cuenta
@@ -72,10 +76,13 @@ app/datos/spot_trades_agg.py	<modulo>	coalesce(spot_trades_agg.covered_seconds, 
 app/delta_profile.py	profile_read	bar.get('buy_volume') or 0.0	1	por revisar	compra ausente = todo venta; hoy la columna es NOT NULL
 app/delta_profile.py	profile_read	delta_by_bucket.get(index, 0.0)	3	0 es verdad	acumulador
 app/delta_profile.py	profile_read	volume_by_bucket.get(index, 0.0)	1	0 es verdad	acumulador
+app/derivados.py	Colector._declara	0.0 if s.contado is None else min(rato, self.paso_s)	1	0 es verdad	ninguna lectura fallo: nada es de su motivo
 app/diario/ciego.py	_corre	reg.get('coste_usd') or 0.0	1	por revisar	coste desconocido = 0 contra el tope de gasto
 app/diario/ciego.py	gastado	json.load(f).get('coste_usd') or 0.0	1	por revisar	coste desconocido = 0 contra el tope de gasto
+app/diario/fuentes.py	aviso	if r['filtro'] and (med[i] is None or rng[i] < med[i]): return 0	1	0 es verdad	0 es «sin aviso»: sin mediana el filtro no se pasa
 app/diario/marcador.py	calcula	rechazos.get(f, 0)	1	0 es verdad	cuenta
 app/diario/velas.py	filas_a_velas	r.get('coverage_pct') or 0	1	por revisar	cobertura ausente = 0: descarta la vela
+app/entradas/motor.py	_f2	if v is None: seguidos = 0	1	0 es verdad	cuenta de cierres seguidos: una vela que falta la corta
 app/entradas/motor.py	decidir	desl_entrada or 0.0	1	por revisar	spread o deslizamiento ausente = coste 0
 app/entradas/motor.py	decidir	spread or 0.0	1	por revisar	spread o deslizamiento ausente = coste 0
 app/entradas/resolutor.py	resolver	banda_e or 0.0	1	por revisar	banda ausente = precio sin deslizamiento
@@ -85,7 +92,9 @@ app/entradas/resolutor.py	resolver.contra	banda or 0.0	1	por revisar	banda ausen
 app/entradas/ruta.py	construir	c.get('no_evaluables', 0)	1	0 es verdad	cuenta
 app/entradas/ruta.py	construir	c.get('resueltos', 0)	1	0 es verdad	cuenta
 app/entradas/ruta.py	construir	c.get('sin_entrada', 0)	1	0 es verdad	cuenta
+app/entradas/vista.py	_fraccion	round(n, max(2, -math.floor(math.log10(abs(n))))) if n else 0.0	1	0 es verdad	es cero de verdad; el que falta ya salio como None
 app/entradas/vista.py	componer	c.get('no_evaluables', 0)	1	0 es verdad	cuenta
+app/external_macro.py	_direction	if value is None or abs(value) < threshold: return 0	1	0 es verdad	rama que no se usa: su unico llamador no le pasa None
 app/ingest.py	ingest_metrics_cycle	counts.get(clave, 0)	1	0 es verdad	cuenta de filas
 app/ingest.py	rollup_ohlcv_5m	count or 0	1	0 es verdad	cuenta
 app/ingest.py	source_response_buckets	ilegibles.get(symbol, 0)	2	0 es verdad	cuenta: filas sin marca legible de ese simbolo en la respuesta
@@ -102,6 +111,9 @@ app/libro.py	escribe_minuto	salud['reconexiones'].get((lib.venue, minuto), 0)	1	
 app/libro_lectura.py	_niveles_mapa	celda[clave] or 0	1	0 es verdad	acumulador
 app/libro_lectura.py	reagrega	suma.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/liq_canal_mudo.py	<modulo>	coalesce(e.n, 0)	2	0 es verdad	cuenta
+app/metrics.py	cobertura_para_leer	0 if (hay := enteras[n][cuenta]) is None else esperados - hay	1	por revisar	sesion sin cuenta de minutos guardada = no le falta ninguno
+app/metrics.py	compute_snapshot	if data.get('long_liq') is None and data.get('short_liq') is None: data['long_liq'] = 0.0	1	0 es verdad	la ventana se escucho entera y no hubo ninguna
+app/metrics.py	compute_snapshot	if data.get('long_liq') is None and data.get('short_liq') is None: data['short_liq'] = 0.0	1	0 es verdad	la ventana se escucho entera y no hubo ninguna
 app/metrics.py	segundos_cubiertos_sql	coalesce(sum(least(coalesce({columna}, 0), 60)) {donde}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)
 app/metrics.py	segundos_cubiertos_sql	coalesce({columna}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)
 app/minuto_entero.py	_oido_en_futuros	coalesce(sum(buy_vol_usd), 0)	2	0 es verdad	lo que se oyo, sin filas nada: solo se compara con orderflow, y las grandes son una cota por abajo
@@ -167,7 +179,9 @@ app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
 app/rutas/scalp.py	orden_con_sentido	as_float(valor) or 0	1	0 es verdad	guarda del 422: un coste que no se da no es negativo; no llega a ninguna cifra
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
+app/scalp_collector.py	aviso_certificacion	if aviso is None: CERTIFICACION_DICHA['en'] = 0.0	1	0 es verdad	marca de reloj que se vuelve a poner a cero
 app/scalp_logic.py	_conditional_outcome	_pct_rank(values, v) or 0.0	1	por revisar	rango ausente = percentil 0
+app/scalp_logic.py	_coverage_status	int(bars) if bars is not None else 0	1	0 es verdad	cuenta: sin barras es «none»
 app/scalp_logic.py	_cvd_src	r['f:n_{lab}'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_coverage_reason	item.get('agg_minutes') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_coverage_reason	item.get('agg_minutes_expected') or 0	1	0 es verdad	cuenta
@@ -175,6 +189,7 @@ app/scalp_logic.py	_flow_coverage_reason	item.get('agg_minutes_full') or 0	1	0 e
 app/scalp_logic.py	_flow_coverage_reason	item.get('agg_minutes_unknown') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_coverage_reason	item.get('source_rows') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_windows	as_float(item.get('end_gap_seconds')) or 0.0	1	por revisar	hueco que no es numero = 0 s
+app/scalp_logic.py	_flow_windows	case when c0.agg_hi is null then 0::bigint else greatest(0, floor(extract(epoch from c0.agg_hi - (date_bin('1 minute', c0.window_start - interval '1 microsecond', timestamptz '2000-01-01 00:00:00+00') + interval '1 minute')) / 60)::bigint + 1) end	1	0 es verdad	cuenta de los minutos que ese origen debe tener: sin ninguno, 0
 app/scalp_logic.py	_flow_windows	coalesce(ac.agg_covered_seconds, 0)	1	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	coalesce(sum(p.agg_full), 0)	1	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	coalesce(sum(p.agg_minutes), 0)	1	0 es verdad	suma de lo que hay: cobertura
@@ -188,6 +203,7 @@ app/scalp_logic.py	classify_absorption	price_move_pct or 0.0	1	por revisar	sin m
 app/scalp_logic.py	compute_scalp_summary	as_float(ctx.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
 app/scalp_logic.py	compute_scalp_summary	ctx.get('oi_window_samples') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	compute_scalp_summary	fut_buckets_3m or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	compute_swing_score	(1 if cp >= 80 else -1 if cp <= 20 else 0) if cp is not None else 0	1	0 es verdad	no vota, y su estado dice unavailable
 app/scalp_logic.py	compute_swing_score	c['contribution'] or 0	1	0 es verdad	solo el orden de la lista: la componente sin medir va la ultima y se sirve null
 app/scalp_logic.py	cross_asset	round((pct := ((rs_now / rs_then - 1) * 100)), 3) or round(pct, 12) or 0.0	1	0 es verdad	quita el signo de -0.0; pct ya es un numero
 app/scalp_logic.py	execution_assessment	d or 0	1	por revisar	guarda de la division: sin distancia acaba en None
@@ -215,6 +231,8 @@ app/scalp_logic.py	spot_perp_flow	counts.get(confirm['state'], 0)	1	0 es verdad	
 app/scalp_logic.py	volume_profile	as_float(r['volume']) or 0.0	2	por revisar	volumen ausente pesa 0; hoy la columna es NOT NULL
 app/setups.py	build_setup_context	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
 app/setups.py	setup_observables	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
+app/signal_attribution.py	_component_values_sql	case when nullif((b.context ->> 'fut_volume_3m')::float8, 0.0) is null or(b.evidence ->> 'fut_delta_3m') is null then 0.0 else(b.evidence ->> 'fut_delta_3m')::float8 / nullif((b.context ->> 'fut_volume_3m')::float8, 0.0) end	1	por revisar	sin el delta de 3 min su parte del voto es neutral, no «sin medir»
+app/signal_attribution.py	_component_values_sql	case when(b.evidence ->> 'oi_chg_15m_pct') is null or(b.evidence ->> 'price_move_15m_pct') is null then null when coalesce((b.evidence ->> 'oi_contributes_direction')::boolean, false) and(b.evidence ->> 'oi_directional_support') is not null then {_clamp("\n (b.evidence->>'oi_directional_support')::float8\n * LEAST(\n 1.0::float8,\n ABS((b.evidence->>'oi_chg_15m_pct')::float8) / 0.5\n )\n ")} else 0.0::float8 end	1	0 es verdad	medidos los dos y el interes abierto no empuja: voto neutral medido
 app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'long_liq_5m')::float8, 0.0)	3	por revisar	lado ausente = 0: vota el otro
 app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'short_liq_5m')::float8, 0.0)	3	por revisar	lado ausente = 0: vota el otro
 app/signal_attribution.py	_decorate_rows	row.get('component_measured_evaluated_n') or 0	1	0 es verdad	cuenta
@@ -238,6 +256,7 @@ app/signal_execution.py	build_execution_cost_report	corpus.get('execution_covere
 app/signal_execution.py	build_execution_cost_report	outcome_summary.pop('computed_outcome_rows', 0) or 0	1	0 es verdad	cuenta
 app/signal_execution.py	build_execution_cost_report	outcome_summary.get('requested_outcome_rows') or 0	1	0 es verdad	cuenta
 app/signal_execution.py	execution_snapshot_record	row.get('levels') or 0	1	0 es verdad	cuenta
+app/signal_ledger.py	persist_signal_observations	if row is None: return 0	1	0 es verdad	cuenta de filas escritas
 app/signal_outcomes.py	outside_cutoff_excess	counters.get('knowledge_eligible_outcome_rows') or 0	1	por revisar	cuenta ausente = 0: cualquier fila fuera pasa del limite
 app/signal_outcomes.py	outside_cutoff_excess	counters.get('outside_cutoff_outcome_rows') or 0	1	por revisar	cuenta ausente = 0 fuera de corte: no avisa
 app/signal_regime.py	_decorate_component_rows	row.get('baseline_standalone_directional_n') or 0	1	0 es verdad	cuenta
@@ -249,6 +268,10 @@ app/signal_regime.py	_decorate_signal_rows	row.get('baseline_actionable_evaluate
 app/signal_regime.py	_fetch_alignment_strength_rows	row.get('regime_alignment_strength_n') or 0	1	0 es verdad	cuenta
 app/signal_regime.py	build_signal_regime_report	corpus.get('compatible_periodic_observations') or 0	1	0 es verdad	cuenta
 app/signal_regime.py	build_signal_regime_report	outcome_summary.pop('computed_outcome_rows', 0) or 0	1	0 es verdad	cuenta
+app/signal_visibility.py	_arranque_observaciones	0 if vieja is None else int(vieja) + 1	1	0 es verdad	cursor: desde el principio
+app/signal_visibility.py	_arranque_observaciones	if ultimo is None: return 0	1	0 es verdad	cursor: desde el principio
+app/signal_visibility.py	_arranque_salidas	if ultimo is None: return 0	1	0 es verdad	cursor: desde el principio
+app/signal_visibility.py	_arranque_salidas	if vieja is None: return 0	1	0 es verdad	cursor: desde el principio
 app/signal_regime.py	build_signal_regime_report	outcome_summary.get('requested_outcome_rows') or 0	1	0 es verdad	cuenta
 app/signal_walk_forward.py	_execution_integrity_blocked	summary.get(field) or 0	1	por revisar	cuenta ausente = 0 anomalias: no bloquea
 app/signal_walk_forward.py	_fold_state_summary	summary.get('pending_outcome_rows') or 0	1	por revisar	cuenta ausente = 0 pendientes: no espera
@@ -269,3 +292,4 @@ app/zones.py	_narrative	effort.get('delta_usd') or 0.0	1	por revisar	delta ausen
 app/zones.py	zone_character_read	baseline.get('median_abs_cvd_spot') or 0.0	1	por revisar	sin linea base = 0; acaba en None
 app/zones.py	zone_character_read	baseline.get('median_bar_volume_usd') or 0.0	1	por revisar	sin linea base = 0; acaba en None
 app/zones.py	zone_character_read	sessions.get('count') or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	_measured_event_sum	0.0 if value is None else value	1	0 es verdad	ventana medida y sin sucesos
