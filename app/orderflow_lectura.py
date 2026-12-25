@@ -1470,6 +1470,22 @@ def _estado_umbrales(filas: list[Any]) -> str:
     return CALIBRADA if all(f["calibrada"] for f in filas) else SIN_CALIBRAR
 
 
+def _miles(x: Decimal) -> str:
+    return f"{x:,.0f}".replace(",", ".")
+
+
+def _varios_umbrales(usados: list[Any]) -> str:
+    """CAP-10 · detras de la regla: que U cambio dentro de lo que se sirve, cuando y a cuanto. Vacio si no cambio ninguno."""
+    por: dict[tuple[str, str], list[Any]] = {}
+    for f in usados:
+        por.setdefault((f["tipo"], f["nivel"]), []).append(f)
+    cambios = [f"{t} {n.replace('_', ' ')}: {_miles(x['usd'])} USD hasta el {y['desde'].astimezone(UTC):%Y-%m-%d %H:%M} UTC y "
+               f"{_miles(y['usd'])} desde entonces"
+               for (t, n), filas in por.items() for x, y in zip(filas, filas[1:], strict=False) if x["usd"] != y["usd"]]
+    return (". El umbral cambio dentro de este rango (" + "; ".join(cambios) + "): lo de antes y lo de despues no se compara ni "
+            "se suma como una sola medida") if cambios else ""
+
+
 async def _vigentes(conn: Any, activo: str, momento: datetime) -> dict[tuple[str, str], Any]:
     filas = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), list(NIVELES_U), momento,
                              momento + timedelta(microseconds=1))
@@ -1533,7 +1549,7 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
             bloque[t] = de_tipo
         ventanas.append(bloque)
     return {"que": "ordenes grandes de la cinta en los ultimos 1, 3, 5, 15 y 60 min, por tipo y lado",
-            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_pct": REGLA_PCT, "fuente": FUENTE_CINTA,
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE + _varios_umbrales(usados), "regla_pct": REGLA_PCT, "fuente": FUENTE_CINTA,
             "symbol": activo, "hasta": iso(b), "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "ventana": "ordenes con milisegundo en (hasta - minutos, hasta]",
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
@@ -1602,7 +1618,7 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     ultima = marcas["ultima"]  # SLCR-N3: aunque sea de antes de la ventana, su edad se dice (y crece); la hora, solo la de dentro
     return {"que": "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado",
             "regla_desglose": REGLA_DESGLOSE,
-            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE + _varios_umbrales(usados), "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "paso": texto(p), "paso_base": texto(base),
             "precio": "precio_medio de la orden (usd / base)",
             "dato_desde": iso(dato_desde) if dato_desde else None, "falta_dato": falta, "horas_sin_dato": _huecos(horas_),
@@ -1677,7 +1693,7 @@ async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
     return {"que": "ordenes grandes de spot por hora cerrada y venue, compra y venta", "definicion": DEFINICION_ORDEN,
             "regla": REGLA_GRANDE + ". Una hora sale solo si tiene marca: sin marca va en horas_sin_dato y no se "
                      "rellena con ceros; un 0 en una hora con marca es que la cinta de ese venue no tuvo ninguna "
-                     "(un venue caido tambien da 0: eso lo dice /api/orderflow/cobertura)",
+                     "(un venue caido tambien da 0: eso lo dice /api/orderflow/cobertura)" + _varios_umbrales(usados),
             "fuente": FUENTE_ORDEN, "symbol": activo, "horas": horas, "desde": iso(a), "hasta": iso(b),
             "venues": list(VENUES_SPOT_CANON), "horas_sin_dato": _huecos(marcas),
             "horas_a_medias": _a_medias([tuple(f) for f in marcas]),
@@ -1845,7 +1861,7 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     return {**_cabecera("capa de ordenes grandes del footprint: por vela y nivel, n y USD de ordenes grandes compra y "
                         "venta y cuantas son muy grandes", activo, p, base, vs, None, a, b),
             "marco": marco, "velas_alineadas": "date_bin sobre UTC: cada vela empieza en un multiplo del marco",
-            "definicion": DEFINICION_ORDEN, "regla": REGLA_CAPA, "fuente": FUENTE_CAPA,
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_CAPA + _varios_umbrales(usados), "fuente": FUENTE_CAPA,
             **({"paso_auto": auto} if auto else {}),
             "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "dato_desde": iso(dato_desde) if dato_desde else None,

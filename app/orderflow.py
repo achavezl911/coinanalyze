@@ -100,15 +100,20 @@ from app.orderflow_cobertura import (  # noqa: F401
 )
 from app.orderflow_cobertura import Cobertura as Cobertura
 from app.orderflow_juicio import (  # noqa: F401
+    DIAS_COMPLETOS_SQL,
+    DIAS_SEMANA,
+    ESCALONES_SQL,
     FALTA_TAMANO_SQL,
     JUICIO_TAMANO_SQL,
     PENDIENTES_TAMANO_SQL,
     Falta,
     _texto_falta,
     borde_usd,
+    dias_del_umbral,
     escalon,
     juzga_dia,
     umbral_de,
+    umbral_movil,
 )
 from app.orderflow_poda import (  # noqa: F401
     HORA_ORIGEN,
@@ -323,7 +328,6 @@ UMBRAL_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_umbra
 # (activo, dia) por vuelta. P1 (tests/p1_orderflow_tamano.py) en la entrega; lo normal es 1 dia x 3 activos.
 TAMANOS_POR_VUELTA = 6
 NIVELES = {"grande": Decimal("0.10"), "muy_grande": Decimal("0.02")}
-DIAS_SEMANA = 7
 # tableoid identifica la hija leida antes y despues de sumar; sin una fila del activo no hay nada que juzgar.
 HIJA_TAMANO_SQL = """
 SELECT c.tableoid FROM orderflow_cinta c
@@ -355,15 +359,6 @@ SELECT $1, venue, $2, compra, escalon, n, usd
 MARCA_TAMANO_SQL = """
 INSERT INTO orderflow_tamano_hecha(dia, symbol, filas, perdida) VALUES ($2, $1, $3, false)
 ON CONFLICT (symbol, dia) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false"""
-# Los escalones de una semana [$2, $2 + 7 d) de un activo, por tipo; y cuantos de esos dias estan completos.
-SEMANA_SQL = """
-SELECT t.venue, t.escalon, sum(t.usd) AS usd
-  FROM orderflow_tamano t
- WHERE t.symbol = $1 AND t.dia >= $2::date AND t.dia < $2::date + 7
- GROUP BY 1, 2"""
-DIAS_COMPLETOS_SQL = """
-SELECT count(*) FROM orderflow_tamano_hecha
- WHERE symbol = $1 AND dia >= $2::date AND dia < $2::date + 7 AND NOT perdida"""
 
 
 def tipo_venue(venue: str) -> str:
@@ -1816,6 +1811,7 @@ async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
     escribe; si no, se cierra el vigente (hasta = el lunes) y se abre el nuevo (desde = el lunes): el de arranque se
     sustituye aunque coincida, para que conste calibrado. Idempotente por semana; cada vuelta lo vuelve a mirar, asi
     que un domingo que se suma tarde o un arranque despues del lunes no pierden la semana.
+    CAP-10: con umbral_movil(), los dias no son los de la semana sino los que elige dias_del_umbral.
     Devuelve (activo, tipo, nivel, accion, escalon, dias), accion in nuevo|igual|hecha|pocos_dias|sin_volumen."""
     hoy = (ahora or datetime.now(UTC)).astimezone(UTC).date()
     lunes = hoy - timedelta(days=hoy.weekday())
@@ -1832,7 +1828,10 @@ async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
             async with fenced_transaction(conn, own):
                 await conn.execute(UMBRAL_CERROJO)
                 antes = await suelos(conn, activo)
-                await _umbrales_activo(conn, activo, semana, desde, out)
+                corte, dias = lunes, [semana + timedelta(days=i) for i in range(DIAS_SEMANA)]
+                if umbral_movil():
+                    corte, desde, dias = await dias_del_umbral(conn, activo, hoy)
+                await _umbrales_activo(conn, activo, dias, corte, desde, out)
                 if await suelos(conn, activo) != antes:
                     # T41-R1 C1: las horas desde `desde` ya sumadas con el suelo viejo se vuelven a sumar con el nuevo
                     # (la cinta aun las tiene; las que ya no, se quedan como estan)
@@ -1842,16 +1841,16 @@ async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
     return out
 
 
-async def _umbrales_activo(conn: asyncpg.Connection, activo: str, semana: date, desde: datetime,
+async def _umbrales_activo(conn: asyncpg.Connection, activo: str, cuales: list[date], corte: date, desde: datetime,
                            out: list[tuple[str, str, str, str, int | None, int]]) -> None:
-    """recalcula_umbrales de un activo, dentro de su transaccion y su cerrojo."""
-    dias = int(await conn.fetchval(DIAS_COMPLETOS_SQL, activo, semana))
+    """recalcula_umbrales de un activo, dentro de su transaccion y su cerrojo. Un U que ya rige desde `corte` no se toca."""
+    dias = int(await conn.fetchval(DIAS_COMPLETOS_SQL, activo, cuales))
     if dias < DIAS_SEMANA:
         out.append((activo, "-", "-", "pocos_dias", None, dias))
         return
     por_tipo: dict[str, dict[int, Decimal]] = {"perp": defaultdict(lambda: ZERO),
                                                "spot": defaultdict(lambda: ZERO)}
-    for r in await conn.fetch(SEMANA_SQL, activo, semana):
+    for r in await conn.fetch(ESCALONES_SQL, activo, cuales):
         por_tipo[tipo_venue(r["venue"])][r["escalon"]] += r["usd"]
     for tipo, escalones in por_tipo.items():
         for nivel, fraccion in NIVELES.items():
@@ -1862,7 +1861,7 @@ async def _umbrales_activo(conn: asyncpg.Connection, activo: str, semana: date, 
             vigente = await conn.fetchrow(
                 "SELECT escalon, desde, calibrada FROM orderflow_umbral "
                 "WHERE symbol=$1 AND tipo=$2 AND nivel=$3 AND hasta IS NULL", activo, tipo, nivel)
-            if vigente is not None and vigente["desde"] >= desde:
+            if vigente is not None and vigente["desde"].astimezone(UTC).date() >= corte:
                 out.append((activo, tipo, nivel, "hecha", vigente["escalon"], dias))
                 continue
             if vigente is not None and vigente["escalon"] == k and vigente["calibrada"]:

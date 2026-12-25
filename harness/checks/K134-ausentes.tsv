@@ -148,6 +148,7 @@ app/orderflow_cobertura.py	estado	salud.get('cinta_vencida', 0)	1	0 es verdad	cu
 app/orderflow_cobertura.py	estado	salud.get('escrito', 0.0)	1	0 es verdad	nunca escrito: el reloj empieza en 0
 app/orderflow_cobertura.py	sobran	por.get(m, 0)	1	0 es verdad	cuenta: un minuto sin operaciones suyas en la pasada suma 0
 app/orderflow_cobertura.py	Lectura._desde	self.retro.get(venue, 0)	1	0 es verdad	lo que ha retrocedido el reloj desde que se abrio la conexion de ahora: solo se apunta si retrocede, y al cerrarla se borra
+app/orderflow_juicio.py	<modulo>	coalesce(h.usd, 0)	1	0 es verdad	lo que suma el histograma de ese dia: sin una fila, nada; solo se compara con orderflow_minuto
 app/orderflow_juicio.py	<modulo>	coalesce((select c.usd from celdas c where c.venue = v.venue), 0)	1	0 es verdad	juicio del dia (L3b): suma de lo que hay; un venue sin celdas no movio nada en ellas y juzga_dia toma el mayor de celdas y cinta
 app/orderflow_juicio.py	<modulo>	coalesce(o.segundos, 0)	2	0 es verdad	juicio del dia (L3b): un minuto sin fila de cobertura definitiva se perdio entero, 0 s oidos
 app/orderflow_juicio.py	<modulo>	coalesce(sum((60 - coalesce(o.segundos, 0)) * w.usd), 0)	1	0 es verdad	suma de lo que hay: sin velas la da sin_vela, y un dia sin ninguna vela no se juzga (FALTA_TAMANO_SQL)
