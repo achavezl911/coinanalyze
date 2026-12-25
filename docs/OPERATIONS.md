@@ -683,8 +683,14 @@ medida: el núcleo lo sube despacio mientras nadie corrige la hora. 140, 143 y e
 
 `coin-copia-dato` (00:50Z) y `coin-liq-evento` (00:40Z) copian cada día a `/mnt/k01b` lo que 140 poda: el libro por minuto, el flujo
 por minuto y por hora, las velas de 4 h y las liquidaciones por suceso. Desde CER-2 las instala `deploy/143/instala.sh` y se vigilan
-como las demás unidades: avisan si fallan, y a las 49 h de la última buena. Para repetir un día: `coin-copia-dato.sh todo AAAA-MM-DD`
-y `coin-liq-evento.sh AAAA-MM-DD`, en `/opt/coinalyze-143/current/deploy/143`; un día ya copiado no se toca.
+como las demás unidades: avisan si fallan, y a las 49 h de la última buena. Para un solo día: `coin-copia-dato.sh todo AAAA-MM-DD`
+y `coin-liq-evento.sh AAAA-MM-DD`, en `/opt/coinalyze-143/current/deploy/143`.
+
+Desde la OPE-1 cada noche miran también hacia atrás y copian los días que falten: 4 del libro (140 guarda 3: el tercero sale sin sus primeros
+50 minutos y el cuarto suele haberse perdido), 28 del flujo por minuto (guarda 30), y 30 del flujo por hora, las velas y las liquidaciones.
+Un día del flujo que 140 reescribió después de copiarlo (una reposición de la cinta, o deshacerla) se rehace mientras 140 lo tenga entero;
+la copia de antes queda como `….anterior` hasta que la nueva está leída y con su sha256. Un día del que 140 ya no tiene nada sale como
+`FALLA` una noche, queda marcado con un fichero `….sin-filas` y no vuelve a avisar. «ok» quiere decir fichero escrito y leído otra vez.
 
 En `docs/HALLAZGOS.tsv`, `curado` es un hallazgo con su código y su prueba que nadie ha visto aún funcionar en producción; el motivo
 dice qué falta por ver, y pasa a `cerrado` al verse.
