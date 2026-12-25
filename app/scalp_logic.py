@@ -4356,7 +4356,15 @@ TRADING_PROFILES: dict[str, dict[str, Any]] = {
     },
 }
 
-_BIAS_VOTE = {"alcista": 1, "bajista": -1, "neutral": 0}
+# «conflicto»: las dos patas estan medidas y no van juntas. Vota 0, como dice flow_confirmation; no es un dato que falte (TAB-1, F4).
+_BIAS_VOTE = {"alcista": 1, "bajista": -1, "neutral": 0, "conflicto": 0}
+
+
+def _marcos_en_conflicto(layer: dict[str, Any]) -> str:
+    """Por que se contradice una capa: sus marcos entre si, o el contado y los futuros dentro de ellos."""
+    marcos = layer.get("timeframes") or []
+    n = sum(e["bias"] == "conflicto" for e in marcos)
+    return f"contado y futuros no van juntos en {n} de {len(marcos)} marcos de la capa" if n else "las temporalidades de la capa se contradicen entre si"
 
 
 def _flow_bias(row: dict[str, Any]) -> tuple[str, str]:
@@ -4419,7 +4427,7 @@ def profile_view(
         elif down > up:
             layer_bias, score = "bajista", (up - down) / measurable
         else:
-            layer_bias, score = ("neutral" if up == 0 else "conflicto"), 0.0
+            layer_bias, score = ("conflicto" if up or any(e["bias"] == "conflicto" for e in entries) else "neutral"), 0.0
         # El peso de la capa se escala por la fraccion de marcos MEDIDOS. Antes bastaba una
         # sola temporalidad para que la capa aportara su peso completo, asi que 1/2 + 1/3 +
         # 1/2 se publicaba como cobertura 100%: la ponderada real de ese caso es 42.5%.
@@ -4503,7 +4511,7 @@ def profile_view(
             contradictions.append(
                 {
                     "entre": name,
-                    "detalle": "las temporalidades de la capa se contradicen entre si",
+                    "detalle": _marcos_en_conflicto(layer),
                     "efecto": "esperar",
                     "motivo": "sin acuerdo dentro de la propia capa no hay lectura",
                 }
@@ -4632,7 +4640,7 @@ def hypothesis_evidence(
         if bias in ("sin_datos", None):
             add("no_evaluable", f"Capa {name}", "sin marcos medibles", "perfil")
         elif bias == "conflicto":
-            add("pendiente", f"Capa {name}", "las temporalidades se contradicen", "perfil")
+            add("pendiente", f"Capa {name}", _marcos_en_conflicto(layer), "perfil")
         elif direction_sign is None:
             add("pendiente", f"Capa {name}", f"{detail}; la tesis aun no tiene direccion", "perfil")
         elif direction_sign == 0:
