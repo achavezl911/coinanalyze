@@ -171,6 +171,7 @@ app/orderflow_lectura.py	sesiones	menos.get((f['s'], f['n']), 0)	1	0 es verdad	c
 app/orderflow_lectura.py	tamanos	vol.get((f['venue'], f['compra']), Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	q_n.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	u_n.get(n, Decimal(0))	1	0 es verdad	acumulador
+app/presion.py	presion_viva	f['buckets'] or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_fund') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
@@ -224,7 +225,6 @@ app/scalp_logic.py	market_structure	as_float(liq_rt['long_liq']) or 0	2	por revi
 app/scalp_logic.py	market_structure	as_float(liq_rt['short_liq']) or 0	2	por revisar	lado ausente = 0 al comparar; canal caido no se dice
 app/scalp_logic.py	positioning_context	row['sample_count'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	positioning_context	sample_days or 0	1	por revisar	dias ausentes = 0
-app/scalp_logic.py	price_barriers	flow['buckets'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	reference_levels.hl	r['n'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	scalp_absorption	item.get('buckets') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	scalp_basis	as_float(item.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa

@@ -1375,8 +1375,9 @@ def price_barrier_read(
         bull_pressure += max(-1.0, min(1.0, price_move / 0.30)) * 15
     if live.get("book_status") == "ok" and math.isfinite(imbalance):
         bull_pressure += max(-1.0, min(1.0, (imbalance - 0.5) / 0.15)) * 10
-    absorption = "ninguna"
+    absorption = None  # sin el flujo o sin el precio no se sabe: «ninguna» es que se midieron y no la hay
     if math.isfinite(delta_ratio) and math.isfinite(price_move):
+        absorption = "ninguna"
         if delta_ratio >= 0.10 and price_move <= 0:
             absorption = "compras absorbidas"
             bull_pressure -= 25
@@ -1423,6 +1424,10 @@ def price_barrier_read(
             "bear_score": round(100 - bull_pressure, 1),
             "breakout_up_score": attack_up,
             "breakdown_score": attack_down,
+            # el tramo de los 15 minutos -el mismo para el volumen, el reparto, el precio y la absorcion- y, si no hay cifra, por que
+            "window_start": live.get("window_start"),
+            "window_end": live.get("window_end"),
+            "reason": live.get("reason"),
             "volume_15m_usd": live.get("volume_15m_usd"),
             "normal_volume_15m_usd": live.get("normal_volume_15m_usd"),
             "volume_multiple_15m": round(volume_multiple, 2)

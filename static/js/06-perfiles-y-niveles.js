@@ -286,7 +286,9 @@ function renderBarriers(result) {
   const effort = document.createElement('p');
   const multiple = asNumber(live.volume_multiple_15m);
   const volumeState = multiple === null ? 'sin referencia' : multiple >= 1.5 ? 'alto' : multiple >= 1 ? 'normal' : 'bajo';
-  effort.textContent = `Esfuerzo 15m ${volumeState}: ${money(live.volume_15m_usd)} (${number(live.volume_multiple_15m, 2)}x normal). Presión de ruptura arriba ${number(live.breakout_up_score, 0)}/100; abajo ${number(live.breakdown_score, 0)}/100. Absorción: ${live.absorption_15m || 'ninguna'}.`;
+  const tramo = live.window_start && live.window_end ? ` de ${String(live.window_start).slice(11, 16)} a ${String(live.window_end).slice(11, 16)} UTC` : '';
+  const esfuerzo = multiple === null && live.reason ? live.reason : `${volumeState}${tramo}: ${money(live.volume_15m_usd)} (${number(live.volume_multiple_15m, 2)}x normal)`;
+  effort.textContent = `Esfuerzo 15m ${esfuerzo}. Presión de ruptura arriba ${number(live.breakout_up_score, 0)}/100; abajo ${number(live.breakdown_score, 0)}/100. Absorción: ${live.absorption_15m || 'sin dato'}.`;
   const cases = document.createElement('ul');
   for (const text of [
     `LONG: ${result.long_case.breakout || result.long_case.rejection || 'sin nivel'}; exigir cierre y retest.`,

@@ -70,6 +70,7 @@ from app.oi_monedas import (
     monedas_sql,
     precio_de_barra_sql,
 )
+from app.presion import presion_viva
 from app.setups import (
     DIRECTIONS,
     LEGACY_HYPOTHESES,
@@ -1424,75 +1425,14 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
     }
     for bar in bars_4h:
         bar["cvd_spot_usd"] = cvd_4h.get(bar["bucket"])
-    current_price = as_float(
-        await conn.fetchval(
-            "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' ORDER BY ts DESC LIMIT 1",
-            symbol,
-        )
-    )
-    flow = await conn.fetchrow(
-        """
-        WITH buckets AS (
-          SELECT date_bin('15 minutes'::interval,ts,'1970-01-01'::timestamptz) AS bucket,
-                 SUM(buy_vol_usd+sell_vol_usd) AS volume
-          FROM futures_trades_agg
-          WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
-            AND ts >= now()-interval '36 hours'
-          GROUP BY 1
-        ), baseline AS (
-          SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY volume) AS normal_volume,
-                 COUNT(*)::int AS buckets
-          FROM buckets
-          WHERE bucket < date_bin('15 minutes'::interval,now(),'1970-01-01'::timestamptz)
-        ), recent AS (
-          SELECT SUM(buy_vol_usd+sell_vol_usd) AS volume,
-                 SUM(buy_vol_usd-sell_vol_usd) AS delta
-          FROM futures_trades_agg
-          WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
-            AND ts >= now()-interval '15 minutes'
-        ), price AS (
-          -- REV-1: a cada extremo, lo que se le perdona a la ultima vela; con una sola, el «cambio de 15 minutos» era 0
-          SELECT (array_agg(close ORDER BY ts ASC) FILTER (WHERE ts < now()-interval '12 minutes'))[1] AS first_px,
-                 (array_agg(close ORDER BY ts DESC) FILTER (WHERE ts > now()-interval '4 minutes'))[1] AS last_px
-          FROM ohlcv
-          WHERE symbol=$1 AND interval='1min' AND ts >= now()-interval '15 minutes'
-        ), book AS (
-          SELECT imbalance_l5,
-                 CASE WHEN COALESCE(oldest_source_ts,ts) >= now()-interval '10 seconds' THEN 'ok' ELSE 'stale' END AS status
-          FROM orderbook_snapshot
-          WHERE symbol=$1 AND exchange='combined' AND venue_count=2 ORDER BY ts DESC LIMIT 1
-        )
-        SELECT recent.volume,recent.delta,baseline.normal_volume,baseline.buckets,
-               price.first_px,price.last_px,book.imbalance_l5,COALESCE(book.status,'missing') AS book_status
-        FROM recent CROSS JOIN baseline CROSS JOIN price LEFT JOIN book ON true
-        """,
-        symbol,
-    )
-    live: dict[str, Any] = {}
-    if flow:
-        volume = as_float(flow["volume"])
-        normal_volume = as_float(flow["normal_volume"])
-        delta = as_float(flow["delta"])
-        first_px = as_float(flow["first_px"])
-        last_px = as_float(flow["last_px"])
-        live = {
-            "volume_15m_usd": round(volume, 2) if volume is not None else None,
-            "normal_volume_15m_usd": round(normal_volume, 2) if normal_volume is not None else None,
-            "volume_multiple_15m": volume / normal_volume if volume and normal_volume else None,
-            "delta_ratio_15m": delta / volume if delta is not None and volume else None,
-            "price_move_15m_pct": (last_px / first_px - 1) * 100 if first_px and last_px else None,
-            "imbalance_l5": as_float(flow["imbalance_l5"]),
-            "book_status": str(flow["book_status"]),
-            "baseline_buckets": int(flow["buckets"] or 0),
-        }
     return {
         "symbol": symbol,
         "intraday_source_interval": intraday_source,
         **price_barrier_read(
             daily_rows,
             bars_4h,
-            current_price,
-            live,
+            await precio_actual(conn, symbol, as_of),
+            await presion_viva(conn, symbol),
         ),
     }
 
