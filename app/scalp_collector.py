@@ -1690,6 +1690,18 @@ async def persist_scalp_signals(
             LOGGER.exception("scalp_signal_snapshot_failed")
 
 
+def piezas_enteras(piezas: list[str], tope: int = 500) -> str:
+    """Las piezas que caben ENTERAS en el latido, por orden de importancia, y al final cuantas no cupieron (FIN1-N5).
+
+    El corte a 500 caracteres partia un contador por la mitad y /metrics lo daba por bueno (1.234 salia 1)."""
+    texto = ";".join(piezas)
+    quedan = len(piezas)
+    while len(texto) > tope:
+        quedan -= 1
+        texto = ";".join([*piezas[:quedan], f"no_caben:{len(piezas) - quedan}"])
+    return texto
+
+
 async def monitor(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
@@ -1703,25 +1715,21 @@ async def monitor(
         book_lags = await BOOK_STORE.symbol_exchange_lags()
         expected = set(LAST_TRADE_EVENT)
         rt_buckets, minute_buckets = await TRADE_STORE.size()
-        detail = ";".join([
-            ",".join(
-                f"trade_{exchange}_{symbol.split('USDT')[0]}:{lag}s"
-                for (symbol, exchange), lag in sorted(feed_lags.items())
-            ),
-            ",".join(f"flush_{k}:{v}s" for k, v in flush_lags.items()),
-            ",".join(
-                f"book_{exchange}_{symbol.split('USDT')[0]}:{lag}s"
-                for (symbol, exchange), lag in sorted(book_lags.items())
-            ),
-            f"liq_queue:{LIQ_QUEUE.qsize()}",
+        # Los contadores que publica /metrics, delante de los retrasos: con las tres monedas no cabe todo (FIN1-N5).
+        piezas = [
+            f"symbols={','.join(ACTIVE_SYMBOLS) or 'none'}",
             f"liq_dropped:{LIQ_DROPPED}",
-            f"trade_buckets_rt:{rt_buckets}",
-            f"trade_buckets_minute:{minute_buckets}",
             f"trade_dropped_buckets:{TRADESTORE_DROPPED_BUCKETS}",
             f"trade_dropped_trades:{TRADESTORE_DROPPED_TRADES}",
             f"binance_book_stale:{BINANCE_BOOK_STALE_TOTAL}",
             f"binance_reconnects:{BINANCE_BOOK_RECONNECT_TOTAL}",
-        ])[:500]
+            f"trade_buckets_rt:{rt_buckets}",
+            f"trade_buckets_minute:{minute_buckets}",
+            f"liq_queue:{LIQ_QUEUE.qsize()}",
+            *(f"flush_{k}:{v}s" for k, v in flush_lags.items()),
+            *(f"trade_{exchange}_{symbol.split('USDT')[0]}:{lag}s" for (symbol, exchange), lag in sorted(feed_lags.items())),
+            *(f"book_{exchange}_{symbol.split('USDT')[0]}:{lag}s" for (symbol, exchange), lag in sorted(book_lags.items())),
+        ]
         feed_ok = all_expected_fresh(feed_lags, expected, 90)
         outcomes_ok = (
             not owns_global_cleanup(SETTINGS.COLLECTOR_SHARD_INDEX)
@@ -1746,7 +1754,7 @@ async def monitor(
             or (feed_ok and flush_ok and queue_ok and book_ok and store_ok)
             else "degraded"
         )
-        detalle = f"{atrasada + ';' if atrasada else ''}symbols={','.join(ACTIVE_SYMBOLS) or 'none'};{detail}"[:500]
+        detalle = piezas_enteras([atrasada, *piezas] if atrasada else piezas)
         try:
             async with pool.acquire() as conn:
                 # Certificacion atrasada: «degraded» solo la fila de ESTE proceso (scalp:0/1), que ven healthz, el vigia y K05. La

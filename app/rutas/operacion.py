@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -186,20 +187,25 @@ async def ai_profiles() -> dict[str, Any]:
     }
 
 
+DETALLE_TOPE = 500  # el CHECK de pipeline_heartbeat.detail: un texto de este largo pudo llegar cortado
+CIFRA_DEL_DETALLE = re.compile(r"-?[0-9]+(?:\.[0-9]+)?s?")
+
+
 def _parse_heartbeat_detail(detail: object) -> dict[str, float]:
+    """Los pares clave:cifra del detalle. De un texto lleno se tira la ultima pieza: «1» puede ser la mitad de «1234» (FIN1-N5)."""
     if not isinstance(detail, str):
         return {}
+    if len(detail) >= DETALLE_TOPE:
+        detail = detail[: max(detail.rfind(";"), detail.rfind(","), 0)]
     values: dict[str, float] = {}
     for segment in detail.replace(";", ",").split(","):
         if ":" not in segment:
             continue
         key, raw = segment.split(":", 1)
         key = key.strip().replace("-", "_")
-        raw = raw.strip().rstrip("s")
-        try:
-            values[key] = float(raw)
-        except ValueError:
-            continue
+        raw = raw.strip()
+        if CIFRA_DEL_DETALLE.fullmatch(raw):
+            values[key] = float(raw.rstrip("s"))
     return values
 
 
