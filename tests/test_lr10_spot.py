@@ -309,7 +309,8 @@ def test_un_vecino_que_el_fichero_prueba_corto_se_salta_y_no_se_toca(tmp_path, p
 
 
 @pytest.mark.parametrize("de_mas", ["trade_count = trade_count + 9",
-                                    *(f"{lado}_vol_usd = {lado}_vol_usd + 1e6, {talla}_{lado}_usd = {talla}_{lado}_usd + 1e6"
+                                    # 1e7: mas que todo un minuto de ops_de; con 1e6 cabia en la operacion que falta (dia 2026-12-28)
+                                    *(f"{lado}_vol_usd = {lado}_vol_usd + 1e7, {talla}_{lado}_usd = {talla}_{lado}_usd + 1e7"
                                       for lado in ("buy", "sell") for talla in ("inst", "mid", "retail"))])
 def test_un_vecino_con_algo_que_el_fichero_no_trae_no_se_salta_aunque_le_falte_otra_cosa(tmp_path, de_mas):
     async def corre():
