@@ -21,8 +21,10 @@ mkdir -p "$DIR/bin" "$DIR/t/sql" "$DIR/t/tests"
 cat > "$DIR/bin/prodsql" <<'PY'
 #!/bin/sh
 case "$1" in
-  *count\(\)*|*"count(*)"*) printf '%s\n' "${K16C_VIVAS:-1}" ;;
-  *pg_get_functiondef*)     printf '%s\n' "${K16C_CUERPO:-futures_trades_realtime spot_trades_realtime orderbook_snapshot liquidations_realtime scalp_signal_snapshot}" ;;
+  *relispartition*) printf '%s\n' "${K16C_TABLAS-futures_trades_realtime|1|1
+orderflow_cinta|1|1
+FIN|2|}" ;;
+  *"count(*)"*)     printf '%s\n' "${K16C_VIVAS:-1}" ;;
 esac
 PY
 chmod +x "$DIR/bin/prodsql" 2>/dev/null || { echo "NO MEDIDO: no puedo dar el bit de ejecucion"; exit 2; }
@@ -259,7 +261,13 @@ monta <<EOF
 $(fn f_unica X)
 EOF
 K16C_VIVAS=2 caso "O2 en 140 hay 2 funciones" 1 "en 140 hay"
-K16C_CUERPO="solo_una_tabla" caso "O3 la funcion viva no gestiona las 5 tablas" 1 "no gestiona"
+# FIN1-N1 · el juez ya no trae lista: cada tabla particionada del catalogo, en las dos funciones.
+K16C_TABLAS="$(printf 'futures_trades_realtime|1|1\norderflow_cinta|0|1\nFIN|2|')" caso "O3 una tabla particionada que ensure no gestiona" 1 "ensure_temporal_partitions no gestiona orderflow_cinta"
+K16C_TABLAS="$(printf 'futures_trades_realtime|1|1\norderflow_cinta|1|0\nFIN|2|')" caso "O4 una tabla particionada sin retencion" 1 "drop_expired_temporal_partitions no gestiona orderflow_cinta"
+K16C_TABLAS="$(printf 'futures_trades_realtime|1|1\nFIN|1|libro_honda')" caso "O5 un nombre sin tabla se dice y no enrojece" 0 "nombra tablas que 140 no tiene.*libro_honda"
+K16C_TABLAS="FIN|0|libro_honda" caso "O6 ninguna tabla particionada: NOMED, no VERDE" 2 "ninguna tabla particionada"
+K16C_TABLAS="" caso "O7 el catalogo no contesta: NOMED" 2 "ninguna tabla particionada"
+K16C_TABLAS="$(printf 'futures_trades_realtime|1|1\nFIN|2|')" caso "O8 respuesta cortada: NOMED" 2 "2 tablas particionadas y llegaron 1"
 
 echo
 total=$((pasan+fallos))

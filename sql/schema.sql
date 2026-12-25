@@ -1678,6 +1678,11 @@ SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS data_gap_status_detected_idx
 -- Daily UTC partitions balance the realtime retention horizons with a small, predictable
 -- object count. Startup calls this function; the advisory transaction lock makes concurrent
 -- service starts idempotent.
+-- FIN1-N1 · LA UNICA DEFINICION de las dos funciones en este fichero, y la unica lista. Hubo tres, cada una con su
+-- COMMIT: la de la migracion incrustada nombraba cinco tablas y un esquema cortado entre ella y la ultima dejaba la
+-- base viva sin particiones para las demas a los tres dias. Va en la primera transaccion, antes de crear las tablas de
+-- los bloques de abajo: un nombre cuya tabla aun no existe se salta. Tabla particionada nueva = su nombre en las dos
+-- listas de aqui y en app/partitioning.py (tests/test_partitioning_guards.py; K16 lo mira en la base viva).
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
     reference_ts timestamptz DEFAULT now(),
     days_before integer DEFAULT 1,
@@ -1977,6 +1982,8 @@ COMMIT;
 -- target, which would make the deploy wrapper report success while the
 -- actual partition migration never ran). The migration below is
 -- idempotent (verified: safe to run on every deploy).
+-- FIN1-N1 · es el fichero de la migracion SIN sus copias de ensure_temporal_partitions y drop_expired_temporal_partitions
+-- (cinco tablas): valen las de arriba, que ya estan confirmadas. Lo exige tests/test_partitioning_postgres.py.
 BEGIN;
 SET LOCAL TIME ZONE 'UTC';
 SET LOCAL lock_timeout = '10s';
@@ -2371,114 +2378,6 @@ $$;
 SELECT esquema_ddl($ddl$CREATE TRIGGER liquidations_realtime_event_unique_trigger
 BEFORE INSERT ON liquidations_realtime
 FOR EACH ROW EXECUTE FUNCTION enforce_liquidation_event_unique()$ddl$);
-
-CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
-    reference_ts timestamptz DEFAULT now(),
-    days_before integer DEFAULT 1,
-    days_after integer DEFAULT 2
-)
-RETURNS integer
-LANGUAGE plpgsql
-AS $$
-DECLARE
-    managed_table text;
-    partition_day date;
-    child_name text;
-    schema_name text := current_schema();
-    parent_oid regclass;
-    child_oid regclass;
-    created_count integer := 0;
-BEGIN
-    IF days_before < 0 OR days_after < 0 THEN
-        RAISE EXCEPTION 'partition lookaround must be non-negative';
-    END IF;
-    PERFORM pg_advisory_xact_lock(
-        hashtextextended(schema_name || ':ensure_temporal_partitions', 0)
-    );
-    FOREACH managed_table IN ARRAY ARRAY[
-        'futures_trades_realtime', 'spot_trades_realtime', 'orderbook_snapshot',
-        'liquidations_realtime', 'scalp_signal_snapshot'
-    ] LOOP
-        parent_oid := to_regclass(format('%I.%I', schema_name, managed_table));
-        IF parent_oid IS NULL OR NOT EXISTS (
-            SELECT 1 FROM pg_class WHERE oid = parent_oid AND relkind = 'p'
-        ) THEN
-            CONTINUE;
-        END IF;
-        FOR partition_day IN
-            SELECT (reference_ts AT TIME ZONE 'UTC')::date + day_offset
-            FROM generate_series(-days_before, days_after) AS day_offset
-        LOOP
-            child_name := managed_table || '_p' || to_char(partition_day, 'YYYYMMDD');
-            child_oid := to_regclass(format('%I.%I', schema_name, child_name));
-            IF child_oid IS NULL THEN
-                EXECUTE format(
-                    'CREATE TABLE %I.%I PARTITION OF %I.%I FOR VALUES FROM (%L) TO (%L)',
-                    schema_name, child_name, schema_name, managed_table,
-                    partition_day::timestamp AT TIME ZONE 'UTC',
-                    (partition_day + 1)::timestamp AT TIME ZONE 'UTC'
-                );
-                created_count := created_count + 1;
-                child_oid := to_regclass(format('%I.%I', schema_name, child_name));
-            END IF;
-            IF NOT EXISTS (
-                SELECT 1 FROM pg_inherits
-                WHERE inhparent = parent_oid AND inhrelid = child_oid
-            ) THEN
-                RAISE EXCEPTION '% exists but is not a partition of %', child_name, managed_table;
-            END IF;
-        END LOOP;
-    END LOOP;
-    RETURN created_count;
-END
-$$;
-
-CREATE OR REPLACE FUNCTION drop_expired_temporal_partitions(
-    parent_name text,
-    cutoff timestamptz
-)
-RETURNS integer
-LANGUAGE plpgsql
-AS $$
-DECLARE
-    allowed constant text[] := ARRAY[
-        'futures_trades_realtime', 'spot_trades_realtime', 'orderbook_snapshot',
-        'liquidations_realtime', 'scalp_signal_snapshot'
-    ];
-    schema_name text := current_schema();
-    parent_oid regclass;
-    child record;
-    partition_day date;
-    dropped_count integer := 0;
-BEGIN
-    IF NOT parent_name = ANY(allowed) THEN
-        RAISE EXCEPTION 'table is not managed by temporal partitioning: %', parent_name;
-    END IF;
-    parent_oid := to_regclass(format('%I.%I', schema_name, parent_name));
-    IF parent_oid IS NULL OR NOT EXISTS (
-        SELECT 1 FROM pg_class WHERE oid = parent_oid AND relkind = 'p'
-    ) THEN
-        RAISE EXCEPTION '% is not a partitioned table', parent_name;
-    END IF;
-    PERFORM pg_advisory_xact_lock(
-        hashtextextended(schema_name || ':retention:' || parent_name, 0)
-    );
-    FOR child IN
-        SELECT c.relname
-        FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
-        WHERE i.inhparent = parent_oid
-          AND c.relname ~ ('^' || parent_name || '_p[0-9]{8}$')
-        ORDER BY c.relname
-    LOOP
-        partition_day := to_date(right(child.relname, 8), 'YYYYMMDD');
-        IF (partition_day + 1)::timestamp AT TIME ZONE 'UTC' <= cutoff THEN
-            EXECUTE format('DROP TABLE %I.%I', schema_name, child.relname);
-            dropped_count := dropped_count + 1;
-        END IF;
-    END LOOP;
-    RETURN dropped_count;
-END
-$$;
 
 CREATE OR REPLACE FUNCTION apply_temporal_retention(
     parent_name text,
@@ -3273,11 +3172,7 @@ COMMIT;
 -- RETENCION: celda y cinta entran en el mecanismo de particiones diarias que ya existe
 -- (ensure_temporal_partitions / apply_temporal_retention); grande y cobertura son planas y las poda el
 -- propio servicio con DELETE cada hora. NO estan en apply_retention ni en cleanup_expired_rows.
--- LA UNICA PIEZA QUE NO ES UN CREATE IF NOT EXISTS: ensure_temporal_partitions y
--- drop_expired_temporal_partitions se redefinen AQUI, al final, con las cinco tablas de siempre MAS estas dos
--- (identicas a su primera copia, que tambien las lista). Hace falta porque la migracion incrustada las vuelve
--- a definir con cinco y, sin esto, celda y cinta no tendrian particion manana ni retencion. Para las cinco
--- de siempre el cuerpo es el mismo byte a byte.
+-- Sus nombres estan en la unica definicion de las dos funciones, arriba (FIN1-N1).
 -- =========================================================================================
 BEGIN;
 
@@ -3634,151 +3529,6 @@ SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo
     CHECK (symbol ~ '^(BTC|ETH|SOL)([A-Z0-9_-]{1,36})?$')$ddl$);
 -- <<< T30A
 
-CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
-    reference_ts timestamptz DEFAULT now(),
-    days_before integer DEFAULT 1,
-    days_after integer DEFAULT 2
-)
-RETURNS integer
-LANGUAGE plpgsql
-AS $$
-DECLARE
-    managed_table text;
-    partition_day date;
-    child_name text;
-    schema_name text := current_schema();
-    parent_oid regclass;
-    child_oid regclass;
-    created_count integer := 0;
-BEGIN
-    IF days_before < 0 OR days_after < 0 THEN
-        RAISE EXCEPTION 'partition lookaround must be non-negative';
-    END IF;
-    PERFORM pg_advisory_xact_lock(
-        hashtextextended(schema_name || ':ensure_temporal_partitions', 0)
-    );
-
-    FOREACH managed_table IN ARRAY ARRAY[
-        'futures_trades_realtime',
-        'spot_trades_realtime',
-        'orderbook_snapshot',
-        'liquidations_realtime',
-        'scalp_signal_snapshot',
-        'orderflow_celda',
-        'orderflow_celda_hora',
-        'orderflow_minuto',
-        'opciones_oi',
-        'orderflow_orden',
-        'orderflow_cinta',
-        'derivados_vivo',
-        'libro_foto',
-        'libro_minuto',
-        'libro_reposicion',
-        'libro_honda'
-    ] LOOP
-        parent_oid := to_regclass(format('%I.%I', schema_name, managed_table));
-        IF parent_oid IS NULL OR NOT EXISTS (
-            SELECT 1 FROM pg_class WHERE oid = parent_oid AND relkind = 'p'
-        ) THEN
-            CONTINUE;
-        END IF;
-
-        FOR partition_day IN
-            SELECT (reference_ts AT TIME ZONE 'UTC')::date + day_offset
-            FROM generate_series(-days_before, days_after) AS day_offset
-        LOOP
-            child_name := managed_table || '_p' || to_char(partition_day, 'YYYYMMDD');
-            child_oid := to_regclass(format('%I.%I', schema_name, child_name));
-            IF child_oid IS NULL THEN
-                EXECUTE format(
-                    'CREATE TABLE %I.%I PARTITION OF %I.%I '
-                    'FOR VALUES FROM (%L) TO (%L)',
-                    schema_name,
-                    child_name,
-                    schema_name,
-                    managed_table,
-                    partition_day::timestamp AT TIME ZONE 'UTC',
-                    (partition_day + 1)::timestamp AT TIME ZONE 'UTC'
-                );
-                created_count := created_count + 1;
-                child_oid := to_regclass(format('%I.%I', schema_name, child_name));
-            END IF;
-            IF NOT EXISTS (
-                SELECT 1
-                FROM pg_inherits
-                WHERE inhparent = parent_oid AND inhrelid = child_oid
-            ) THEN
-                RAISE EXCEPTION '% exists but is not a partition of %', child_name, managed_table;
-            END IF;
-        END LOOP;
-    END LOOP;
-    RETURN created_count;
-END
-$$;
-
-CREATE OR REPLACE FUNCTION drop_expired_temporal_partitions(
-    parent_name text,
-    cutoff timestamptz
-)
-RETURNS integer
-LANGUAGE plpgsql
-AS $$
-DECLARE
-    allowed constant text[] := ARRAY[
-        'futures_trades_realtime',
-        'spot_trades_realtime',
-        'orderbook_snapshot',
-        'liquidations_realtime',
-        'scalp_signal_snapshot',
-        'orderflow_celda',
-        'orderflow_celda_hora',
-        'orderflow_minuto',
-        'opciones_oi',
-        'orderflow_orden',
-        'orderflow_cinta',
-        'derivados_vivo',
-        'libro_foto',
-        'libro_minuto',
-        'libro_reposicion',
-        'libro_honda'
-    ];
-    schema_name text := current_schema();
-    parent_oid regclass;
-    child record;
-    partition_day date;
-    dropped_count integer := 0;
-BEGIN
-    IF NOT parent_name = ANY(allowed) THEN
-        RAISE EXCEPTION 'table is not managed by temporal partitioning: %', parent_name;
-    END IF;
-    parent_oid := to_regclass(format('%I.%I', schema_name, parent_name));
-    IF parent_oid IS NULL OR NOT EXISTS (
-        SELECT 1 FROM pg_class WHERE oid = parent_oid AND relkind = 'p'
-    ) THEN
-        RAISE EXCEPTION '% is not a partitioned table', parent_name;
-    END IF;
-    PERFORM pg_advisory_xact_lock(
-        hashtextextended(schema_name || ':retention:' || parent_name, 0)
-    );
-
-    FOR child IN
-        SELECT c.relname
-        FROM pg_inherits i
-        JOIN pg_class c ON c.oid = i.inhrelid
-        WHERE i.inhparent = parent_oid
-          AND c.relname ~ ('^' || parent_name || '_p[0-9]{8}$')
-        ORDER BY c.relname
-    LOOP
-        partition_day := to_date(right(child.relname, 8), 'YYYYMMDD');
-        IF (partition_day + 1)::timestamp AT TIME ZONE 'UTC' <= cutoff THEN
-            EXECUTE format('DROP TABLE %I.%I', schema_name, child.relname);
-            dropped_count := dropped_count + 1;
-        END IF;
-    END LOOP;
-    RETURN dropped_count;
-END
-$$;
-
 SELECT ensure_temporal_partitions();
 
 COMMIT;
@@ -3797,10 +3547,9 @@ COMMIT;
 --                    numeracion, resincronizaciones y reconexiones. Un minuto completo tiene 60 / FOTO_S fotos. Los
 --                    minutos incompletos se declaran en data_gap (feed 'libro') y no se podan: son la prueba que K04
 --                    re-deriva de sus huecos.
--- RETENCION: libro_foto entra en el mecanismo de particiones diarias que ya existe: su nombre se ANADE a las listas de
--- las dos copias vivas de ensure_temporal_partitions y drop_expired_temporal_partitions (la primera y la de OF-1, que
--- siguen identicas entre si), y el servicio llama a apply_temporal_retention cada hora. libro_cobertura es plana y la
--- poda el propio servicio con DELETE de los minutos completos.
+-- RETENCION: libro_foto entra en el mecanismo de particiones diarias que ya existe: su nombre esta en las listas de
+-- ensure_temporal_partitions y drop_expired_temporal_partitions, y el servicio llama a apply_temporal_retention cada
+-- hora. libro_cobertura es plana y la poda el propio servicio con DELETE de los minutos completos.
 -- =========================================================================================
 BEGIN;
 
@@ -3922,7 +3671,7 @@ COMMIT;
 --                del precio o el alcance de la foto, lo que llegue antes. Nunca un nivel a medio conocer: un cubo
 --                agrupado que no parte el paso deja ese lado sin niveles (NULL). vivo_* es el alcance vivo del instante
 --                (lo que manda dentro), precio el medio del libro vivo, alcance_* lo que cubre la foto REST.
--- RETENCION: la de libro_foto, por el mismo mecanismo (su nombre en las dos copias vivas de las funciones de particion).
+-- RETENCION: la de libro_foto, por el mismo mecanismo (su nombre en las listas de las dos funciones de particion).
 -- =========================================================================================
 BEGIN;
 

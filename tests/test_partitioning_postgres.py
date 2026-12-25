@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -18,7 +19,8 @@ MIGRATION = (ROOT / "sql/migrations/20260809_temporal_partitioning.sql").read_te
 
 def migracion_en_linea(migracion: str) -> str:
     """La copia en linea de schema.sql: la migracion byte a byte, salvo el DROP/CREATE del trigger de evento
-    unico, que va por esquema_ddl() para que re-aplicarla sobre una base al dia no bloquee (V-03)."""
+    unico, que va por esquema_ddl() para que re-aplicarla sobre una base al dia no bloquee (V-03), y sin sus dos
+    funciones de particiones, que nombran cinco tablas: valen las de arriba, las unicas del fichero (FIN1-N1)."""
     for viejo, nuevo in (
         (
             "DROP TRIGGER IF EXISTS liquidations_realtime_event_unique_trigger\n    ON liquidations_realtime;\n"
@@ -32,7 +34,11 @@ def migracion_en_linea(migracion: str) -> str:
     ):
         assert migracion.count(viejo) == 1, viejo
         migracion = migracion.replace(viejo, nuevo)
-    return migracion
+    desde = migracion.index("CREATE OR REPLACE FUNCTION ensure_temporal_partitions(")
+    hasta = migracion.index("CREATE OR REPLACE FUNCTION apply_temporal_retention(")
+    assert re.findall(r"CREATE OR REPLACE FUNCTION (\w+)", migracion[desde:hasta]) == [
+        "ensure_temporal_partitions", "drop_expired_temporal_partitions"]
+    return migracion[:desde] + migracion[hasta:]
 ROLLBACK = (
     ROOT / "sql/migrations/20260809_temporal_partitioning.down.sql"
 ).read_text(encoding="utf-8")
