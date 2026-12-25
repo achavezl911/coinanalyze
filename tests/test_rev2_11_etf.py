@@ -74,6 +74,12 @@ def test_un_festivo_no_es_un_hueco():
     assert (d["flow_5d_usd"], d["flow_5d_observaciones"], d["flow_20d_usd"], d["flow_20d_observaciones"]) == (200e6, 5, None, 5)
 
 
+def test_un_cierre_que_ninguna_regla_da_tampoco_es_un_hueco():
+    dias = [date(2025, 1, d) for d in (6, 7, 8, 10, 13)]  # el jueves 9 fue duelo nacional
+    d = _flujos(dias, datetime(2025, 1, 13, 22, tzinfo=UTC))
+    assert (d["flow_5d_usd"], d["flow_5d_observaciones"]) == (200e6, 5)
+
+
 @pytest.mark.parametrize("falta", [1, 2, 4])
 def test_una_sesion_ausente_quita_la_suma_aunque_haya_mas_dias_detras(falta):
     dias = _habiles(30)

@@ -344,7 +344,8 @@ REGLA_CELDAS = (
     "alguna foto de la vela (varios tramos si no se tocan; un nivel entre dos tramos no lo vio ninguna), y todas, los que "
     "vieron todas (null si ninguno). Un nivel que no sale vale 0 conocido solo dentro de todas; dentro de alguna y fuera de "
     "todas valia 0 en las fotos que llegan y en las demas no se sabe; fuera de alguna, FALTA DATO. Dentro de un tramo, un "
-    "lado null es que ninguna foto tuvo ordenes de ese lado ahi. cubre es el tramo de alguna en que esta la ultima foto; un "
+    "lado null es que ninguna foto tuvo ordenes de ese lado ahi; un importe fuera de alguna (pasa a un paso grueso) es de fotos "
+    "que solo conocian entero un lado del nivel. cubre es el tramo de alguna en que esta la ultima foto; un "
     "venue que esta en cubre y no en tramos tiene ese solo tramo, y lo vieron todas. ")
 DIVISOR = {
     "media": "La media de cada venue divide por las fotos de la vela que llegan al nivel, no por todas.",

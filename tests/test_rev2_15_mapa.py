@@ -102,6 +102,7 @@ def test_a_un_paso_grueso_lo_que_solo_se_sabe_de_un_lado_no_es_un_cero():
     # paso 100: la venta llena [80000, 80100) y la compra no llega a 80000 (se queda en 80070): lo de abajo no se sabe
     assert _vistos([_foto(80080, 2, 80090, 10, q="0")], 100) == (None, None, None, set())
     assert _vistos([_foto(80080, 2, 80090, 10)], 100) == (None, None, None, {80000})  # la venta sale, y nadie lo da por cubierto
+    assert "un importe fuera de alguna (pasa a un paso grueso) es de fotos que solo conocian entero un lado" in libro_lectura.REGLA_CELDAS
     assert _vistos([_foto(80080, 9, 80090, 12, q="0")], 100)[1:3] == ([[80000, 80100]], [80000, 80100])  # llega justo a 80000
     assert _vistos([_foto(80080, 8, 80090, 12, q="0")], 100)[1:3] == ([[80100, 80100]], [80100, 80100])  # un nivel menos
 

@@ -118,7 +118,8 @@
       });
       v.alcance.forEach((q) => q.alguna.forEach(([a, b]) => { ext(a * paso); ext(b * paso); }));
     });
-    return { velas, cel, lo: lo * blk, hi: hi * blk, j0: lo, j1: hi, blk, paso, f, venues };
+    // `grueso`: el API ya agrupó (máximo). Ahí un venue puede poner en el total un lado que conoce sin llegar a la franja entera.
+    return { velas, cel, lo: lo * blk, hi: hi * blk, j0: lo, j1: hi, blk, paso, f, venues, grueso: paso > n(d.paso_base) };
   }
 
   // De una franja en una vela: los venues que la cubren entera, los que solo llegan a una parte y los que no llegan. `duda`:
@@ -258,7 +259,7 @@
     let h = '<b>' + fecha(v.t) + ' CDMX</b><br>' + num(nv, dd) + ' — ' + num(nv + M.blk, dd) + '<br>';
     const cub = q.enteros.concat(q.parte), N = M.venues.length;
     const cuantos = N < 2 ? '' : '<br><span class="' + (q.enteros.length < N ? 'warn' : 'mut') + '">llegan ' + q.enteros.length + ' de ' + N + ' venues' +
-      (q.parte.length ? ' · solo a una parte: ' + esc(q.parte.join(', ')) : '') + (q.no.length ? ' · no llegan: ' + esc(q.no.join(', ')) : '') + '</span>';
+      (q.parte.length ? ' · solo a una parte: ' + esc(q.parte.join(', ')) : '') + (q.no.length ? (M.grueso ? ' · no llegan por los dos lados (si conocen uno, va en el total): ' : ' · no llegan: ') + esc(q.no.join(', ')) : '') + '</span>';
     if (!v.ok) h += '<span class="warn">FALTA DATO en esta vela</span>';
     else if (!cub.length && vacia(c)) h += '<span class="warn">FALTA DATO: ningún venue cubre este nivel</span>';
     else if (vacia(c) && q.duda.length) h += '<span class="warn">0 en lo que se vio, no un 0 conocido</span><br><span class="mut">no llegan a toda la franja en todas las fotos de la vela: ' + esc(q.duda.join(', ')) + '</span>' + cuantos;
@@ -285,7 +286,7 @@
       et = inv ? '<span class="warn"><b>DATOS INVENTADOS</b> · forma contratada, no del backend</span>' : '<span class="mut">backend · edad ' + num(n(d.edad_s) + (ahoraS() - c.t), 0) + ' s</span>';
       pie = '<p class="mut sup">Velas: <b>' + esc(e.velas_hecho ?? 'FALTA DATO') + '</b> HECHO · <b>' + esc(e.velas_falta_dato ?? 'FALTA DATO') + '</b> FALTA DATO. ' + esc(d.celdas) + ' celdas de ' + esc(d.tope_celdas) + ' posibles; estadística por vela: ' + esc(d.estadistica) + '; foto cada ' + esc(d.cada_s) + ' s. ' +
         'Color = USD en reposo (compra + venta), escala logarítmica, de poco a mucho. <b>Gris = FALTA DATO</b>: ahí no llega ningún venue; no es cero. Dentro de lo cubierto, un nivel sin color es 0 conocido; si además tiene rayas, valía 0 en las fotos que llegan a él y en las demás de la vela no se sabe. ' +
-        (M.venues.length > 1 ? '<b>Rayado = no llegan todos los venues</b>: el total es solo el de los que llegan, no se estima lo que falta, y puede ser menor por eso y no por haber menos órdenes. ' + textoAlcance(M) : '') +
+        (M.venues.length > 1 ? '<b>Rayado = no llegan todos los venues</b>: el total es solo el de los que llegan' + (M.grueso ? ' y, a este paso, el lado que otro conozca' : '') + ', no se estima lo que falta, y puede ser menor por eso y no por haber menos órdenes. ' + textoAlcance(M) : '') +
         TEXTO_EST[E.est](n((d.velas[0] || {}).fotos_esperadas) === 1, M.venues.length > 1) +
         'Es el libro en reposo, que se puede retirar antes de ejecutarse: no se afirma que prediga precio. Sin color de dirección. ' + (inv ? '<span class="warn"><b>Estos datos son inventados para probar la pantalla.</b></span> ' : '') +
         (c.error ? '<span class="warn"><b>Última actualización fallida:</b> ' + esc(c.error) + '; se muestra el dato anterior.</span>' : '') + '</p>';

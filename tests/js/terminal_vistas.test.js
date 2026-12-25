@@ -484,3 +484,17 @@ test('libro · el pie no une en un solo tramo lo que llega a dos', async () => {
     v1: { cubre: [47840, 47850], alguna: [[47800, 47810], [47840, 47850]], todas: null }, v2: { cubre: [47800, 47850] } } }) });
   assert.ok(t.els.libro.innerHTML.includes('de 2 venues llegan 2 entre 47,800 y 47,820 y entre 47,840 y 47,860; 1 o más entre 47,800 y 47,860. '));
 });
+
+test('libro · al máximo y a paso grueso, el venue que solo conoce un lado va en el total y la etiqueta no dice que falta', async () => {
+  // v2 tiene 1000 en la franja y no la conoce por los dos lados: el API no lo da por cubierto y su importe sí va sumado
+  const fino = conTramos({ con: [47800], venues: { v1: { cubre: [47800, 47990] }, v2: { cubre: [47800, 47850] } } });
+  const grueso = conTramos({ con: [47800], paso: 100, venues: { v1: { cubre: [47800, 47900] } } });
+  const t = await terminal({ datosLibro: (q) => (q.get('paso') === '100' ? { ...grueso(q), paso_base: '10', venues: ['v1', 'v2'] } : fino(q)) });
+  const en = () => enPrecio(t, 47850, { lo: 47800, hi: 47900, blk: 100 }).texto, solo = 'el total es solo el de los que llegan';
+  await t.clic('libro', 'lagr', '3'); // la media se pide fina y se agrupa aquí: v2 llega a una parte
+  assert.match(en(), /en reposo 1\.0K.*llegan 1 de 2 venues · solo a una parte: v2</);
+  assert.ok(t.els.libro.innerHTML.includes(solo + ', no se estima'));
+  await t.clic('libro', 'lest', 'maximo');
+  assert.match(en(), /en reposo 1\.0K.*llegan 1 de 2 venues · no llegan por los dos lados \(si conocen uno, va en el total\): v2</);
+  assert.ok(t.els.libro.innerHTML.includes(solo + ' y, a este paso, el lado que otro conozca, no se estima'));
+});

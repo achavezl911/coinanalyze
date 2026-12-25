@@ -13,13 +13,13 @@ from app import libro, libro_lectura
 from app import orderflow_lectura as of
 
 
-async def _huecos_del_libro(cuantos: dict[str, int], pedidos: str) -> dict:
+async def _huecos_del_libro(cuantos: dict[str, int], pedidos: str, minutos: int = 401) -> dict:
     async with mercado("libro_cobertura", "data_gap") as c:
         for venue, n in cuantos.items():
             for i in range(n):
                 start = int((T + 2 * i * MIN).timestamp())
                 await libro.declara_hueco(c, venue, "BTC", start, start + 60, "disconnect", "disconnect")
-        return await libro_lectura.cobertura(c, symbol="BTC", desde=T.isoformat(), hasta=(T + 401 * MIN).isoformat(), venues=pedidos)
+        return await libro_lectura.cobertura(c, symbol="BTC", desde=T.isoformat(), hasta=(T + minutos * MIN).isoformat(), venues=pedidos)
 
 
 async def test_rev14_los_huecos_de_un_venue_no_tapan_los_de_otro():
@@ -43,6 +43,13 @@ async def test_el_tope_de_huecos_del_libro_es_de_cada_venue(n, al_reves):
     assert (len(de[muchos]["huecos_declarados"]), len(de[pocos]["huecos_declarados"])) == (min(n, 200), 3)
     assert de[muchos].get("huecos_truncados") is (True if n > 200 else None) and "huecos_truncados" not in de[pocos]
     assert [h["desde"] for h in de[muchos]["huecos_declarados"]] == [of.iso(T + 2 * i * MIN) for i in range(min(n, 200))]
+
+
+async def test_la_lista_cortada_trae_los_primeros_huecos_y_no_los_ultimos():
+    out = await _huecos_del_libro({"binance_spot": 250, "okx_swap": 1}, "okx_swap,binance_spot", 501)
+    de = {v["venue"]: v for v in out["venues"]}
+    assert [h["desde"] for h in de["binance_spot"]["huecos_declarados"]] == [of.iso(T + 2 * i * MIN) for i in range(200)]
+    assert de["binance_spot"]["huecos_truncados"] is True and len(de["okx_swap"]["huecos_declarados"]) == 1
 
 
 @pytest.mark.parametrize("muchos", ["binance", "bybit"])
