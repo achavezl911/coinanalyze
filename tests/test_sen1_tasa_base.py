@@ -152,7 +152,8 @@ def test_la_calibracion_escribe_en_su_informe_con_que_regla(tmp_path, monkeypatc
         async def close(self):
             pass
 
-    async def conecta(_dsn):
+    async def conecta(_dsn, *, server_settings):
+        assert server_settings["application_name"]  # K77: toda conexion dice de quien es
         return Conexion()
 
     async def filas(_c, _dias):

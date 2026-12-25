@@ -39,7 +39,8 @@ async def test_funding_de_hace_dos_dias_no_se_llama_actual():
 @pytest.mark.asyncio
 async def test_calidad_del_feed_de_funding_vacio_no_es_ok():
     async with mercado(*TABLAS) as c:
-        await _siembra(c, minuto() - 15 * MIN)  # faltan dos cubos: `ingest` sigue «ok» (_no_llega pide tres)
+        # la ultima, siempre antes de la que ya tendria que estar (11 min, app/llegada.py): a 15 min justos caia en ella un minuto de cada cinco
+        await _siembra(c, minuto() - 20 * MIN)
         q = await feed_quality(c, S)
     fila = _funding(q)
     m = next(m for m in metric_quality([], {}, q)["metrics"] if m["metric"] == "Funding")
