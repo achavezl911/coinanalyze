@@ -135,7 +135,7 @@ async def _ciclo(c, ahora, **como) -> None:
 def _sin(simbolos, desde, hasta, serie="liquidation-history"):
     def cambia(endpoint, r):
         if endpoint == serie:
-            for s in simbolos:
+            for s in r.keys() & set(simbolos):
                 r[s] = [f for f in r[s] if not desde.timestamp() <= f["t"] < hasta.timestamp()]
         return r
     return cambia
@@ -266,3 +266,19 @@ async def test_un_cubo_solo_se_pierde_a_la_primera(conn, cuantos, perdidos) -> N
         await _siembra(conn, s, hasta - (39 - cuantos) * PASO, hasta)
     await _vuelta(conn, _Anota(lambda _p: httpx.Response(200, json=[])))
     assert len(rp._perdidos) == perdidos * len(rp.SIMBOLOS)
+
+
+@pytest.mark.parametrize("serie", ["ohlcv-history", "open-interest-history", "funding-rate-history", "long-short-ratio-history"])
+async def test_lo_guardado_que_la_respuesta_se_salta_ni_se_declara(monkeypatch, serie) -> None:
+    """OJO3-07: ni una fila, tampoco una que nace y se cierra en la misma pasada. Control: lo que no esta guardado si se declara."""
+    arregla(monkeypatch)
+    ahora = en_punto()
+    ciclo = ingest.ingest_ohlcv_cycle if serie == "ohlcv-history" else ingest.ingest_metrics_cycle
+    falta = Proveedor(cambia=_sin(SIMBOLOS, ahora - 6 * M5, ahora - 3 * M5, serie))
+    for guardado in (True, False):
+        async with mercado(*TABLAS) as c:
+            await siembra_velas(c, ahora - 26 * HORA, ahora - 8 * M5)
+            if guardado:
+                await ciclo(Pool(c), Proveedor(), AJUSTES, now_utc=ahora + M5 / 60)
+            await ciclo(Pool(c), falta, AJUSTES, now_utc=ahora + M5 / 60)
+            assert (await c.fetchval("SELECT count(*) FROM data_gap") == 0) is guardado
