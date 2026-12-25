@@ -17,6 +17,8 @@ import pytest
 from banco_checks import CHECKS, ROOT, SQL_DE_VERDAD, arnes, corre, esquema
 from banco_ojo2 import canal
 
+from app import liq_escucha
+
 K104 = next(CHECKS.glob("K104-*.sh")).name
 K70 = "K70-metricas-mudas.sh"
 K80 = "K80-la-matriz-cambia-de-universo.sh"
@@ -54,11 +56,14 @@ async def _sembrado(con) -> list[int]:
     ids.append(await _marca(con, 10, meta=trozo))                                                    # el trozo, con la fuente de su marca
     ids.append(await _marca(con, 11, fuente=f"scripts.orderflow_repone#{ids[0]}", meta=trozo))       # y el repuesto
     ids.append(await _marca(con, 12, fuente="tools.archivo.repone_velas", feed="ohlcv_1min"))        # la de un lote de velas
+    ids.append(await _marca(con, 13, fuente="scripts.libro_parado", feed="libro"))                   # y una perdida que declaro un programa
     return ids
 
 
-@pytest.mark.parametrize(("cuales", "rc_debido"), [((4, 5, 6), 0), ((1,), 1), ((0,), 1), ((4, 2), 1)])
-async def test_k104_un_trozo_que_se_junta_no_es_perdida_y_una_marca_si(tmp_path, cuales, rc_debido):
+@pytest.mark.parametrize(("cuales", "parte"), [((4, 5), ""), ((1,), "originales"), ((0,), "originales"), ((4, 2), "originales"), ((6,), "de_programas"),
+                                               ((5, 7), "de_programas")])
+async def test_k104_un_trozo_que_se_junta_no_es_perdida_y_una_marca_si(tmp_path, cuales, parte):
+    """CTR1-N16: las de los programas que reponen o declaran tambien se juzgan, en su parte."""
     arnes(tmp_path, prodsql=PRODSQL, prod=PROD)
     async with esquema("data_gap") as (con, dsn):
         ids = await _sembrado(con)
@@ -68,9 +73,12 @@ async def test_k104_un_trozo_que_se_junta_no_es_perdida_y_una_marca_si(tmp_path,
         assert rc == 0, sale
         await con.execute("DELETE FROM data_gap WHERE id = ANY($1::bigint[])", [ids[i] for i in cuales])
         rc, sale = await _censo(tmp_path, dsn)
-    assert rc == rc_debido, sale
+    assert rc == bool(parte), sale
     if rc:
-        assert re.search(rf"data_gap\(originales\) +{HACE:%Y-%m-%d} +antes 4 +ahora 3 ", sale) and "1 dia(s)" in sale, sale
+        cuenta = "antes 4 +ahora 3" if parte == "originales" else "antes 2 +ahora 1"
+        assert re.search(rf"data_gap\({parte}\) +{HACE:%Y-%m-%d} +{cuenta} ", sale) and "1 dia(s)" in sale, sale
+    else:
+        assert "en 1 de 1 tablas" in sale, sale
 
 
 async def test_k104_la_marca_de_agua_de_antes_no_condena_a_la_nueva(tmp_path):
@@ -85,6 +93,20 @@ async def test_k104_la_marca_de_agua_de_antes_no_condena_a_la_nueva(tmp_path):
         assert rc == 0, sale
         assert f"data_gap(originales)\t{HACE:%Y-%m-%d}\t4" in viejo.read_text(encoding="utf-8")
         assert "data_gap\t" not in viejo.read_text(encoding="utf-8")
+
+
+async def test_k104_una_tabla_en_dos_partes_es_una_tabla_y_sus_dias_se_cuentan_una_vez(tmp_path):
+    arnes(tmp_path, prodsql=PRODSQL, prod=PROD)
+    async with esquema("data_gap", "derivados_vivo") as (con, dsn):
+        await _sembrado(con)
+        for d in ("estado", "checks"):
+            (tmp_path / "harness" / d).mkdir()
+        (tmp_path / "harness/checks/K104-tablas.tsv").write_text("".join(x for x in (CHECKS / "K104-tablas.tsv").read_text(encoding="utf-8").splitlines(True) if x.startswith("data_gap\t")) + "derivados_vivo\tts\tsin_poda\tx\n",
+                     encoding="utf-8")
+        assert corre(tmp_path, K104, dsn=dsn)[0] == 2                    # siembra
+        await con.execute("ALTER TABLE data_gap RENAME TO data_gap_ida")
+        rc, sale = corre(tmp_path, K104, dsn=dsn)
+        assert rc == 1 and "TABLA QUE YA NO ESTA" in sale and "data_gap (1 dia(s) en la marca de agua)" in sale, sale
 
 
 @pytest.mark.parametrize("quinta", ["sin nombre", "=true", "MAL=true", "a|b=true"])
@@ -186,18 +208,26 @@ def _k80(tmp_path, *, motivo: str | None, corte: str, rc_corte: int = 0, sin_dat
 
 
 CORTE = "sin dato: el canal de liquidaciones no se escucho durante hasta 1.5 min (binance y bybit)"
+CALMA = liq_escucha.ventana("4h", {"long_liq": 0, "short_liq": 0, "events": 0}, [])["reason"]
 
 
 @pytest.mark.parametrize(("motivo", "corte", "rc_corte", "rc_debido", "dice"), [
     (CORTE, "2", 0, 0, "6 ventanas comparables"),                       # la ruta lo dice y la base lo prueba
     (CORTE, "0", 0, 1, "4h de BTC sirve SIN DATO con 200000.00 USD"),   # lo dice y la base no lo prueba
     (None, "2", 0, 1, "4h de BTC sirve SIN DATO con 200000.00 USD"),    # hubo corte, y la pantalla no dice por que esta vacia
+    (CALMA, "2", 0, 1, "4h de BTC sirve SIN DATO con 200000.00 USD"),   # hubo corte, y la pantalla dice otra cosa (CTR1-N17)
     (CORTE, "ERROR", 1, 2, "no contesto si el canal"),
     (CORTE, "", 0, 2, "no contesto si el canal")])
 def test_k80_la_ventana_sin_dato_vale_si_la_base_prueba_el_corte(tmp_path, motivo, corte, rc_corte, rc_debido, dice):
     rc, sale = _k80(tmp_path, motivo=motivo, corte=corte, rc_corte=rc_corte)
     assert rc == rc_debido and dice in sale, (rc, sale)
     assert rc or "la ruta lo dice: 4h/BTC 4h/ETH 4h/SOL" in sale, sale
+
+
+def test_k80_busca_las_palabras_con_que_la_ruta_lo_dice():
+    lo_dice = liq_escucha.ventana("4h", {"long_liq": 0, "short_liq": 0, "events": 0}, [("bybit", HACE, HACE + timedelta(minutes=2), False)])["reason"]
+    busca = re.search(r"'MOTIVO' if '([^']+)' in ", (CHECKS / K80).read_text(encoding="utf-8"))[1]
+    assert busca in lo_dice and busca in CORTE and busca not in CALMA, (busca, lo_dice, CALMA)
 
 
 def test_k80_si_todas_salen_sin_dato_no_hay_veredicto_y_lo_dice(tmp_path):
@@ -210,10 +240,11 @@ def test_k80_el_corte_de_una_no_perdona_a_las_otras(tmp_path):
     assert rc == 1 and "falta 50.0 %" in sale and "SIN DATO" not in sale, (rc, sale)
 
 
-@pytest.mark.parametrize(("sano_hace", "estado", "hueco", "prueba"), [
-    (5 * 3600, "ok", None, False), (4 * 3600 + 60, "ok", None, True), (3600, "ok", None, True), (5 * 3600, "error", None, True),
-    (5 * 3600, "ok", (3 * 3600, 3 * 3600 - 100), True), (5 * 3600, "ok", (5 * 3600, 4 * 3600 + 5), False)])
-async def test_k80_la_consulta_del_corte_contra_la_base(sano_hace, estado, hueco, prueba):
+@pytest.mark.parametrize(("sano_hace", "estado", "hueco", "prueba", "latido_hace"), [
+    (5 * 3600, "ok", None, False, 0), (4 * 3600 + 60, "ok", None, True, 0), (3600, "ok", None, True, 0), (5 * 3600, "error", None, True, 0),
+    (5 * 3600, "ok", (3 * 3600, 3 * 3600 - 100), True, 0), (5 * 3600, "ok", (5 * 3600, 4 * 3600 + 5), False, 0),
+    (9 * 3600, "error", None, True, 4 * 3600 - 60), (9 * 3600, "error", (5 * 3600, 60), False, 4 * 3600 + 60)])  # bybit cayo dentro, o antes de que empezara
+async def test_k80_la_consulta_del_corte_contra_la_base(sano_hace, estado, hueco, prueba, latido_hace):
     guion = (CHECKS / K80).read_text(encoding="utf-8")
     sql = re.search(r'n=\$\("\$B/bin/prodsql" "(.*?)" 2>/dev/null\) \|\| return 2', guion, re.S)[1].replace("$1", "SOLUSDT_PERP.A").replace("$2", "14400")
     async with esquema("market_feed_health", "data_gap") as (con, _):
@@ -221,7 +252,7 @@ async def test_k80_la_consulta_del_corte_contra_la_base(sano_hace, estado, hueco
         assert {"feed", "exchange", "status", "healthy_since", "updated_at"} <= cols
         for e in ("binance", "bybit"):
             await con.execute("INSERT INTO market_feed_health(feed, exchange, status, healthy_since, updated_at) VALUES ('liquidations', $1, $2, "
-                              "now() - $3 * interval '1 second', now())", e, estado, float(sano_hace))
+                              "now() - $3 * interval '1 second', now() - $4 * interval '1 second')", e, estado, float(sano_hace), float(latido_hace if e == "bybit" else 0))
         if hueco:
             await con.execute(
                 "INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,"

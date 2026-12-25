@@ -13,6 +13,7 @@
 #   dias:<VAR>@<dia>         ademas, SUELO fijo y citado: hasta <dia> incluido se podo con una retencion ANTERIOR mas corta; se juzga desde <dia>+1. Constante, nunca min(ts)
 #   no_juzgada:<razon>       y la razon, para que no sea un silencio
 # Quinta columna, si la hay: nombre=condicion SQL. Solo se cuentan las filas que la cumplen (las demas se borran a proposito).
+#   Una tabla puede llevar varias lineas, una por parte; la columna de tiempo es la misma en todas (K01b lee la de la primera).
 #
 signal_observation	created_at	sin_poda	cero DELETE FROM signal_% en app/ y sql/ del release (grep 2026-10-02)
 signal_execution_snapshot	created_at	sin_poda	cero DELETE FROM signal_% en app/ y sql/ del release
@@ -27,7 +28,8 @@ daily_verdict_snapshot	session_date	sin_poda	sin DELETE en el release
 daily_verdict_outcome	recorded_at	sin_poda	sin DELETE en el release
 open_interest_daily	day	sin_poda	app/daily_agg.py:653 «daily no se purga a proposito»
 reparacion_diaria	escrita_en	sin_poda	cada cifra cambiada a mano por tools/archivo/repara_diario.py: sin DELETE en el release
-data_gap	detected_at	sin_poda	las marcas de quien perdio el dato no se borran nunca; las que ponen los programas que reponen (scripts., tools.) y los trozos en que parten una se quitan al volver a juntarla o al deshacer (app/datos/data_gap.py: quita_trozos, quita_sueltos, quita_marcas_*)	originales=detection_source NOT LIKE 'scripts.%' AND detection_source NOT LIKE 'tools.%' AND coalesce(recovery_metadata->'partido'->>'id', id::text) = id::text
+data_gap	detected_at	sin_poda	las marcas de quien perdio el dato no se borran nunca. Fuera de las dos partes quedan solo los trozos en que scripts/orderflow_repone.py parte una: llevan la fecha de la entera y se quitan al volver a juntarla (app/datos/data_gap.py: quita_trozos)	originales=coalesce(recovery_metadata->'partido'->>'id', id::text) = id::text AND NOT (detection_source LIKE 'scripts.%' OR detection_source LIKE 'tools.%')
+data_gap	detected_at	sin_poda	las que ponen scripts/ y tools/: el libro parado que se declaro despues (scripts/libro_parado.py), lo repuesto de contado y las velas repuestas, que sin su marca se vuelven a pisar (app/datos/ohlcv.py). Solo las quita deshacer un lote: si se deshace otro dia, sale rojo, y se cambia el nombre de esta parte	de_programas=coalesce(recovery_metadata->'partido'->>'id', id::text) = id::text AND (detection_source LIKE 'scripts.%' OR detection_source LIKE 'tools.%')
 external_macro_observation	observed_on	dias:800	app/external_macro.py:574 (la ventana esta en la propia consulta)
 macro_event	event_at	dias:30	app/external_macro.py:576 (la ventana esta en la propia consulta). T34 la sube a MACRO_EVENT_RETENTION_DAYS (800, app/external_macro.py:624-627): 30 sigue siendo un borde seguro (no encoge nada dentro) y no pide a 140 una variable que su release aun no tiene
 futures_trades_realtime_unpartitioned_backup	ts	sin_poda	resto de la migracion a particiones: sin DELETE en el release

@@ -168,17 +168,20 @@ python3 -c "import sys; sys.exit(0 if float('$DESVIO')<=15 else 1)" || {
 # --- A · consecuencia: lo que la ruta SIRVE contra el total de los dos venues.
 FALLOS=""; COMPARADAS=0; PEOR=0; PEOR_TXT=""; CALLADAS=""
 # SIN DATO, Y CON MOTIVO (CTR1-N13). La ruta sirve null si algun canal no se escucho dentro de la ventana (app/liq_escucha.py): basta una
-# reconexion de noche, o un despliegue, para que la de 4 h salga asi, y es lo honrado. Se lo cree solo si la fila lo dice en `reason` y ademas
+# reconexion de noche, o un despliegue, para que la de 4 h salga asi, y es lo honrado. Se lo cree solo si la fila dice en `reason` que no se escucho (otro motivo no vale: CTR1-N17) y ademas
 # la base lo prueba por su cuenta: el canal volvio a oirse dentro de la ventana (90 s de margen, los de LIQ_CORTE_SIN_DECLARAR), no esta
-# sano ahora, o hay un hueco declarado. Esa ventana ni cuadra ni falla: no se compara, y se cuenta aparte.
+# sano ahora, o hay un hueco declarado. Esa ventana ni cuadra ni falla: no se compara, y se cuenta aparte. Un canal caido desde antes de que
+# empezara la ventana no es un corte: sigue siendo rojo (su latido se queda en la hora en que cayo, app/scalp_collector.py).
 callada() {  # simbolo, segundos; 0 si la base prueba el corte, 1 si no, 2 si no contesto
   local n
   n=$("$B/bin/prodsql" "
-    SELECT (SELECT count(*) FROM unnest(ARRAY['binance','bybit']) AS v(e) LEFT JOIN market_feed_health h ON h.feed='liquidations' AND h.exchange=v.e
+    SELECT CASE WHEN (SELECT count(*) FROM market_feed_health WHERE feed='liquidations' AND exchange IN ('binance','bybit')
+                         AND updated_at > now() - $2 * interval '1 second') < 2 THEN 0 ELSE
+           (SELECT count(*) FROM unnest(ARRAY['binance','bybit']) AS v(e) LEFT JOIN market_feed_health h ON h.feed='liquidations' AND h.exchange=v.e
              WHERE h.status IS DISTINCT FROM 'ok' OR h.healthy_since IS NULL OR h.updated_at < now() - interval '120 seconds'
                 OR h.healthy_since > now() - ($2 + 90) * interval '1 second')
          + (SELECT count(*) FROM data_gap WHERE feed='liquidations' AND exchange IN ('binance','bybit') AND left(symbol,3)=left('$1',3)
-             AND status IN ('unresolved','unrecoverable') AND start_ts < now() AND end_ts > now() - $2 * interval '1 second')" 2>/dev/null) || return 2
+             AND status IN ('unresolved','unrecoverable') AND start_ts < now() AND end_ts > now() - $2 * interval '1 second') END" 2>/dev/null) || return 2
   n=$(printf '%s\n' "$n" | tr -d ' ' | head -1)
   case "$n" in ''|*[!0-9]*) return 2 ;; 0) return 1 ;; *) return 0 ;; esac
 }
@@ -198,7 +201,7 @@ except Exception: sys.exit(0)
 for f in m:
     if f.get('window') == '$VENTANA':
         l, s = f.get('long_liq'), f.get('short_liq')
-        print(('MOTIVO' if f.get('reason') else '') if l is None or s is None else round(float(l)+float(s), 2)); break
+        print(('MOTIVO' if 'no se escucho' in (f.get('reason') or '') else '') if l is None or s is None else round(float(l)+float(s), 2)); break
 " 2>/dev/null)
     REAL=$("$B/bin/prodsql" "
       SELECT round((SUM(notional_usd))::numeric,2) FROM liquidations_realtime

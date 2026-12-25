@@ -28,6 +28,7 @@
 #
 # UNA TABLA DE LA QUE SI SE BORRA A PROPOSITO se juzga por las filas que no (CTR1-N10): quinta columna de K104-tablas.tsv,
 # «nombre=condicion SQL». Sale y se guarda como tabla(nombre): al ponerla o cambiarla de nombre empieza su marca de agua de cero.
+# Lo que queda fuera de toda condicion no lo mira nadie: solo va fuera lo que se borra en la marcha normal (CTR1-N16).
 #
 #   K104_SUJETO=produccion                 (por omision) 140 por bin/prodsql
 #   K104_SUJETO=local K104_BASE=<base>     una base de 143 (el control, y las copias)
@@ -165,7 +166,7 @@ while IFS=$'\t' read -r t col ret _ solo; do
   PLAN="$PLAN
 $t|$col|$piso"
 done < "$DECL"
-N_PLAN=$(printf '%s\n' "$PLAN" | grep -c '|')
+N_PLAN=$(printf '%s\n' "$PLAN" | sed -n 's/[(|].*//p' | sort -u | grep -c .)  # tablas: una puede ir en varias partes
 [ "$N_PLAN" -gt 0 ] || { echo "NO MEDIDO: ninguna tabla declarada tiene un dia cerrado que juzgar en $QUIEN"; exit 2; }
 
 # --- 4 · EL CENSO ------------------------------------------------------------------------
@@ -275,7 +276,7 @@ for (t, d), n in actual.items():
     if nuevo.get((t, d), -1) < n:
         nuevo[(t, d)] = n
 for t in sorted(idas & {tabla(t) for t, _ in nuevo}):
-    print("IDA|%s|%d" % (t, sum(tabla(x) == t for x, _ in nuevo)))
+    print("IDA|%s|%d" % (t, len({d for x, d in nuevo if tabla(x) == t})))
 for (t, d), antes in sorted(nuevo.items()):
     if t in muda or tabla(t) in idas: continue
     hoy = actual.get((t, d), 0)
