@@ -48,12 +48,13 @@ from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
 
 FIN = M + 5 * MIN                                   # lo que pide `parada`: cuatro minutos de hueco y uno parcial
 SITIO = namedtuple("SITIO", "total used free")
+SIN_ESCRITO = "(to_jsonb(x) - 'escrito')::text"
 
 
 async def todo(bd) -> dict[str, list]:  # noqa: F811
     """Las cuatro tablas, con TODAS sus columnas y relojes, y la cinta. No las marcas de hora, que no vuelven: la suma se
-    rehace."""
-    q = {t: f"SELECT x::text FROM {t} x ORDER BY 1" for t in ("orderflow_celda", "orderflow_grande", "orderflow_cobertura",
+    rehace. Ni el `escrito` de la cobertura, que tras deshacer es la hora de deshacer (OPE1-N8, tests/test_ope1_archivo.py)."""
+    q = {t: f"SELECT {SIN_ESCRITO if t == 'orderflow_cobertura' else 'x::text'} FROM {t} x ORDER BY 1" for t in ("orderflow_celda", "orderflow_grande", "orderflow_cobertura",
                                                              "orderflow_cinta", "data_gap")}
     return {t: [f[0] for f in await bd.fetch(x)] for t, x in q.items()}
 

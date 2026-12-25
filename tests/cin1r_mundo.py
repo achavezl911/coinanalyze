@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from bolsas_falsas import PRECIO, Una
+from test_lr2_copia import SIN_ESCRITO
 from test_orderflow_repone_pg import MIN, R, bd, dsn  # noqa: F401 -- fixtures
 
 import orderflow_bordes as B  # isort: skip
@@ -78,8 +79,9 @@ async def poda(bd, corte: datetime) -> None:  # noqa: F811
 
 
 async def foto(bd, tablas=TODAS) -> dict[str, list[str]]:  # noqa: F811
-    """Las tablas enteras, con todas sus columnas."""
-    return {t: [f[0] for f in await bd.fetch(f"SELECT x::text FROM {t} x ORDER BY 1")] for t in tablas}
+    """Las tablas enteras, con todas sus columnas menos el `escrito` de la cobertura, que deshacer pone a su hora (OPE1-N8)."""
+    q = {t: SIN_ESCRITO if t == "orderflow_cobertura" else "x::text" for t in tablas}
+    return {t: [f[0] for f in await bd.fetch(f"SELECT {q[t]} FROM {t} x ORDER BY 1")] for t in tablas}
 
 
 async def totales(bd, con_grandes=True) -> dict[str, list[tuple]]:  # noqa: F811

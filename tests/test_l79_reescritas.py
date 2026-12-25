@@ -124,7 +124,9 @@ async def test_otra_hora_del_mismo_dia_no_repite_la_que_ya_tiene_su_version(base
 
 
 @pytest.mark.parametrize(("quita", "versiones"), [(0, 2), (1, 1)])
-async def test_reescrita_con_menos_filas_no_se_archiva(base, tmp_path, quita, versiones):  # noqa: F811
+async def test_reescrita_y_podada_no_se_archiva(base, tmp_path, quita, versiones):  # noqa: F811
+    """La poda de verdad (los minutos de 60 s de antes de su corte), que acaba en el borde de la hora o un minuto dentro. Antes
+    quitaba solo el primer minuto y dejaba los de la hora de antes, que es lo que ahora se lee como deshecho (OPE1-N8)."""
     conn, schema = base
     hora = t79.dia_cerrado() + 20 * H1
     await hora_de(conn, hora - H1)
@@ -132,7 +134,7 @@ async def test_reescrita_con_menos_filas_no_se_archiva(base, tmp_path, quita, ve
     corre, r = ta.archivador(tmp_path, schema)
     pasa(corre)
     await conn.execute("UPDATE orderflow_cobertura SET segundos = 60, escrito = now() WHERE ts = $1", hora + 7 * MINUTO)
-    await conn.execute("DELETE FROM orderflow_cobertura WHERE ts >= $1 AND ts < $1 + $2::int * interval '1 minute'", hora, quita)
+    await conn.execute("DELETE FROM orderflow_cobertura WHERE segundos = 60 AND ts < $1::timestamptz + $2::int * interval '1 minute'", hora, quita)
     t79.al_dia_siguiente(r)
     salida = pasa(corre)
     assert len(de(r, "orderflow_cobertura", hora)) == versiones
