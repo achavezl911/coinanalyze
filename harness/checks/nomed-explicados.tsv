@@ -1,7 +1,8 @@
 # vigia143, clave sin_medir (CER-2) · checks que llevan noches sin medir y ya tienen su tarea. check<TAB>tarea<TAB>hasta (AAAA-MM-DD)<TAB>razon.
 # Las mismas reglas que rojos-explicados.tsv: el nombre entero que da verify; hasta, la ultima noche que explica; pasada, el aviso sale. Una
 # linea sin los cuatro campos no explica nada. La lleva el operador, a mano y con su PR. Un check que no se puede medir si no ocurre algo
-# no va aqui: lo dice el (SIN OCASION).
+# no va aqui por el aviso del vigia: lo dice el (SIN OCASION). Pero puerta72 (CTL1 F1) si pide su linea a TODO el que acabe tres noches
+# sin veredicto, tambien a ese: sin ella la condicion 9 no se puede contestar.
 K92-el-minuto-que-miente	CER2	2026-12-29	las noches de antes de CER-2 no decian SIN OCASION
 K92b-el-minuto-que-miente-en-futuros	CER2	2026-12-29	las noches de antes de CER-2 no decian SIN OCASION
 K109-lo-pintado-es-lo-servido	CER2	2026-12-29	pedia una vela de 5 y de 15 min entera sin cobertura, y en 30 dias no hay: desde CER-2 mira la vista igual
