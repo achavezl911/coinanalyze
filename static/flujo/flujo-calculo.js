@@ -584,12 +584,17 @@ function sinOir(v) {
 function cvdSesion(velas, ses, arranques, marcoMin) {
   let e = 0;
   velas.forEach((v) => { e = Math.max(e, decimales(v.delta)); });
-  Object.values(arranques || {}).forEach((a) => { if (a && a.delta !== null) e = Math.max(e, decimales(a.delta)); });
+  Object.values(arranques || {}).forEach((a) => {
+    [a].concat((a && a.puntos) || []).forEach((p) => { if (p && p.delta !== null && p.delta !== undefined) e = Math.max(e, decimales(p.delta)); });
+  });
   const t0 = velas.length ? Date.parse(velas[0].ts) : 0;
+  const m = marcoMin ? marcoMin * 60000 : velas.length > 1 ? Date.parse(velas[1].ts) - t0 : 60000;
+  const partidas = cvdPartidas(velas, ses, arranques || {}, m, e);
   let actual = null;
   let acum = null;
   let estado = null;
-  return velas.map((v) => {
+  return velas.map((v, i) => {
+    if (partidas[i]) return partidas[i];
     const s = sesionDe(v.ts, ses);
     if (s !== actual) {
       actual = s;

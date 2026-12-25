@@ -126,6 +126,8 @@ async function cargaArranques(mia) {
     LIENZO.pide();
     window.FLUJO_HITOS.arranques = true;
     return;
+    await cargaPuntosCvd(mia);
+    if (mia !== CARGA || !MODELO) return;
   }
   const t0 = Date.parse(v0.ts);
   const sobre = await pedirFirme(RUTA_SESIONES, {
@@ -141,11 +143,64 @@ async function cargaArranques(mia) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (mia === CARGA) window.FLUJO_HITOS.arranques = true;
   }));
+  await cargaPuntosCvd(mia);
+  if (mia !== CARGA || !MODELO) return;
+  LIENZO.pide();
 }
 
 /* Lo que el raton o el teclado dejaron en los dos ejes va al hash (sin pedir nada ni volver a cargar). */
 function vistaCambiada(est) {
   Object.assign(VISTA, est);
+/* (PAG-1 F2) LO QUE FALTA PARA EL CVD DE UNA SESION QUE NO CAE EN BORDE DE VELA (puntosCvd, flujo-calculo.js): el delta que
+ * el servidor da para la sesion hasta su cierre, o hasta el final de su vela de apertura. En trozos de SESIONES_MAXIMO
+ * sesiones y 7 dias (el tope de la ruta), uno detras de otro. Solo vale la sesion servida con ESE corte. Lo que falla o no
+ * llego se vuelve a pedir desde el latido, como mucho cada PUNTOS_CADA_S; sin el, la vela no lleva cifra. */
+const PUNTOS_CADA_S = 60;
+const PUNTOS = { t: 0, mia: null };
+
+async function cargaPuntosCvd(mia) {
+  const A = MODELO.arranques;
+  const sesion = VISTA.sesion;
+  const ses = leeSesion(sesion);
+  if (!ses || !A || !VISTA.filas.includes('cvd') || PUNTOS.mia === A) return;
+  const sabe = (x) => ((A[x.ini] || {}).puntos || []).some((p) => p.corte === x.corte);
+  const faltan = puntosCvd(MODELO.velas, ses, FLUJO_MARCOS[VISTA.marco], ahora()).filter((x) => !sabe(x));
+  const trozos = [];
+  faltan.forEach((x) => {
+    const u = trozos[trozos.length - 1];
+    if (u && u.length < SESIONES_MAXIMO && x.corte - u[0].ini <= 7 * 86400000) u.push(x);
+    else trozos.push([x]);
+  });
+  PUNTOS.t = reloj();
+  PUNTOS.mia = A;
+  const vale = () => mia === CARGA && MODELO && MODELO.arranques === A && VISTA.sesion === sesion;
+  for (const xs of trozos) {
+    const sobre = await pedirFirme(RUTA_SESIONES, {
+      symbol: VISTA.activo, desde: isoZ(xs[0].ini), hasta: isoZ(xs[xs.length - 1].corte), sesion,
+      paso: String(Number((Number(MODELO.paso_base) * PASO_ARRANQUE).toPrecision(12))),
+      venues: FAMILIAS[VISTA.familia].venues.join(','), unidad: VISTA.unidad }, vale);
+    apuntar(sobre);
+    if (!vale()) break;
+    xs.forEach((x) => {
+      const s = sobre.ok ? (sobre.datos.sesiones || []).find((y) => Date.parse(y.inicio) === x.ini && Date.parse(y.corte) === x.corte) : null;
+      if (!s) return;
+      const st = estadoSesion(s);
+      if (!A[x.ini]) A[x.ini] = { delta: null, estado: 'sin pedir' };
+      A[x.ini].puntos = (A[x.ini].puntos || []).concat({ corte: x.corte, delta: s.delta, estado: st.estado, faltan: st.faltan });
+    });
+    LIENZO.pide();
+  }
+  if (PUNTOS.mia === A) PUNTOS.mia = null;
+}
+
+/* Desde el latido: el arranque que fallo y los puntos que falten (una sesion que acaba de cerrar, o un fallo). */
+function repasaCvd(mia) {
+  if (!MODELO || !VISTA.filas.includes('cvd') || !MODELO.arranques || reloj() - PUNTOS.t < PUNTOS_CADA_S * 1000) return;
+  PUNTOS.t = reloj();
+  if (Object.values(MODELO.arranques).some((a) => a.estado === 'error')) cargaArranques(mia);
+  else cargaPuntosCvd(mia);
+}
+
   const h = escribeHash(VISTA);
   if (window.location.hash !== h) window.history.replaceState(null, '', h);
   window.FLUJO_HITOS.vista = h;
@@ -356,6 +411,7 @@ function arrancaLatido() {
   pararLatido();
   LATIDO = setInterval(late, VIVO_S * 1000);
   TIC = setInterval(pintaEstado, 1000);
+  repasaCvd(mia);
   PRECIO = setInterval(() => latePrecio(CARGA), PRECIO_VIVO_MS);
   latePrecio(CARGA);
 }

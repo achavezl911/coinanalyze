@@ -326,7 +326,9 @@ function creaLienzo(canvas, op) {
                    fuente: L.fuente, fuente_tope: fuenteDe(L.fila), resumen: g.resumen };
     rejilla(ctx, g, lo, hi, y, paso);
     const refs = referencias(m, i0, i1);
-    const cvd = cvdSesion(m.velas, leeSesion(L.vista.sesion) || leeSesion('dia'), m.arranques || {});
+    const cvd = cvdSesion(m.velas, leeSesion(L.vista.sesion) || leeSesion('dia'), m.arranques || {},
+                           FLUJO_MARCOS[m.marco]);
+    L.cvd = cvd;
     reg.cvd_arranques = m.arranques ? Object.keys(m.arranques).length : 0;
     ctx.save();
     ctx.beginPath();
@@ -845,6 +847,10 @@ function creaLienzo(canvas, op) {
         if (marcas.length) lineas.push(marcas.join(' · '));
       } else if (b.nivel !== null) {
         lineas.push('precio ' + b.nivel + ': sin operaciones en esta vela');
+      }
+      const cv = L.cvd && L.vista.filas.includes('cvd') ? L.cvd[b.i] : null;
+      if (cv && cv.valor === null && cv.estado === 'incompleta') {
+        lineas.push('CVD de sesión: sin cifra (la sesión no empieza o no acaba en borde de vela y falta su dato)');
       }
       if (typeof fichaLiqVela === 'function') fichaLiqVela(v.ts).forEach((t) => lineas.push(t));
       if (v.niveles.length) {
