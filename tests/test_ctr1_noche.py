@@ -1,6 +1,6 @@
 """CTR1-N10, N11 y N13 · lo que el ensayo de la noche entera del 2026-12-25 dio en rojo o sin medir sin que faltase ningun dato.
 
-K31 dejo sin dueno a una ruta porque su productora se llamaba como otra ruta (LEC1-N11). K104 condenaba los trozos de marca que coin-op repone-cinta parte y vuelve a juntar; K70 no cabia en los 10 s de su consulta con 7.225 huecos
+K72 perdio su control al pintarse (CTR1-N14). K31 dejo sin dueno a una ruta porque su productora se llamaba como otra ruta (LEC1-N11). K104 condenaba los trozos de marca que coin-op repone-cinta parte y vuelve a juntar; K70 no cabia en los 10 s de su consulta con 7.225 huecos
 del ratio; y K80 condenaba la ventana de liquidaciones que la ruta sirve sin dato, y diciendolo, porque el canal se corto dentro."""
 from __future__ import annotations
 
@@ -244,3 +244,17 @@ def test_ninguna_productora_se_llama_como_una_ruta():
             elif isinstance(n, ast.ImportFrom) and (n.module or "").startswith("app.") and not (n.module + ".").startswith("app.rutas."):
                 traidas.update({a.asname or a.name: f"{f.name}: {n.module}.{a.name}" for a in n.names})
     assert len(rutas) > 90 and not (juntas := {k: v for k, v in traidas.items() if k in rutas}), juntas
+
+
+# ---- K72
+def test_los_controles_de_k72_siguen_sin_pintarse_y_se_siguen_sirviendo():
+    """PAN-4 empezo a pintar el campo que hacia de «no se pinta» y K72 dejo de medir: ni un aviso hasta la noche."""
+    guion = (CHECKS / "K72-campos.js").read_text(encoding="utf-8")
+    controles = re.findall(r"^  \['([a-z_.]+)', [^\n]*'CONTROL\((\w+)\)", guion, re.M)
+    assert {modo for _, modo in controles} == {"marca", "numero"}, controles
+    pagina = "".join(f.read_text(encoding="utf-8") for f in (ROOT / "static/index.html", *(ROOT / "static/js").glob("*.js")))
+    nombres, servidas = set(re.findall(r"\w+", pagina)), (ROOT / "tests/formas_rutas.json").read_text(encoding="utf-8")
+    for camino, _ in controles:
+        campo = camino.rsplit(".", 1)[-1]
+        assert campo not in nombres, f"{camino}: static/ ya lo nombra; K72 necesita otro control"
+        assert re.search(rf'[",]{campo}[",]', servidas), f"{camino}: ya no lo sirve ninguna ruta"

@@ -34,7 +34,7 @@
 # eso esas cinco apuntan a `fila-liq-*` y no al contenedor.
 #
 # LOS DOS CONTROLES QUE SOSTIENEN A LOS DEMAS, uno por modo y en la MISMA pasada: junto a los
-# campos que si se pintan van `setup.daily_flow_source` (marca) y `operator_read.edge` (numero),
+# campos que si se pintan van `cvd_swing.method.spot_venues` (marca) y `operator_read.edge` (numero),
 # dos campos SERVIDOS que ninguna tarjeta pinta. Si cualquiera de los dos llegara, este check
 # estaria diciendo que si a todo: tienen que salir `llega=false`, y si salen `true` el veredicto
 # es NO MEDIDO -el instrumento esta roto- y no VERDE.

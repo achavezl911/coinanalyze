@@ -175,10 +175,12 @@ const CAMPOS = [
   // ---- LOS DOS CONTROLES, en la misma pasada ---------------------------------------------
   // Uno por modo. Si cualquiera de los dos llegara, este check estaria diciendo que si a
   // cualquier cosa y su VERDE no valdria nada.
-  ['setup.daily_flow_source', '/api/dashboard/state', 'CONTROL(marca): campo que la tarjeta NO pinta',
+  // Era setup.daily_flow_source hasta que PAN-4 empezo a pintarlo (CTR1-N14). Una prueba mira en la CI que static/ no los nombre.
+  ['cvd_swing.method.spot_venues', '/api/dashboard/state', 'CONTROL(marca): campo que la tarjeta NO pinta',
     o => {
-      if (!o.setup || o.setup.daily_flow_source === undefined) return false;
-      o.setup.daily_flow_source = MARCA;
+      const m = baja(o, ['cvd_swing', 'method']);
+      if (!m || m.spot_venues === undefined) return false;
+      m.spot_venues = MARCA;
       return true;
     }, false],
   ['operator_read.edge', SOBRE, 'CONTROL(numero): campo servido que NINGUNA tarjeta pinta',
