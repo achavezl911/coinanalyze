@@ -88,6 +88,7 @@ app/entradas/ruta.py	construir	c.get('sin_entrada', 0)	1	0 es verdad	cuenta
 app/entradas/vista.py	_fraccion	round(n, max(2, -math.floor(math.log10(abs(n))))) if n else 0.0	1	0 es verdad	es cero de verdad; el que falta ya salio como None
 app/entradas/vista.py	componer	c.get('no_evaluables', 0)	1	0 es verdad	cuenta
 app/external_macro.py	_direction	if value is None or abs(value) < threshold: return 0	1	0 es verdad	rama que no se usa: su unico llamador no le pasa None
+app/impacto.py	ventana	row['mins'] or 0	1	0 es verdad	cuenta de minutos: sin filas son cero minutos
 app/ingest.py	ingest_metrics_cycle	counts.get(clave, 0)	1	0 es verdad	cuenta de filas
 app/ingest.py	rollup_ohlcv_5m	count or 0	1	0 es verdad	cuenta
 app/ingest.py	source_response_buckets	ilegibles.get(symbol, 0)	2	0 es verdad	cuenta: filas sin marca legible de ese simbolo en la respuesta
@@ -165,13 +166,16 @@ app/orderflow_lectura.py	tamanos	vol.get((f['venue'], f['compra']), Decimal(0))	
 app/orderflow_lectura.py	vwap	q_n.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	u_n.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/presion.py	presion_viva	f['buckets'] or 0	1	0 es verdad	cuenta
+app/rango.py	_ventana	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra
 app/rango.py	_ventana	d.get('n_fund') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_spot') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
+app/rango.py	_ventana	f('oidos') or 0.0	1	0 es verdad	segundos oidos: sin filas no se oyo ninguno, y no hay cifra
 app/rutas/contexto.py	signal_base_rate	0 if fila is None else int(fila['bloques'])	1	0 es verdad	cuenta de bloques: sin fila no hay ninguno, y la tarjeta dice «pocos casos»
 app/rutas/scalp.py	orden_con_sentido	as_float(valor) or 0	1	0 es verdad	guarda del 422: un coste que no se da no es negativo; no llega a ninguna cifra
+app/rutas/series.py	cvd_divergence	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	aviso_certificacion	if aviso is None: CERTIFICACION_DICHA['en'] = 0.0	1	0 es verdad	marca de reloj que se vuelve a poner a cero
@@ -211,7 +215,6 @@ app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'short' then 
 app/scalp_logic.py	liquidation_map	as_float(r['long_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['short_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['total']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
-app/scalp_logic.py	market_impact	row['mins'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	market_structure	as_float(liq_hist['long_liq']) or 0	2	no puede faltar	la suma por lado es un numero (columna NOT NULL); solo falta sin ninguna fila, y entonces no se vota: test_aus1_no_puede_faltar.py::test_un_lado_sin_liquidaciones_es_cero_y_sin_ninguna_no_se_vota
 app/scalp_logic.py	market_structure	as_float(liq_hist['short_liq']) or 0	2	no puede faltar	la suma por lado es un numero (columna NOT NULL); solo falta sin ninguna fila, y entonces no se vota: test_aus1_no_puede_faltar.py::test_un_lado_sin_liquidaciones_es_cero_y_sin_ninguna_no_se_vota
 app/scalp_logic.py	market_structure	as_float(liq_rt['long_liq']) or 0	2	no puede faltar	la suma por lado es un numero (columna NOT NULL); solo falta sin ninguna fila, y entonces no se vota: test_aus1_no_puede_faltar.py::test_un_lado_sin_liquidaciones_es_cero_y_sin_ninguna_no_se_vota
@@ -291,3 +294,4 @@ app/scalp_logic.py	_measured_event_sum	0.0 if value is None else value	1	0 es ve
 app/libro.py	_espera_freno	FOTO_FRENADA.get(v.venue, 0.0)	1	0 es verdad	sin freno apuntado no hay que esperar
 app/libro.py	_foto_rest	FOTO_FRENADA.get(v.venue, 0.0)	1	0 es verdad	sin freno apuntado no hay que esperar
 app/libro.py	_frena_foto	FOTO_FRENADA.get(venue, 0.0)	1	0 es verdad	el primer freno; se queda el mas largo
+app/bot/seguimiento.py	<modulo>	coalesce(covered_seconds, 0)	2	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra

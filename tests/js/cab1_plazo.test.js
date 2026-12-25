@@ -66,7 +66,7 @@ async function panel(M) {
   return { app, texto: () => n('connection-text').textContent, punto: () => n('connection-dot').className, title: () => n('connection-text').title, error: () => n('live-error') };
 }
 
-test('el panel con la red colgada deja de decir «En línea», dice desde cuando y vuelve solo', async () => {
+test('el panel con la red colgada deja de decir En línea, dice desde cuando y vuelve solo', async () => {
   const M = mundo();
   const p = await panel(M);
   assert.deepEqual([p.texto(), p.punto()], ['En línea', 'dot ok']);

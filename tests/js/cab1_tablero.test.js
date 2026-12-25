@@ -39,7 +39,7 @@ for (const signal of ['LONG', 'SHORT']) {
   });
 }
 
-test('la calidad que no llega no es «datos degradados»', () => {
+test('la calidad que no llega no es datos degradados', () => {
   for (const confianza of [{}, { rows: [] }, { rows: [{}] }]) {
     const r = lectura('LONG', { medium_term_alignment: 'alcista', timeframes: marcos }, confianza);
     assert.equal(r.dice, 'SIN DATO');
