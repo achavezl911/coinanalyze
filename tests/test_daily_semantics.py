@@ -22,7 +22,6 @@ from app.rutas.comun import daily_data
 from app.scalp_logic import (
     _complete_tail_values,
     _conditional_outcome,
-    _contiguous_measured_suffix,
     _forward_returns,
     divergence_scan,
 )
@@ -60,7 +59,7 @@ def test_macro_structure_and_swing_use_spot_not_the_scale_biased_diff() -> None:
     assert "barras_de_sesiones(daily, 1)" in market  # PAN-1: barras con su maximo y su minimo, tambien contiguas
     assert "cvd_diff_usd" not in market
     assert '_complete_tail_values(daily, "cvd_spot_usd", n_back)' in trend
-    assert '_contiguous_measured_suffix(ds, "price_close")' in trend
+    assert 'por_dia.get(daily[-1]["session_date"] - timedelta(days=n_back))' in trend  # REV-1: el momentum, contra la sesion de esa fecha
     assert 'sum(as_float(r["cvd_spot_usd"]) or 0' not in trend
     assert '"CVD spot de fondo"' in trend
 
@@ -534,11 +533,9 @@ def test_pr20_v7_daily_tail_helpers_do_not_bridge_missingness() -> None:
     ]
     assert _complete_tail_values(rows, "cvd_spot_usd", 3) is None
     assert _complete_tail_values(rows, "cvd_spot_usd", 2) == [2.0, 3.0]
-    suffix = _contiguous_measured_suffix(rows, "price_close")
-    assert [(row["session_date"], value) for row, value in suffix] == [
-        ("d3", 103.0),
-        ("d4", 104.0),
-    ]
+    # REV-1: una sesion ausente tampoco se salta, y una fila en su sitio si vale
+    assert _complete_tail_values([rows[0], rows[2], rows[3]], "cvd_spot_usd", 3) is None
+    assert _complete_tail_values([rows[0] | {"session_date": _dia(2)}, *rows[2:]], "cvd_spot_usd", 3) == [1.0, 2.0, 3.0]
 
 
 def test_pr20_v7_all_daily_structure_consumers_use_contiguous_price_suffixes() -> None:
@@ -550,7 +547,7 @@ def test_pr20_v7_all_daily_structure_consumers_use_contiguous_price_suffixes() -
     # PAN-1: las barras de 1, 3 y 9 sesiones; una sesion que falta o sin medir corta la serie (tests/test_pan1_direccion.py)
     assert "barras_de_sesiones(rows, unit)" in detail and "price_close" not in detail.split("barras_de_sesiones", 1)[1]
     assert "barras_de_sesiones(daily, n)" in trend
-    assert '_contiguous_measured_suffix(ds, "price_close")' in trend  # el momentum sigue por cierres
+    assert 'por_dia.get(daily[-1]["session_date"] - timedelta(days=n_back))' in trend  # REV-1: el momentum, contra la sesion de esa fecha
 
 
 @pytest.mark.asyncio
