@@ -24,7 +24,7 @@
     lista, un objeto, NaN, un numero que no cabe) es UN rechazo de esa propuesta y se sigue con las demas (Z1-09).
 `valida` RECHAZA: activo, lado u orden fuera de lista; sin stop, objetivo o caducidad; caducidad ya pasada; geometria
 al reves (largo: stop < entrada < objetivo); un LIMITE ya lleno al sellar (largo por encima del precio, corto por
-debajo); un MERCADO con el stop ya cruzado; riesgo fuera de (0, PERDIDA_MAX]; id repetido.
+debajo); un MERCADO con el stop o el objetivo ya cruzado; riesgo fuera de (0, PERDIDA_MAX]; id repetido.
 """
 from __future__ import annotations
 
@@ -171,6 +171,8 @@ def valida(p: dict, px: float | None, ahora: int, vistos: set) -> str | None:
         return f"ya llena al sellar: limite {p['lado']} a {p['entrada']:g} con el precio en {px:g}"
     if p["orden"] == "mercado" and s * p["stop"] >= s * px:
         return f"stop ya cruzado al sellar (precio {px:g})"
+    if p["orden"] == "mercado" and s * p["objetivo"] <= s * px:  # llenada ahi, «llegaria a su objetivo» perdiendo la comision
+        return f"objetivo ya cruzado al sellar (precio {px:g})"
     return None
 
 
