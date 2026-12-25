@@ -91,11 +91,11 @@ def test_b_un_tick_a_cada_lado(tick, esperado):
     assert _estado(_onda((106.0, 106.0 + tick), (96.0, 96.0 + tick)))["state"] == esperado
 
 
-def test_b_una_meseta_es_un_empate_y_no_un_descenso():
-    # Dos barras seguidas con el mismo maximo (y luego el mismo minimo) son dos pivotes iguales.
+def test_b_una_meseta_es_un_solo_giro_y_no_un_descenso():
+    # TAB-1 (F3): dos barras seguidas con el mismo maximo (y luego el mismo minimo) son UN maximo y UN minimo: aun no hay con que compararlos.
     serie = [100.0, 103.0, 106.0, 106.0, 103.0, 100.0, 96.0, 96.0, 100.0, 103.0]
     d = _estado(serie)
-    assert (d["state"], d["invalidation_level"]) == ("mixed", None)
+    assert (d["state"], d["invalidation_level"], d["swing_count"]) == (None, None, {"highs": 1, "lows": 1})
 
 
 # (b) AUSENTE ------------------------------------------------------------------------------------
