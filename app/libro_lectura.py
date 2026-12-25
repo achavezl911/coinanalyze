@@ -159,6 +159,9 @@ async def fotos(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
             "alcance": ALCANCE, "aviso": AVISO, "tope_fotos": TOPE_FOTOS, "fotos": salida}
 
 
+# REV2-N3: `primera` mira el activo y no los venues pedidos. El indice (symbol, ts, venue) no salta al primer instante de un venue: hay que
+# recorrer todo lo anterior, 65-69 ms con tres dias de fotos y un venue que empezo a las 60 h, y crece con la retencion. Se dice de quien es.
+DATO_DESDE_DE = "del activo, en cualquier bolsa"
 # Una sola lectura, incluso sin fotos en la ventana. Las marcas no llevan el filtro de muestreo.
 # Las escaleras viajan como texto decimal: se decodifica una vela a la vez, fuera del bucle de la API.
 MAPA_SQL = """
@@ -425,7 +428,7 @@ async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
                       ". Total por lado y celda redondeado al centavo (empates al par)",
             "orden": ORDEN, "alcance": ALCANCE, "aviso": AVISO,
             "regla_celdas": REGLA_CELDAS + DIVISOR[estadistica],
-            "dato_desde": iso(primera) if primera else None, "ultimo_dato": iso(ultima) if ultima else None,
+            "dato_desde": iso(primera) if primera else None, "dato_desde_de": DATO_DESDE_DE, "ultimo_dato": iso(ultima) if ultima else None,
             "edad_s": _edad(datetime.now(UTC), ultima),
             "tope_celdas": TOPE_CELDAS, "tope_velas": TOPE_VELAS, "tope_fotos": TOPE_FOTOS_MAPA, **matriz}
 
