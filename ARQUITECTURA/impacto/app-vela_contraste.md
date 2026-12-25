@@ -8,16 +8,16 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_escribe`](#-escribe) | 520 | 0 | **47** | 47 | **47** |
-| [`_texto`](#-texto) | 352 | 0 | **0** | 47 ↑ | **0** |
-| [`cabe`](#cabe) | 343 | 0 | **0** | 47 ↑ | **0** |
-| [`_suma_la_de_cinco`](#-suma-la-de-cinco) | 548 | 0 | **44** | 44 | **44** |
-| [`late`](#late) | 584 | 0 | **0** | 14 ↑ | **0** |
-| [`despide`](#despide) | 605 | 0 | **0** | 14 ↑ | **0** |
+| [`_escribe`](#-escribe) | 526 | 0 | **47** | 47 | **47** |
+| [`_texto`](#-texto) | 358 | 0 | **0** | 47 ↑ | **0** |
+| [`cabe`](#cabe) | 349 | 0 | **0** | 47 ↑ | **0** |
+| [`_suma_la_de_cinco`](#-suma-la-de-cinco) | 554 | 0 | **44** | 44 | **44** |
+| [`late`](#late) | 592 | 0 | **0** | 14 ↑ | **0** |
+| [`despide`](#despide) | 613 | 0 | **0** | 14 ↑ | **0** |
 
 ## _escribe
 
-`app/vela_contraste.py:520` · clave completa `app.vela_contraste.Contraste._escribe`
+`app/vela_contraste.py:526` · clave completa `app.vela_contraste.Contraste._escribe`
 
 **Radio exacto: 47 rutas** de 105 · **cota superior: 47** (igual al exacto)
 
@@ -193,7 +193,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _texto
 
-`app/vela_contraste.py:352` · clave completa `app.vela_contraste._texto`
+`app/vela_contraste.py:358` · clave completa `app.vela_contraste._texto`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 47** (mas ancha)
 
@@ -324,7 +324,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cabe
 
-`app/vela_contraste.py:343` · clave completa `app.vela_contraste.cabe`
+`app/vela_contraste.py:349` · clave completa `app.vela_contraste.cabe`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 47** (mas ancha)
 
@@ -455,7 +455,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _suma_la_de_cinco
 
-`app/vela_contraste.py:548` · clave completa `app.vela_contraste.Contraste._suma_la_de_cinco`
+`app/vela_contraste.py:554` · clave completa `app.vela_contraste.Contraste._suma_la_de_cinco`
 
 **Radio exacto: 44 rutas** de 105 · **cota superior: 44** (igual al exacto)
 
@@ -621,7 +621,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## late
 
-`app/vela_contraste.py:584` · clave completa `app.vela_contraste.Contraste.late`
+`app/vela_contraste.py:592` · clave completa `app.vela_contraste.Contraste.late`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -685,7 +685,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## despide
 
-`app/vela_contraste.py:605` · clave completa `app.vela_contraste.despide`
+`app/vela_contraste.py:613` · clave completa `app.vela_contraste.despide`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
