@@ -253,6 +253,9 @@ def permisos(sql=prodsql):
                   + (falta(("f",)) or "nada que falte"))
 
 
+PARADA_S = 3600
+
+
 def produccion():
     c = sb.carga()[0]
     try:
@@ -288,6 +291,16 @@ def produccion():
                                  f"cinta empieza {hm(cinta)}); ninguna fila despues del cursor")
         return condenas.append(f"produccion: candidata ACTIVA y parada: su cursor quedo en {hm(hasta)} y la cinta de "
                                f"{c.simbolo} empieza en {hm(cinta)}")
+    # PARADA CON LA CINTA TODAVIA A MANO (CTL1): sin esto se comparaban las 24 h de antes del cursor y salia VERDE hasta que
+    # la cinta dejaba de llegar a el, dos dias despues. El bot decide cada minuto, 150 s por detras: una hora es estar parada.
+    if not c.retirada:
+        r = prodsql(f"SELECT coalesce(floor(extract(epoch FROM max(ts)))::bigint::text, 'nada') FROM orderflow_cinta"
+                    f" WHERE symbol = '{c.simbolo}'")
+        if not r or not r[0][0].isdigit():
+            return faltas.append(f"produccion: prodsql no dio la ultima hora de la cinta ({r[:1]!r})")
+        if int(r[0][0]) - hasta > PARADA_S:
+            return condenas.append(f"produccion: candidata ACTIVA y parada: su cursor quedo en {hm(hasta)} y la cinta de "
+                                   f"{c.simbolo} va por {hm(int(r[0][0]))}")
     ini = max(desde, (hasta - 24 * 3600) // MIN * MIN)
     previas = [f for f in todas if f["minuto"] < ini][-1:]
     bot = [f for f in todas if ini <= f["minuto"] <= hasta]
