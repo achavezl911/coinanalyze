@@ -19,6 +19,7 @@ from decimal import Decimal
 
 import asyncpg
 import pytest
+from base_barrido import detalle
 
 from app import orderflow_lectura as lec
 from app.orderflow import MARCA_ORDEN_SQL, RESUMA_ORDEN_SQL
@@ -450,9 +451,8 @@ async def test_indicadores_punto_ausente_tardio_revisado_y_desordenado(conn, mon
 
 async def test_indicadores_el_cero_certificado_tampoco_pasa_de_hasta(conn, monkeypatch) -> None:
     _reloj(monkeypatch, LUNES + 3 * HORA)
-    barrido = {"source_start_ts": int((LUNES - HORA).timestamp()), "source_cutoff_ts": int((LUNES + HORA).timestamp())}
     await conn.execute("INSERT INTO pipeline_heartbeat(service,updated_at,status,detail) VALUES "
-                       "('ingest:liquidations_history', now(), 'ok', $1)", json.dumps(barrido))
+                       "('ingest:liquidations_history', now(), $1, $2)", *detalle(LUNES - HORA, LUNES + HORA))
     for hasta, ceros, estado in ((3, 0, "pendiente"), (12, 2, "en_curso"), (15, 3, "completo")):
         d = await _indicadores(conn, LUNES, LUNES + hasta * MIN, "3m")
         (c,) = d["series"]["liquidaciones"]["cubos"]
@@ -483,7 +483,7 @@ FOTOS = {
     "indicadores": ("FROM pipeline_heartbeat", f"""
         INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES ('2026-12-21 00:00Z','{S5}','5min',7,0);
         INSERT INTO pipeline_heartbeat(service,updated_at,status,detail) VALUES ('ingest:liquidations_history', now(), 'ok',
-            '{{"source_start_ts": 0, "source_cutoff_ts": 1798000000}}')""",
+            '{detalle(datetime.fromtimestamp(0, UTC), datetime.fromtimestamp(1798000000, UTC))[1]}')""",
                     {"symbol": "BTC", "desde": lec.iso(LUNES), "hasta": lec.iso(LUNES + 10 * MIN), "marco": "5m"}),
     "tamanos": ("orderflow_tamano_hecha", """
         INSERT INTO orderflow_tamano(dia,venue,symbol,compra,escalon,n,usd) VALUES ('2026-12-20','binance_usdm','BTC',true,41,1,1500000);

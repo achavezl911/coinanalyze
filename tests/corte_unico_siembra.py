@@ -24,6 +24,7 @@ from app.metrics import session_bounds
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "tools"))
 import dato_sintetico as DS  # noqa: E402
+from base_barrido import detalle  # noqa: E402
 
 PERP, SPOT, ACTIVO = "BTCUSDT_PERP.A", "BTCUSD.A", "BTC"
 FACTOR = 9
@@ -228,10 +229,9 @@ async def _libro_ahora(c, t: datetime, despues: bool) -> None:
 async def _latido(c, t: datetime, despues: bool) -> None:
     """El barrido de liquidaciones de la ingesta: una fila por servicio, se pisa."""
     corte = t + timedelta(hours=DESPUES_H if despues else -1)
-    detalle = json.dumps({"source_start_ts": int((t - timedelta(days=2)).timestamp()), "source_cutoff_ts": int(corte.timestamp())})
     await c.execute("INSERT INTO pipeline_heartbeat (service, updated_at, status, detail) VALUES"
                     " ('ingest:liquidations_history', $1, 'ok', $2) ON CONFLICT (service) DO UPDATE SET"
-                    " updated_at = EXCLUDED.updated_at, detail = EXCLUDED.detail", corte, detalle)
+                    " updated_at = EXCLUDED.updated_at, detail = EXCLUDED.detail", corte, detalle(t - timedelta(days=2), corte)[1])
 
 
 async def _reglamento(c, t: datetime, despues: bool) -> None:

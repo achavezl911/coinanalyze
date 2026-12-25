@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
 from app.cutoffs import tramo_certificado
+from app.metrics import barrido_de_liquidaciones
 from app.orderflow import (
     ACTIVOS,
     AJENOS,
@@ -1059,7 +1060,8 @@ REGLA_CORTE = (
 REGLA_LIQ = (
     "Coinalyze no publica los cubos de 5 min SIN liquidaciones (medido en 140 el 2026-10-18: 120 de 288 cubos de BTC en "
     "24 h tienen fila, y ninguna con los dos ceros). Un cubo sin fila es un CERO solo si lo cubre el ultimo barrido de la "
-    "ingesta (latido ingest:liquidations_history con estado ok, de source_start_ts a 5 min antes de source_cutoff_ts: los "
+    "ingesta (latido ingest:liquidations_history con estado ok y ese activo entre los pedidos y los respondidos, de "
+    "source_start_ts a 5 min antes de source_cutoff_ts: los "
     "ultimos 5 min pueden no haber llegado aun); fuera, no se sabe: pendiente si acaba de cerrar, y si no, falta."
 )
 FUENTE_SUELTAS = "liquidaciones sueltas · binance y bybit perpetuos (colector propio: cada liquidacion)"
@@ -1134,9 +1136,10 @@ def _decimal(x: Any) -> Decimal:
 
 
 async def _barrido_liquidaciones(conn: Any) -> dict[str, Any]:
-    """Lo que certifica el ultimo barrido de liquidaciones de la ingesta: [desde, hasta) y su estado."""
+    """El ultimo barrido de liquidaciones de la ingesta: [desde, hasta), su estado y los simbolos de los que certifica el
+    silencio (metrics.barrido_de_liquidaciones). Quien lo usa pasa antes por barrido_del_simbolo."""
     fila = await conn.fetchrow(
-        "SELECT status, detail FROM pipeline_heartbeat WHERE service = 'ingest:liquidations_history'")
+        "SELECT updated_at, status, detail FROM pipeline_heartbeat WHERE service = 'ingest:liquidations_history'")
     if not fila:
         return {"estado": "sin_latido", "desde": None, "hasta": None}
     try:
@@ -1145,7 +1148,16 @@ async def _barrido_liquidaciones(conn: Any) -> dict[str, Any]:
         b = datetime.fromtimestamp(int(d["source_cutoff_ts"]), UTC)
     except (ValueError, KeyError, TypeError):
         return {"estado": f"{fila['status']} (sin ventana legible)", "desde": None, "hasta": None}
-    return {"estado": fila["status"], "desde": a, "hasta": b}
+    leido = barrido_de_liquidaciones(fila)
+    return {"estado": fila["status"], "desde": a, "hasta": b, "simbolos": leido[1] if leido else frozenset()}
+
+
+def barrido_del_simbolo(barrido: dict[str, Any], simbolo: str) -> dict[str, Any]:
+    """El barrido, visto por un simbolo: uno que acabo ok sin pedirlo, sin respuesta suya o sin decir de quien es no prueba
+    nada de el, y sale sin ventana (REV-2: con un barrido de solo ETH, BTC servia ceros)."""
+    if barrido["estado"] != "ok" or simbolo in barrido.get("simbolos", (simbolo,)):
+        return barrido
+    return {"estado": f"ok (no certifica {simbolo})", "desde": None, "hasta": None}
 
 
 def _cubo(inicio: datetime, cubo: timedelta, por_ts: dict, columnas: dict, como: str, barrido: dict,
@@ -1197,7 +1209,7 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
     ahora = _ahora()
     simbolo = COINALYZE[activo]
     async with _instantanea(conn):
-        barrido = await _barrido_liquidaciones(conn)
+        barrido = barrido_del_simbolo(await _barrido_liquidaciones(conn), simbolo)
         series = {}
         for clave, tabla, columnas, fuente, unidad, como in SERIES_5M:
             lista = ", ".join(f"{c} AS {n}" for n, c in columnas.items())
