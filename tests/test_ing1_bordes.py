@@ -159,7 +159,7 @@ async def test_el_tramo_se_declara_una_vez_y_se_cierra_cuando_llega(monkeypatch)
             assert foto["long_liq_24h"] is None and foto["price"] is not None
         # por orden: el latido solo da la alarma en la pasada que declara
         assert "alarma" not in await c.fetchval("SELECT detail FROM pipeline_heartbeat WHERE service='ingest:metrics_5m'")
-        await _ciclo(c, None, cambia=_sin(SIMBOLOS, ini, ini + HORA))
+        await _ciclo(c, None, cambia=lambda e, r: _sin([SOL], ini, fin)(e, _sin(SIMBOLOS, ini, ini + HORA)(e, r)))
         assert await huecos() == [(s, ini, fin) for s in SIMBOLOS], "sigue faltando una hora"
         await _ciclo(c, None, cambia=_sin([SOL], ini, fin))
         assert await huecos() == [], "eran los tres a la vez: SOL solo, callado, es silencio"
@@ -227,7 +227,7 @@ async def test_pasado_su_tiempo_no_pide_mas_y_guarda_lo_que_tiene(monkeypatch) -
     class Lento(Proveedor):
         async def history(self, endpoint, symbols, **k):
             pedidas.append(endpoint)
-            reloj[0] += ingest.PIDE_HASTA_S / 2 + (0.5 if endpoint == "funding-rate-history" else 0)  # dos = el borde justo
+            reloj[0] += 75.5 if endpoint == "funding-rate-history" else 75  # dos de 75 son los 150 s, el borde justo
             return await super().history(endpoint, symbols, **k)
     async with mercado(*TABLAS) as c:
         with pytest.raises(CoinalyzeError, match="2 de 6 series sin respuesta"):
