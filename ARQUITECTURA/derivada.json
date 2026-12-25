@@ -86294,7 +86294,7 @@
         "checks": {
           "llamadas": [
             "harness/checks/K21-ledger-de-senales.sh:32",
-            "harness/checks/K24-replay-del-contexto.sh:88",
+            "harness/checks/K24-replay-del-contexto.sh:92",
             "harness/checks/K43-control.bash:93",
             "harness/checks/K43-foto-unica.sh:163"
           ],
@@ -86696,7 +86696,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K24-replay-del-contexto.sh:87",
+            "harness/checks/K24-replay-del-contexto.sh:91",
             "harness/checks/K43-control.bash:93",
             "harness/checks/K43-foto-unica.sh:163"
           ],
