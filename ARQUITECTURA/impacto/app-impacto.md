@@ -8,22 +8,21 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`ventana`](#ventana) | 49 | 4 | **0** | 0 | **4** |
+| [`ventana`](#ventana) | 49 | 3 | **0** | 0 | **3** |
 
 ## ventana
 
 `app/impacto.py:49` · clave completa `app.impacto.ventana`
 
-**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
-### Por llamada — 4 rutas
+### Por llamada — 3 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/market-impact`](../rutas/api-market-impact.md)
-- [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -34,5 +33,5 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

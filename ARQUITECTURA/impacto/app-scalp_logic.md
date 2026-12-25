@@ -66,7 +66,6 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`compute_swing_score`](#compute-swing-score) | 5933 | 4 | **0** | 3 ↑ | **4** |
 | [`_liquidation_feed_quality_status`](#-liquidation-feed-quality-status) | 3829 | 4 | **0** | 0 | **4** |
 | [`data_quality`](#data-quality) | 3988 | 4 | **0** | 0 | **4** |
-| [`market_impact`](#market-impact) | 5390 | 4 | **0** | 0 | **4** |
 | [`market_memory`](#market-memory) | 1719 | 4 | **0** | 0 | **4** |
 | [`reference_levels`](#reference-levels) | 3198 | 4 | **0** | 0 | **4** |
 | [`_banda`](#-banda) | 4915 | 3 | **0** | 0 | **3** |
@@ -90,6 +89,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`funding_context`](#funding-context) | 3394 | 3 | **0** | 0 | **3** |
 | [`liquidation_burst`](#liquidation-burst) | 1795 | 3 | **0** | 0 | **3** |
 | [`liquidation_map`](#liquidation-map) | 3454 | 3 | **0** | 0 | **3** |
+| [`market_impact`](#market-impact) | 5390 | 3 | **0** | 0 | **3** |
 | [`market_structure`](#market-structure) | 1087 | 3 | **0** | 0 | **3** |
 | [`metric_quality`](#metric-quality) | 3893 | 3 | **0** | 0 | **3** |
 | [`oi_context`](#oi-context) | 2992 | 3 | **0** | 0 | **3** |
@@ -2704,32 +2704,6 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## market_impact
-
-`app/scalp_logic.py:5390` · clave completa `app.scalp_logic.market_impact`
-
-**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
-
-### Por llamada — 4 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/market-impact`](../rutas/api-market-impact.md)
-- [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 0 rutas · **cota superior**
-
-_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
-
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
 ## market_memory
 
 `app/scalp_logic.py:1719` · clave completa `app.scalp_logic.market_memory`
@@ -3295,6 +3269,31 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## market_impact
+
+`app/scalp_logic.py:5390` · clave completa `app.scalp_logic.market_impact`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/market-impact`](../rutas/api-market-impact.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
