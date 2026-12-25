@@ -614,7 +614,7 @@ class Bot(al_dia.AlDia):
             if isinstance(av, dict) else {}
         self.parte_hoy = await self.db.fetchval("SELECT max((ts AT TIME ZONE 'UTC')::date) FROM bot_evento WHERE tipo = 'parte'")
         self.informes_enviados = {r[0] for r in await self.db.fetch(
-            "SELECT detalle->>'semana' FROM bot_evento WHERE tipo = 'informe' AND ts >= now() - interval '60 days'")}
+            "SELECT detalle->>'semana' FROM bot_evento WHERE tipo = 'informe' AND enviada AND ts >= now() - interval '60 days'")}
         # MARGEN R2: solo las validaciones hechas en AISLADO (calc.vigente); las de antes, sin modo, se quedan en la base
         for v in await self.db.fetch("SELECT DISTINCT ON (detalle->>'symbol') detalle, (ts AT TIME ZONE 'UTC')::date d"
                                      " FROM bot_evento WHERE tipo = 'validacion' AND detalle->>'modo_margen' = 'aislado'"
@@ -1661,9 +1661,11 @@ class Bot(al_dia.AlDia):
         f = os.path.join(self.informes, f"{sem}.txt")
         if not self.cargado or sem in self.informes_enviados or not os.path.exists(f):  # (remate 9: los enviados, de carga())
             return
-        self.informes_enviados.add(sem)  # marcado ANTES de avisar (bug 4)
         texto = pathlib.Path(f).read_text(encoding="utf-8").strip()
-        enviada = await self.manda(f"INFORME SEMANAL {sem}\n{texto}")
+        enviada, _ = await self._manda_sin_repetir(f"INFORME SEMANAL {sem}\n{texto}")
+        if not enviada and self.tg:
+            return  # (BOT-1) se reintenta al minuto siguiente
+        self.informes_enviados.add(sem)  # tras enviarlo y ANTES de registrarlo (bug 4)
         await self.evento("informe", None, None, enviada, detalle={"semana": sem, "texto": texto, "fichero": f})
 
     # ---------- las ordenes ----------
