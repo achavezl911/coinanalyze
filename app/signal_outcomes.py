@@ -251,7 +251,7 @@ def outcome_rule_change_text(rows: Sequence[dict[str, Any]], version: int) -> st
         f"el periodo cruza el cambio de la regla del resultado: {otros} de sus {len(rows)} resultados estan guardados "
         f"con la version {', '.join(map(str, versiones))} y el manifiesto congelo la {version}. No se mezclan ni se "
         f"recalculan, asi que este periodo no da veredicto; los que tienen todos sus resultados de la version {version} "
-        "se evaluan como siempre. Lo posterior al cambio se estudia con un manifiesto nuevo (spec 4)"
+        "se evaluan como siempre. Lo posterior al cambio se estudia con un manifiesto nuevo (spec 5)"
     )
 
 

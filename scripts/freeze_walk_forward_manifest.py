@@ -12,6 +12,9 @@ and ``evidence_version=1`` for ``pr11-fixed-kernel-v1``. Creating a spec-v2
 manifest requires explicit operator intent -- every scientific version flag
 must be supplied by hand; there is no "latest/current" fallback and spec v1
 is never silently mapped onto the spec-v2 tuple.
+
+The spec for what is written today is ``app.signal_walk_forward.SPEC_DE_HOY``
+(5: signal ``scalp-summary-v3``); docs/SIGNAL_WALK_FORWARD.md lists its flags.
 """
 from __future__ import annotations
 
@@ -38,6 +41,7 @@ from app.signal_walk_forward import (
     WALK_FORWARD_SPEC_VERSION_V2,
     WALK_FORWARD_SPEC_VERSION_V3,
     WALK_FORWARD_SPEC_VERSION_V4,
+    WALK_FORWARD_SPEC_VERSION_V5,
     WalkForwardManifestOptions,
     freeze_walk_forward_manifest,
 )
@@ -163,12 +167,12 @@ def _build_options(args: argparse.Namespace) -> WalkForwardManifestOptions:
         )
         if args.research_visibility_version is not None:
             raise SystemExit(
-                "--research-visibility-version requires --spec-version 2, 3 or 4"
+                "--research-visibility-version requires --spec-version 2, 3, 4 or 5"
             )
         research_visibility_version = None
         _reject_confirmatory_flags_outside_v3(args)
-    elif spec_version in (WALK_FORWARD_SPEC_VERSION_V2, WALK_FORWARD_SPEC_VERSION_V4):
-        # Spec v2 (y el 4, que es el 2 con otra tupla): fail closed unless every scientific version flag was
+    elif spec_version in (WALK_FORWARD_SPEC_VERSION_V2, WALK_FORWARD_SPEC_VERSION_V4, WALK_FORWARD_SPEC_VERSION_V5):
+        # Spec v2 (y el 4 y el 5, que son el 2 con otra tupla): fail closed unless every scientific version flag was
         # explicitly supplied. No default, no inference, no mapping from v1.
         missing = [
             flag
@@ -323,8 +327,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=SUPPORTED_WALK_FORWARD_SPEC_VERSIONS,
         default=WALK_FORWARD_SPEC_VERSION,
         help=(
-            "PR11 evaluation spec version. Spec v4 is spec v2 with outcome "
-            "version 2 and research visibility 3. Defaults to the frozen spec v1 "
+            "PR11 evaluation spec version. Spec v5 is the one for what is written "
+            "today (signal v3); spec v4 is the same with signal v2: both are spec v2 "
+            "with outcome version 2 and visibility 3. Defaults to the frozen spec v1 "
             "contract. Spec v2 (the certificate-gated knowledge-time "
             "contract) requires every scientific version flag below to be "
             "supplied explicitly. Spec v3 (PR26, the confirmatory "
@@ -375,7 +380,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--research-visibility-version",
         type=int,
         default=None,
-        help="Required under --spec-version 2, 3 or 4; must not be set under spec v1.",
+        help="Required under --spec-version 2, 3, 4 or 5; must not be set under spec v1.",
     )
 
     # PR26: spec v3 confirmatory contract. Every flag below is required
