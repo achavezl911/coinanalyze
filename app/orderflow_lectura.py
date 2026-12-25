@@ -1508,14 +1508,18 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
     ventanas = []
     for m in VENTANAS_AHORA:
         bloque: dict[str, Any] = {"minutos": m, "desde": iso(b - timedelta(minutes=m)), "hasta": iso(b)}
+        sin_cinta = ultimo is None or ultimo <= b - timedelta(minutes=m)  # CAP-9: BTC, ETH y SOL no pasan un minuto sin operar
         for t in TIPOS:
             vol = {lado: por[m, t, c]["vol"] if (m, t, c) in por else Decimal(0) for lado, c in LADOS}
             total = vol["compra"] + vol["venta"]
-            de_tipo: dict[str, Any] = {"volumen_usd": {**{lado: texto(v) for lado, v in vol.items()},
-                                                       "total": texto(total)}}
+            de_tipo: dict[str, Any] = {"volumen_usd": {k: None if sin_cinta else texto(v) for k, v in {**vol, "total": total}.items()}}
             for nivel, cn, cu in (("grande", "ng", "ug"), ("muy_grande", "nmg", "umg")):
                 if (t, nivel) not in u:
                     de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "no hay U vigente para este tipo y nivel"}
+                    continue
+                if sin_cinta:
+                    de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "la cinta no tiene ni una operacion en la ventana: no se estaba "
+                                                                       "escuchando, y no saber no es 0"}
                     continue
                 if u_desde[t, nivel] > b - timedelta(minutes=m) + ms:  # sin U no se sabe si una orden es grande: no es 0
                     de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "la ventana empieza antes del primer U de este tipo "
@@ -1533,7 +1537,7 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
             "symbol": activo, "hasta": iso(b), "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "ventana": "ordenes con milisegundo en (hasta - minutos, hasta]",
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
-            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
+            "estado": {"conteos": HECHO if ultimo and ultimo > b - timedelta(minutes=min(VENTANAS_AHORA)) else FALTA_DATO, "umbral": _estado_umbrales(usados)},
             "umbrales": {t: {n: _umbral_json(u[t, n]) if (t, n) in u else None for n in NIVELES_U} for t in TIPOS},
             "ventanas": ventanas}
 

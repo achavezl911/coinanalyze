@@ -186,6 +186,9 @@ def _a_mano(filas, b: datetime, m: int, u_de) -> dict:
 def _comprueba_ahora(d: dict, filas, b: datetime, u_de) -> None:
     for v in d["ventanas"]:
         ref = _a_mano(filas, b, v["minutos"], u_de)
+        if not any(b - v["minutos"] * MIN + MS <= f[0] < b + MS for f in filas):  # CAP9-N12: sin una operacion no son 0, es que no se oia
+            assert all(v[t]["volumen_usd"]["total"] is None and v[t]["grande"]["estado"] == "FALTA DATO" for t in ("perp", "spot"))
+            continue
         for tipo in ("perp", "spot"):
             total = ref["vol"][tipo, "compra"] + ref["vol"][tipo, "venta"]
             assert v[tipo]["volumen_usd"]["total"] == lec.texto(total)
