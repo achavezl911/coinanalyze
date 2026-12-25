@@ -88,8 +88,8 @@ LIQUIDATION_COVERAGE_VERSION = 1
 # interes abierto de 24 h en MONEDAS, sin el precio. Y de TAB-1: la racha y la pendiente se cortan en la fecha que no esta, un dato ausente
 # no es una condicion que no se cumple, y una meseta es un giro. Ninguna fila anterior se recalcula ni se re-etiqueta.
 # AL SUBIRLA OTRA VEZ: la lista Y la pareja con el regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check
-# (sql/schema.sql); con la lista sola la base rechaza la fila y el ciclo diario se para. v6 NO esta en ninguna de las dos
-# (ni PAN-1 ni PAN-2 tocaban el esquema): la base la acepta, sin comprobar su regimen, que lo elige persist_verdicts (PAN1-N1, PAN2-N2).
+# (sql/schema.sql); con la lista sola la base rechaza la fila y el ciclo diario se para. v6 esta en las dos desde
+# CAB-1, y solo con el regimen 3 (PAN1-N1, PAN2-N2): con el 2, o con una nota sin decir su regimen, la base rechaza la fila.
 DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v6"
 DAILY_VERDICT_LOGIC_VERSION_ANTERIOR = "daily-verdict-v5"
 DAILY_VERDICT_OUTCOME_VERSION = 1
