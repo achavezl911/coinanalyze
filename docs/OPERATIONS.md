@@ -393,6 +393,11 @@ una línea o en varias. Si no hay ninguna, o alguna no se sabe cambiar, lo dice,
 página contesta con el token nuevo cuando se reinicia la API: `sudo systemctl restart coinalyze-api`, que el guion dice al
 acabar. El bot y su vigía lo leen de sus propios ficheros de `/etc/coinalyze-bot/`, que este guion no toca.
 
+**Rotar una clave no cambia nada más (OPE-1).** Con preguntas, ENTER deja el valor que hay ahora, también en las dos listas de redes. Lo
+que no es un secreto (las retenciones, los topes, `TRUSTED_HOSTS`) solo se escribe si la clave no está en el fichero. Al acabar dice por su
+nombre qué claves ha cambiado, nunca un valor, y cuántas faltaban y ha añadido con el de fábrica; si se corta a medias, también. Antes
+devolvía `HARD_DATA_RETENTION_DAYS` a 14, y la pasada siguiente de `coinalyze-daily` borraba lo anterior.
+
 Un corte de golpe (`kill -9`) puede dejar un `.coinalyze.secretos` o `.coinalyze.env.secretos` que solo lee quien ya podía
 leer el suyo; lo quita la siguiente corrida.
 Corre de una en una, con preguntas o con `--solo-nginx`: la segunda espera diez segundos y, si la otra no ha acabado, sale con 1
@@ -683,6 +688,26 @@ y `coin-liq-evento.sh AAAA-MM-DD`, en `/opt/coinalyze-143/current/deploy/143`; u
 
 En `docs/HALLAZGOS.tsv`, `curado` es un hallazgo con su código y su prueba que nadie ha visto aún funcionar en producción; el motivo
 dice qué falta por ver, y pasa a `cerrado` al verse.
+
+## Acortar una retención a propósito (OPE-1)
+
+La pasada de cada hora de `coinalyze-daily` no borra de golpe más de **siete fechas con filas** de una tabla. Lo normal son una o dos, y cinco
+días con la máquina parada dan como mucho siete. Si a una sola tabla le tocan más, no borra nada de ninguna, deja en su latido
+`retencion=parada: …` con el ajuste que lo pide, y el latido y `healthz` quedan en `degraded` hasta que alguien decida. Vale para
+`HARD_DATA_RETENTION_DAYS`, `HTF_DATA_RETENTION_DAYS`, `SNAPSHOT_RETENTION_DAYS` y `DAILY_SESSION_RETENTION_DAYS`. También salta si la máquina
+estuvo parada más de cinco días: entonces la orden es la misma. Si el ajuste no lo cambió nadie a propósito, se devuelve a su valor, se
+reinicia `coinalyze-daily` y no se ha perdido nada.
+
+Para acortarla de verdad, con el valor nuevo ya en `/etc/coinalyze/coinalyze.env`, como root en 140:
+
+```bash
+acorta() { systemd-run --pipe --wait -q -p User=coinalyze -p WorkingDirectory=/opt/coinalyze/current \
+  -p EnvironmentFile=/etc/coinalyze/coinalyze.env .venv/bin/python -m app.daily_agg --acorta-retencion "$@"; }
+acorta                                  # solo dice qué se iría: tabla, fechas y desde cuándo
+systemctl stop coinalyze-daily
+acorta --escribe                        # lo borra. No tiene vuelta: solo queda en los respaldos
+systemctl start coinalyze-daily
+```
 
 ## Reparar filas viejas de los resúmenes diarios
 

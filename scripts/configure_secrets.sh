@@ -224,61 +224,61 @@ unset API_KEY API_INTERNAL_TOKEN PG_PASSWORD  # si quien llama las tenía export
 # heredan las órdenes que lanza: si la matan, no se suelta hasta que acaba la que estuviera a medias.
 exec 9>>"$ENV_DIR/.configure_secrets.lock"
 flock -w 10 9 || { echo "Hay otra corrida de configure_secrets.sh en marcha: esta no ha tocado nada." >&2; exit 1; }
-trap 'rm -f "$(nuevo_de "$ENV_FILE")" "$(nuevo_de "$NGINX_SITE")"' EXIT  # también con un Ctrl-C, un cuelgue o un kill
+cambiadas= de_fabrica=0
+dice_cambiadas() {  # por su NOMBRE, nunca un valor: una rotación que además cambia otra cosa no puede callárselo (OPE1-N1)
+  if [[ -n $cambiadas ]]; then echo "Claves cambiadas en $ENV_FILE:$cambiadas"
+  elif [[ ${1-} == final ]]; then echo "No ha cambiado ninguna clave que ya tuviera valor en $ENV_FILE."
+  fi
+  (( de_fabrica == 0 )) || echo "Y $de_fabrica que no estaban en el fichero, añadidas al final con el valor de fábrica."
+  cambiadas= de_fabrica=0
+}
+# también con un Ctrl-C, un cuelgue o un kill; y si se queda a medias, lo que ya estaba escrito se dice
+trap 'rm -f "$(nuevo_de "$ENV_FILE")" "$(nuevo_de "$NGINX_SITE")"; dice_cambiadas' EXIT
 rm -f "$(nuevo_de "$ENV_FILE")" "$(nuevo_de "$NGINX_SITE")"  # y lo que dejara un kill -9 lo quita la siguiente
+recien_creado=
 if [[ ! -f "$ENV_FILE" ]]; then
+  recien_creado=1
   install -m 0640 -o root -g coinalyze .env.example "$ENV_FILE" 2>/dev/null || install -m 0640 .env.example "$ENV_FILE"
 fi
 
-set_kv() {
-  local key="$1"
-  local value="$2"
-  if grep -qE "^${key}=" "$ENV_FILE"; then
-    printf 's|^%s=.*|%s="%s"|\n' "$key" "$key" "$(para_sed "$value")" | en_el_entorno
+# Una línea del fichero que da valor a $1, como la lee systemd: con espacios delante o alrededor del «=» también, y un comentario no.
+linea_de() { printf '^[[:space:]]*%s[[:space:]]*=' "$1"; }
+esta() { grep -qE "$(linea_de "$1")" "$ENV_FILE"; }
+
+current_value() {  # repetida, manda la última: es la que toman systemd y bash
+  sed -nE "s/$(linea_de "$1")[[:space:]]*//p" "$ENV_FILE" 2>/dev/null | tail -1 \
+    | sed -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+}
+
+pon_kv() {  # $1 = la clave; $2 = su valor; $3 = la comilla; $4 = «fabrica» si no lo ha elegido nadie. No escribe lo que ya está
+  if ! esta "$1"; then
+    [[ -z $(tail -c 1 "$ENV_FILE") ]] || echo >> "$ENV_FILE"  # sin salto al final, la nueva se pegaba a la última
+    printf '%s=%s%s%s\n' "$1" "$3" "$2" "$3" >> "$ENV_FILE"
+    if [[ ${4-} == fabrica ]]; then de_fabrica=$(( de_fabrica + 1 )); return 0; fi
+  elif [[ $(current_value "$1") != "$2" ]]; then
+    printf 's|%s.*|%s=%s%s%s|\n' "$(linea_de "$1")" "$1" "$3" "$(para_sed "$2")" "$3" | en_el_entorno
   else
-    printf '%s="%s"\n' "$key" "$value" >> "$ENV_FILE"
+    return 0
   fi
+  cambiadas+=" $1"
 }
 
-set_raw_kv() {
-  local key="$1"
-  local value="$2"
-  if grep -qE "^${key}=" "$ENV_FILE"; then
-    printf 's|^%s=.*|%s=%s|\n' "$key" "$key" "$(para_sed "$value")" | en_el_entorno
-  else
-    printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
-  fi
-}
+set_kv() { pon_kv "$1" "$2" '"' "${3-}"; }
+set_raw_kv() { pon_kv "$1" "$2" "'" "${3-}"; }
+si_falta() { esta "$1" || set_kv "$1" "$2" fabrica; }  # lo que no es un secreto no se pisa: el valor de la máquina manda sobre el de fábrica
 
-remove_key() {
-  local key="$1"
-  printf '/^%s=/d\n' "$key" | en_el_entorno
-}
-
-current_value() {
-  local key="$1"
-  grep -E "^${key}=" "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
-}
-
+# ENTER conserva lo que hay sin volver a escribirlo.
 ask_secret() {
-  local key="$1"
-  local prompt="$2"
-  local current="$(current_value "$key")"
   local value
-  read -rsp "$prompt${current:+ [ENTER=conservar]}: " value; echo
-  [[ -z "$value" ]] && value="$current"
-  [[ -n "$value" ]] && set_kv "$key" "$value"
+  read -rsp "$2$([[ -z $(current_value "$1") ]] || echo " [ENTER=conservar]"): " value; echo
+  [[ -z "$value" ]] || set_kv "$1" "$value"
 }
 
-ask_value() {
-  local key="$1"
-  local prompt="$2"
-  local default="${3:-}"
-  local current="${default:-$(current_value "$key")}" 
-  local value
-  read -rp "$prompt${current:+ [$current]}: " value
-  [[ -z "$value" ]] && value="$current"
-  [[ -n "$value" ]] && set_kv "$key" "$value"
+ask_value() {  # $3 = el de fábrica, que solo se ofrece si la clave no tiene valor
+  local actual value
+  actual=$(current_value "$1")
+  read -rp "$2 [${actual:-$3}]: " value
+  set_kv "$1" "${value:-${actual:-$3}}" "${value:-fabrica}"
 }
 
 # El de $ENV_FILE, en el sitio de nginx, que queda 0640 de root:root o más cerrado, aunque no cambie nada. Si sale con otra cosa
@@ -327,39 +327,44 @@ ask_value "COINALYZE_RATE_LIMIT_UNITS" "Rate limit units" "35"
 
 ask_value "API_HOST" "API host" "127.0.0.1"
 ask_value "API_PORT" "API port" "8000"
-set_kv "METRICS_ENABLED" "true"
-set_kv "LOG_LEVEL" "INFO"
+si_falta "METRICS_ENABLED" "true"
+si_falta "LOG_LEVEL" "INFO"
 
 ask_value "PG_HOST" "PostgreSQL host" "127.0.0.1"
 ask_value "PG_PORT" "PostgreSQL port" "5432"
 ask_value "PG_DB" "PostgreSQL DB" "coinalyze"
 ask_value "PG_USER" "PostgreSQL user" "coinalyze"
 ask_value "PG_SSLMODE" "PostgreSQL sslmode" "disable"
-set_kv "PG_POOL_MIN" "1"
-set_kv "PG_POOL_MAX" "4"
-ask_raw_json_default='["127.0.0.1/32","::1/128","10.10.100.0/28"]'
-read -rp "CIDR autorizados para API interna [${ask_raw_json_default}]: " api_allowed_cidrs
-api_allowed_cidrs="${api_allowed_cidrs:-$ask_raw_json_default}"
+si_falta "PG_POOL_MIN" "1"
+si_falta "PG_POOL_MAX" "4"
+api_vigente=$(current_value API_INTERNAL_ALLOWED_CIDRS)
+api_vigente="${api_vigente:-$DEFAULT_NGINX_ALLOWED_CIDRS}"
+read -rp "CIDR autorizados para API interna [${api_vigente}]: " api_allowed_cidrs
+api_elegida=${api_allowed_cidrs:+si}
+api_allowed_cidrs="${api_allowed_cidrs:-$api_vigente}"
 # el mismo examen que la de nginx y antes de guardarla: con una entrada mala la API se niega a arrancar
 valida_cidrs API_INTERNAL_ALLOWED_CIDRS "$api_allowed_cidrs" > /dev/null
-set_raw_kv "API_INTERNAL_ALLOWED_CIDRS" "'$api_allowed_cidrs'"
-read -rp "CIDR autorizados en nginx para acceder al dashboard [${ask_raw_json_default}]: " nginx_allowed_cidrs
-nginx_allowed_cidrs="${nginx_allowed_cidrs:-$ask_raw_json_default}"
+set_raw_kv "API_INTERNAL_ALLOWED_CIDRS" "$api_allowed_cidrs" "${api_elegida:-fabrica}"
+nginx_vigente=$(current_value NGINX_ALLOWED_CIDRS)
+nginx_vigente="${nginx_vigente:-$DEFAULT_NGINX_ALLOWED_CIDRS}"
+read -rp "CIDR autorizados en nginx para acceder al dashboard [${nginx_vigente}]: " nginx_allowed_cidrs
+nginx_elegida=${nginx_allowed_cidrs:+si}
+nginx_allowed_cidrs="${nginx_allowed_cidrs:-$nginx_vigente}"
 # se valida aqui, antes de guardarla: tampoco una lista mala se queda en $ENV_FILE
 NGINX_ALLOWED_CIDRS="$nginx_allowed_cidrs" render_nginx_allowlist > /dev/null
-set_raw_kv "NGINX_ALLOWED_CIDRS" "'$nginx_allowed_cidrs'"
+set_raw_kv "NGINX_ALLOWED_CIDRS" "$nginx_allowed_cidrs" "${nginx_elegida:-fabrica}"
 export NGINX_ALLOWED_CIDRS="$nginx_allowed_cidrs"
 
+# La IP de esta máquina entra en TRUSTED_HOSTS solo en una instalación nueva; en las demás, si falta se dice y no se toca.
 LXC_IP=$(hostname -I | awk '{print $1}')
-if [[ -n "$LXC_IP" ]]; then
-  set_raw_kv "TRUSTED_HOSTS" "'[\"127.0.0.1\",\"localhost\",\"$LXC_IP\"]'"
-else
-  set_raw_kv "TRUSTED_HOSTS" "'[\"127.0.0.1\",\"localhost\"]'"
-fi
-if grep -qx "SYMBOLS='\[\"BTCUSDT_PERP.A\",\"ETHUSDT_PERP.A\",\"SOLUSDT_PERP.A\"\]'" "$ENV_FILE"; then
-  remove_key "SYMBOLS"
+if [[ -n $recien_creado ]] || ! esta TRUSTED_HOSTS; then
+  set_raw_kv "TRUSTED_HOSTS" "[\"127.0.0.1\",\"localhost\"${LXC_IP:+,\"$LXC_IP\"}]" fabrica
+elif [[ -n $LXC_IP && $(current_value TRUSTED_HOSTS) != *"$LXC_IP"* ]]; then
+  echo "TRUSTED_HOSTS no lleva la IP de esta máquina ($LXC_IP): sigue como estaba."
 fi
 
+# Los de fábrica, SOLO si la clave no está en el fichero. Escribirlos encima devolvía la retención de 365 días a 14 al rotar una
+# clave, y la pasada siguiente de coinalyze-daily borraba la historia (OPE1-N1).
 for kv in \
   HARD_DATA_RETENTION_DAYS=14 SNAPSHOT_RETENTION_DAYS=30 REALTIME_RETENTION_HOURS=2 \
   DAILY_LOOKBACK_DAYS=13 DAILY_SESSION_RETENTION_DAYS=0 SCALP_ENABLED=true \
@@ -369,7 +374,7 @@ for kv in \
   TRADESTORE_MAX_BUCKETS_PER_KEY=30 BINANCE_BOOK_MAX_EVENT_LAG_SECONDS=10 \
   BINANCE_BOOK_STALE_SECONDS=15 BINANCE_BOOK_FORCE_RECONNECT_SECONDS=82800 \
   EXTERNAL_MACRO_ENABLED=true EXTERNAL_MACRO_REFRESH_SECONDS=3600; do
-  set_kv "${kv%%=*}" "${kv#*=}"
+  si_falta "${kv%%=*}" "${kv#*=}"
 done
 
 # Si Nginx ya existe, actualiza el header usado por el proxy externo.
@@ -387,6 +392,7 @@ chmod 0640 "$ENV_FILE"
 
 echo
 echo "Configuración escrita en $ENV_FILE"
+dice_cambiadas final
 echo "API_INTERNAL_TOKEN actual:"
 echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; printf %s\\n \"\$API_INTERNAL_TOKEN\"'"
 echo
