@@ -195,6 +195,7 @@ class AlDia:
             desde = await self.db.fetchval(DESDE_US_SQL)
             x = {"desde": desde, "ids": {f["id"]: f["us"] for f in await self.db.fetch(CIERRES_SQL, desde, [])}}
         self.cierres_dichos, self.por_decir = x, True
+        self.restaura_entregas(g)
 
     def cierre_dicho(self, f):
         """Apunta una fila como dicha. Pasadas DICHOS_MAX, la mas vieja sale de la lista y `desde` sube hasta ella."""
