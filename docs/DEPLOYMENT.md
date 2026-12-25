@@ -48,7 +48,7 @@ El workflow (en el runner self-hosted) hace:
 
 ## Qué hace el wrapper (trust boundary)
 
-`/usr/local/sbin/deploy-coinalyze` (root:root 0750, **no está en el repo**):
+`/usr/local/sbin/deploy-coinalyze` (root:root 0750; su fuente es `deploy/140/deploy-coinalyze`, y se instala con `coin-op desplegador-instala`):
 
 1. **Decide él qué entra, y no quien se lo da.** Le pregunta a GitHub qué commit es `main` y qué árbol tiene (rc 16 si el commit no es `main` o
    si GitHub no lo dice). Con lo que va a instalar ya abierto en una carpeta de root, calcula su árbol: nombres, bytes y permiso de ejecución de cada
@@ -67,7 +67,7 @@ El workflow (en el runner self-hosted) hace:
 5. Primer deploy: **snapshot de la instalación previa** como `releases/legacy-<ts>` (rollback).
 6. Aplica `schema.sql` (idempotente) como el rol `coinalyze` (no superusuario).
 7. Instala de `deploy/140/unidades.txt` las unidades cuyo sha difiere (la vieja a `.prev`, daemon-reload, y la cambiada se reinicia; el rollback devuelve los `.prev`; K125 vigila la deriva) y cambia `current` → `releases/<sha>` de forma atómica.
-8. `systemctl restart` de los 5 servicios.
+8. Reinicia por un plan, y no todo a la vez: solo lo que el cambio toca, las capturas de una en una y esperando entre ellas a que la anterior vuelva a oír.
 9. **Smoke test propio** (`/api/healthz`, `/api/symbols`, `/api/ai/profiles`).
 10. Si el smoke pasa: escribe `deployment.json`, conserva los últimos 5 releases (nunca borra
     `legacy-*`). Si falla: **rollback automático** al release anterior.

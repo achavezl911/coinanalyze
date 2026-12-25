@@ -286,20 +286,22 @@ Son cuatro redes con cuatro vidas distintas. **Usa la primera que siga viva.**
 | red | qué recupera | cuánto vive | quién la poda |
 |---|---|---|---|
 | `releases/<sha>` | el **código** anterior | los **5** más recientes, y los que ejecute una unidad viva | `prune_releases`, en cada despliegue |
-| `predeploy-<sha>-<ts>.sql.gz` | la base **justo antes de ese despliegue** (solo los que aplican esquema), sin cifrar | los **2** más recientes, sin límite de edad | el wrapper, tras cada volcado, y `backup.sh`, a diario |
-| `coinalyze-full-<ts>.tar.gz.enc` | la base entera + rootfs, **cifrada**, en 140 | **4 días** (`BACKUP_RETENTION_DAYS=4`): la borra la primera pasada que la encuentra con 5 días cumplidos | `backup.sh`, a diario y solo tras un respaldo correcto |
+| `predeploy-<sha>-<ts>.sql.gz` | la base **justo antes de ese despliegue** (solo los que aplican esquema), sin cifrar | en 140, **el más reciente**; los de antes, en el disco del nodo | la tarea del nodo, cada 6 h; el wrapper y `backup.sh` dejarían 2 |
+| `coinalyze-full-<ts>.tar.gz.enc` | la base entera + rootfs, **cifrada**, en 140 | en 140, **la última**; las de antes, en el disco del nodo | la tarea del nodo, cada 6 h; `backup.sh` guardaría 4 días (`BACKUP_RETENTION_DAYS=4`) |
 | la misma, **fuera del nodo** | lo mismo, si 140 o su disco ya no están | las **7** verificadas más recientes | `tools/copia_fuera.py`, desde 143, a las 01:45 y 13:45 UTC |
 
 El respaldo diario sale a las 03:15 hora de 140 (~09:15 UTC), con hasta 10 min de retraso al azar.
-El nodo copia además los cifrados a su disco: ahí vive la historia larga, y cuánto se guarda no
-está en este repositorio.
+El nodo se lleva a su disco los volcados y los cifrados y deja en 140 solo el último de cada uno (visto el
+2026-12-25: un volcado, del 23, y un cifrado, del 24). Ahí vive la historia larga, y cuánto se guarda no
+está en este repositorio. A ese disco no llega el operador: lo trae quien administra el nodo. La copia de fuera
+la trae el operador desde 143.
 
 ```
-los 2 últimos deploys         predeploy-<sha> exacto, tenga la edad que tenga. Pierdes sólo lo
-  con esquema                 escrito desde ese deploy. Un deploy sin cambio de esquema no vuelca.
-otro momento de los           el cifrado del día, que es de las ~03:15: pierdes hasta 24 h y
-  últimos 4 días              necesitas /etc/coinalyze/backup.key
-más de 4 días                 en 140 ya no está. Fuera del nodo, las 7 últimas; más atrás, sólo lo
+el último deploy              predeploy-<sha> exacto, tenga la edad que tenga (el de antes, en el
+  con esquema                 disco del nodo). Pierdes sólo lo escrito desde ese deploy. Un deploy sin cambio de esquema no vuelca.
+otro momento del              el cifrado de 140, que es de las ~03:15: pierdes hasta 24 h y
+  último día                  necesitas /etc/coinalyze/backup.key
+más atrás                     en 140 ya no está. Fuera del nodo, las 7 últimas; más atrás, sólo lo
                               que guarde el disco del nodo.
 ```
 
