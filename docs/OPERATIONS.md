@@ -963,6 +963,9 @@ lo dicen las velas de 1 min de Binance sumadas a lo de Bybit: la línea «se que
 hacer. Las de noviembre suelen quedarse, porque se sumaron con la tabla entera y orderflow estaba más corto. Donde no había cifra vale la
 regla de siempre, el 95 % de los segundos. Las sesiones que la pasada de cada hora aún rehace se dicen y no se escriben aquí: salen con la
 misma cuenta. Pero cuando la retención ya se llevó sus filas de `futures_trades_agg` la pasada no cambia una cifra que ya hay.
+La misma orden vuelve a sumar `inst_delta_usd` de `spot_trades_agg` (REV4-N1): tras `repone-spot`, una sesión en la que otro minuto solo lo
+tenía orderflow se quedaba con el institucional de antes. `inst_2v_minutes` dice con cuántos minutos se sumó; sin dato, es una fila anterior a
+esa cuenta: si la retención aún no pasó por ella se cambia, y si pasó, se queda y se dice.
 K81 compara las siete últimas con la suma de orderflow, y dice las que no puede juzgar: orderflow no prueba enteros los minutos que llevan
 más del 1 % del volumen, o no hay cifra guardada.
 Las señales, las entradas y el veredicto del día que usaron esos minutos se quedan como se vieron: es lo que se supo entonces. Antes de esto, los minutos de orderflow tienen que estar repuestos

@@ -2627,6 +2627,11 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_session_agg
       )
     )
   ) NOT VALID$ddl$);
+-- REV4-N1: los minutos de NUESTRAS filas de contado con los que se sumo inst_delta_usd. spot_2v_minutes es la cuenta del CVD, que ademas
+-- lleva los minutos que solo tiene orderflow.
+SELECT esquema_ddl($ddl$ALTER TABLE daily_session_agg ADD COLUMN IF NOT EXISTS inst_2v_minutes integer$ddl$);
+SELECT esquema_ddl($ddl$COMMENT ON COLUMN daily_session_agg.inst_2v_minutes IS
+  'Minutes summed into inst_delta_usd; NULL on rows written before it was kept: their count is unknown, not zero.'$ddl$);
 SELECT esquema_ddl($ddl$COMMENT ON COLUMN daily_session_agg.liquidation_coverage_version IS
   'NULL=unmeasured; 1=the published liquidation-history observation proves the whole session; 2=rebuilt later from our own 5 minute series (reparacion_diaria), not certified.'$ddl$);
 
