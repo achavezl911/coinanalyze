@@ -142,13 +142,16 @@ function renderMarketReading(result, trend, swing, divergences, confidence, setu
   const signal = result.signal || 'ESPERAR';
   const trendBias = trend.medium_term_alignment === 'alcista' ? 'LONG' : trend.medium_term_alignment === 'bajista' ? 'SHORT' : 'MIXTO';
   const quality = safeArray(confidence.rows)[0] || {};
+  // Lo que no llego no es «MIXTO» ni «datos degradados»: se dice que falta. La tendencia decide solo con un lado que confirmar.
+  const falta = [...faltaCalidad(quality), ...(signal === 'ESPERAR' ? [] : faltaTendencia(trend))];
   const structureOpposes = (signal === 'LONG' && trendBias === 'SHORT') || (signal === 'SHORT' && trendBias === 'LONG');
   const levels = result.reference_levels || {};
   const confirmed = signal === 'LONG'
     ? asNumber(levels.last_close) > asNumber(levels.confirm_above)
     : signal === 'SHORT' ? asNumber(levels.last_close) < asNumber(levels.confirm_below) : false;
   let decision = signal;
-  if (quality.status !== 'ok') decision = 'NO TRADE';
+  if (quality.status && quality.status !== 'ok') decision = 'NO TRADE';
+  else if (falta.length) decision = 'SIN DATO';
   else if (signal === 'ESPERAR' || structureOpposes) decision = 'ESPERAR';
   else if (!confirmed) decision = `VIGILAR ${signal}`;
   const cls = decision.includes('LONG') ? 'positive' : decision.includes('SHORT') ? 'negative' : 'neutral';
@@ -186,7 +189,8 @@ function renderMarketReading(result, trend, swing, divergences, confidence, setu
   const notes = document.createElement('ul');
   notes.className = 'reading-notes';
   const noteTexts = [];
-  if (quality.status !== 'ok') noteTexts.push('Datos degradados: la lectura queda bloqueada hasta recuperar calidad.');
+  if (quality.status && quality.status !== 'ok') noteTexts.push('Datos degradados: la lectura queda bloqueada hasta recuperar calidad.');
+  else if (falta.length) noteTexts.push(`Falta: ${falta.join('; ')}.`);
   else if (structureOpposes) noteTexts.push(`La estructura 4h/8h/1d es ${trend.medium_term_alignment}; contradice el CVD y obliga a esperar.`);
   else noteTexts.push(`Estructura 4h/8h/1d ${trend.medium_term_alignment || 'sin dato'}; ${confirmed ? 'el cierre confirma' : 'falta confirmación del cierre'} para ${signal}.`);
   noteTexts.push(`Swing de fondo: ${['LONG', 'SHORT', 'NEUTRAL'].includes(swing.bias) ? `${swing.bias} (${swing.conviction || 'sin convicción'})` : 'sin dato'}. Divergencias: ${String(divergences.summary || 'sin lectura').replaceAll('_', ' ')}.`);
