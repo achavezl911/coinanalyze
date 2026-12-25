@@ -36,11 +36,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1288`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:399`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:602`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -62,7 +62,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (19)</summary>
 
-- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:277`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:304`
 - `app.data_gaps._anula_diario` — `app/data_gaps.py:1883`
 - `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1867`
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1925`
@@ -80,7 +80,7 @@ Llamadas directas del handler:
 - `app.metrics.sesiones_con_hueco` — `app/metrics.py:908`
 - `app.metrics.session_bounds` — `app/metrics.py:77`
 - `app.rutas.comun.records` — `app/rutas/comun.py:38`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -148,7 +148,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.metrics.session_bounds` | 6 | **0** | 55 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 52 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._session_days` | 6 | **0** | 3 ↑ | **6** | [impacto](../impacto/app-interpretation.md) |

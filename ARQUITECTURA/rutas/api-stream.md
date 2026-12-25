@@ -73,7 +73,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K20-cincoxx.sh:142`, `harness/checks/K31-eslabon5.sh:65`, `harness/checks/K43-foto-unica.sh:170` | `harness/checks/K31-eslabon5.sh:57` |
 | **herramientas** | `tools/compara_rutas.py:78` | — |
-| **panel** | `static/js/08-arranque.js:27` | `static/js/05-mercado-y-precio.js:518`, `static/js/08-arranque.js:8` |
+| **panel** | `static/js/08-arranque.js:27` | `static/js/05-mercado-y-precio.js:522`, `static/js/08-arranque.js:8` |
 | **tests** | `tests/js/vivo1_conexion.test.js:43`, `tests/nginx_casos.py:350`, `tests/test_nginx_instala_real.py:294`, `tests/test_nginx_instala_real.py:304` _(+6)_ | `tests/js/claves-paginas.js:9`, `tests/js/vivo1_conexion.test.js:2`, `tests/test_ngxt_rutas_largas.py:103`, `tests/test_rutas_operacion.py:3` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**

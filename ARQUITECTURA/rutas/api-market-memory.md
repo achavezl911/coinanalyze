@@ -30,7 +30,7 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 | `reason` | literal en app/interpretation.py:585 |
 | `sessions` | literal en app/interpretation.py:584 |
 | `source` | literal en app/interpretation.py:689 |
-| `symbol` | literal en app/scalp_logic.py:1736 |
+| `symbol` | literal en app/scalp_logic.py:1735 |
 | `warning` | literal en app/interpretation.py:690 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -42,12 +42,13 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 
 ## Funciones que la componen
 
@@ -57,11 +58,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1720`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1719`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
 - `app.interpretation._memory_absent` — `app/interpretation.py:546`
 - `app.interpretation._memory_days` — `app/interpretation.py:498`
 - `app.interpretation._memory_features` — `app/interpretation.py:509`
@@ -133,8 +134,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._session_days` | 6 | **0** | 3 ↑ | **6** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_absent` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |

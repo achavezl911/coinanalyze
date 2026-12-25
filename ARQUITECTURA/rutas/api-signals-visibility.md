@@ -49,7 +49,7 @@ LEE:
   - la llena `app.signal_outcomes._finalize_not_evaluable` (UPDATE) — `app/signal_outcomes.py:368`
   - la llena `app.signal_outcomes._defer_missing_path` (UPDATE) — `app/signal_outcomes.py:395`
   - la llena `app.signal_outcomes._finalize_evaluated` (UPDATE) — `app/signal_outcomes.py:421`
-- `signal_outcome_final_visibility` — `sql/schema.sql:2724`, 8 columnas
+- `signal_outcome_final_visibility` — `sql/schema.sql:2730`, 8 columnas
   - la llena `app.signal_visibility._certify_final_outcomes_once` (INSERT) — `app/signal_visibility.py:713`
 
 ## Funciones que la componen
@@ -103,7 +103,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K25-visibilidad-de-lo-final.sh:115`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:164` | — |
 | **herramientas** | `tools/dato_sintetico.py:45`, `tools/dato_sintetico.py:58`, `tools/dato_sintetico.py:61` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:564` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:566` | — |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:114`, `tests/test_compara_rutas.py:155`, `tests/test_compara_rutas.py:161` _(+2)_ | `tests/test_signals_visibility.py:1` |
 
 **La llama el panel: es superficie de producto.**

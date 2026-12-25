@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_series` · `app/rutas/series.py:1332` (cuerpo hasta la 1385) · decorador en la linea 1331.
+Handler `liquidation_series` · `app/rutas/series.py:1336` (cuerpo hasta la 1389) · decorador en la linea 1335.
 
 ## Parametros de entrada
 
@@ -49,11 +49,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1288`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:399`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:602`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -89,8 +89,8 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:306`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1151`
-- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1168`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1158`
+- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1175`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`
@@ -129,7 +129,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K31-cubos.py:41` |
-| **tests** | `tests/test_ojo3_02.py:51`, `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:541`, `tests/test_l34c_series.py:267`, `tests/test_lr3_liquidaciones.py:3`, `tests/test_lr3_liquidaciones.py:66` _(+3)_ |
+| **tests** | `tests/test_ojo3_02.py:51`, `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:549`, `tests/test_l34c_series.py:267`, `tests/test_lr3_liquidaciones.py:3`, `tests/test_lr3_liquidaciones.py:66` _(+3)_ |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

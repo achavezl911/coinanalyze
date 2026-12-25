@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `funding_context_endpoint` · `app/rutas/contexto.py:292` (cuerpo hasta la 295) · decorador en la linea 291.
+Handler `funding_context_endpoint` · `app/rutas/contexto.py:293` (cuerpo hasta la 296) · decorador en la linea 292.
 
 ## Parametros de entrada
 
@@ -19,18 +19,18 @@ Handler `funding_context_endpoint` · `app/rutas/contexto.py:292` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `annualized_pct` | literal en app/scalp_logic.py:3446 |
-| `coverage` | literal en app/scalp_logic.py:3448 |
-| `current_pct` | literal en app/scalp_logic.py:3439 |
-| `current_ts` | literal en app/scalp_logic.py:3440 |
-| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3443 |
-| `history_avg_pct` | literal en app/scalp_logic.py:3447 |
-| `next_funding_time_utc` | literal en app/scalp_logic.py:3449 |
-| `note` | literal en app/scalp_logic.py:3451 |
-| `predicted_pct` | literal en app/scalp_logic.py:3441 |
-| `predicted_ts` | literal en app/scalp_logic.py:3442 |
-| `regime` | literal en app/scalp_logic.py:3450 |
-| `symbol` | literal en app/scalp_logic.py:3438 |
+| `annualized_pct` | literal en app/scalp_logic.py:3444 |
+| `coverage` | literal en app/scalp_logic.py:3446 |
+| `current_pct` | literal en app/scalp_logic.py:3437 |
+| `current_ts` | literal en app/scalp_logic.py:3438 |
+| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3441 |
+| `history_avg_pct` | literal en app/scalp_logic.py:3445 |
+| `next_funding_time_utc` | literal en app/scalp_logic.py:3447 |
+| `note` | literal en app/scalp_logic.py:3449 |
+| `predicted_pct` | literal en app/scalp_logic.py:3439 |
+| `predicted_ts` | literal en app/scalp_logic.py:3440 |
+| `regime` | literal en app/scalp_logic.py:3448 |
+| `symbol` | literal en app/scalp_logic.py:3436 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,7 +55,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3396`
+- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3394`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
@@ -65,12 +65,12 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.direccion.lectura_funding` — `app/direccion.py:153`
-- `app.edad._tasa` — `app/edad.py:41`
+- `app.edad._tasa` — `app/edad.py:45`
 - `app.edad.es_actual` — `app/edad.py:18`
-- `app.edad.funding_actual` — `app/edad.py:29`
-- `app.edad.funding_previsto` — `app/edad.py:35`
+- `app.edad.funding_actual` — `app/edad.py:33`
+- `app.edad.funding_previsto` — `app/edad.py:39`
 - `app.metrics.optional_finite` — `app/metrics.py:104`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -97,7 +97,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:47`, `harness/checks/K43-foto-unica.sh:152`, `harness/checks/K43-foto-unica.sh:210` | `harness/checks/K03-hueco-declarado.sh:29` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:527` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:529` | — |
 | **tests** | `tests/test_funding_una_sola_escala.py:89` | `tests/test_funding_una_sola_escala.py:12` |
 
 **La llama el panel: es superficie de producto.**
@@ -140,10 +140,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._validated_window` | 17 | **0** | 37 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
-| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |

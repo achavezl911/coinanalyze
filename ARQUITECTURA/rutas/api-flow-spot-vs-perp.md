@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:264` (cuerpo hasta la 288) · decorador en la linea 263.
+Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:265` (cuerpo hasta la 289) · decorador en la linea 264.
 
 ## Parametros de entrada
 
@@ -23,18 +23,18 @@ Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:264` (cuerpo hasta la 288)
 
 | campo | de donde sale |
 |---|---|
-| `buckets` | literal en app/scalp_logic.py:5674 |
-| `buckets_with_both_legs` | literal en app/scalp_logic.py:5675 |
-| `coverage_pct` | literal en app/scalp_logic.py:5676 |
-| `interval` | literal en app/scalp_logic.py:5672 |
-| `reason` | literal en app/scalp_logic.py:5600 |
-| `rows` | literal en app/scalp_logic.py:5679 |
-| `spot_symbol` | literal en app/scalp_logic.py:5670 |
-| `state_counts` | literal en app/scalp_logic.py:5678 |
-| `status` | literal en app/scalp_logic.py:5677 |
-| `symbol` | literal en app/scalp_logic.py:5669 |
-| `unit` | literal en app/scalp_logic.py:5673 |
-| `venue` | literal en app/scalp_logic.py:5671 |
+| `buckets` | literal en app/scalp_logic.py:5601 |
+| `buckets_with_both_legs` | literal en app/scalp_logic.py:5602 |
+| `coverage_pct` | literal en app/scalp_logic.py:5603 |
+| `interval` | literal en app/scalp_logic.py:5599 |
+| `reason` | literal en app/scalp_logic.py:5527 |
+| `rows` | literal en app/scalp_logic.py:5606 |
+| `spot_symbol` | literal en app/scalp_logic.py:5597 |
+| `state_counts` | literal en app/scalp_logic.py:5605 |
+| `status` | literal en app/scalp_logic.py:5604 |
+| `symbol` | literal en app/scalp_logic.py:5596 |
+| `unit` | literal en app/scalp_logic.py:5600 |
+| `venue` | literal en app/scalp_logic.py:5598 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -45,12 +45,13 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 
 ## Funciones que la componen
 
@@ -63,14 +64,14 @@ Llamadas directas del handler:
 - `app.rutas.comun.fin_servido` — `app/rutas/comun.py:398`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:365`
-- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5579`
+- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5506`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4298`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4296`
 
 </details>
 
@@ -94,7 +95,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/comun.py:390` | una funcion de su cierre |
 | 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:392` | una funcion de su cierre |
 | 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:394` | una funcion de su cierre |
-| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:279` | el propio handler |
+| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:280` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -142,7 +143,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.flow_confirmation` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |

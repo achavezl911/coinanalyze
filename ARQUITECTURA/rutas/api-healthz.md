@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3815`, 3 columnas
+- `bot_estado` — `sql/schema.sql:3824`, 3 columnas
   - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
   - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
@@ -116,8 +116,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:128`, `harness/checks/K05-latidos.sh:389` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
-| **panel** | `static/js/07-decision-y-ciclos.js:387`, `static/js/07-decision-y-ciclos.js:548` | `static/js/05-mercado-y-precio.js:517` |
-| **tests** | `tests/canales_que_fallan.py:185`, `tests/js/vivo1_conexion.test.js:91`, `tests/nginx_casos.py:22`, `tests/nginx_casos.py:79` _(+30)_ | `tests/test_bot_r3.py:343`, `tests/test_bot_r3.py:345`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:42` _(+12)_ |
+| **panel** | `static/js/07-decision-y-ciclos.js:387`, `static/js/07-decision-y-ciclos.js:438`, `static/js/07-decision-y-ciclos.js:550` | `static/js/05-mercado-y-precio.js:521` |
+| **tests** | `tests/canales_que_fallan.py:185`, `tests/js/cab1_plazo.test.js:87`, `tests/js/vivo1_conexion.test.js:91`, `tests/nginx_casos.py:22` _(+31)_ | `tests/test_bot_r3.py:343`, `tests/test_bot_r3.py:345`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:42` _(+12)_ |
 
 **La llama el panel: es superficie de producto.**
 

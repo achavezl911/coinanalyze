@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `oi` · `app/rutas/series.py:1266` (cuerpo hasta la 1328) · decorador en la linea 1265.
+Handler `oi` · `app/rutas/series.py:1270` (cuerpo hasta la 1332) · decorador en la linea 1269.
 
 ## Parametros de entrada
 
@@ -49,11 +49,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1288`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:399`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:602`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -90,7 +90,9 @@ LEE:
   - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:592`
   - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:601`
   - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:602`
-  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:623`
+  - la llena `app.datos.data_gap.declara_libro_parado` (INSERT) — `app/datos/data_gap.py:626`
+  - la llena `app.datos.data_gap.adjunta_prueba` (UPDATE) — `app/datos/data_gap.py:638`
+  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:645`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
@@ -133,8 +135,8 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:306`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1151`
-- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1168`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1158`
+- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1175`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`
@@ -173,9 +175,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K72-campos.js:64` | `harness/checks/K43-control.bash:246`, `harness/checks/K43-foto-unica.sh:45`, `harness/checks/K43-foto-unica.sh:128` |
-| **panel** | `static/js/07-decision-y-ciclos.js:461`, `static/js/07-decision-y-ciclos.js:520`, `static/js/09-ejecucion-y-calidad.js:119`, `static/js/09-ejecucion-y-calidad.js:120` | `static/js/07-decision-y-ciclos.js:529`, `static/js/09-ejecucion-y-calidad.js:104` |
+| **panel** | `static/js/07-decision-y-ciclos.js:463`, `static/js/07-decision-y-ciclos.js:522`, `static/js/09-ejecucion-y-calidad.js:119`, `static/js/09-ejecucion-y-calidad.js:120` | `static/js/07-decision-y-ciclos.js:531`, `static/js/09-ejecucion-y-calidad.js:104` |
 | **panel-html** | — | `static/index.html:494` |
-| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:617`, `tests/test_l34c_series.py:267` |
+| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:625`, `tests/test_l34c_series.py:267` |
 
 **La llama el panel: es superficie de producto.**
 

@@ -9,10 +9,10 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`_conexion`](#-conexion) | 863 | 0 | **0** | 19 ↑ | **0** |
-| [`_lotes`](#-lotes) | 1141 | 0 | **0** | 19 ↑ | **0** |
+| [`_lotes`](#-lotes) | 1142 | 0 | **0** | 19 ↑ | **0** |
 | [`_trozos`](#-trozos) | 858 | 0 | **0** | 19 ↑ | **0** |
 | [`declara_hueco`](#declara-hueco) | 738 | 0 | **19** | 19 | **19** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 1173 | 0 | **0** | 19 ↑ | **0** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 1174 | 0 | **0** | 19 ↑ | **0** |
 | [`declara_sin_fila`](#declara-sin-fila) | 849 | 0 | **0** | 19 ↑ | **0** |
 | [`escribe_minutos`](#escribe-minutos) | 746 | 0 | **0** | 19 ↑ | **0** |
 | [`rebaja_minuto`](#rebaja-minuto) | 829 | 0 | **19** | 19 | **19** |
@@ -97,7 +97,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _lotes
 
-`app/orderflow.py:1141` · clave completa `app.orderflow._lotes`
+`app/orderflow.py:1142` · clave completa `app.orderflow._lotes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -344,7 +344,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/orderflow.py:1173` · clave completa `app.orderflow.declara_parada_anterior`
+`app/orderflow.py:1174` · clave completa `app.orderflow.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 

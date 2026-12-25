@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:299` (cuerpo hasta la 302) · decorador en la linea 298.
+Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:300` (cuerpo hasta la 303) · decorador en la linea 299.
 
 ## Parametros de entrada
 
@@ -19,25 +19,25 @@ Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:299` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3532 |
-| `atr_1h` | literal en app/scalp_logic.py:3531 |
-| `available` | literal en app/scalp_logic.py:3528 |
-| `bucket_size` | literal en app/scalp_logic.py:3536 |
-| `buckets_total` | literal en app/scalp_logic.py:3541 |
-| `cumulative_within_band` | literal en app/scalp_logic.py:3549 |
-| `current_price` | literal en app/scalp_logic.py:3530 |
-| `feed_alive` | literal en app/scalp_logic.py:3545 |
-| `feed_reason` | literal en app/scalp_logic.py:3547 |
-| `feed_status` | literal en app/scalp_logic.py:3546 |
-| `levels` | literal en app/scalp_logic.py:3548 |
-| `levels_shown` | literal en app/scalp_logic.py:3542 |
-| `note` | literal en app/scalp_logic.py:3550 |
-| `symbol` | literal en app/scalp_logic.py:3527 |
-| `type` | literal en app/scalp_logic.py:3529 |
-| `window_end` | literal en app/scalp_logic.py:3534 |
-| `window_minutes` | literal en app/scalp_logic.py:3535 |
-| `window_notional` | literal en app/scalp_logic.py:3543 |
-| `window_start` | literal en app/scalp_logic.py:3533 |
+| `as_of` | literal en app/scalp_logic.py:3530 |
+| `atr_1h` | literal en app/scalp_logic.py:3529 |
+| `available` | literal en app/scalp_logic.py:3526 |
+| `bucket_size` | literal en app/scalp_logic.py:3534 |
+| `buckets_total` | literal en app/scalp_logic.py:3539 |
+| `cumulative_within_band` | literal en app/scalp_logic.py:3547 |
+| `current_price` | literal en app/scalp_logic.py:3528 |
+| `feed_alive` | literal en app/scalp_logic.py:3543 |
+| `feed_reason` | literal en app/scalp_logic.py:3545 |
+| `feed_status` | literal en app/scalp_logic.py:3544 |
+| `levels` | literal en app/scalp_logic.py:3546 |
+| `levels_shown` | literal en app/scalp_logic.py:3540 |
+| `note` | literal en app/scalp_logic.py:3548 |
+| `symbol` | literal en app/scalp_logic.py:3525 |
+| `type` | literal en app/scalp_logic.py:3527 |
+| `window_end` | literal en app/scalp_logic.py:3532 |
+| `window_minutes` | literal en app/scalp_logic.py:3533 |
+| `window_notional` | literal en app/scalp_logic.py:3541 |
+| `window_start` | literal en app/scalp_logic.py:3531 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -56,12 +56,13 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -70,23 +71,24 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-27 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+28 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3456`
+- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3454`
 
-<details><summary>Alcanzables de forma indirecta (25)</summary>
+<details><summary>Alcanzables de forma indirecta (26)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
 - `app.edad.es_actual` — `app/edad.py:18`
-- `app.edad.precio_actual` — `app/edad.py:22`
+- `app.edad.precio_actual` — `app/edad.py:29`
+- `app.edad.vela_actual` — `app/edad.py:22`
 - `app.liq_escucha._lectura` — `app/liq_escucha.py:90`
 - `app.liq_escucha._silencios` — `app/liq_escucha.py:29`
 - `app.liq_escucha._tramos` — `app/liq_escucha.py:113`
@@ -101,10 +103,10 @@ Llamadas directas del handler:
 - `app.medidas_precio.rangos_verdaderos` — `app/medidas_precio.py:58`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
 - `app.metrics.optional_finite` — `app/metrics.py:104`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:605`
-- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:3831`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1278`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:607`
+- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:3829`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1280`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -133,7 +135,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K42-mapa-liquidaciones-cuadra.sh:43`, `harness/checks/K42-mapa-liquidaciones-cuadra.sh:44`, `harness/checks/K43-foto-unica.sh:166`, `harness/checks/K43-foto-unica.sh:224` | `harness/checks/K42-mapa-liquidaciones-cuadra.sh:8`, `harness/checks/K43-foto-unica.sh:81`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:31` |
 | **panel** | — | `static/js/10-contexto-y-estructura.js:502` |
 | **panel-html** | — | `static/index.html:245` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:451` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:453` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:146` | `tests/test_liquidation_map_ventana.py:1` |
 
 **La llama el panel: es superficie de producto.**
@@ -179,12 +181,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._validated_window` | 17 | **0** | 37 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.declared_gap_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._as_utc_datetime` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
@@ -195,14 +197,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.medidas_precio._numero` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.medidas_precio.atr` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.medidas_precio.rangos_verdaderos` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
-| `app.edad.precio_actual` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-edad.md) |
+| `app.edad.vela_actual` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-edad.md) |
 | `app.liq_escucha._lectura` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha._silencios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha._tramos` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha._une` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha.por_ventana` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.scalp_logic._liquidation_feed_quality_status` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 3 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 4 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

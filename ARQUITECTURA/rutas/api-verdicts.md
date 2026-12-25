@@ -43,10 +43,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_verdict_outcome` — `sql/schema.sql:2532`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:941`
+- `daily_verdict_outcome` — `sql/schema.sql:2537`, 10 columnas
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:988`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:784`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:831`
 
 ## Funciones que la componen
 
@@ -108,7 +108,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:161` | — |
 | **herramientas** | `tools/dato_sintetico.py:65`, `tools/dato_sintetico.py:66` | `tools/dato_sintetico.py:283` |
-| **panel** | `static/js/07-decision-y-ciclos.js:560` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:562` | — |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:121`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:177` _(+1)_ | `tests/test_pr21_point_in_time.py:15`, `tests/test_rutas_estructura.py:93` |
 
 **La llama el panel: es superficie de producto.**

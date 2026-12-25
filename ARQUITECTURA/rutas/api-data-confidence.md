@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/rutas/contexto.py:366` (cuerpo hasta la 370) · decorador en la linea 365.
+Handler `data_confidence` · `app/rutas/contexto.py:367` (cuerpo hasta la 371) · decorador en la linea 366.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `data_confidence` · `app/rutas/contexto.py:366` (cuerpo hasta la 370) �
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/rutas/contexto.py:370 |
+| `rows` | literal en app/rutas/contexto.py:371 |
 | `rows.collectors_stale` | asignado en app/ai_context.py:646 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:623 |
 | `rows.quality_score` | asignado en app/ai_context.py:658 |
@@ -72,7 +72,7 @@ Llamadas directas del handler:
 - `app.db.ai_context_required_max_ages` — `app/db.py:63`
 - `app.db.estado_de_latido` — `app/db.py:171`
 - `app.db.required_heartbeat_failures` — `app/db.py:186`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:207` | — |
-| **panel-sobre** | `static/js/02-canal.js:92` | — |
+| **panel-sobre** | `static/js/02-canal.js:110` | — |
 | **tests** | — | `tests/test_ai_context.py:51`, `tests/test_rutas_contexto.py:183` |
 
 **La llama el panel: es superficie de producto.**
@@ -141,7 +141,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.db._ingest_required_max_ages` | 6 | **0** | 14 ↑ | **6** | [impacto](../impacto/app-db.md) |
 | `app.db.estado_de_latido` | 8 | **0** | 14 ↑ | **8** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 6 | **0** | 14 ↑ | **6** | [impacto](../impacto/app-db.md) |

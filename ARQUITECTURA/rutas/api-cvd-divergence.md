@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:1123` (cuerpo hasta la 1262) · decorador en la linea 1122.
+Handler `cvd_divergence` · `app/rutas/series.py:1123` (cuerpo hasta la 1266) · decorador en la linea 1122.
 
 ## Parametros de entrada
 
@@ -21,20 +21,20 @@ Handler `cvd_divergence` · `app/rutas/series.py:1123` (cuerpo hasta la 1262) ·
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:1260 |
-| `coverage.served_window` | literal en app/rutas/series.py:1260 |
+| `coverage` | literal en app/rutas/series.py:1264 |
+| `coverage.served_window` | literal en app/rutas/series.py:1264 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:288 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:286 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:287 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:289 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:285 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:284 |
-| `coverage.status` | literal en app/rutas/series.py:1260 |
-| `data_gaps` | literal en app/rutas/series.py:1261 |
-| `interval` | literal en app/rutas/series.py:1257 |
-| `rows` | literal en app/rutas/series.py:1258 |
-| `symbol` | literal en app/rutas/series.py:1256 |
-| `tramos` | literal en app/rutas/series.py:1259 |
+| `coverage.status` | literal en app/rutas/series.py:1264 |
+| `data_gaps` | literal en app/rutas/series.py:1265 |
+| `interval` | literal en app/rutas/series.py:1261 |
+| `rows` | literal en app/rutas/series.py:1262 |
+| `symbol` | literal en app/rutas/series.py:1260 |
+| `tramos` | literal en app/rutas/series.py:1263 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -80,16 +80,19 @@ LEE:
   - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:592`
   - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:601`
   - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:602`
-  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:623`
+  - la llena `app.datos.data_gap.declara_libro_parado` (INSERT) — `app/datos/data_gap.py:626`
+  - la llena `app.datos.data_gap.adjunta_prueba` (UPDATE) — `app/datos/data_gap.py:638`
+  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:645`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:109`
   - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:123`
@@ -175,8 +178,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:160` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:460` | — |
-| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_fin1_divergencia.py:1`, `tests/test_l34_series.py:106`, `tests/test_ojo11_02.py:1` |
+| **panel** | `static/js/07-decision-y-ciclos.js:462` | — |
+| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_cab1_oido.py:26`, `tests/test_fin1_divergencia.py:1`, `tests/test_l34_series.py:106`, `tests/test_ojo11_02.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -216,9 +219,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps._validated_window` | 17 | **0** | 37 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
+| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |

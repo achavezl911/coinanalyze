@@ -8,15 +8,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_barrido_liquidaciones`](#-barrido-liquidaciones) | 1145 | 6 | **0** | 0 | **6** |
-| [`barrido_del_simbolo`](#barrido-del-simbolo) | 1162 | 6 | **0** | 0 | **6** |
-| [`activo_de`](#activo-de) | 86 | 2 | **0** | 0 | **2** |
-| [`pasos`](#pasos) | 111 | 1 | **0** | 0 | **1** |
-| [`texto`](#texto) | 64 | 1 | **0** | 0 | **1** |
+| [`_barrido_liquidaciones`](#-barrido-liquidaciones) | 1158 | 6 | **0** | 0 | **6** |
+| [`barrido_del_simbolo`](#barrido-del-simbolo) | 1175 | 6 | **0** | 0 | **6** |
+| [`activo_de`](#activo-de) | 87 | 2 | **0** | 0 | **2** |
+| [`pasos`](#pasos) | 112 | 1 | **0** | 0 | **1** |
+| [`texto`](#texto) | 65 | 1 | **0** | 0 | **1** |
 
 ## _barrido_liquidaciones
 
-`app/orderflow_lectura.py:1145` · clave completa `app.orderflow_lectura._barrido_liquidaciones`
+`app/orderflow_lectura.py:1158` · clave completa `app.orderflow_lectura._barrido_liquidaciones`
 
 **Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
 
@@ -44,7 +44,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## barrido_del_simbolo
 
-`app/orderflow_lectura.py:1162` · clave completa `app.orderflow_lectura.barrido_del_simbolo`
+`app/orderflow_lectura.py:1175` · clave completa `app.orderflow_lectura.barrido_del_simbolo`
 
 **Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
 
@@ -72,7 +72,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## activo_de
 
-`app/orderflow_lectura.py:86` · clave completa `app.orderflow_lectura.activo_de`
+`app/orderflow_lectura.py:87` · clave completa `app.orderflow_lectura.activo_de`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -96,7 +96,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## pasos
 
-`app/orderflow_lectura.py:111` · clave completa `app.orderflow_lectura.pasos`
+`app/orderflow_lectura.py:112` · clave completa `app.orderflow_lectura.pasos`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -119,7 +119,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## texto
 
-`app/orderflow_lectura.py:64` · clave completa `app.orderflow_lectura.texto`
+`app/orderflow_lectura.py:65` · clave completa `app.orderflow_lectura.texto`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -138,5 +138,5 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 45 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 47 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
