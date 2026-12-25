@@ -73,6 +73,7 @@ from app.oi_monedas import (
     precio_de_barra_sql,
 )
 from app.presion import presion_viva
+from app.sesiones_plaza import de_hoy as sesiones_de_hoy
 from app.setups import (
     DIRECTIONS,
     LEGACY_HYPOTHESES,
@@ -3195,7 +3196,6 @@ async def volatility_context(conn: asyncpg.Connection, symbol: str) -> dict[str,
 
 
 # ---------------- Fase 3: niveles de referencia + sesiones, y cross-asset ----------------
-_SESSIONS_UTC = (("asia", 0, 8), ("london", 7, 16), ("new_york", 13, 22))
 
 
 async def reference_levels(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
@@ -3249,8 +3249,7 @@ async def reference_levels(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     daily_open = await first_open(day0)
 
     sessions = {}
-    for name, a, b in _SESSIONS_UTC:
-        ini, fin = day0 + timedelta(hours=a), day0 + timedelta(hours=b)
+    for name, (ini, fin) in sesiones_de_hoy(day0.date()).items():  # las horas de /flujo, con el cambio de hora de cada plaza
         sh, sl, sn = await hl(ini, fin)
         sessions[name] = {
             "high": sh,
@@ -3284,10 +3283,11 @@ async def reference_levels(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         # una retencion que no controla: dice de donde salen los niveles y que el vacio se sirve
         # como null, que es lo que si se sostiene.
         "note": (
-            "niveles recalculables desde ohlcv 1min; dia y sesiones en UTC; "
+            "niveles recalculables desde ohlcv 1min; dia en UTC; Asia 00:00-08:00 UTC, Londres 08:00-17:00 de alli y Nueva York "
+            "09:30-16:00 de alli, con las horas UTC que les tocan hoy en «window_utc»; "
             "cada nivel trae «velas» (sobre cuantas se calculo) y «velas_posibles» "
             "(cuantas cabian ya): si hay menos, faltan velas y el extremo puede no ser el de verdad. "
-            "Si la ventana sigue abierta lo dice «en_curso». "
+            "Si la ventana sigue abierta lo dice «en_curso»; con 0 posibles aun no ha empezado. "
             "Lo que no hay se sirve como null, nunca como cero."
         ),
     }
