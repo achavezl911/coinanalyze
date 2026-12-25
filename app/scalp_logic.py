@@ -40,7 +40,7 @@ from app.direccion import (
     voto_funding,
 )
 from app.divergencias import MIN_SLOPE_SESSIONS, intraday_divergences, slope_pct
-from app.edad import funding_actual, funding_previsto, precio_actual
+from app.edad import funding_actual, funding_previsto, precio_actual, vela_actual
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
 from app.flujo_ventana import evento_hasta as _evento_hasta
 from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
@@ -1412,15 +1412,11 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
     }
     for bar in bars_4h:
         bar["cvd_spot_usd"] = cvd_4h.get(bar["bucket"])
+    precio, precio_ts = await vela_actual(conn, symbol, as_of)
     return {
         "symbol": symbol,
         "intraday_source_interval": intraday_source,
-        **price_barrier_read(
-            daily_rows,
-            bars_4h,
-            await precio_actual(conn, symbol, as_of),
-            await presion_viva(conn, symbol),
-        ),
+        **price_barrier_read(daily_rows, bars_4h, precio, await presion_viva(conn, symbol), precio_ts),
     }
 
 

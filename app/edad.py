@@ -19,11 +19,15 @@ def es_actual(ts: datetime | None, ahora: datetime, cadencia: timedelta) -> bool
     return ts is not None and ahora - ts <= BARRAS * cadencia
 
 
-async def precio_actual(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> float | None:
-    """El cierre de la ultima vela de 1 minuto; None si no la hay o si empezo hace mas de tres minutos."""
+async def vela_actual(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> tuple[float | None, datetime | None]:
+    """El cierre de la ultima vela de 1 minuto y a que hora empieza; sin cierre si no la hay o si empezo hace mas de tres minutos."""
     f = await conn.fetchrow(
         "SELECT ts, close FROM ohlcv WHERE symbol=$1 AND interval='1min' ORDER BY ts DESC LIMIT 1", symbol)
-    return optional_finite(f["close"]) if f and es_actual(f["ts"], ahora, VELA_1M) else None
+    return (optional_finite(f["close"]) if f and es_actual(f["ts"], ahora, VELA_1M) else None), f["ts"] if f else None
+
+
+async def precio_actual(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> float | None:
+    return (await vela_actual(conn, symbol, ahora))[0]
 
 
 async def funding_actual(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> tuple[float | None, str | None]:

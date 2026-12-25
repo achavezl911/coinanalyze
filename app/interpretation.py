@@ -4,7 +4,7 @@ import math
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from statistics import median, pstdev
 from typing import Any
 
@@ -1318,11 +1318,19 @@ def _barrier_zones(
     return zones
 
 
+def _por_rechazo(lado: str, zona: dict[str, Any]) -> str:
+    """PAN1-N4 · una zona junta los rechazos por arriba y por abajo: se dice cuantos son del lado del que se habla."""
+    abajo, arriba = zona["low_rejections"], zona["high_rejections"]
+    como, propios = ("soporte", abajo) if lado == "LONG" else ("resistencia", arriba)
+    return f"VIGILAR {lado} por rechazo (como {como}, {propios} de {abajo + arriba} rechazos)"
+
+
 def price_barrier_read(
     daily_rows: list[dict[str, Any]],
     intraday_rows: list[dict[str, Any]],
     current_price: Any,
     live: dict[str, Any] | None = None,
+    price_ts: datetime | None = None,
 ) -> dict[str, Any]:
     """Estima dificultad de soportes/resistencias; no pretende ver liquidez oculta."""
     price = number(current_price)
@@ -1426,14 +1434,14 @@ def price_barrier_read(
         if attack_up >= 70:
             decision = "VIGILAR LONG de ruptura"
         elif resistance["score"] >= 50 and attack_down >= 55:
-            decision = "VIGILAR SHORT por rechazo"
+            decision = _por_rechazo("SHORT", resistance)
         else:
             decision = "ESPERAR frente a resistencia"
     elif near_support:
         if attack_down >= 70:
             decision = "VIGILAR SHORT de ruptura"
         elif support["score"] >= 50 and attack_up >= 55:
-            decision = "VIGILAR LONG por rechazo"
+            decision = _por_rechazo("LONG", support)
         else:
             decision = "ESPERAR frente a soporte"
     else:
@@ -1503,5 +1511,6 @@ def price_barrier_read(
             if intraday_status != "complete"
             else []
         ),
-        "warning": "La dificultad es evidencia historica, no volumen oculto ni probabilidad. Una ruptura exige cierre 15m, volumen relativo, delta direccional y retest; no basta una mecha.",
+        "warning": "La dificultad es evidencia historica, no volumen oculto ni probabilidad. Una ruptura exige cierre 15m, volumen relativo, delta direccional y retest; no basta una mecha."
+        + (f" Precio: cierre de la vela de 1 min de las {price_ts:%H:%M} UTC." if price_ts else ""),
     }
