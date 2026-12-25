@@ -5946,13 +5946,13 @@ async def trend_matrix(
 ) -> dict[str, Any]:
     cutoff = await resolve_matrix_as_of(conn, as_of)
     ws = WS_SYMBOL_MAP[symbol]
-    px_now = as_float(
-        await conn.fetchval(
-            "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-            "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-            symbol, cutoff,
-        )
+    ultima = await conn.fetchrow(
+        "SELECT ts, close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
+        "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
+        symbol, cutoff,
     )
+    # Su hora dice si hay una vela en cada ventana: que falte la del principio quita el momentum y no los pivotes (REV-1)
+    px_now = as_float(ultima["close"]) if ultima else None
     drows = [
         dict(r)
         for r in await conn.fetch(
@@ -5980,7 +5980,7 @@ async def trend_matrix(
             sec = unit
             px_ago = await _precio_al_empezar(conn, symbol, sec, cutoff)
             bars = await _resample_highs_lows(conn, symbol, sec, 60, as_of=cutoff)
-            if len(bars) >= 7 and px_ago is not None:  # sin una vela en la ventana, los pivotes son de otro dia
+            if len(bars) >= 7 and ultima and ultima["ts"] > cutoff - timedelta(seconds=sec):  # sin una vela en la ventana, los pivotes son de otro dia
                 st = _structure_from_swings(
                     [as_float(b["high"]) for b in bars],
                     [as_float(b["low"]) for b in bars],

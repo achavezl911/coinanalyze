@@ -589,3 +589,20 @@ async def test_el_precio_de_15_minutos_de_las_barreras_acaba_ahora(hace, movio):
         await vela(c, ahora - 14 * MIN, 80000.0)
         await vela(c, ahora - hace * MIN, 80800.0)
         assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(movio)
+
+
+async def test_sin_la_vela_del_principio_se_pierde_el_momentum_y_no_la_estructura():
+    """De la auditoria: los pivotes salen de 60 barras y no de esa vela. Sin una sola vela en la ventana, ninguno de los dos."""
+    async with mercado("daily_session_agg", "ohlcv", "spot_trades_realtime", "futures_trades_realtime", "spot_trades_agg",
+                       "futures_trades_agg", "open_interest") as c:
+        corte = T + 7 * MIN
+        await c.executemany("INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx) VALUES($1,$2,'1min',$3::float8,$3::float8+5,$3::float8-5,$3::float8,10,5,1,1)",
+                            [(corte - m * MIN, S, 80000 - 2.0 * m + 900 * math.sin(m / 45)) for m in range(1, 1200)])
+        entera = (await sl.trend_matrix(c, S, as_of=corte))["timeframes"]["1h"]
+        assert entera["structure"] == "HH_HL" and entera["momentum_pct"] is not None
+        await c.execute("DELETE FROM ohlcv WHERE ts BETWEEN $1 AND $2", corte - 65 * MIN, corte - 60 * MIN)
+        sin_principio = (await sl.trend_matrix(c, S, as_of=corte))["timeframes"]["1h"]
+        assert (sin_principio["structure"], sin_principio["momentum_pct"]) == ("HH_HL", None)
+        await c.execute("DELETE FROM ohlcv WHERE ts > $1", corte - 60 * MIN)
+        parada = (await sl.trend_matrix(c, S, as_of=corte))["timeframes"]["1h"]
+        assert (parada["structure"], parada["momentum_pct"]) == (None, None)
