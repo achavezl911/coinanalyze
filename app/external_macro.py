@@ -8,6 +8,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
+from functools import lru_cache
 from html import unescape
 from io import StringIO
 from statistics import median
@@ -795,6 +796,51 @@ def _btc_return_5d(btc_closes: Sequence[Mapping[str, Any]]) -> float | None:
     return _pct_change(closes, 5)
 
 
+# Cierres de la bolsa de Nueva York que ninguna regla da: el 2025-01-09 fue duelo nacional.
+CIERRES_SUELTOS = frozenset({date(2025, 1, 9)})
+
+
+@lru_cache(maxsize=16)
+def festivos_bolsa(anio: int) -> frozenset[date]:
+    """Los festivos de la bolsa de Nueva York, donde cotizan los ETF, por sus reglas (con Juneteenth desde 2022)."""
+    def lunes(mes: int, n: int) -> date:
+        primero = date(anio, mes, 1)
+        return primero + timedelta(days=-primero.weekday() % 7 + 7 * (n - 1))
+
+    def trasladado(dia: date) -> date:  # en sabado se cierra el viernes; en domingo, el lunes
+        sabado, domingo = dia.weekday() == 5, dia.weekday() == 6
+        return dia + timedelta(days=domingo - sabado)
+
+    a, b, c = anio % 19, anio // 100, anio % 100  # Pascua (gregoriana); el Viernes Santo es dos dias antes
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * k) // 451
+    mes, dia = divmod(h + k - 7 * m + 114, 31)
+    fijos = [trasladado(date(anio, m_, d)) for m_, d in ((6, 19), (7, 4), (12, 25))]
+    enero = date(anio, 1, 1)
+    if enero.weekday() != 5:  # el 1 de enero en sabado no cierra el viernes: es el fin de anio
+        fijos.append(trasladado(enero))
+    accion_de_gracias = date(anio, 11, 1) + timedelta(days=(3 - date(anio, 11, 1).weekday()) % 7 + 21)
+    return frozenset({*fijos, lunes(1, 3), lunes(2, 3), date(anio, mes, dia + 1) - timedelta(days=2),
+                      lunes(6, 1) - timedelta(days=7), lunes(9, 1), accion_de_gracias})
+
+
+def es_sesion_de_bolsa(dia: date) -> bool:
+    return dia.weekday() < 5 and dia not in festivos_bolsa(dia.year) and dia not in CIERRES_SUELTOS
+
+
+def _flujo_de(flujos: Mapping[date, float], hasta: date, n: int) -> tuple[float | None, int]:
+    """Lo que suman las `n` ultimas sesiones de bolsa hasta `hasta`, y cuantas tienen dato. Si a alguna le falta, no hay suma:
+    la de las que quedan seria la de otro plazo (REV-2). Un festivo o un fin de semana no son un hueco."""
+    dias, dia = [], hasta
+    while len(dias) < n:
+        if es_sesion_de_bolsa(dia):
+            dias.append(dia)
+        dia -= timedelta(days=1)
+    hay = [flujos[d] for d in reversed(dias) if d in flujos]
+    return (sum(hay) if len(hay) == n else None), len(hay)
+
+
 def _direction(value: float | None, threshold: float, *, inverse: bool = False) -> int:
     if value is None or abs(value) < threshold:
         return 0
@@ -957,9 +1003,12 @@ def build_external_macro_context(
 
     etf_values, etf_dates = series("btc_etf_flow_usd")
     flow_1d = etf_values[-1] if etf_values else None
-    flow_5d = sum(etf_values[-5:]) if etf_values else None
-    flow_20d = sum(etf_values[-20:]) if etf_values else None
-    rolling_abs = [abs(sum(etf_values[max(0, index - 4) : index + 1])) for index in range(len(etf_values))]
+    flujos = {dia: valor for dia, valor in zip(etf_dates, etf_values, strict=True) if es_sesion_de_bolsa(dia)}
+    ultima = max(flujos, default=None)
+    flow_5d, n_5d = _flujo_de(flujos, ultima, 5) if ultima else (None, 0)
+    flow_20d, n_20d = _flujo_de(flujos, ultima, 20) if ultima else (None, 0)
+    # el umbral de lo material se mide con las mismas sumas: solo las de cinco sesiones enteras
+    rolling_abs = [abs(suma) for dia in flujos if (suma := _flujo_de(flujos, dia, 5)[0]) is not None]
     significant = max(100_000_000.0, median(rolling_abs[-60:]) if rolling_abs else 0.0)
     # price_close puede venir NULL: hay sesiones en daily_session_agg sin cierre. Hasta
     # el 2026-08-25 esto era float(None) y tumbaba la peticion entera con un 500 -1712
@@ -969,20 +1018,22 @@ def build_external_macro_context(
     btc_5d = _btc_return_5d(btc_closes)
     if not etf_values:
         etf_interpretation = "Flujo ETF no conectado; no se usa para el régimen."
+    elif flow_5d is None:
+        etf_interpretation = f"Flujo ETF incompleto: hay {n_5d} de las 5 observaciones que hacen falta para sumarlo, y no se lee."
     elif btc_5d is None:
         # Sin retorno medido no se dice nada de como respondio el precio.
-        if flow_5d is None or abs(flow_5d) < significant:
+        if abs(flow_5d) < significant:
             flujo = "Flujo ETF de cinco sesiones sin desequilibrio material"
         else:
             flujo = f"{'Entradas' if flow_5d > 0 else 'Salidas'} ETF materiales en cinco sesiones"
         etf_interpretation = f"{flujo}; el precio de BTC en cinco sesiones no está medido."
-    elif flow_5d is not None and flow_5d >= significant and btc_5d <= 0:
+    elif flow_5d >= significant and btc_5d <= 0:
         etf_interpretation = "Entradas ETF sin avance de BTC: la demanda está siendo absorbida por oferta; no confirma ruptura."
-    elif flow_5d is not None and flow_5d <= -significant and btc_5d >= 0:
+    elif flow_5d <= -significant and btc_5d >= 0:
         etf_interpretation = "Salidas ETF sin caída de BTC: fortaleza relativa y demanda no visible en ese flujo."
-    elif flow_5d is not None and flow_5d >= significant:
+    elif flow_5d >= significant:
         etf_interpretation = "Entradas ETF y precio respondiendo: demanda institucional confirmada por el precio."
-    elif flow_5d is not None and flow_5d <= -significant:
+    elif flow_5d <= -significant:
         etf_interpretation = "Salidas ETF y precio débil: presión institucional alineada con el movimiento."
     else:
         etf_interpretation = "Flujo ETF de cinco sesiones sin desequilibrio material."
@@ -1046,6 +1097,9 @@ def build_external_macro_context(
         limitations.append("Flujos ETF requieren COINGLASS_API_KEY; el régimen se calcula sin esa pata.")
     elif not etf_values:
         limitations.append("La fuente ETF está configurada pero todavía no entregó observaciones.")
+    cortas = [f"{hay} de {n}" for hay, n in ((n_5d, 5), (n_20d, 20)) if etf_values and hay < n]
+    if cortas:
+        limitations.append(f"Flujos ETF sin suma por falta de observaciones: {', '.join(cortas)} sesiones de bolsa.")
     missing = [key for key in CORE_SERIES if not grouped.get(key)]
     if missing:
         limitations.append("Series núcleo ausentes: " + ", ".join(missing) + ".")
@@ -1084,6 +1138,8 @@ def build_external_macro_context(
             "flow_1d_usd": flow_1d,
             "flow_5d_usd": flow_5d,
             "flow_20d_usd": flow_20d,
+            "flow_5d_observaciones": n_5d,
+            "flow_20d_observaciones": n_20d,
             "btc_return_5d_pct": btc_5d,
             "btc_closes_usados": len(btc_closes) - btc_closes_ausentes,
             "btc_closes_ausentes": btc_closes_ausentes,

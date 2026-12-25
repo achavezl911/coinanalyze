@@ -166,7 +166,8 @@ def test_futura_sola_ni_vota_ni_cuenta_en_cobertura():
 def test_futura_de_etf_no_entra_en_el_flujo():
     filas = [_obs("btc_etf_flow_usd", -1, 10e6), _obs("btc_etf_flow_usd", 1, 900e6)]
     flujos = build_external_macro_context(filas, [], [], now=AHORA, etf_configured=True)["institutional_flows"]
-    assert flujos["flow_1d_usd"] == flujos["flow_5d_usd"] == 10e6
+    # REV-2: hasta aqui esta prueba fijaba flow_5d_usd == 10e6, un solo dia vendido como la suma de cinco
+    assert (flujos["flow_1d_usd"], flujos["flow_5d_usd"], flujos["flow_5d_observaciones"]) == (10e6, None, 1)
     assert flujos["observed_on"] == (AHORA.date() - timedelta(days=1)).isoformat()
 
 

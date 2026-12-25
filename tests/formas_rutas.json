@@ -184,7 +184,7 @@
     },
     "institutional_flows": {
      "available,configured": "bool",
-     "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,materiality_threshold_usd": "num",
+     "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
      "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
      "interpretation": "texto"
     },
@@ -805,7 +805,7 @@
     "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]"},
     "institutional_flows": {
      "available,configured": "bool",
-     "btc_closes_ausentes,btc_closes_usados": 0,
+     "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
      "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
      "interpretation": "texto",
      "materiality_threshold_usd": 100000000.0
@@ -1069,7 +1069,7 @@
      }
     }
    },
-   "rough_token_estimate": 23754,
+   "rough_token_estimate": 23774,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1383,7 +1383,7 @@
       },
       "institutional_flows": {
        "available,configured": "bool",
-       "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,materiality_threshold_usd": "num",
+       "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
        "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
        "interpretation": "texto"
       },
@@ -1821,7 +1821,7 @@
      }
     }
    },
-   "rough_token_estimate": 40871,
+   "rough_token_estimate": 40911,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2040,7 +2040,7 @@
       "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]"},
       "institutional_flows": {
        "available,configured": "bool",
-       "btc_closes_ausentes,btc_closes_usados": 0,
+       "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
        "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
        "interpretation": "texto",
        "materiality_threshold_usd": 100000000.0
@@ -2289,7 +2289,7 @@
        }
       }
      },
-     "rough_token_estimate": 23754,
+     "rough_token_estimate": 23774,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -3710,7 +3710,7 @@
    },
    "institutional_flows": {
     "available,configured": "bool",
-    "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,materiality_threshold_usd": "num",
+    "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
     "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
     "interpretation": "texto"
    },
@@ -3738,7 +3738,7 @@
    "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]"},
    "institutional_flows": {
     "available,configured": "bool",
-    "btc_closes_ausentes,btc_closes_usados": 0,
+    "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
     "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
     "interpretation": "texto",
     "materiality_threshold_usd": 100000000.0
