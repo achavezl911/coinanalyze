@@ -99,7 +99,7 @@ da la línea entera que se pega en 143, como `devops`: hace el `git archive`, lo
 | Release activo | `/opt/coinalyze/current` → `releases/<sha>` |
 | Estado del deploy | `/var/lib/coinalyze/deployment.json` |
 | Log del wrapper | `/var/log/coinalyze/deploy.log` |
-| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **quedan los 2 más recientes**, sin límite de edad (`PREDEPLOY_KEEP`, `scripts/backup.sh`, y el propio wrapper); solo vuelca el deploy que aplica esquema |
+| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **quedan los 2 más recientes y, si no está entre ellos, el del release activo**, sin límite de edad (`PREDEPLOY_KEEP`, `scripts/backup.sh`, y el propio wrapper). Como mucho 3 en reposo, unos 17 GB (5,7 GB cada uno el 2026-12-24), y 4 mientras un despliegue vuelca. Si nada dice cuál es el activo, no se borra ninguno con nombre de release y el journal lo dice; solo vuelca el deploy que aplica esquema |
 | Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — **viven 4 días** (`BACKUP_RETENTION_DAYS`): los borra la pasada diaria (03:15 hora de 140, hasta 10 min después) que los encuentra con 5 cumplidos. Fuera del nodo quedan las 7 últimas verificadas (`tools/copia_fuera.py`); la historia larga vive en el disco del nodo |
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
 | Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |

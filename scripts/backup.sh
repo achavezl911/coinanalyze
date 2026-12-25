@@ -25,7 +25,12 @@ BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-4}
 # intentos al dia de ~3.6 GB cada uno, 11 volcados dentro de su vida llenaron el disco de 140 al
 # 100 % el 2026-11-23 y un despliegue revirtio por «No space left on device». Y por edad, una
 # semana sin desplegar borraba tambien el del release activo.
+# OPE1-N6: y ademas el del release ACTIVO, aunque no este entre esos 2 (dos intentos que fallan dejan dos mas nuevos que el): es la
+# base de antes del esquema que corre. En reposo hay como mucho PREDEPLOY_KEEP + 1 = 3 (5,7 GB cada uno el 2026-12-24: 17 GB) y uno
+# mas mientras un despliegue vuelca. Cual es el activo lo dice `current`, y si no, deployment.json.
 PREDEPLOY_KEEP=${PREDEPLOY_KEEP:-2}
+RELEASE_ACTUAL=${RELEASE_ACTUAL:-/opt/coinalyze/current}
+ESTADO_DEPLOY=${ESTADO_DEPLOY:-/var/lib/coinalyze/deployment.json}
 # Al menos 1: con 0 la poda se llevaria el volcado del release que corre.
 [[ $PREDEPLOY_KEEP =~ ^[1-9][0-9]*$ ]] || { echo "PREDEPLOY_KEEP invalido: $PREDEPLOY_KEEP" >&2; exit 1; }
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
@@ -47,16 +52,36 @@ podar_clase() {
 
 # Los volcados PRE-DESPLIEGUE, solos. Separada porque es la unica poda que puede correr antes de
 # saber si el respaldo de hoy sale: estos no los escribe este script y no son el respaldo diario.
-# Quedan los $PREDEPLOY_KEEP mas nuevos por mtime; cada borrado deja su linea en stderr (journal).
+# Quedan los $PREDEPLOY_KEEP mas nuevos por mtime y el mas nuevo del release activo; cada borrado deja su linea en stderr (journal).
+release_activo() {
+  local r
+  r=$(readlink -f -- "$RELEASE_ACTUAL" 2>/dev/null) || r=
+  r=${r##*/}
+  [[ $r =~ ^[0-9a-f]{40}$ ]] || r=$(sed -nE 's/^[[:space:]]*"commit": "([0-9a-f]{40})",?$/\1/p' "$ESTADO_DEPLOY" 2>/dev/null | head -n 1) || r=
+  printf '%s' "$r"
+}
+
 podar_predeploy() {
-  local n=0 linea f
+  local n=0 linea f nombre activo suyo=
+  activo=$(release_activo)
   while IFS= read -r -d '' linea; do
     f=${linea#* }
+    nombre=${f##*/}
     n=$((n + 1))
+    if [[ -n $activo && -z $suyo && $nombre == predeploy-"$activo"-* ]]; then
+      suyo=$nombre
+      ((n <= PREDEPLOY_KEEP)) || echo "poda predeploy: se queda $nombre (puesto $n): es el del release activo" >&2
+      continue
+    fi
     if ((n <= PREDEPLOY_KEEP)); then
       continue
     fi
-    echo "poda predeploy: borro $(basename -- "$f") (puesto $n, se quedan $PREDEPLOY_KEEP)" >&2
+    # Sin saber cual es el activo, uno con nombre de release puede ser el suyo: no se borra, y se dice.
+    if [[ -z $activo && $nombre =~ ^predeploy-[0-9a-f]{40}- ]]; then
+      echo "poda predeploy: NO borro $nombre (puesto $n): ni $RELEASE_ACTUAL ni $ESTADO_DEPLOY dicen cual es el release activo" >&2
+      continue
+    fi
+    echo "poda predeploy: borro $nombre (puesto $n, se quedan $PREDEPLOY_KEEP y el del release activo)" >&2
     # El `.sha256` va aunque hoy el wrapper no lo escriba: si algun dia lo escribe, se poda con su
     # volcado en vez de quedarse huerfano acumulandose, que es como empezo este defecto.
     rm -f -- "$f" "$f.sha256"
