@@ -222,6 +222,51 @@ async def test_sin_velas_para_medir_el_ruido_no_se_dice_que_no_hay_divergencia()
         assert (w["available"], w["divergence"], w["reason"]) == (False, None, "missing_price_bars")
 
 
+# de la auditoria: cuatro reglas de las ventanas de minutos que se podian quitar sin que cayera ninguna prueba
+def _recta(puntos):
+    """La pendiente por minimos cuadrados contra la hora, en % de la mayor cifra: la cuenta de aqui, no la de la casa."""
+    n, sx, sy = len(puntos), sum(x for x, _ in puntos), sum(y for _, y in puntos)
+    pend = (n * sum(x * y for x, y in puntos) - sx * sy) / (n * sum(x * x for x, _ in puntos) - sx * sx)
+    return round(pend / max(abs(y) for _, y in puntos) * 100, 3)
+
+
+async def test_las_dos_pendientes_de_la_ventana_van_contra_la_hora():
+    """Sin la vela 20 y sin el contado del minuto 30: por posicion, las dos pendientes son otras."""
+    async with mercado(*INTRA) as c:
+        fin = await minutos(c, n=61, hace=1, sin_vela=(20,), sin_contado=(30,))
+        await c.execute("UPDATE ohlcv SET close=80000+10*power(extract(epoch FROM $1::timestamptz-ts)/60-45,2),high=200000,low=1", fin)
+        await c.execute("UPDATE spot_trades_agg SET sell_vol_usd=buy_vol_usd+300 WHERE ts > $1", fin - 20 * MIN)
+        w = (await intradia(c))["windows"]["1h"]
+        velas = [(k, 80000 + 10 * (15 - k) ** 2) for k in range(61) if k != 20]
+        flujo, suma = [(0, 0)], 0
+        for k in range(1, 61):
+            if k != 30:
+                suma -= 300 if k > 40 else 100
+                flujo.append((k, suma))
+        assert (w["available"], w["bars"], w["cvd_spot_change_usd"]) == (True, 60, suma)
+        assert (w["price_slope"], w["cvd_slope"]) == (_recta(velas), _recta(flujo))
+        assert _recta(velas) != _recta(list(enumerate(y for _, y in velas))) and _recta(flujo) != _recta(list(enumerate(y for _, y in flujo)))
+
+
+async def test_un_minuto_no_vale_mas_de_60_segundos():
+    """Con 90 s apuntados en los demas, el que se oyo a medias no se compensa."""
+    async with mercado(*INTRA) as c:
+        fin = await minutos(c)
+        await c.execute("UPDATE spot_trades_agg SET covered_seconds=CASE WHEN ts=$1 THEN 30 ELSE 90 END WHERE exchange='combined'", fin - 4 * MIN)
+        w = (await intradia(c))["windows"]["9m"]
+        assert (w["available"], w["seconds_heard"], w["reason"]) == (False, 510, "agg_minutes_short")
+
+
+@pytest.mark.parametrize(("hace", "resumen"), [(6, (None, 0)), (2, ("bajista_en_1_ventanas", 1))], ids=["rancia", "control_a_tiempo"])
+async def test_una_ventana_rancia_no_cuenta_en_el_resumen(hace, resumen):
+    async with mercado(*INTRA) as c:
+        await minutos(c, hace=hace)
+        lectura = await intradia(c)
+        w = lectura["windows"]["9m"]
+        assert (w["available"], w["divergence"], w["freshness"] == "stale") == (True, "bajista", hace == 6)
+        assert (lectura["summary"], lectura["windows_confirming"]) == resumen
+
+
 # ------------------------------------------------------------------------------------------------------- 6 · las sesiones
 @pytest.mark.parametrize("falta", [17, 13], ids=["falta_una_de_dentro", "control_falta_la_de_antes"])
 async def test_la_ventana_de_sesiones_pide_fechas_seguidas(falta):
@@ -348,6 +393,13 @@ async def test_lo_que_paso_despues_de_un_analogo_va_por_fecha():
         assert (a["forward"]["best_20d_pct"], a["forward"]["worst_20d_pct"]) == (
             pytest.approx(max(despues), abs=0.006), pytest.approx(min(despues), abs=0.006))
         assert a["state"]["return_5d_pct"] == round((cierre[d] / cierre[d - 5 * DIA] - 1) * 100, 2)
+
+
+async def test_el_volumen_de_5_dias_es_el_de_esos_5_dias():
+    """De la auditoria: falta el de hace 2 dias y el de hace 5 (el sexto) movio nueve veces mas; no entra a ocupar su sitio."""
+    fin, volumen = date(2026, 12, 20), {0: 1e6, 1: 2e6, 3: 3e6, 4: 4e6, 5: 9e6}
+    filas = [{"date": fin - k * DIA, "high": 101.0, "low": 99.0, "close": 100.0, "volume_usd": volumen.get(k, 1e6)} for k in range(90) if k != 2]
+    assert interpretation._memory_features(interpretation._memory_days(filas), fin)["volume_ratio_5d"] == igual(2.5)
 
 
 @pytest.mark.parametrize("como", ["en_desorden", "repetida", "sin_precio"])
@@ -525,3 +577,15 @@ async def test_el_precio_de_15_minutos_de_las_barreras_no_sale_de_una_vela():
         assert movio is None
         await vela(c, ahora - 14 * MIN, base / 1.01)
         assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(1.0)
+
+
+@pytest.mark.parametrize(("hace", "movio"), [(6, None), (3, 1.0)], ids=["parado_hace_6_min", "control_hace_3"])
+async def test_el_precio_de_15_minutos_de_las_barreras_acaba_ahora(hace, movio):
+    """De la auditoria: con el precio parado, el cambio de «los ultimos 15 minutos» acababa donde se paro."""
+    async with mercado("ohlcv", "spot_trades_agg", "futures_trades_agg", "orderbook_snapshot", "daily_session_agg") as c:
+        ahora = await c.fetchval("SELECT date_trunc('minute',now())")
+        for i in range(130):
+            await vela(c, ahora.replace(hour=0, minute=0) - (i + 1) * DIA, 80000.0 + 100 * (i % 5), 100, "daily")
+        await vela(c, ahora - 14 * MIN, 80000.0)
+        await vela(c, ahora - hace * MIN, 80800.0)
+        assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(movio)
