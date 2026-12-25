@@ -155,7 +155,9 @@ ocupa. K01b falla si falta algo de `/etc`. Los respaldos sin ese fichero son de 
 
 K01b mira también lo que **no** está en la copia: falla si falta una partición cerrada que 140 tiene, si una tabla con filas en 140 no
 está o está vacía, o si trae menos filas y no es de las que crecen por el final. De las tablas que el rol de lectura no puede contar
-(las privadas del bot) solo mira que estén. Si 140 no contesta por alguna tabla, la prueba queda **SIN JUZGAR** con su número y su
+(las privadas del bot) solo mira que estén. No es fallo, y se nombra, la tabla que en 140 no tiene ni una fila de antes del día de la
+copia (nació o se estrenó después) ni la partición que en 140 está vacía. Una tabla creada después de la copia y rellenada hacia atrás
+sí sale en `FALLO`: se repite la prueba con la copia siguiente. Si 140 no contesta por alguna tabla, la prueba queda **SIN JUZGAR** con su número y su
 nombre, y la línea de cada día lo repite hasta la prueba siguiente: no es un respaldo malo, es que no se pudo comparar.
 
 **No van dentro, a propósito:** `/etc/coinalyze-bot` y `/var/lib/coinalyze-bot`, que tienen las claves y los datos privados
