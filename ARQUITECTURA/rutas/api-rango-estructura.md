@@ -80,9 +80,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rango.estructura_de_rango` — `app/rango.py:383`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:365`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
@@ -115,13 +115,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:162` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:382` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:385` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:390` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:392` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:394` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

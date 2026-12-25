@@ -107,9 +107,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:41`
-- `app.rutas.comun.records` — `app/rutas/comun.py:37`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:42`
+- `app.rutas.comun.records` — `app/rutas/comun.py:38`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1016`
 - `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1011`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:440`
@@ -125,7 +125,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:304`
+- `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:306`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1151`
 - `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1168`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
@@ -156,7 +156,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | Invalid interval for historical endpoint | `app/rutas/series.py:57` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

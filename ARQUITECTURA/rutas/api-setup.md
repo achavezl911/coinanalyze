@@ -50,29 +50,36 @@ LEE:
 
 ## Funciones que la componen
 
-16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+23 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:206`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:223`
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:196`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:224`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:197`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
-<details><summary>Alcanzables de forma indirecta (12)</summary>
+<details><summary>Alcanzables de forma indirecta (19)</summary>
 
 - `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:277`
-- `app.interpretation._consecutive_run` — `app/interpretation.py:701`
+- `app.data_gaps._anula_diario` — `app/data_gaps.py:1883`
+- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1867`
+- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1925`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1904`
+- `app.interpretation._consecutive_run` — `app/interpretation.py:707`
+- `app.interpretation._cvd_calendar` — `app/interpretation.py:732`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:162`
 - `app.interpretation._pendiente_corta` — `app/interpretation.py:177`
-- `app.interpretation._session_days` — `app/interpretation.py:689`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:321`
+- `app.interpretation._rango_spot` — `app/interpretation.py:321`
+- `app.interpretation._session_days` — `app/interpretation.py:695`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:327`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:155`
 - `app.interpretation.number` — `app/interpretation.py:14`
 - `app.interpretation.racha_diaria` — `app/interpretation.py:191`
-- `app.metrics.session_bounds` — `app/metrics.py:75`
-- `app.rutas.comun.records` — `app/rutas/comun.py:37`
+- `app.metrics.sesiones_con_hueco` — `app/metrics.py:908`
+- `app.metrics.session_bounds` — `app/metrics.py:77`
+- `app.rutas.comun.records` — `app/rutas/comun.py:38`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
 
 </details>
@@ -91,7 +98,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 404 | No data | `app/rutas/estructura.py:637` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -103,7 +110,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:175`, `harness/checks/K88-control.bash:176`, `harness/checks/K88-control.bash:511` |
-| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:311`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:128` |
+| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:315`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:128` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -145,11 +152,18 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._session_days` | 6 | **0** | 3 ↑ | **6** | [impacto](../impacto/app-interpretation.md) |
+| `app.data_gaps.ventana_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-data_gaps.md) |
 | `app.interpretation._consecutive_run` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.racha_diaria` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-interpretation.md) |
 | `app.daily_agg.liquidaciones_que_faltan` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-daily_agg.md) |
+| `app.data_gaps._anula_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._huecos_diarios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.enmascara_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.interpretation._cvd_calendar` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._flujo_sin_medir` | 4 | **0** | 3 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._pendiente_corta` | 4 | **0** | 3 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
+| `app.metrics.sesiones_con_hueco` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-metrics.md) |
+| `app.interpretation._rango_spot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.motivo_sin_racha` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

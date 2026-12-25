@@ -78,7 +78,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2002`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
@@ -87,8 +87,8 @@ Llamadas directas del handler:
 - `app.divergencias.intraday_divergences` — `app/divergencias.py:135`
 - `app.divergencias.return_stdev_pct` — `app/divergencias.py:60`
 - `app.divergencias.slope_pct` — `app/divergencias.py:43`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1009`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
 
@@ -106,7 +106,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

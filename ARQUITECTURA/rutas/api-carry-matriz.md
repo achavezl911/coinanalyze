@@ -60,7 +60,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.carry.matriz_de_carry` — `app/carry.py:105`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
 
 <details><summary>Alcanzables de forma indirecta (14)</summary>
 
@@ -73,7 +73,7 @@ Llamadas directas del handler:
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
-- `app.metrics.session_bounds` — `app/metrics.py:75`
+- `app.metrics.session_bounds` — `app/metrics.py:77`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_de_sesion` — `app/oi_monedas.py:51`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
@@ -95,7 +95,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:162` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

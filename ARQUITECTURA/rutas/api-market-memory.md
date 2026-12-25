@@ -19,19 +19,19 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `analog_summary` | literal en app/interpretation.py:675 |
-| `analogs` | literal en app/interpretation.py:674 |
-| `available` | literal en app/interpretation.py:658 |
-| `coverage` | literal en app/interpretation.py:659 |
-| `current` | literal en app/interpretation.py:667 |
-| `historical_tilt` | literal en app/interpretation.py:666 |
-| `method` | literal en app/interpretation.py:682 |
-| `phase` | literal en app/interpretation.py:665 |
-| `reason` | literal en app/interpretation.py:579 |
-| `sessions` | literal en app/interpretation.py:578 |
-| `source` | literal en app/interpretation.py:683 |
+| `analog_summary` | literal en app/interpretation.py:681 |
+| `analogs` | literal en app/interpretation.py:680 |
+| `available` | literal en app/interpretation.py:664 |
+| `coverage` | literal en app/interpretation.py:665 |
+| `current` | literal en app/interpretation.py:673 |
+| `historical_tilt` | literal en app/interpretation.py:672 |
+| `method` | literal en app/interpretation.py:688 |
+| `phase` | literal en app/interpretation.py:671 |
+| `reason` | literal en app/interpretation.py:585 |
+| `sessions` | literal en app/interpretation.py:584 |
+| `source` | literal en app/interpretation.py:689 |
 | `symbol` | literal en app/scalp_logic.py:1736 |
-| `warning` | literal en app/interpretation.py:684 |
+| `warning` | literal en app/interpretation.py:690 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -56,21 +56,21 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.market_memory` — `app/scalp_logic.py:1720`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation._memory_absent` — `app/interpretation.py:540`
-- `app.interpretation._memory_days` — `app/interpretation.py:492`
-- `app.interpretation._memory_features` — `app/interpretation.py:503`
-- `app.interpretation._memory_reason` — `app/interpretation.py:556`
-- `app.interpretation._session_days` — `app/interpretation.py:689`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:567`
+- `app.interpretation._memory_absent` — `app/interpretation.py:546`
+- `app.interpretation._memory_days` — `app/interpretation.py:498`
+- `app.interpretation._memory_features` — `app/interpretation.py:509`
+- `app.interpretation._memory_reason` — `app/interpretation.py:562`
+- `app.interpretation._session_days` — `app/interpretation.py:695`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:573`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
 
 </details>
 
@@ -86,7 +86,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -81,9 +81,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:196`
-- `app.rutas.comun.records` — `app/rutas/comun.py:37`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:197`
+- `app.rutas.comun.records` — `app/rutas/comun.py:38`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
 
@@ -100,7 +100,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 404 | No data | `app/rutas/contexto.py:82` | el propio handler |
 
 ## Superficie · quien la consume (medido)

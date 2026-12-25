@@ -370,7 +370,7 @@ La escriben:
 
 La escriben:
 
-- `app.derivados.escribe` — **INSERT** en `app/derivados.py:677`
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:681`
 
 **Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
 
