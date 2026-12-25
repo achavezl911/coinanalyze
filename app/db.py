@@ -534,6 +534,18 @@ async def wait_for_stop_or_lock_loss(
         await asyncio.gather(stop_wait, return_exceptions=True)
 
 
+def piezas_enteras(piezas: list[str], tope: int = 500) -> str:
+    """Las piezas que caben ENTERAS en el latido, por orden de importancia, y al final cuantas no cupieron (FIN1-N5).
+
+    El corte a 500 caracteres partia un contador por la mitad y /metrics lo daba por bueno (1.234 salia 1)."""
+    texto = ";".join(piezas)
+    quedan = len(piezas)
+    while len(texto) > tope:
+        quedan -= 1
+        texto = ";".join([*piezas[:quedan], f"no_caben:{len(piezas) - quedan}"])
+    return texto
+
+
 async def heartbeat(
     pool: asyncpg.Pool,
     service: str,
