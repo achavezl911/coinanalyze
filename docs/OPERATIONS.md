@@ -993,7 +993,7 @@ Todo lo que llega de una bolsa queda escrito o queda declarado en `data_gap`. Qu
 | En el journal | De quién | Qué pasó | Qué queda |
 |---|---|---|---|
 | `libro_commit_sin_respuesta` | libro | la base guardó el minuto y la respuesta se perdió | el minuto, una vez; no hay que hacer nada |
-| `libro_minuto_apartado` | libro | la base rechaza ese minuto por lo que lleva | hueco `source_failure` de un minuto por serie; los demás entran. Con más de uno, mirar la traza que va detrás |
+| `libro_minuto_apartado` | libro | la base rechaza ese minuto por lo que lleva | hueco `source_failure` de un minuto por serie; los demás entran. El latido dice `degraded` y `escritor=aparta` los dos minutos siguientes. Con más de uno, mirar la traza que va detrás |
 | `libro_reloj_atras` | libro | el reloj del servidor retrocedió más de 5 s | no se fotografía hasta que vuelve a su sitio. Hueco `collector_outage` de todo ese rato, y los minutos ya escritos en él dejan de decir 60 s. Mirar `timedatectl` |
 | `libro_huecos_sin_declarar` | libro | la base no aceptó uno de esos huecos | se repite cada segundo |
 | `liquidation_stop_lost` | scalp | al parar, la base no aceptó en 10 s las liquidaciones pendientes | hueco `collector_outage` por moneda y bolsa. Si delante no hay más que `scalp_drain_failed`, tampoco se pudo declarar y solo quedan esas dos horas del log |

@@ -1217,6 +1217,7 @@ class Almacen:
         self.proximo = int(inicio) // 60 * 60  # el primer minuto que falta escribir: el del arranque
         self.descartados: list[int] = []  # minutos tirados porque la base no aceptaba: se declaran al volver
         self.escrito = time.time()
+        self.apartado = 0.0  # CAP-9: cuando se aparto el ultimo minuto que la base rechazo
         # CAP-9: (minuto, transaccion, filas de cobertura, fotos) del ultimo que se mando: si la respuesta de su COMMIT se pierde, con esto
         # se le pregunta a la base si entro.
         self.tanteo: tuple[int, str, int, int] | None = None
@@ -1509,6 +1510,7 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                 LOGGER.exception("libro_minuto_apartado minuto=%s: la base rechaza lo que lleva; se declara y se sigue con el siguiente",
                                  _ts(minuto).isoformat())
                 _olvida(alm, libros, minuto, salud)
+                alm.apartado = ahora
                 alm.corto[minuto] = Corto(1, "source_failure", f"la base rechazo lo que llevaba el minuto ({type(exc).__name__}) y no se guardo")
                 alm.proximo = minuto + 60
                 return await vuelca(pool, own, alm, libros, ahora, inicio, salud, apagando=apagando)
@@ -1625,10 +1627,11 @@ async def relevo(pool: asyncpg.Pool, libros: list[Libro], bases: dict[str, Decim
 def estado(libros: list[Libro], alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]:
     sin = [f"{lib.venue}:{lib.activo}" for lib in libros if not lib.valido]
     viejo = ahora - alm.escrito > 60 + CIERRE_S + 60
-    status = "ok" if not sin and not viejo else "degraded"
+    aparta = ahora - alm.apartado <= 60 + CIERRE_S + 60  # si los rechaza todos, `escrito` avanza igual (sus huecos entran) y no se veria
+    status = "ok" if not sin and not viejo and not aparta else "degraded"
     detail = (
         f"libros={len(libros) - len(sin)}/{len(libros)} "
-        f"escritor={'parado' if viejo else 'ok'} minutos_pendientes={(int(ahora) // 60 * 60 - alm.proximo) // 60} "
+        f"escritor={'parado' if viejo else 'aparta' if aparta else 'ok'} minutos_pendientes={(int(ahora) // 60 * 60 - alm.proximo) // 60} "
         f"avisos={salud['avisos']} avisos_fallidos={salud['avisos_fallidos']} caidas={sum(salud['caidas'].values())} "
         f"mal_formados={sum(salud['mal_formados'].values())} "
         f"fotos_rest_fallidas={sum(lib.fotos_fallidas for lib in libros)} "

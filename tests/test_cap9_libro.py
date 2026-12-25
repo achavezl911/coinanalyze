@@ -156,6 +156,25 @@ async def test_un_minuto_malo_se_aparta_se_declara_y_los_demas_entran(malos):
     assert False not in vueltas and not alm.corto and alm.proximo == m + 240
 
 
+async def test_mientras_se_apartan_minutos_el_latido_lo_dice():
+    """Antes el escritor se paraba y el latido lo decia a los 2 min; ahora sigue, y si los rechaza todos nadie lo veria."""
+    async with Base() as base:
+        pool = await base.pool()
+        m, libros, alm = _mundo(3)
+        salud, t = {**_salud(), "caidas": Counter()}, m + 183.0
+        alm.escrito = t
+        assert lb.estado(libros, alm, salud, t)[0] == "ok"
+        _repite_foto(0, 1, 2)(alm, m)
+        assert await lb.vuelca(pool, None, alm, libros, t, m, salud) is None and alm.proximo == m + 180
+        await lb.vuelca(pool, None, alm, libros, t + 1, m, salud)
+        alm.escrito = t + 121
+        estado, detalle = lb.estado(libros, alm, salud, t + 121)
+        assert estado == "degraded" and "escritor=aparta" in detalle
+        alm.escrito = t + 123
+        assert lb.estado(libros, alm, salud, t + 123)[0] == "ok"
+        await pool.close()
+
+
 async def test_el_ultimo_minuto_malo_tambien_se_declara_en_la_parada():
     async with Base() as base:
         pool = await base.pool()
