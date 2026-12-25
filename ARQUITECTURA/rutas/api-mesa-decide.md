@@ -104,7 +104,6 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 - `fut_3m`
 - `fut_px`
 - `h.ts`
-- `m`
 - `minutos`
 - `now`
 - `price`
@@ -115,16 +114,16 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-84 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+86 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.ai_context.build_mesa_decide` — `app/ai_context.py:1648`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:479`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:481`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 
-<details><summary>Alcanzables de forma indirecta (81)</summary>
+<details><summary>Alcanzables de forma indirecta (83)</summary>
 
 - `app.ai_context._corte_unico` — `app/ai_context.py:920`
 - `app.ai_context._dura` — `app/ai_context.py:1501`
@@ -207,6 +206,8 @@ Llamadas directas del handler:
 - `app.setups.oi_price_reading` — `app/setups.py:228`
 - `app.signal_ledger._finite` — `app/signal_ledger.py:52`
 - `app.signal_ledger.classify_signal_observation` — `app/signal_ledger.py:62`
+- `app.signal_replay.con_la_regla_vigente` — `app/signal_replay.py:26`
+- `app.signal_replay.regla_vigente` — `app/signal_replay.py:56`
 
 </details>
 
@@ -225,7 +226,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:469` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -302,7 +303,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.evento_hasta` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.flujo` | 12 | **0** | 11 ↑ | **12** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| _… y 60 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 62 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -22,18 +22,18 @@ Handler `daily` · `app/rutas/estructura.py:556` (cuerpo hasta la 628) · decora
 
 | campo | de donde sale |
 |---|---|
-| `coverage_note` | literal en app/rutas/comun.py:343 |
+| `coverage_note` | literal en app/rutas/comun.py:344 |
 | `data_gaps` | asignado en app/rutas/estructura.py:611 |
-| `knowledge_time_replay` | literal en app/rutas/comun.py:340 |
-| `projection_latest_session_date` | literal en app/rutas/comun.py:336 |
-| `quick_read` | literal en app/rutas/comun.py:341 |
-| `rows` | literal en app/rutas/comun.py:332 |
-| `sources` | literal en app/rutas/comun.py:342 |
-| `streak` | literal en app/rutas/comun.py:330 |
-| `streak_source` | literal en app/rutas/comun.py:331 |
-| `symbol` | literal en app/rutas/comun.py:329 |
-| `temporal_semantics` | literal en app/rutas/comun.py:339 |
-| `through_session_date` | literal en app/rutas/comun.py:333 |
+| `knowledge_time_replay` | literal en app/rutas/comun.py:341 |
+| `projection_latest_session_date` | literal en app/rutas/comun.py:337 |
+| `quick_read` | literal en app/rutas/comun.py:342 |
+| `rows` | literal en app/rutas/comun.py:333 |
+| `sources` | literal en app/rutas/comun.py:343 |
+| `streak` | literal en app/rutas/comun.py:331 |
+| `streak_source` | literal en app/rutas/comun.py:332 |
+| `symbol` | literal en app/rutas/comun.py:330 |
+| `temporal_semantics` | literal en app/rutas/comun.py:340 |
+| `through_session_date` | literal en app/rutas/comun.py:334 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -79,8 +79,8 @@ Llamadas directas del handler:
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1918`
 - `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:849`
 - `app.metrics.cobertura_para_leer` — `app/metrics.py:1012`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:223`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:82`
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
@@ -103,7 +103,7 @@ Llamadas directas del handler:
 - `app.metrics._recuerda` — `app/metrics.py:1001`
 - `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:984`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
@@ -131,7 +131,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:564` | el propio handler |
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -143,7 +143,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:356`, `static/js/07-decision-y-ciclos.js:458`, `static/js/07-decision-y-ciclos.js:568` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:361`, `static/js/07-decision-y-ciclos.js:463`, `static/js/07-decision-y-ciclos.js:573` | — |
 | **tests** | `tests/js/racha_sin_dato.test.js:33`, `tests/pool1_carga.py:35`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124` _(+3)_ | `tests/js/racha_sin_dato.test.js:2`, `tests/test_data_gaps.py:129`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+13)_ |
 
 **La llama el panel: es superficie de producto.**

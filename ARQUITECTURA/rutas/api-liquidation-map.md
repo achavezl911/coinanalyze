@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:298` (cuerpo hasta la 301) · decorador en la linea 297.
+Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:299` (cuerpo hasta la 302) · decorador en la linea 298.
 
 ## Parametros de entrada
 
@@ -75,7 +75,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3735`
 
 <details><summary>Alcanzables de forma indirecta (14)</summary>
@@ -109,7 +109,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -122,7 +122,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K42-mapa-liquidaciones-cuadra.sh:43`, `harness/checks/K42-mapa-liquidaciones-cuadra.sh:44`, `harness/checks/K43-foto-unica.sh:166`, `harness/checks/K43-foto-unica.sh:224` | `harness/checks/K42-mapa-liquidaciones-cuadra.sh:8`, `harness/checks/K43-foto-unica.sh:81`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:31` |
 | **panel** | — | `static/js/10-contexto-y-estructura.js:500` |
 | **panel-html** | — | `static/index.html:245` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:446` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:451` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:146` | `tests/test_liquidation_map_ventana.py:1` |
 
 **La llama el panel: es superficie de producto.**

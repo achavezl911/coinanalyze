@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `carry_matriz` · `app/rutas/contexto.py:96` (cuerpo hasta la 111) · decorador en la linea 95.
+Handler `carry_matriz` · `app/rutas/contexto.py:97` (cuerpo hasta la 112) · decorador en la linea 96.
 
 ## Parametros de entrada
 
@@ -60,7 +60,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.carry.matriz_de_carry` — `app/carry.py:101`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
 
 <details><summary>Alcanzables de forma indirecta (14)</summary>
 
@@ -95,7 +95,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -107,7 +107,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:147`, `harness/checks/K43-foto-unica.sh:167`, `harness/checks/K43-foto-unica.sh:470` | `harness/checks/K43-control.bash:142`, `harness/checks/K43-foto-unica.sh:88`, `harness/checks/K43-foto-unica.sh:467` |
 | **herramientas** | `tools/compara_rutas.py:112`, `tools/dato_sintetico.py:64` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:362` | `static/js/10-contexto-y-estructura.js:375` |
+| **panel** | `static/js/07-decision-y-ciclos.js:367` | `static/js/10-contexto-y-estructura.js:375` |
 | **panel-html** | — | `static/index.html:243` |
 | **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:137`, `tests/test_compara_rutas.py:164`, `tests/test_contrato_rutas.py:74` _(+2)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_compara_rutas.py:309`, `tests/test_contrato_rutas.py:22` |
 

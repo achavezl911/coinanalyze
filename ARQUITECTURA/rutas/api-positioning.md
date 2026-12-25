@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `positioning` · `app/rutas/contexto.py:123` (cuerpo hasta la 127) · decorador en la linea 122.
+Handler `positioning` · `app/rutas/contexto.py:124` (cuerpo hasta la 128) · decorador en la linea 123.
 
 ## Parametros de entrada
 
@@ -63,7 +63,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5773`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -84,7 +84,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -95,7 +95,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:222` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:523` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:528` | — |
 
 **La llama el panel: es superficie de producto.**
 

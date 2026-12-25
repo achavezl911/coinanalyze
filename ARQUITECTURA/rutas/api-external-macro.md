@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `external_macro_endpoint` · `app/rutas/contexto.py:355` (cuerpo hasta la 361) · decorador en la linea 354.
+Handler `external_macro_endpoint` · `app/rutas/contexto.py:356` (cuerpo hasta la 362) · decorador en la linea 355.
 
 ## Parametros de entrada
 
@@ -125,7 +125,7 @@ Llamadas directas del handler:
 
 - `app.external_macro.align_with_internal` — `app/external_macro.py:1107`
 - `app.external_macro.external_macro_context` — `app/external_macro.py:1134`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6419`
 
 <details><summary>Alcanzables de forma indirecta (86)</summary>
@@ -232,7 +232,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -244,7 +244,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:209` | `harness/checks/K20-cincoxx.sh:2` |
 | **herramientas** | `tools/dato_sintetico.py:70`, `tools/dato_sintetico.py:71` | `tools/dato_sintetico.py:46` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:357`, `static/js/07-decision-y-ciclos.js:570` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:362`, `static/js/07-decision-y-ciclos.js:575` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:128`, `tests/test_compara_rutas.py:156` _(+5)_ | `tests/test_dashboard_layout.py:130` |
 
 **La llama el panel: es superficie de producto.**

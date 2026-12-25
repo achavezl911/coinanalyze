@@ -104,7 +104,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:213`
 - `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:201`
 - `app.rutas.scalp.orden_con_sentido` — `app/rutas/scalp.py:164`
@@ -180,7 +180,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | — | `app/rutas/scalp.py:125` | el propio handler |
 | 422 | — | `app/rutas/scalp.py:128` | el propio handler |
 | 422 | sizes debe ser una lista de numeros | `app/rutas/scalp.py:134` | el propio handler |
@@ -199,7 +199,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:82`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:96` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:479` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:484` | — |
 | **tests** | `tests/test_l33n_coste_no_finito.py:128`, `tests/test_l33r_hipotesis_coste.py:295`, `tests/test_l33r_hipotesis_coste.py:310` | `tests/test_l33_coste_ejecucion.py:1`, `tests/test_l33n_coste_no_finito.py:3`, `tests/test_l33r_hipotesis_coste.py:1` |
 
 **La llama el panel: es superficie de producto.**

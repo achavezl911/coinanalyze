@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `passive_flow_endpoint` · `app/rutas/contexto.py:333` (cuerpo hasta la 336) · decorador en la linea 332.
+Handler `passive_flow_endpoint` · `app/rutas/contexto.py:334` (cuerpo hasta la 337) · decorador en la linea 333.
 
 ## Parametros de entrada
 
@@ -123,7 +123,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.passive_flow` — `app/scalp_logic.py:5987`
 
 <details><summary>Alcanzables de forma indirecta (41)</summary>
@@ -184,7 +184,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -195,7 +195,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:153`, `harness/checks/K43-foto-unica.sh:212` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:491` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:496` | — |
 
 **La llama el panel: es superficie de producto.**
 

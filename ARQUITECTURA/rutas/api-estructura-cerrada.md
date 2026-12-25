@@ -48,8 +48,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.estructura_cerrada.leer` — `app/estructura_cerrada.py:20`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -71,9 +71,9 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | Marcos admitidos: 15m,4h | `app/estructura_cerrada.py:25` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

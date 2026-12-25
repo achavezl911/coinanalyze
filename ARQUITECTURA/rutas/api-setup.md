@@ -56,9 +56,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:172`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:195`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:223`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:196`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
@@ -69,7 +69,7 @@ Llamadas directas del handler:
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
@@ -88,7 +88,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 404 | No data | `app/rutas/estructura.py:637` | el propio handler |
 
 ## Superficie · quien la consume (medido)

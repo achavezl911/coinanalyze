@@ -48,9 +48,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (5)</summary>
 
@@ -68,7 +68,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -80,7 +80,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K106-plantados.py:461`, `harness/checks/K106-plantados.py:462`, `harness/checks/K43-control.bash:29`, `harness/checks/K43-control.bash:74` _(+2)_ | — |
 | **herramientas** | `tools/dato_sintetico.py:62` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:560` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:565` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:117`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:118`, `tests/test_compara_rutas.py:163` | `tests/test_dashboard_layout.py:160` |
 
 **La llama el panel: es superficie de producto.**

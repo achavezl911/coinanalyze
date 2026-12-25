@@ -105,9 +105,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:40`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:41`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:438`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 - `app.rutas.series.sirve_velas_nativas` — `app/rutas/series.py:89`
@@ -151,7 +151,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | Invalid interval for historical endpoint | `app/rutas/series.py:57` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
@@ -163,7 +163,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:100`, `harness/checks/K20-cincoxx.sh:115` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:80`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
-| **panel** | `static/js/07-decision-y-ciclos.js:381` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:386` | — |
 | **tests** | `tests/pool1_carga.py:35`, `tests/test_compara_rutas.py:62`, `tests/test_compara_rutas.py:64`, `tests/test_l35p_parada.py:228` _(+3)_ | `tests/test_compara_rutas.py:370`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+9)_ |
 
 **La llama el panel: es superficie de producto.**

@@ -22,7 +22,7 @@ Handler `libro_cobertura` · `app/rutas/libro.py:113` (cuerpo hasta la 124) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:179 |
+| `as_of` | literal en app/rutas/comun.py:180 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -43,14 +43,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:168`
-- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:185`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:169`
+- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:186`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
 
 </details>
 
@@ -58,8 +58,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:178` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:179` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

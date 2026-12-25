@@ -104,9 +104,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:40`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:41`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1012`
 - `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1007`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:438`
@@ -151,7 +151,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | Invalid interval for historical endpoint | `app/rutas/series.py:57` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

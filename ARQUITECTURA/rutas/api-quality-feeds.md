@@ -150,7 +150,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.feed_quality_view` — `app/scalp_logic.py:5429`
 
 <details><summary>Alcanzables de forma indirecta (62)</summary>
@@ -232,7 +232,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -243,8 +243,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:153`, `harness/checks/K43-foto-unica.sh:213` | `harness/checks/K43-foto-unica.sh:44` |
-| **panel** | — | `static/js/07-decision-y-ciclos.js:540` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:544` | — |
+| **panel** | — | `static/js/07-decision-y-ciclos.js:545` |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:549` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:109`, `tests/test_rutas_mercado.py:52` | `tests/test_rutas_operacion.py:3` |
 
 **La llama el panel: es superficie de producto.**

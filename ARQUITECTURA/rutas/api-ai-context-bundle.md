@@ -211,7 +211,7 @@ Llamadas directas del handler:
 
 - `app.ai_context.build_ai_context` — `app/ai_context.py:1146`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:235`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 
 <details><summary>Alcanzables de forma indirecta (261)</summary>
 
@@ -470,7 +470,7 @@ Llamadas directas del handler:
 - `app.wyckoff._session_date` — `app/wyckoff.py:260`
 - `app.wyckoff._signed_balance` — `app/wyckoff.py:184`
 - `app.wyckoff.detect_latest_range` — `app/wyckoff.py:105`
-- `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:457`
+- `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:464`
 - `app.zones._atr_abs` — `app/zones.py:546`
 - `app.zones._edge_episodes` — `app/zones.py:526`
 - `app.zones._ols_slope` — `app/zones.py:498`
@@ -497,7 +497,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:144` | el propio handler |
 
 ## Superficie · quien la consume (medido)

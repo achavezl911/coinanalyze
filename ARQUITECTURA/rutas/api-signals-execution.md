@@ -54,10 +54,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (12)</summary>
 
@@ -82,8 +82,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
 | 422 | exchange tiene que ser binance o bybit | `app/rutas/senales.py:370` | el propio handler |
 | 422 | — | `app/rutas/senales.py:375` | el propio handler |
 | 422 | since/until necesitan zona horaria explicita | `app/rutas/senales.py:377` | el propio handler |
@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K23-coste-de-ejecucion.sh:42`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K96-la-auditoria-no-inventa.sh:4` |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:59` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:558` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:563` | — |
 | **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:108`, `tests/test_compara_rutas.py:154`, `tests/test_compara_rutas.py:162` | `tests/test_signals_execution.py:1` |
 
 **La llama el panel: es superficie de producto.**

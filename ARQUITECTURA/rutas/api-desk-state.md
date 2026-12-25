@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `desk_state` · `app/rutas/contexto.py:131` (cuerpo hasta la 239) · decorador en la linea 130.
+Handler `desk_state` · `app/rutas/contexto.py:132` (cuerpo hasta la 240) · decorador en la linea 131.
 
 ## Parametros de entrada
 
@@ -22,32 +22,32 @@ Handler `desk_state` · `app/rutas/contexto.py:131` (cuerpo hasta la 239) · dec
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/contexto.py:213 |
-| `components` | literal en app/rutas/contexto.py:217 |
-| `components.data_quality` | literal en app/rutas/contexto.py:198 |
-| `components.delta_matrix` | literal en app/rutas/contexto.py:194 |
-| `components.hypothesis` | literal en app/rutas/contexto.py:196 |
-| `components.profile` | literal en app/rutas/contexto.py:195 |
-| `components.reference_levels` | literal en app/rutas/contexto.py:203 |
-| `components.scalp` | literal en app/rutas/contexto.py:197 |
-| `components.trend_matrix` | literal en app/rutas/contexto.py:193 |
-| `direction` | literal en app/rutas/contexto.py:215 |
-| `note` | literal en app/rutas/contexto.py:234 |
-| `partial` | literal en app/rutas/contexto.py:228 |
-| `partial.profile_coverage_pct` | literal en app/rutas/contexto.py:232 |
-| `partial.profile_missing_data` | literal en app/rutas/contexto.py:230 |
-| `partial.scalp_coverage_pct` | literal en app/rutas/contexto.py:231 |
-| `partial.scalp_missing_components` | literal en app/rutas/contexto.py:229 |
-| `profile` | literal en app/rutas/contexto.py:214 |
-| `setup` | literal en app/rutas/contexto.py:216 |
-| `source_timestamps` | literal en app/rutas/contexto.py:218 |
-| `source_timestamps.basis_status` | literal en app/rutas/contexto.py:221 |
-| `source_timestamps.book_lag_seconds` | literal en app/rutas/contexto.py:219 |
-| `source_timestamps.book_status` | literal en app/rutas/contexto.py:220 |
-| `source_timestamps.collectors` | literal en app/rutas/contexto.py:223 |
-| `source_timestamps.liquidations_last_event_age_s` | literal en app/rutas/contexto.py:224 |
-| `source_timestamps.liquidations_measured` | literal en app/rutas/contexto.py:222 |
-| `symbol` | literal en app/rutas/contexto.py:212 |
+| `as_of` | literal en app/rutas/contexto.py:214 |
+| `components` | literal en app/rutas/contexto.py:218 |
+| `components.data_quality` | literal en app/rutas/contexto.py:199 |
+| `components.delta_matrix` | literal en app/rutas/contexto.py:195 |
+| `components.hypothesis` | literal en app/rutas/contexto.py:197 |
+| `components.profile` | literal en app/rutas/contexto.py:196 |
+| `components.reference_levels` | literal en app/rutas/contexto.py:204 |
+| `components.scalp` | literal en app/rutas/contexto.py:198 |
+| `components.trend_matrix` | literal en app/rutas/contexto.py:194 |
+| `direction` | literal en app/rutas/contexto.py:216 |
+| `note` | literal en app/rutas/contexto.py:235 |
+| `partial` | literal en app/rutas/contexto.py:229 |
+| `partial.profile_coverage_pct` | literal en app/rutas/contexto.py:233 |
+| `partial.profile_missing_data` | literal en app/rutas/contexto.py:231 |
+| `partial.scalp_coverage_pct` | literal en app/rutas/contexto.py:232 |
+| `partial.scalp_missing_components` | literal en app/rutas/contexto.py:230 |
+| `profile` | literal en app/rutas/contexto.py:215 |
+| `setup` | literal en app/rutas/contexto.py:217 |
+| `source_timestamps` | literal en app/rutas/contexto.py:219 |
+| `source_timestamps.basis_status` | literal en app/rutas/contexto.py:222 |
+| `source_timestamps.book_lag_seconds` | literal en app/rutas/contexto.py:220 |
+| `source_timestamps.book_status` | literal en app/rutas/contexto.py:221 |
+| `source_timestamps.collectors` | literal en app/rutas/contexto.py:224 |
+| `source_timestamps.liquidations_last_event_age_s` | literal en app/rutas/contexto.py:225 |
+| `source_timestamps.liquidations_measured` | literal en app/rutas/contexto.py:223 |
+| `symbol` | literal en app/rutas/contexto.py:213 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -188,7 +188,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:685`
 - `app.scalp_logic.data_quality` — `app/scalp_logic.py:4274`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4462`
@@ -201,7 +201,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.setup_confirmation_bundle` — `app/scalp_logic.py:2570`
 - `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2480`
 - `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6123`
-- `app.setups.build_setup_context` — `app/setups.py:1212`
+- `app.setups.build_setup_context` — `app/setups.py:1224`
 
 <details><summary>Alcanzables de forma indirecta (102)</summary>
 
@@ -287,25 +287,25 @@ Llamadas directas del handler:
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:345`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2935`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
-- `app.setups._apertura` — `app/setups.py:835`
-- `app.setups._bars_closed_beyond` — `app/setups.py:897`
-- `app.setups._breakout_frontier` — `app/setups.py:778`
-- `app.setups._gap_in` — `app/setups.py:890`
-- `app.setups._last_pivots` — `app/setups.py:1016`
-- `app.setups._level_defended` — `app/setups.py:1099`
-- `app.setups._norm_bars` — `app/setups.py:814`
-- `app.setups._obs` — `app/setups.py:753`
-- `app.setups._pullback` — `app/setups.py:1023`
-- `app.setups._retest_done` — `app/setups.py:980`
-- `app.setups._returned_inside` — `app/setups.py:936`
+- `app.setups._apertura` — `app/setups.py:841`
+- `app.setups._bars_closed_beyond` — `app/setups.py:903`
+- `app.setups._breakout_frontier` — `app/setups.py:784`
+- `app.setups._gap_in` — `app/setups.py:896`
+- `app.setups._last_pivots` — `app/setups.py:1027`
+- `app.setups._level_defended` — `app/setups.py:1110`
+- `app.setups._norm_bars` — `app/setups.py:820`
+- `app.setups._obs` — `app/setups.py:759`
+- `app.setups._pullback` — `app/setups.py:1034`
+- `app.setups._retest_done` — `app/setups.py:986`
+- `app.setups._returned_inside` — `app/setups.py:942`
 - `app.setups._sign` — `app/setups.py:95`
-- `app.setups._structure_event` — `app/setups.py:687`
-- `app.setups._tolerance` — `app/setups.py:799`
+- `app.setups._structure_event` — `app/setups.py:693`
+- `app.setups._tolerance` — `app/setups.py:805`
 - `app.setups.classify_oi` — `app/setups.py:162`
-- `app.setups.episodio` — `app/setups.py:863`
-- `app.setups.evaluate_setup` — `app/setups.py:1350`
+- `app.setups.episodio` — `app/setups.py:869`
+- `app.setups.evaluate_setup` — `app/setups.py:1368`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
-- `app.setups.setup_observables` — `app/setups.py:1168`
+- `app.setups.setup_observables` — `app/setups.py:1179`
 - `app.setups.split_hypothesis` — `app/setups.py:88`
 
 </details>
@@ -330,10 +330,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | — | `app/rutas/contexto.py:152` | el propio handler |
-| 422 | — | `app/rutas/contexto.py:156` | el propio handler |
-| 422 | — | `app/rutas/contexto.py:160` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 422 | — | `app/rutas/contexto.py:153` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:157` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:161` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -344,7 +344,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:368` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:373` | — |
 | **tests** | `tests/test_rutas_mercado.py:304`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_l33r_hipotesis_coste.py:187`, `tests/test_l33r_hipotesis_coste.py:281`, `tests/test_pr22_cvd_semantics.py:188`, `tests/test_pr22_cvd_semantics.py:736` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**

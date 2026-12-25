@@ -77,33 +77,33 @@ Handler `hypothesis` · `app/rutas/estructura.py:104` (cuerpo hasta la 195) · d
 | `profile_coverage_pct` | literal en app/scalp_logic.py:5019 |
 | `setup` | literal en app/scalp_logic.py:5006 |
 | `setup_evaluation` | literal en app/scalp_logic.py:5009 |
-| `setup_evaluation.confirmation_evaluable` | literal en app/setups.py:1460 |
-| `setup_evaluation.confirmation_met` | literal en app/setups.py:1461 |
-| `setup_evaluation.confirmation_total` | literal en app/setups.py:1459 |
-| `setup_evaluation.coverage_pct` | literal en app/setups.py:1455 |
-| `setup_evaluation.critical_evaluable` | literal en app/setups.py:1457 |
-| `setup_evaluation.critical_met` | literal en app/setups.py:1458 |
-| `setup_evaluation.critical_total` | literal en app/setups.py:1456 |
-| `setup_evaluation.cumplidos` | literal en app/setups.py:1450 |
-| `setup_evaluation.direction` | literal en app/setups.py:1442 |
-| `setup_evaluation.direction_label` | literal en app/setups.py:1443 |
-| `setup_evaluation.episodio` | literal en app/setups.py:1467 |
-| `setup_evaluation.faltantes` | literal en app/setups.py:1451 |
-| `setup_evaluation.invalidaciones` | literal en app/setups.py:1448 |
-| `setup_evaluation.label` | literal en app/setups.py:1441 |
-| `setup_evaluation.min_confirmations` | literal en app/setups.py:1464 |
-| `setup_evaluation.min_coverage_pct` | literal en app/setups.py:1465 |
-| `setup_evaluation.missing_confirmation` | literal en app/setups.py:1463 |
-| `setup_evaluation.missing_critical` | literal en app/setups.py:1462 |
-| `setup_evaluation.no_evaluables` | literal en app/setups.py:1449 |
-| `setup_evaluation.note` | literal en app/setups.py:1468 |
-| `setup_evaluation.pendientes` | literal en app/setups.py:1447 |
-| `setup_evaluation.requisitos` | literal en app/setups.py:1446 |
-| `setup_evaluation.requisitos_evaluables` | literal en app/setups.py:1453 |
-| `setup_evaluation.requisitos_totales` | literal en app/setups.py:1452 |
-| `setup_evaluation.setup` | literal en app/setups.py:1440 |
-| `setup_evaluation.state` | literal en app/setups.py:1445 |
-| `setup_evaluation.thesis` | literal en app/setups.py:1444 |
+| `setup_evaluation.confirmation_evaluable` | literal en app/setups.py:1478 |
+| `setup_evaluation.confirmation_met` | literal en app/setups.py:1479 |
+| `setup_evaluation.confirmation_total` | literal en app/setups.py:1477 |
+| `setup_evaluation.coverage_pct` | literal en app/setups.py:1473 |
+| `setup_evaluation.critical_evaluable` | literal en app/setups.py:1475 |
+| `setup_evaluation.critical_met` | literal en app/setups.py:1476 |
+| `setup_evaluation.critical_total` | literal en app/setups.py:1474 |
+| `setup_evaluation.cumplidos` | literal en app/setups.py:1468 |
+| `setup_evaluation.direction` | literal en app/setups.py:1460 |
+| `setup_evaluation.direction_label` | literal en app/setups.py:1461 |
+| `setup_evaluation.episodio` | literal en app/setups.py:1485 |
+| `setup_evaluation.faltantes` | literal en app/setups.py:1469 |
+| `setup_evaluation.invalidaciones` | literal en app/setups.py:1466 |
+| `setup_evaluation.label` | literal en app/setups.py:1459 |
+| `setup_evaluation.min_confirmations` | literal en app/setups.py:1482 |
+| `setup_evaluation.min_coverage_pct` | literal en app/setups.py:1483 |
+| `setup_evaluation.missing_confirmation` | literal en app/setups.py:1481 |
+| `setup_evaluation.missing_critical` | literal en app/setups.py:1480 |
+| `setup_evaluation.no_evaluables` | literal en app/setups.py:1467 |
+| `setup_evaluation.note` | literal en app/setups.py:1486 |
+| `setup_evaluation.pendientes` | literal en app/setups.py:1465 |
+| `setup_evaluation.requisitos` | literal en app/setups.py:1464 |
+| `setup_evaluation.requisitos_evaluables` | literal en app/setups.py:1471 |
+| `setup_evaluation.requisitos_totales` | literal en app/setups.py:1470 |
+| `setup_evaluation.setup` | literal en app/setups.py:1458 |
+| `setup_evaluation.state` | literal en app/setups.py:1463 |
+| `setup_evaluation.thesis` | literal en app/setups.py:1462 |
 | `setup_label` | literal en app/scalp_logic.py:5007 |
 | `setup_observables` | literal en app/scalp_logic.py:5028 |
 | `setup_state` | literal en app/scalp_logic.py:5008 |
@@ -253,7 +253,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:213`
 - `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:201`
 - `app.rutas.scalp.orden_con_sentido` — `app/rutas/scalp.py:164`
@@ -269,7 +269,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.setup_confirmation_bundle` — `app/scalp_logic.py:2570`
 - `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2480`
 - `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6123`
-- `app.setups.build_setup_context` — `app/setups.py:1212`
+- `app.setups.build_setup_context` — `app/setups.py:1224`
 - `app.setups.split_hypothesis` — `app/setups.py:88`
 
 <details><summary>Alcanzables de forma indirecta (102)</summary>
@@ -357,25 +357,25 @@ Llamadas directas del handler:
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2935`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
 - `app.scalp_logic.walk_book` — `app/scalp_logic.py:5042`
-- `app.setups._apertura` — `app/setups.py:835`
-- `app.setups._bars_closed_beyond` — `app/setups.py:897`
-- `app.setups._breakout_frontier` — `app/setups.py:778`
-- `app.setups._gap_in` — `app/setups.py:890`
-- `app.setups._last_pivots` — `app/setups.py:1016`
-- `app.setups._level_defended` — `app/setups.py:1099`
-- `app.setups._norm_bars` — `app/setups.py:814`
-- `app.setups._obs` — `app/setups.py:753`
-- `app.setups._pullback` — `app/setups.py:1023`
-- `app.setups._retest_done` — `app/setups.py:980`
-- `app.setups._returned_inside` — `app/setups.py:936`
+- `app.setups._apertura` — `app/setups.py:841`
+- `app.setups._bars_closed_beyond` — `app/setups.py:903`
+- `app.setups._breakout_frontier` — `app/setups.py:784`
+- `app.setups._gap_in` — `app/setups.py:896`
+- `app.setups._last_pivots` — `app/setups.py:1027`
+- `app.setups._level_defended` — `app/setups.py:1110`
+- `app.setups._norm_bars` — `app/setups.py:820`
+- `app.setups._obs` — `app/setups.py:759`
+- `app.setups._pullback` — `app/setups.py:1034`
+- `app.setups._retest_done` — `app/setups.py:986`
+- `app.setups._returned_inside` — `app/setups.py:942`
 - `app.setups._sign` — `app/setups.py:95`
-- `app.setups._structure_event` — `app/setups.py:687`
-- `app.setups._tolerance` — `app/setups.py:799`
+- `app.setups._structure_event` — `app/setups.py:693`
+- `app.setups._tolerance` — `app/setups.py:805`
 - `app.setups.classify_oi` — `app/setups.py:162`
-- `app.setups.episodio` — `app/setups.py:863`
-- `app.setups.evaluate_setup` — `app/setups.py:1350`
+- `app.setups.episodio` — `app/setups.py:869`
+- `app.setups.evaluate_setup` — `app/setups.py:1368`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
-- `app.setups.setup_observables` — `app/setups.py:1168`
+- `app.setups.setup_observables` — `app/setups.py:1179`
 
 </details>
 
@@ -394,7 +394,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | — | `app/rutas/estructura.py:138` | el propio handler |
 | 422 | — | `app/rutas/estructura.py:142` | el propio handler |
 | 422 | — | `app/rutas/estructura.py:146` | el propio handler |

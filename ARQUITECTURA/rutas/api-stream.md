@@ -47,7 +47,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
 
 </details>
 

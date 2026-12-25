@@ -119,8 +119,8 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:983`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 
@@ -153,7 +153,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | Invalid interval for historical endpoint | `app/rutas/series.py:57` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
@@ -165,7 +165,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:160` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:455` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:460` | — |
 | **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:105` |
 
 **La llama el panel: es superficie de producto.**

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_matrix_endpoint` · `app/rutas/contexto.py:340` (cuerpo hasta la 344) · decorador en la linea 339.
+Handler `cvd_matrix_endpoint` · `app/rutas/contexto.py:341` (cuerpo hasta la 345) · decorador en la linea 340.
 
 ## Parametros de entrada
 
@@ -113,7 +113,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.cvd_matrix` — `app/scalp_logic.py:3022`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
 
@@ -159,7 +159,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

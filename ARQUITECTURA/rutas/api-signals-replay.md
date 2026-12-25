@@ -43,7 +43,7 @@ LEE:
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
 - `signal_replay_frame` — `sql/schema.sql:945`, 7 columnas
-  - la llena `app.signal_replay.persist_signal_replay_frame` (INSERT) — `app/signal_replay.py:114`
+  - la llena `app.signal_replay.persist_signal_replay_frame` (INSERT) — `app/signal_replay.py:164`
 
 ## Funciones que la componen
 
@@ -52,10 +52,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (12)</summary>
 
@@ -80,8 +80,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
 | 422 | — | `app/rutas/senales.py:461` | el propio handler |
 | 422 | since/until necesitan zona horaria explicita | `app/rutas/senales.py:463` | el propio handler |
 | 422 | until tiene que ser posterior a since | `app/rutas/senales.py:465` | el propio handler |
@@ -97,7 +97,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K24-replay-del-contexto.sh:87`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | — |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:60` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:557` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:562` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:137`, `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:111`, `tests/test_compara_rutas.py:154` _(+1)_ | `tests/test_signals_replay.py:1` |
 
 **La llama el panel: es superficie de producto.**

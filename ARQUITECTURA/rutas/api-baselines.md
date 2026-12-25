@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/rutas/contexto.py:243` (cuerpo hasta la 259) · decorador en la linea 242.
+Handler `metric_baselines` · `app/rutas/contexto.py:244` (cuerpo hasta la 260) · decorador en la linea 243.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `metric_baselines` · `app/rutas/contexto.py:243` (cuerpo hasta la 259) 
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/rutas/contexto.py:253 |
-| `metric` | literal en app/rutas/contexto.py:252 |
-| `note` | literal en app/rutas/contexto.py:254 |
-| `symbol` | literal en app/rutas/contexto.py:251 |
-| `windows` | literal en app/rutas/contexto.py:258 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:254 |
+| `metric` | literal en app/rutas/contexto.py:253 |
+| `note` | literal en app/rutas/contexto.py:255 |
+| `symbol` | literal en app/rutas/contexto.py:252 |
+| `windows` | literal en app/rutas/contexto.py:259 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -44,7 +44,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:202`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -67,8 +67,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | — | `app/rutas/contexto.py:247` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 422 | — | `app/rutas/contexto.py:248` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

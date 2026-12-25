@@ -128,8 +128,8 @@ Llamadas directas del handler:
 
 - `app.entradas.reglamento.cargar_valido` — `app/entradas/reglamento.py:387`
 - `app.entradas.ruta.construir` — `app/entradas/ruta.py:209`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 
 <details><summary>Alcanzables de forma indirecta (50)</summary>
 
@@ -201,8 +201,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:87` | el propio handler |
 
 ## Superficie · quien la consume (medido)

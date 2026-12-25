@@ -70,7 +70,7 @@ Llamadas directas del handler:
 - `app.db.heartbeat` — `app/db.py:537`
 - `app.db.heartbeat_max_age` — `app/db.py:152`
 - `app.db.required_heartbeat_failures` — `app/db.py:186`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
 - `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:307`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
@@ -116,7 +116,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
-| **panel** | `static/js/07-decision-y-ciclos.js:382`, `static/js/07-decision-y-ciclos.js:543` | `static/js/05-mercado-y-precio.js:492` |
+| **panel** | `static/js/07-decision-y-ciclos.js:387`, `static/js/07-decision-y-ciclos.js:548` | `static/js/05-mercado-y-precio.js:492` |
 | **tests** | `tests/js/vivo1_conexion.test.js:91`, `tests/nginx_casos.py:22`, `tests/nginx_casos.py:79`, `tests/nginx_casos.py:88` _(+29)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:42` _(+10)_ |
 
 **La llama el panel: es superficie de producto.**
