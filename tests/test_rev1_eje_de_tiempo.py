@@ -403,6 +403,15 @@ async def test_cada_vela_de_la_memoria_se_pasa_a_numero_una_vez(monkeypatch):
     assert len(veces) <= 5 * 730
 
 
+@pytest.mark.parametrize(("escalon", "entra"), [(19, True), (20, False)], ids=["el_primero_de_los_20", "el_de_antes"])
+async def test_la_volatilidad_de_20_dias_son_20_retornos(escalon, entra):
+    """De la auditoria: el salto de hace 19 dias es el mas viejo de los 20 retornos; el de hace 20 ya no es de ellos."""
+    fin = date(2026, 12, 20)
+    filas = [{"date": fin - k * DIA, "high": 151.0, "low": 99.0, "close": 150.0 if k <= escalon else 100.0, "volume_usd": 1e6} for k in range(90)]
+    esperada = math.sqrt(50.0**2 / 20 - (50.0 / 20) ** 2) if entra else 0
+    assert interpretation._memory_features(interpretation._memory_days(filas), fin)["volatility_20d_pct"] == pytest.approx(esperada, abs=1e-9)
+
+
 async def test_el_volumen_de_5_dias_es_el_de_esos_5_dias():
     """De la auditoria: falta el de hace 2 dias y el de hace 5 (el sexto) movio nueve veces mas; no entra a ocupar su sitio."""
     fin, volumen = date(2026, 12, 20), {0: 1e6, 1: 2e6, 3: 3e6, 4: 4e6, 5: 9e6}
