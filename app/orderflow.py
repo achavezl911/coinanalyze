@@ -574,6 +574,7 @@ class Almacen(Lectura):
         self.primer_minuto = int(inicio) // 60 * 60
         self.proximo_primera = self.primer_minuto
         self.proximo_final = self.primer_minuto
+        self.fuera_en: tuple[str, list[Any]] | None = None  # la ultima transaccion que las sumaba, y lo que sumaba
         self.duplicadas = 0
         self.descartadas = 0
         self.perdidas_cinta = 0
@@ -921,14 +922,17 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
         await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)
         # L73-R: la que llega con su minuto ya cerrado no esta ni en sus celdas ni en su cinta: el minuto no esta entero. Las de uno
         # por cerrar esperan a que se cierre: su cierre le volveria a poner los segundos.
-        while trozo := [x for x in alm.fuera.items() if apagando or x[0][2] < alm.proximo_final][:LOTE_FILAS]:
-            async with _conexion(pool) as conn, fenced_transaction(conn, own):
-                await conn.executemany(
-                    "UPDATE orderflow_cobertura SET fuera=fuera+$4 WHERE symbol=$2 AND ts=$3 AND venue=$1",
-                    [(v, a, _ts(m), n) for (v, a, m), n in trozo])
-                for (v, a, m), n in trozo:
-                    await rebaja_minuto(conn, v, a, m, 60, 59, "collector_outage" if m < inicio else "disconnect",
-                                        f"orderflow: {n} operaciones llegaron con su minuto ya cerrado y no estan en el")
+        while trozo := alm.fuera_en[1] if alm.fuera_en else [x for x in alm.fuera.items() if apagando or x[0][2] < alm.proximo_final][:LOTE_FILAS]:
+            async with _conexion(pool) as conn:  # CAP-9: lo que se mando y se quedo sin respuesta se repite igual, y solo si no entro
+                if not (alm.fuera_en and await entro(conn, alm.fuera_en[0])):
+                    async with fenced_transaction(conn, own):
+                        await conn.executemany("UPDATE orderflow_cobertura SET fuera=fuera+$4 WHERE symbol=$2 AND ts=$3 AND venue=$1",
+                                               [(v, a, _ts(m), n) for (v, a, m), n in trozo])
+                        for (v, a, m), n in trozo:
+                            await rebaja_minuto(conn, v, a, m, 60, 59, "collector_outage" if m < inicio else "disconnect",
+                                                f"orderflow: {n} operaciones llegaron con su minuto ya cerrado y no estan en el")
+                        alm.fuera_en = (await conn.fetchval(XACTO_SQL), trozo)
+            alm.fuera_en = None
             for clave, n in trozo:
                 if alm.firmes.get(clave) == 60:
                     alm.firmes[clave] = 59
