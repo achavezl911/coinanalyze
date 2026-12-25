@@ -23,8 +23,9 @@ def _sin(n: int, valor: str | None = "") -> list[dict]:
 def test_sin_la_deduccion_de_un_tramo_alto_no_hay_precio_de_liquidacion(valor):
     # 10 a 60.000 son 600.000 USD: el segundo tramo. Con 0 la liquidacion salia 51 USD corrida y sin decirlo
     assert calc.liquidacion(60_000.0, 10.0, 10.0, 1, TRAMOS)[0] == pytest.approx(54_249.0)
-    with pytest.raises(ValueError, match="mmDeduction.*2e\\+06.*sabe el precio de liquidacion"):
-        calc.liquidacion(60_000.0, 10.0, 10.0, 1, _sin(1, valor))
+    for tramos in (_sin(1, valor), _sin(1, valor)[::-1]):  # el primero es el de menos valor, no el que llega antes
+        with pytest.raises(ValueError, match="mmDeduction.*2e\\+06.*sabe el precio de liquidacion"):
+            calc.liquidacion(60_000.0, 10.0, 10.0, 1, tramos)
 
 
 def test_en_el_primer_tramo_la_deduccion_vacia_es_cero_y_el_borde_es_del_primero():

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from barreras_reales import DIARIAS
 
 from app.interpretation import price_barrier_read
@@ -14,10 +15,11 @@ def _de_4h() -> list[dict]:
              "low": 99.5 + forma[k % 6], "volume_usd": 1e6, "cvd_spot_usd": None} for k in range(60)]
 
 
-def test_sin_atr_diario_la_tolerancia_es_la_minima_y_se_dice() -> None:
-    r = price_barrier_read([], _de_4h(), 103.0)
+@pytest.mark.parametrize("sesiones", [0, 1, 5])
+def test_sin_atr_diario_la_tolerancia_es_la_minima_y_se_dice(sesiones) -> None:
+    r = price_barrier_read(DIARIAS[:sesiones], _de_4h(), 103.0)
     assert r["available"] is True and r["method"]["zone_tolerance_pct"] == 0.35
-    assert [a for a in r["warnings"] if a.startswith("Sin ATR diario (0 sesiones con las que medirlo)")], r["warnings"]
+    assert [a for a in r["warnings"] if a.startswith(f"Sin ATR diario ({sesiones} sesiones con las que medirlo)")], r["warnings"]
 
 
 def test_con_atr_diario_no_se_avisa() -> None:

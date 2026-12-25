@@ -32,3 +32,15 @@ async def test_con_cuenta_de_cero_minutos_no_es_que_falte_la_cuenta(leidas, colu
         await c.execute(f"UPDATE daily_session_agg SET {columna}=0 WHERE session_date=$1", sesion(40))
         r = aviso(await lee(c))
         assert "no se guardó" not in r and "Cobertura: a 1 de las 91 sesiones" in r, r
+
+
+async def test_se_nombra_la_ultima_y_la_que_no_cuenta_solo_va_en_su_lista(leidas) -> None:  # noqa: F811
+    async with l35.base() as c:
+        await siembra(c)
+        pon = "UPDATE daily_session_agg SET session_coverage_version=NULL, spot_2v_minutes=NULL{} WHERE session_date=$1"
+        for atras in (60, 20):
+            await c.execute(pon.format(""), sesion(atras))
+        await c.execute(pon.format(", cvd_spot_usd=NULL"), sesion(10))
+        r = aviso(await lee(c))
+        assert f"De 2 de las 91 sesiones no se guardó cuántos minutos tuvieron (la última, la {sesion(20)})" in r, r
+        assert f"No cuentan y van sin dato 1 ({sesion(10)})" in r, r

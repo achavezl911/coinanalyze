@@ -75,6 +75,9 @@ def test_con_confianza_media_o_alta_las_dos_puntuaciones_estan_siempre():
     assert vistas > 50
     nada = scalp_logic.compute_scalp_summary(ctx_completo(**dict.fromkeys(PIEZAS)))
     assert nada["confidence"] == "baja" and nada["long_score"] is None, "sin nada medido no hay puntuacion, y la confianza es baja"
+    lados = [[a["side"] for a in ai_context.local_alerts(nada | {"state": "Long", "confidence": x}, {}) if a["side"] in ("LONG", "SHORT")]
+             for x in ("baja", "media")]
+    assert lados == [[], ["SHORT"]], "quien lo impide es el filtro de confianza: sin el, dos puntuaciones que faltan darian un SHORT"
 
 
 def test_la_cobertura_de_la_evidencia_es_siempre_un_numero_y_sin_ella_se_escribe_nd():
@@ -196,6 +199,7 @@ async def test_sin_precio_de_salida_no_se_clasifica_la_absorcion(monkeypatch):
     async with mercado("futures_trades_realtime", "futures_trades_agg", "metric_baseline") as c:
         sin = await scalp_logic.scalp_absorption(c, S, CORTE)
     assert len(vistos) == 1 and "No evaluable" in str(sin)
+
 
 
 async def test_el_reloj_lo_pone_la_consulta_y_sin_patas_no_hay_edad():
