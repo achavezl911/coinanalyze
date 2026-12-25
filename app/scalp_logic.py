@@ -40,14 +40,7 @@ from app.direccion import (
     voto_funding,
 )
 from app.divergencias import MIN_SLOPE_SESSIONS, intraday_divergences, slope_pct
-from app.edad import (
-    funding_actual,
-    funding_previsto,
-    precio_actual,
-    sin_precio,
-    vela_actual,
-    vela_cerrada,
-)
+from app.edad import funding_actual, funding_previsto, sin_precio, vela_actual, vela_cerrada
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
 from app.flujo_ventana import evento_hasta as _evento_hasta
 from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
@@ -3463,7 +3456,7 @@ async def liquidation_map(
 ) -> dict[str, Any]:
     """Densidad de liquidaciones YA EJECUTADAS (historico ultimas 3h), agregadas por precio.
     NO es un mapa proyectado de liquidaciones futuras."""
-    px = await precio_actual(conn, symbol, datetime.now(UTC))
+    px, px_ts = await vela_actual(conn, symbol, datetime.now(UTC))
     if not px:
         return {"symbol": symbol, "available": False}
     atr = _atr(await _resample_highs_lows(conn, symbol, 3600, 60), 3600)
@@ -3533,6 +3526,7 @@ async def liquidation_map(
         "available": True,
         "type": "historical_realized_density_3h",
         "current_price": px,
+        "current_price_ts": px_ts.isoformat(),  # la hora a la que empieza su vela (CAB1-N9)
         "atr_1h": round(atr, 4) if atr is not None else None,
         "as_of": window_end.isoformat(),
         "window_start": window_start.isoformat(),
