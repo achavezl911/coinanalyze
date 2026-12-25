@@ -16,6 +16,8 @@ from banco_checks import ROOT
 
 LAS_31 = {"daily_session_agg": 23, "futures_trades_agg": 2, "futures_trades_realtime": 1, "orderbook_snapshot": 2,
           "spot_trades_agg": 2, "spot_trades_realtime": 1}
+# Las que han entrado despues con el mismo prefijo: REV-4, `inst_2v_minutes`.
+DESPUES = {"daily_session_agg": 1}
 
 
 @pytest.fixture(scope="module")
@@ -76,7 +78,8 @@ def test_son_31_columnas_de_6_tablas(generador, monkeypatch):
     antes = generador.lee_catalogo(ROOT)["tablas"]
     nuevas = {t: len(v["columnas"]) - len(antes[t]["columnas"]) for t, v in ahora.items()
               if v["columnas"] != antes[t]["columnas"]}
-    assert ahora.keys() == antes.keys() and nuevas == LAS_31 and sum(nuevas.values()) == 31
+    assert sum(LAS_31.values()) == 31 and "inst_2v_minutes" in ahora["daily_session_agg"]["columnas"]
+    assert ahora.keys() == antes.keys() and nuevas == {t: n + DESPUES.get(t, 0) for t, n in LAS_31.items()}
 
 
 async def test_el_catalogo_es_el_de_postgres(generador):

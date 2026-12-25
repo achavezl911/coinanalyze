@@ -559,8 +559,10 @@ COLECTORES = ("ingest", "ws_collector", "scalp_collector", "daily_agg", "orderfl
 @pytest.mark.parametrize("modulo", COLECTORES)
 def test_cada_colector_arranca_el_guardian_antes_del_pool_y_marca_progreso(modulo):
     fuente = (REPO / "app" / f"{modulo}.py").read_text()
+    assert "def guardian(" not in fuente, "una sola implementacion (C3)"
+    if modulo == "daily_agg":  # su orden manual (--acorta-retencion) coge el cerrojo por su cuenta y va antes: aqui se juzga el servicio
+        fuente = fuente[fuente.index("async def run("):]
     assert ".arranca()" in fuente, f"{modulo} no arranca el guardian"
     arranca = fuente.index(".arranca()")
     assert arranca < fuente.index("await acquire_service_lock(") < fuente.index("await create_pool(")
     assert ".progreso(" in fuente, f"{modulo} no marca progreso"
-    assert "def guardian(" not in fuente, "una sola implementacion (C3)"
