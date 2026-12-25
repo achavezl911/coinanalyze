@@ -390,8 +390,10 @@ function renderFunding(result) {
   const dl = $('funding-list');
   if (!dl) return;
   dl.replaceChildren();
-  rowDL(dl, 'Funding actual', result.current_pct == null ? 'Sin dato' : rate(result.current_pct), claseFunding(result.current_pct));
-  rowDL(dl, 'Predicho', result.predicted_pct == null ? 'Sin dato' : rate(result.predicted_pct), 'neutral');
+  // La tasa con la hora de su barra; pasado el límite de su serie llega null con su hora, y no es la actual (TAB-1).
+  const conHora = (tasa, ts) => (tasa == null ? (ts ? `Sin dato · la última es del ${ts.slice(0, 16).replace('T', ' ')} UTC` : 'Sin dato') : `${rate(tasa)}${ts ? ` · ${ts.slice(11, 16)} UTC` : ''}`);
+  rowDL(dl, 'Funding actual', conHora(result.current_pct, result.current_ts), claseFunding(result.current_pct));
+  rowDL(dl, 'Predicho', conHora(result.predicted_pct, result.predicted_ts), 'neutral');
   rowDL(dl, 'Divergencia pred-actual', result.divergence_pred_minus_current == null ? '—' : rate(result.divergence_pred_minus_current), 'neutral');
   // `history_avg_pct` son TRES medias, una por ventana, y no una cifra: leida como cifra salia «—» siempre.
   for (const ventana of ['8h', '24h', '7d']) {

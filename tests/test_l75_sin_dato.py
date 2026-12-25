@@ -263,13 +263,13 @@ async def _tasa(c, hace: timedelta, valor: float) -> None:
     (5 * MIN, 0.01, "longs pagan la tasa base (0.01 %) o menos: sin sesgo"), (5 * MIN, 0.0101, "longs pagan (sesgo largo apalancado)"),
     (5 * MIN, -0.01, "shorts pagan (sesgo corto)"),
     (5 * MIN, 0.0, "neutro"),                    # un cero cobrado es un cero
-    (9 * DIA, 0.01, None),                       # existe, y es de hace nueve dias
-    (8 * HORA - 5 * MIN, 0.0, "neutro"), (8 * HORA + 10 * MIN, 0.0, None)])  # a un lado y a otro de su periodo de 8 h
+    # TAB-1 (F6): pasado el limite de su serie (15 min desde que empieza la barra) ya no es la actual: sin tasa ni regimen, pero con su hora
+    (10 * MIN, 0.0, "neutro"), (15 * MIN + timedelta(minutes=5), 0.01, None), (8 * HORA - 5 * MIN, 0.0, None), (9 * DIA, 0.01, None)])
 async def test_funding(conn, hace, valor, regimen):
     assert (await funding_context(conn, BTC))["regime"] is None
     await _tasa(conn, hace, valor)
     r = await funding_context(conn, BTC)
-    assert (r["regime"], r["current_pct"]) == (regimen, valor)
+    assert (r["regime"], r["current_pct"]) == (regimen, None if regimen is None else valor) and r["current_ts"] is not None
 
 
 # --------------------------------------------------------------------------------------------- fila 9 · tension macro

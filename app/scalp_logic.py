@@ -40,6 +40,7 @@ from app.direccion import (
     voto_funding,
 )
 from app.divergencias import MIN_SLOPE_SESSIONS, intraday_divergences, slope_pct
+from app.edad import funding_actual, funding_previsto, precio_actual
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
 from app.flujo_ventana import evento_hasta as _evento_hasta
 from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
@@ -3482,25 +3483,16 @@ async def cross_asset(
 
 # ---------------- Fase 4: funding, liq map, volume profile y metadata ----------------
 async def funding_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
-    cur = as_float(
-        await conn.fetchval(
-            "SELECT fr_close FROM funding_rate WHERE symbol=$1 AND interval='5min' ORDER BY ts DESC LIMIT 1",
-            symbol,
-        )
-    )
-    pred = as_float(
-        await conn.fetchval(
-            "SELECT pfr_close FROM predicted_funding_rate WHERE symbol=$1 AND interval='5min' ORDER BY ts DESC LIMIT 1",
-            symbol,
-        )
-    )
+    now = datetime.now(UTC)
+    cur, cur_ts = await funding_actual(conn, symbol, now)
+    pred, pred_ts = await funding_previsto(conn, symbol, now)
     # UN PROMEDIO ESCONDE SUS HUECOS. La serie con agujeros los ensena -falta la barra-;
     # history_avg_pct sale con seis decimales tanto si promedio 2016 muestras como si
     # promedio 300, y no habia forma de distinguirlo. Por eso cada ventana viaja con su
     # cobertura. Y por eso la ventana se ALINEA a la cadencia en vez de acabar en now():
     # con un final arbitrario, "esperados" no es un entero y la cifra seria una opinion.
     # El promedio se calcula sobre la MISMA ventana que se declara, no sobre otra.
-    fin = align_down(datetime.now(UTC), FUNDING_CADENCE)
+    fin = align_down(now, FUNDING_CADENCE)
     hist = {}
     funding_coverage: dict[str, Any] = {}
     for lab, sec in (("8h", 28800), ("24h", 86400), ("7d", 604800)):
@@ -3528,14 +3520,15 @@ async def funding_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
                 ),
             ),
         )
-    now = datetime.now(UTC)
     cands = [now.replace(hour=h, minute=0, second=0, microsecond=0) for h in (0, 8, 16)]
     cands.append(cands[0] + timedelta(days=1))
     nxt = next(c for c in cands if c > now)
     return {
         "symbol": symbol,
         "current_pct": cur,
+        "current_ts": cur_ts,
         "predicted_pct": pred,
+        "predicted_ts": pred_ts,
         "divergence_pred_minus_current": round(pred - cur, 6)
         if (pred is not None and cur is not None)
         else None,
@@ -3544,7 +3537,8 @@ async def funding_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
         "coverage": funding_coverage,
         "next_funding_time_utc": nxt.isoformat(),
         "regime": lectura_funding(cur, hist["8h"]),
-        "note": "funding % por periodo 8h; anualizado = fr x 3 x 365",
+        "note": "funding % por periodo 8h; anualizado = fr x 3 x 365. current_ts y predicted_ts son la hora a la que empieza la barra de "
+        "5 min de cada tasa; con la ultima de hace mas de 15 min la tasa va a null: no es la actual",
     }
 
 
@@ -3553,12 +3547,7 @@ async def liquidation_map(
 ) -> dict[str, Any]:
     """Densidad de liquidaciones YA EJECUTADAS (historico ultimas 3h), agregadas por precio.
     NO es un mapa proyectado de liquidaciones futuras."""
-    px = as_float(
-        await conn.fetchval(
-            "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' ORDER BY ts DESC LIMIT 1",
-            symbol,
-        )
-    )
+    px = await precio_actual(conn, symbol, datetime.now(UTC))
     if not px:
         return {"symbol": symbol, "available": False}
     atr = _atr(await _resample_highs_lows(conn, symbol, 3600, 60), 3600)
@@ -3764,8 +3753,8 @@ FEED_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "feed": "funding_rate", "table": "funding_rate", "market": "perpetuo",
-        "data_type": "funding", "exchanges": ("binance",), "interval_seconds": None,
-        "collector": "ingest", "symbol_space": "perp", "filter": None, "exchange_column": None,
+        "data_type": "funding", "exchanges": ("binance",), "interval_seconds": 300,
+        "collector": "ingest", "symbol_space": "perp", "filter": "interval='5min'", "exchange_column": None,
     },
     {
         "feed": "futures_trades", "table": "futures_trades_realtime", "market": "perpetuo",
