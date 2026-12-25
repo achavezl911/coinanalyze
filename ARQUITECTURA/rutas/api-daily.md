@@ -78,7 +78,7 @@ Llamadas directas del handler:
 
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1918`
 - `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:849`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:1012`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:1022`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:82`
@@ -96,12 +96,12 @@ Llamadas directas del handler:
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:292`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1079`
-- `app.metrics._de_un_feed` — `app/metrics.py:976`
-- `app.metrics._minutos_tocados` — `app/metrics.py:989`
-- `app.metrics._recordado` — `app/metrics.py:1007`
-- `app.metrics._recuerda` — `app/metrics.py:1001`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:984`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1089`
+- `app.metrics._de_un_feed` — `app/metrics.py:986`
+- `app.metrics._minutos_tocados` — `app/metrics.py:999`
+- `app.metrics._recordado` — `app/metrics.py:1017`
+- `app.metrics._recuerda` — `app/metrics.py:1011`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:994`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`

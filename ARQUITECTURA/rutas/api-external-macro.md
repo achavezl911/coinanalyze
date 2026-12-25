@@ -19,7 +19,7 @@ Handler `external_macro_endpoint` · `app/rutas/contexto.py:355` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | asignado en app/external_macro.py:1130 |
+| `alignment` | asignado en app/external_macro.py:1186 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -77,11 +77,11 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `external_macro_observation` — `sql/schema.sql:1434`, 5 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1305`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1326`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1361`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1382`
 - `macro_event` — `sql/schema.sql:1445`, 6 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1316`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1329`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1372`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1385`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -118,17 +118,17 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-90 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+93 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.external_macro.align_with_internal` — `app/external_macro.py:1107`
-- `app.external_macro.external_macro_context` — `app/external_macro.py:1134`
+- `app.external_macro.align_with_internal` — `app/external_macro.py:1163`
+- `app.external_macro.external_macro_context` — `app/external_macro.py:1190`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6419`
 
-<details><summary>Alcanzables de forma indirecta (86)</summary>
+<details><summary>Alcanzables de forma indirecta (89)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
@@ -144,15 +144,18 @@ Llamadas directas del handler:
 - `app.direccion.reparto_por_ancla` — `app/direccion.py:62`
 - `app.direccion.voto_estructura` — `app/direccion.py:92`
 - `app.direccion.voto_funding` — `app/direccion.py:130`
-- `app.external_macro._acaban_antes` — `app/external_macro.py:751`
-- `app.external_macro._btc_return_5d` — `app/external_macro.py:784`
-- `app.external_macro._calendario_hasta` — `app/external_macro.py:740`
-- `app.external_macro._direction` — `app/external_macro.py:798`
-- `app.external_macro._metric` — `app/external_macro.py:816`
-- `app.external_macro._pct_change` — `app/external_macro.py:778`
-- `app.external_macro._pillar` — `app/external_macro.py:863`
-- `app.external_macro._state` — `app/external_macro.py:805`
-- `app.external_macro.build_external_macro_context` — `app/external_macro.py:872`
+- `app.external_macro._acaban_antes` — `app/external_macro.py:752`
+- `app.external_macro._btc_return_5d` — `app/external_macro.py:785`
+- `app.external_macro._calendario_hasta` — `app/external_macro.py:741`
+- `app.external_macro._direction` — `app/external_macro.py:844`
+- `app.external_macro._flujo_de` — `app/external_macro.py:832`
+- `app.external_macro._metric` — `app/external_macro.py:862`
+- `app.external_macro._pct_change` — `app/external_macro.py:779`
+- `app.external_macro._pillar` — `app/external_macro.py:909`
+- `app.external_macro._state` — `app/external_macro.py:851`
+- `app.external_macro.build_external_macro_context` — `app/external_macro.py:918`
+- `app.external_macro.es_sesion_de_bolsa` — `app/external_macro.py:828`
+- `app.external_macro.festivos_bolsa` — `app/external_macro.py:804`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:92`
 - `app.flujo_ventana._cubos` — `app/flujo_ventana.py:233`
 - `app.flujo_ventana._lee` — `app/flujo_ventana.py:276`
@@ -309,7 +312,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana._por_bolsa` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._principios` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.evento_hasta` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| _… y 66 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 69 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

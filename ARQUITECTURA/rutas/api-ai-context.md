@@ -135,8 +135,8 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `external_macro_observation` — `sql/schema.sql:1434`, 5 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1305`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1326`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1361`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1382`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
   - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
   - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`
@@ -157,8 +157,8 @@ LEE:
   - la llena `app.datos.long_short_ratio.retencion` (DELETE) — `app/datos/long_short_ratio.py:23`
   - la llena `app.datos.long_short_ratio.quita` (DELETE) — `app/datos/long_short_ratio.py:32`
 - `macro_event` — `sql/schema.sql:1445`, 6 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1316`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1329`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1372`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1385`
 - `market_feed_health` — `sql/schema.sql:1521`, 7 columnas
   - la llena `app.datos.market_feed_health.latido_agregado` (UPDATE) — `app/datos/market_feed_health.py:139`
   - la llena `app.datos.market_feed_health.conectado` (INSERT) — `app/datos/market_feed_health.py:17`
@@ -247,7 +247,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-263 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+266 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -256,7 +256,7 @@ Llamadas directas del handler:
 - `app.ai_context.normalize_profile` — `app/ai_context.py:235`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
-<details><summary>Alcanzables de forma indirecta (260)</summary>
+<details><summary>Alcanzables de forma indirecta (263)</summary>
 
 - `app.ai_context._armar_sobre` — `app/ai_context.py:974`
 - `app.ai_context._corte_unico` — `app/ai_context.py:920`
@@ -310,17 +310,20 @@ Llamadas directas del handler:
 - `app.direccion.reparto_por_ancla` — `app/direccion.py:62`
 - `app.direccion.voto_estructura` — `app/direccion.py:92`
 - `app.direccion.voto_funding` — `app/direccion.py:130`
-- `app.external_macro._acaban_antes` — `app/external_macro.py:751`
-- `app.external_macro._btc_return_5d` — `app/external_macro.py:784`
-- `app.external_macro._calendario_hasta` — `app/external_macro.py:740`
-- `app.external_macro._direction` — `app/external_macro.py:798`
-- `app.external_macro._metric` — `app/external_macro.py:816`
-- `app.external_macro._pct_change` — `app/external_macro.py:778`
-- `app.external_macro._pillar` — `app/external_macro.py:863`
-- `app.external_macro._state` — `app/external_macro.py:805`
-- `app.external_macro.align_with_internal` — `app/external_macro.py:1107`
-- `app.external_macro.build_external_macro_context` — `app/external_macro.py:872`
-- `app.external_macro.external_macro_context` — `app/external_macro.py:1134`
+- `app.external_macro._acaban_antes` — `app/external_macro.py:752`
+- `app.external_macro._btc_return_5d` — `app/external_macro.py:785`
+- `app.external_macro._calendario_hasta` — `app/external_macro.py:741`
+- `app.external_macro._direction` — `app/external_macro.py:844`
+- `app.external_macro._flujo_de` — `app/external_macro.py:832`
+- `app.external_macro._metric` — `app/external_macro.py:862`
+- `app.external_macro._pct_change` — `app/external_macro.py:779`
+- `app.external_macro._pillar` — `app/external_macro.py:909`
+- `app.external_macro._state` — `app/external_macro.py:851`
+- `app.external_macro.align_with_internal` — `app/external_macro.py:1163`
+- `app.external_macro.build_external_macro_context` — `app/external_macro.py:918`
+- `app.external_macro.es_sesion_de_bolsa` — `app/external_macro.py:828`
+- `app.external_macro.external_macro_context` — `app/external_macro.py:1190`
+- `app.external_macro.festivos_bolsa` — `app/external_macro.py:804`
 - `app.field_disambiguation.build` — `app/field_disambiguation.py:72`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:92`
 - `app.flujo_ventana._cubos` — `app/flujo_ventana.py:233`
@@ -379,23 +382,23 @@ Llamadas directas del handler:
 - `app.medidas_precio.signo_publicado` — `app/medidas_precio.py:122`
 - `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
 - `app.medidas_precio.vol_realizada` — `app/medidas_precio.py:90`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1079`
-- `app.metrics._de_un_feed` — `app/metrics.py:976`
-- `app.metrics._margen` — `app/metrics.py:1138`
-- `app.metrics._minutos_tocados` — `app/metrics.py:989`
-- `app.metrics._pone_margenes` — `app/metrics.py:1150`
-- `app.metrics._recordado` — `app/metrics.py:1007`
-- `app.metrics._recuerda` — `app/metrics.py:1001`
-- `app.metrics._volumenes` — `app/metrics.py:1087`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:1012`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1089`
+- `app.metrics._de_un_feed` — `app/metrics.py:986`
+- `app.metrics._margen` — `app/metrics.py:1148`
+- `app.metrics._minutos_tocados` — `app/metrics.py:999`
+- `app.metrics._pone_margenes` — `app/metrics.py:1160`
+- `app.metrics._recordado` — `app/metrics.py:1017`
+- `app.metrics._recuerda` — `app/metrics.py:1011`
+- `app.metrics._volumenes` — `app/metrics.py:1097`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:1022`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.corte_de_las_liquidaciones` — `app/metrics.py:420`
+- `app.metrics.corte_de_las_liquidaciones` — `app/metrics.py:430`
 - `app.metrics.current_nyse_start` — `app/metrics.py:64`
-- `app.metrics.enmascara_para_leer` — `app/metrics.py:856`
-- `app.metrics.lo_que_mueven` — `app/metrics.py:1127`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:984`
+- `app.metrics.enmascara_para_leer` — `app/metrics.py:866`
+- `app.metrics.lo_que_mueven` — `app/metrics.py:1137`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:994`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.metrics.sesiones_con_hueco` — `app/metrics.py:845`
+- `app.metrics.sesiones_con_hueco` — `app/metrics.py:855`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_de_sesion` — `app/oi_monedas.py:51`
@@ -548,7 +551,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K101-un-nombre-dos-cosas.sh:126`, `harness/checks/K101-un-nombre-dos-cosas.sh:207`, `harness/checks/K102-mesa.py:681`, `harness/checks/K102-mesa.py:719` _(+30)_ | `harness/checks/K101-un-nombre-dos-cosas.sh:26`, `harness/checks/K102-control.bash:977`, `harness/checks/K102-mesa.py:676`, `harness/checks/K31-eslabon5.sh:60` _(+10)_ |
-| **panel** | `static/js/02-canal.js:40`, `static/js/02-canal.js:69`, `static/js/10-contexto-y-estructura.js:929`, `static/js/10-contexto-y-estructura.js:954` _(+7)_ | — |
+| **panel** | `static/js/02-canal.js:40`, `static/js/02-canal.js:69`, `static/js/10-contexto-y-estructura.js:931`, `static/js/10-contexto-y-estructura.js:956` _(+7)_ | — |
 | **panel-html** | `static/index.html:85` | — |
 | **tests** | `tests/js/panel_sobre.test.js:96`, `tests/test_bot.py:343`, `tests/test_bot_estructura.py:137`, `tests/test_compara_rutas.py:63` _(+8)_ | `tests/test_compara_rutas.py:7`, `tests/test_compara_rutas.py:179`, `tests/test_compara_rutas.py:370`, `tests/test_compara_rutas.py:481` _(+8)_ |
 
@@ -611,7 +614,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.metrics.optional_finite` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.cobertura_suficiente` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
-| _… y 239 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 242 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_series` · `app/rutas/series.py:1242` (cuerpo hasta la 1295) · decorador en la linea 1241.
+Handler `liquidation_series` · `app/rutas/series.py:1244` (cuerpo hasta la 1297) · decorador en la linea 1243.
 
 ## Parametros de entrada
 
@@ -21,25 +21,25 @@ Handler `liquidation_series` · `app/rutas/series.py:1242` (cuerpo hasta la 1295
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:585 |
-| `coverage.served_window` | literal en app/rutas/series.py:585 |
-| `coverage.unit` | literal en app/rutas/series.py:522 |
-| `data_gaps` | literal en app/rutas/series.py:586 |
-| `data_gaps.age_seconds` | literal en app/rutas/series.py:597 |
-| `data_gaps.as_of` | literal en app/rutas/series.py:596 |
-| `data_gaps.declared` | literal en app/rutas/series.py:594 |
-| `data_gaps.exchanges` | literal en app/rutas/series.py:588 |
-| `data_gaps.feed` | literal en app/rutas/series.py:587 |
-| `data_gaps.market` | literal en app/rutas/series.py:589 |
-| `data_gaps.requested_window` | literal en app/rutas/series.py:598 |
-| `data_gaps.status` | literal en app/rutas/series.py:593 |
-| `data_gaps.symbol` | literal en app/rutas/series.py:590 |
-| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:595 |
-| `data_gaps.window_end` | literal en app/rutas/series.py:592 |
-| `data_gaps.window_start` | literal en app/rutas/series.py:591 |
-| `interval` | literal en app/rutas/series.py:583 |
-| `rows` | literal en app/rutas/series.py:584 |
-| `symbol` | literal en app/rutas/series.py:582 |
+| `coverage` | literal en app/rutas/series.py:587 |
+| `coverage.served_window` | literal en app/rutas/series.py:587 |
+| `coverage.unit` | literal en app/rutas/series.py:524 |
+| `data_gaps` | literal en app/rutas/series.py:588 |
+| `data_gaps.age_seconds` | literal en app/rutas/series.py:599 |
+| `data_gaps.as_of` | literal en app/rutas/series.py:598 |
+| `data_gaps.declared` | literal en app/rutas/series.py:596 |
+| `data_gaps.exchanges` | literal en app/rutas/series.py:590 |
+| `data_gaps.feed` | literal en app/rutas/series.py:589 |
+| `data_gaps.market` | literal en app/rutas/series.py:591 |
+| `data_gaps.requested_window` | literal en app/rutas/series.py:600 |
+| `data_gaps.status` | literal en app/rutas/series.py:595 |
+| `data_gaps.symbol` | literal en app/rutas/series.py:592 |
+| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:597 |
+| `data_gaps.window_end` | literal en app/rutas/series.py:594 |
+| `data_gaps.window_start` | literal en app/rutas/series.py:593 |
+| `interval` | literal en app/rutas/series.py:585 |
+| `rows` | literal en app/rutas/series.py:586 |
+| `symbol` | literal en app/rutas/series.py:584 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -69,7 +69,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-20 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+22 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -79,7 +79,7 @@ Llamadas directas del handler:
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:438`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 
-<details><summary>Alcanzables de forma indirecta (16)</summary>
+<details><summary>Alcanzables de forma indirecta (18)</summary>
 
 - `app.cutoffs.tramo_certificado` — `app/cutoffs.py:50`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
@@ -88,7 +88,9 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1136`
+- `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:304`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1138`
+- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1155`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`
@@ -127,7 +129,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K31-cubos.py:41` |
-| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:518`, `tests/test_l34c_series.py:267`, `tests/test_lr3_liquidaciones.py:3`, `tests/test_lr3_liquidaciones.py:66` _(+2)_ |
+| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:518`, `tests/test_l34c_series.py:267`, `tests/test_lr3_liquidaciones.py:3`, `tests/test_lr3_liquidaciones.py:66` _(+3)_ |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -168,6 +170,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.metrics.barrido_de_liquidaciones` | 6 | **0** | 28 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
@@ -176,6 +179,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.cutoffs.tramo_certificado` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-cutoffs.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
+| `app.orderflow_lectura.barrido_del_simbolo` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.rutas.series.anula_sin_barrido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.barridos_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cubierto` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |

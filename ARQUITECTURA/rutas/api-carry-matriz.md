@@ -19,24 +19,24 @@ Handler `carry_matriz` · `app/rutas/contexto.py:96` (cuerpo hasta la 111) · de
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/carry.py:246 |
-| `cobertura` | literal en app/carry.py:232 |
-| `cobertura.celdas_esperadas` | literal en app/carry.py:233 |
-| `cobertura.celdas_sin_funding` | literal en app/carry.py:234 |
-| `cobertura.celdas_sin_oi` | literal en app/carry.py:235 |
-| `cobertura.nota` | literal en app/carry.py:238 |
-| `coste` | literal en app/carry.py:213 |
-| `coverage` | literal en app/carry.py:222 |
-| `coverage.served_window` | literal en app/carry.py:223 |
-| `desde` | literal en app/carry.py:211 |
-| `dias_pedidos` | literal en app/carry.py:209 |
-| `dias_servidos` | literal en app/carry.py:210 |
-| `funding_por_dia` | literal en app/carry.py:214 |
-| `hasta` | literal en app/carry.py:212 |
-| `oi_por_dia` | literal en app/carry.py:215 |
-| `simbolos` | literal en app/carry.py:208 |
-| `sin_dato` | literal en app/carry.py:216 |
-| `unidades` | literal en app/carry.py:245 |
+| `as_of` | literal en app/carry.py:254 |
+| `cobertura` | literal en app/carry.py:240 |
+| `cobertura.celdas_esperadas` | literal en app/carry.py:241 |
+| `cobertura.celdas_sin_funding` | literal en app/carry.py:242 |
+| `cobertura.celdas_sin_oi` | literal en app/carry.py:243 |
+| `cobertura.nota` | literal en app/carry.py:246 |
+| `coste` | literal en app/carry.py:221 |
+| `coverage` | literal en app/carry.py:230 |
+| `coverage.served_window` | literal en app/carry.py:231 |
+| `desde` | literal en app/carry.py:219 |
+| `dias_pedidos` | literal en app/carry.py:217 |
+| `dias_servidos` | literal en app/carry.py:218 |
+| `funding_por_dia` | literal en app/carry.py:222 |
+| `hasta` | literal en app/carry.py:220 |
+| `oi_por_dia` | literal en app/carry.py:223 |
+| `simbolos` | literal en app/carry.py:216 |
+| `sin_dato` | literal en app/carry.py:224 |
+| `unidades` | literal en app/carry.py:253 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -59,15 +59,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.carry.matriz_de_carry` — `app/carry.py:101`
+- `app.carry.matriz_de_carry` — `app/carry.py:105`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
 
 <details><summary>Alcanzables de forma indirecta (14)</summary>
 
 - `app.carry._iso` — `app/carry.py:69`
 - `app.carry._pct` — `app/carry.py:65`
-- `app.carry.coste_de_carry` — `app/carry.py:73`
-- `app.carry.quien_paga` — `app/carry.py:90`
+- `app.carry.coste_de_carry` — `app/carry.py:76`
+- `app.carry.quien_paga` — `app/carry.py:93`
 - `app.daily_agg._coverage_complete` — `app/daily_agg.py:128`
 - `app.daily_agg._expected_session_samples` — `app/daily_agg.py:119`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:1036` (cuerpo hasta la 1172) · decorador en la linea 1035.
+Handler `cvd_divergence` · `app/rutas/series.py:1038` (cuerpo hasta la 1174) · decorador en la linea 1037.
 
 ## Parametros de entrada
 
@@ -21,19 +21,19 @@ Handler `cvd_divergence` · `app/rutas/series.py:1036` (cuerpo hasta la 1172) ·
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:1171 |
-| `coverage.served_window` | literal en app/rutas/series.py:1171 |
+| `coverage` | literal en app/rutas/series.py:1173 |
+| `coverage.served_window` | literal en app/rutas/series.py:1173 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:288 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:286 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:287 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:289 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:285 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:284 |
-| `coverage.status` | literal en app/rutas/series.py:1171 |
-| `interval` | literal en app/rutas/series.py:1168 |
-| `rows` | literal en app/rutas/series.py:1169 |
-| `symbol` | literal en app/rutas/series.py:1167 |
-| `tramos` | literal en app/rutas/series.py:1170 |
+| `coverage.status` | literal en app/rutas/series.py:1173 |
+| `interval` | literal en app/rutas/series.py:1170 |
+| `rows` | literal en app/rutas/series.py:1171 |
+| `symbol` | literal en app/rutas/series.py:1169 |
+| `tramos` | literal en app/rutas/series.py:1172 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -121,7 +121,7 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:983`
+- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:985`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
@@ -129,8 +129,8 @@ Llamadas directas del handler:
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:907`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:929`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:909`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:931`
 
 </details>
 

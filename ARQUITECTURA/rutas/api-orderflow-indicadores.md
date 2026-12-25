@@ -71,7 +71,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K108-orderflow.py:1074`, `harness/checks/K112-banco.py:152`, `harness/checks/K112-control.bash:176`, `harness/checks/K112-control.bash:249` _(+5)_ | `harness/checks/K120-banco.py:20`, `harness/checks/K120-las-liquidaciones-en-el-precio.sh:7`, `harness/checks/K120-liq.py:4` |
 | **herramientas** | `tools/compara_rutas.py:97` | — |
-| **tests** | `tests/js/flujo_ind_refresco.test.js:16` | `tests/test_hue1_liquidaciones.py:68`, `tests/test_lr7_barrido.py:2`, `tests/test_orderflow_l41r_corte.py:2`, `tests/test_orderflow_l41r_jueces.py:1` |
+| **tests** | `tests/js/flujo_ind_refresco.test.js:16` | `tests/test_hue1_liquidaciones.py:68`, `tests/test_lr7_barrido.py:2`, `tests/test_orderflow_l41r_corte.py:2`, `tests/test_orderflow_l41r_jueces.py:1` _(+2)_ |
 
 **No la llama el panel**, pero si 11 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

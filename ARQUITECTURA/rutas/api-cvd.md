@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd` · `app/rutas/series.py:692` (cuerpo hasta la 763) · decorador en la linea 691.
+Handler `cvd` · `app/rutas/series.py:694` (cuerpo hasta la 765) · decorador en la linea 693.
 
 ## Parametros de entrada
 
@@ -21,12 +21,12 @@ Handler `cvd` · `app/rutas/series.py:692` (cuerpo hasta la 763) · decorador en
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:585 |
-| `data_gaps` | literal en app/rutas/series.py:586 |
-| `interval` | literal en app/rutas/series.py:583 |
-| `rows` | literal en app/rutas/series.py:584 |
-| `symbol` | literal en app/rutas/series.py:582 |
-| `tramos` | asignado en app/rutas/series.py:762 |
+| `coverage` | literal en app/rutas/series.py:587 |
+| `data_gaps` | literal en app/rutas/series.py:588 |
+| `interval` | literal en app/rutas/series.py:585 |
+| `rows` | literal en app/rutas/series.py:586 |
+| `symbol` | literal en app/rutas/series.py:584 |
+| `tramos` | asignado en app/rutas/series.py:764 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -99,7 +99,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-26 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+28 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -107,12 +107,12 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:40`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1012`
-- `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1007`
+- `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1014`
+- `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1009`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:438`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 
-<details><summary>Alcanzables de forma indirecta (19)</summary>
+<details><summary>Alcanzables de forma indirecta (21)</summary>
 
 - `app.cutoffs.tramo_certificado` — `app/cutoffs.py:50`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
@@ -122,7 +122,9 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1136`
+- `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:304`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1138`
+- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1155`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`
@@ -130,8 +132,8 @@ Llamadas directas del handler:
 - `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:216`
 - `app.rutas.series.lo_pedido` — `app/rutas/series.py:368`
 - `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:224`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:907`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:929`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:909`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:931`
 - `app.rutas.series.une_tramos` — `app/rutas/series.py:264`
 
 </details>
@@ -202,6 +204,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.metrics.barrido_de_liquidaciones` | 6 | **0** | 28 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
@@ -210,6 +213,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.cutoffs.tramo_certificado` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-cutoffs.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
+| `app.orderflow_lectura.barrido_del_simbolo` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.rutas.series.anula_sin_barrido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.barridos_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cubierto` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
@@ -221,9 +225,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.series.une_tramos` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.comun.mask_gapped_series_rows` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.series.minutos_que_faltan` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.suma_por_tramos` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.acumula_por_tramos` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-rutas-series.md) |
-| _… y 2 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 4 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

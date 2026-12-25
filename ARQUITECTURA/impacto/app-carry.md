@@ -10,9 +10,9 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 |---|---|---|---|---|---|
 | [`_iso`](#-iso) | 69 | 1 | **0** | 0 | **1** |
 | [`_pct`](#-pct) | 65 | 1 | **0** | 0 | **1** |
-| [`coste_de_carry`](#coste-de-carry) | 73 | 1 | **0** | 0 | **1** |
-| [`matriz_de_carry`](#matriz-de-carry) | 101 | 1 | **0** | 0 | **1** |
-| [`quien_paga`](#quien-paga) | 90 | 1 | **0** | 0 | **1** |
+| [`coste_de_carry`](#coste-de-carry) | 76 | 1 | **0** | 0 | **1** |
+| [`matriz_de_carry`](#matriz-de-carry) | 105 | 1 | **0** | 0 | **1** |
+| [`quien_paga`](#quien-paga) | 93 | 1 | **0** | 0 | **1** |
 
 ## _iso
 
@@ -62,7 +62,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## coste_de_carry
 
-`app/carry.py:73` · clave completa `app.carry.coste_de_carry`
+`app/carry.py:76` · clave completa `app.carry.coste_de_carry`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -85,7 +85,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## matriz_de_carry
 
-`app/carry.py:101` · clave completa `app.carry.matriz_de_carry`
+`app/carry.py:105` · clave completa `app.carry.matriz_de_carry`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -108,7 +108,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## quien_paga
 
-`app/carry.py:90` · clave completa `app.carry.quien_paga`
+`app/carry.py:93` · clave completa `app.carry.quien_paga`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
