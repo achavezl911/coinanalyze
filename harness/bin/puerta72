@@ -80,7 +80,7 @@ ESCRITO_S = 600  # el order flow cierra un minuto <= 234 s despues de su inicio 
 AHORA_S = 3600  # una ventana que acaba hace menos que esto acaba AHORA: una unidad que hoy no corre es un NO sin mas
 ORDEN_S = 900  # un arranque es de la parada ordenada que tiene detras hasta aqui; mas es un servicio parado, no un reinicio
 PARADAS_S = 1800  # y las ordenadas de una unidad en la ventana, sumadas (operador, 2026-12-22): el mayor de 735 reinicios, 132.5 s
-VUELTA_S = 35 * 86400  # lo que se mira de systemd antes de la ventana: 140 guarda unas cinco semanas de journal
+VUELTA_S = 35 * 86400  # hasta donde se mira de systemd antes de la ventana. NO HACE FALTA que el journal llegue: solo ORDEN_S (cond_servicios)
 SYSTEMD_LINEAS = 10_000  # y las que se leen como mucho, las mas nuevas: unos 200 despliegues, 1 MB
 SERIE_S = 150  # healthz-serie trae una muestra por minuto; hasta aqui no falta mas que una
 VEZ_HORA_S, VEZ_DIA_S = 3600, 7200  # la vuelta siguiente ya paso: una hora o un dia sin su marca es trabajo sin hacer
@@ -171,6 +171,7 @@ class SinRespuesta(Exception):
 class Canal:
     def __init__(self) -> None:
         self.fin = time.monotonic() + TOTAL_S
+        self.pierde = 0.0  # hasta cuando falta algo viejo del journal que no hacia falta
         self.prod = os.environ.get("PUERTA72_PROD") or str(AQUI / "prod")
         self.prodsql = os.environ.get("PUERTA72_PRODSQL") or str(AQUI / "prodsql")
 
@@ -218,12 +219,13 @@ class Canal:
             raise SinRespuesta(f"{nombre}: respuesta cortada ({len(filas)} de {fines[0]['fin']} filas)")
         return filas, fines[0].get("desde")
 
-    def diario(self, nombre: str, *args: str) -> list[tuple[float, str]]:
+    def diario(self, nombre: str, *args: str, necesita: float | None = None) -> list[tuple[float, str]]:
         """(epoca, linea) del journal de 140. Lo que sigue de un mensaje de varias lineas va con sangria y no cuenta; una
         linea sin hora y sin sangria no es del journal sino una queja (prod une el stderr: «Journal file ... is truncated,
         ignoring file.», tras un apagon), y lo que hay no esta entero. Sin una sola linea, journalctl escribe NADA (y por
         eso no lleva -q, que se lo calla): sin ella no es que no pasara nada. Un fichero que journald aparto ANTES de lo que se
-        pide no puede tener nada de ese tramo (LG2RC-N2): esa queja se pasa por alto; cualquier otra, no."""
+        pide no puede tener nada de ese tramo (LG2RC-N2): esa queja se pasa por alto; cualquier otra, no. `necesita` (CAB-2): lo que
+        se pide de antes de esa hora no decide; si falta, se apunta en self.pierde hasta cuando y se sigue."""
         desde = next((float(x[9:]) for x in args if x.startswith(("--since=@", "--until=@"))), 0.0)  # --since va siempre delante
         texto = self._corre(nombre, [self.prod, "journalctl", "--no-pager", "--no-hostname", "-o", "short-unix", *args])
         out, maquina = [], False
@@ -236,7 +238,9 @@ class Canal:
                 out.append((float(m.group(1)), m.group(2)))
             elif ln.startswith("-- Boot "):
                 maquina = True
-            elif (roto := APARTADO.fullmatch(ln)) and int(roto[1], 16) / 1e6 < desde:
+            elif (roto := APARTADO.fullmatch(ln)) and int(roto[1], 16) / 1e6 < max(desde, necesita or 0.0):
+                if int(roto[1], 16) / 1e6 >= desde:
+                    self.pierde = max(self.pierde, int(roto[1], 16) / 1e6)
                 continue
             elif ln.strip() and not ln.startswith(("-- ", " ", "\t")):
                 raise SinRespuesta(f"{nombre}: {ln[:120]}")
@@ -1178,7 +1182,8 @@ def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> Arranques:
     return Arranques(malos, buenos, abajo, luego, corria, dict(paradas))
 
 
-def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, b: int, ahora: float, entero: bool) -> Condicion:
+def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, b: int, ahora: float, entero: bool,
+                   sabe: float | None = None) -> Condicion:
     """Los que arrancaron solos y los que no estaban. Como estaba cada unidad AL ACABAR la ventana no se supone, se saca: de
     lo de antes de b, y si ahi no esta parada, de lo primero que se dice de ella desde b. Si es un arranque, en b no
     corria; si es una parada, si; si no se dice nada, estaba como esta ahora (systemctl is-active). Y si lo primero es que
@@ -1188,7 +1193,10 @@ def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, 
     (corre ahora y no hay arranque suyo que ver: bien) y la que no corria (no corre ahora, o arranco despues: NO).
     Las paradas ordenadas de una unidad, sumadas, no pasan de PARADAS_S: 280 de 899 s son 70 h sin ella.
     lineas o activas None: esa fuente no contesto. entero: el journal llega a toda la ventana; si no, lo que diga de mal
-    vale y la cuenta de los ordenados no."""
+    vale y la cuenta de los ordenados no.
+    LO QUE HACE FALTA DEL JOURNAL (CAB-2) son ORDEN_S antes de la ventana: con eso se sabe si un arranque fue ordenado. Lo mas viejo
+    solo decide una cosa, que corria antes de un corte de luz de despues de la ventana; si falta, no se puede contestar. `sabe`: desde
+    cuando hay lineas de ellas."""
     malos, buenos, abajo, luego, corria, paradas = arranques(lineas or [], a, b)
     for u, ps in paradas.items():
         total = math.ceil(round(sum(s for _, s in ps), 3))
@@ -1207,9 +1215,9 @@ def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, 
     partes = [f"{u} {cdmx(t)}, {por}" for t, u, por in faltan + malos]  # lo que sigue caido, lo primero que se ve
     malos += faltan
     peor = _unos(partes, 3, "; ") if malos or not dudas else (
-        f"nada dice si al acabar la ventana corría {_unos(dudas)}: la máquina se apagó después")
+        f"nada dice si al acabar la ventana corría {_unos(dudas)}: la máquina se apagó después" + (f", y de lo de antes el journal solo sabe desde {cdmx(sabe)}" if sabe else ""))
     return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), bool(dudas)), str(len(malos)), "0", peor, {} if lineas is None and not malos else
-                     {"solos": [[t, u, por] for t, u, por in malos], "ordenados": buenos if entero else None}, partes)
+                     {"solos": [[t, u, por] for t, u, por in malos], "ordenados": buenos if entero else None, "sabe_desde": sabe}, partes)
 
 
 # ---- 5 · healthz ----
@@ -1534,8 +1542,8 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     colectores = ("coinalyze-orderflow", "coinalyze-libro")
     rango = ("-u", colectores[0], "-u", colectores[1], f"--since=@{a - REINTENTO_S}", f"--until=@{b + SILENCIO_S}")
 
-    def del_diario(nombre: str, *args: str) -> list[tuple[float, str]] | None:
-        return r(nombre, lambda: canal.diario(nombre, *args))
+    def del_diario(nombre: str, *args: str, necesita: float | None = None) -> list[tuple[float, str]] | None:
+        return r(nombre, lambda: canal.diario(nombre, *args, necesita=necesita))
 
     r("alcance_colectores", lambda: diario_desde(a, "alcance_colectores", *colectores))
     ev, tarde = defaultdict(list), set()
@@ -1606,7 +1614,8 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     # en la segunda. Al reves salia viva y sin una linea, que es como se ve la que corre desde hace meses.
     r("alcance_systemd", lambda: diario_desde(a, "alcance_systemd", *UNIDADES))
     unidades = del_diario("diario_systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1", f"--since=@{a - VUELTA_S}",
-                          "-n", str(SYSTEMD_LINEAS))
+                          "-n", str(SYSTEMD_LINEAS), necesita=a - ORDEN_S)
+    sabe = max(unidades[0][0], canal.pierde) if unidades else None
 
     def cabe_systemd() -> None:
         """Con todas las lineas que se piden, puede haber mas viejas: lo leido empieza en la primera."""
@@ -1635,7 +1644,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
             m, r.falta("ohlcv", "orderflow_minuto"), None if filas_hueco is None else cinta_perdida(con_cola, a, b),
             None if ops is None else x.operaciones, bloques, a)),
         condicion(4, "Servicios que arrancaron solos", lambda: cond_servicios(
-            unidades, activas, a, b, ahora, r.falta("alcance_systemd", "diario_systemd") is None)),
+            unidades, activas, a, b, ahora, r.falta("alcance_systemd", "diario_systemd") is None, sabe)),
         condicion(5, "Salud degradada por algo nuestro, de seguido", salud),
         condicion(6, "Trabajo de la noche sin hacer o perdido", lambda: cond_noche(
             *(lo_leido(noche[t], t) for t in noche), a, b)),
@@ -1773,7 +1782,8 @@ def detalle(p: Puerta) -> list[str]:
         out.append(f"Minutos de salud degradada por el proveedor: {c5['minutos_proveedor']}.")
     if p.condiciones[3].datos:
         n = p.condiciones[3].datos["ordenados"]
-        out.append(f"Reinicios ordenados (despliegues o a mano): {'sin dato' if n is None else n}.")
+        out.append(f"Reinicios ordenados (despliegues o a mano): {'sin dato' if n is None else n}."
+                   + (f" De las unidades, el journal sabe desde el {cdmx(s)}." if (s := p.condiciones[3].datos["sabe_desde"]) else ""))
     return out + [f"Sin leer · {x}" for x in p.avisos]
 
 

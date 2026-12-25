@@ -677,9 +677,11 @@ pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y
 dejar roto un fichero del journal de 140. Al arrancar, journald lo aparta con la hora en el nombre (`…@HORA-….journal~`) y no
 escribe más en él: si lo apartó antes de lo que se pide, no puede faltar nada de ese tramo y la puerta contesta igual. Mientras
 el corte esté dentro de las 72 h, o si el fichero roto no lleva esa hora, las condiciones 1, 2, 3, 4 y 7 no se pueden contestar.
-La condición 4 (las unidades) mira además los 35 días de antes de la ventana, para saber cómo estaba cada una: con un fichero
-del journal perdido en esos 35 días no se puede contestar (rc 2), y no se da por buena. La respuesta trae el nombre del fichero;
-borrarlo lo decide el dueño. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
+La condición 4 (las unidades) lee además hasta 35 días de antes de la ventana, pero solo necesita los 15 minutos anteriores: con
+ellos sabe si un arranque fue ordenado. Lo más viejo solo decide si una unidad corría cuando la máquina se apagó después de la ventana; si
+entonces falta, no se puede contestar (rc 2) y lo dice. `--detalle` dice desde cuándo sabe el journal de las unidades. El journal de
+140 guarda 3 GB y 60 días con `coin-op journal-instala --escribe` (sin `--escribe` solo mira; `--deshace --escribe` deja lo de antes; con
+menos de 20 GiB libres se niega). Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
 
 ### Checks que llevan noches sin medir, y el reloj (CER-2)
