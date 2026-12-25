@@ -1439,7 +1439,7 @@ async def zone_analysis(
     """Caracter de cada visita del precio a una zona: acumulacion, distribucion o rotacion.
 
     Se apoya en `ohlcv` a 4h (~300 dias, con buy_volume -> delta de futuros REAL) y en
-    `daily_session_agg` (392 sesiones: CVD spot, OI y funding). El libro de ordenes y el flujo
+    `daily_session_agg` (CVD spot, OI y funding por sesion). El libro de ordenes y el flujo
     a nivel de trade no llegan a estas profundidades, asi que no participan del veredicto.
     """
     if zone_low >= zone_high:
@@ -1559,11 +1559,11 @@ async def zone_analysis(
         ),
         "sources": {
             "delta_futuros": "ohlcv 4h (buy_volume real, ~300 d)",
-            "cvd_spot": "daily_session_agg (sesion NYSE, 392 sesiones)",
+            "cvd_spot": "daily_session_agg (sesion NYSE)",
             "no_disponible": [
                 "libro de ordenes (6 h de retencion)",
                 "flujo a nivel de trade (14 d)",
-                "liquidaciones historicas (4 de 185 sesiones del rango)",
+                "liquidaciones historicas (no entran en el veredicto)",
             ],
         },
     }
@@ -3255,8 +3255,8 @@ async def reference_levels(conn: asyncpg.Connection, symbol: str) -> dict[str, A
             "high": sh,
             "low": sl,
             "window_utc": f"{a:02d}:00-{b:02d}:00",
-            # `velas` es sobre cuantas se calculo; `velas_posibles` es cuantas cabian ya. Si la
-            # segunda es menor que la duracion de la ventana, la sesion esta EN CURSO y su
+            # `velas` es sobre cuantas se calculo; `velas_posibles` es cuantas cabian ya. Si esta
+            # ultima es menor que la duracion de la ventana, la sesion esta EN CURSO y su
             # extremo puede moverse todavia. Quien pinte esto tiene que poder decirlo.
             "velas": sn,
             "velas_posibles": caben(ini, fin),
@@ -3285,7 +3285,8 @@ async def reference_levels(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         "note": (
             "niveles recalculables desde ohlcv 1min; dia y sesiones en UTC; "
             "cada nivel trae «velas» (sobre cuantas se calculo) y «velas_posibles» "
-            "(cuantas cabian ya): si difieren, la ventana sigue abierta. "
+            "(cuantas cabian ya): si hay menos, faltan velas y el extremo puede no ser el de verdad. "
+            "Si la ventana sigue abierta lo dice «en_curso». "
             "Lo que no hay se sirve como null, nunca como cero."
         ),
     }
@@ -3606,7 +3607,7 @@ async def volume_profile(
             "bands": bands,
             "market": "futures (close de velas 1min)",
             "session_convention": "dia UTC 00:00",
-            "distinct_from": "scalp.session_vwap (usa sesion NYSE y trades en vivo; puede diferir ~1%)",
+            "distinct_from": "scalp.session_vwap (sesion NYSE, de 9:30 a 9:30 ET, tambien con velas de 1 min cerradas; puede diferir ~1%)",
         },
         "note": "aprox: volumen-a-precio desde close de velas 1min (no footprint real); VA=70% creciendo desde el POC; dia UTC",
     }
@@ -5444,7 +5445,10 @@ async def market_impact(
             # Dividir por un delta despreciable da un impacto enorme que no significa nada.
             if delta_musd > 0.01:
                 impact = (abs(px_close - px_open) / px_open * 10000) / delta_musd
-        context = baseline_band(impact, baselines.get(label))
+        # TAB-1: con un minuto que falta DENTRO, el precio lleva su movimiento y el flujo no: el cociente no se compara con nada. Si falta
+        # al final (la vela que esta llegando) los dos acaban antes, y se perdona lo que se le perdona siempre a la ultima.
+        seguidas = span is not None and span - (mins - 1) < 0.5 and expected_minutes - mins <= PRECIO_HOLGURA // PRICE_CADENCE
+        context = baseline_band(impact if seguidas else None, baselines.get(label))
         windows.append(
             {
                 "window": label,

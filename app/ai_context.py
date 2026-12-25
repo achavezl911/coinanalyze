@@ -247,7 +247,7 @@ def _round_number(value: object, digits: int = 4) -> object:
         return round(number, 2)
     if abs(number) >= 10:
         return round(number, 3)
-    return round(number, digits)
+    return round(number, digits) or (float(f"{number:.2g}") if number else 0.0)  # lo pequeno no es cero (TAB-1)
 
 
 def compact_value(value: Any) -> Any:
