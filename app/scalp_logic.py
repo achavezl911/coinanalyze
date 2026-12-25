@@ -26,7 +26,7 @@ from app.data_gaps import (
     coverage_entry,
     expected_buckets,
 )
-from app.datos.ohlcv import finales, tabla_finales
+from app.datos.ohlcv import DURACION, finales, tabla_finales
 from app.db import estado_de_latido, healthz_required_max_ages
 from app.direccion import (
     UMBRAL_SESGO,
@@ -5600,7 +5600,12 @@ async def spot_perp_flow(
     since = desde or (as_of - timedelta(days=days))
     rows = await conn.fetch(
         """
-        WITH p AS (
+        WITH g AS (  -- TAB-1, F10: la rejilla de tiempo primero; una vela sin fila es un hueco en su pata, tambien en la del perpetuo.
+          -- Empieza en `since` o, si la historia guardada empieza despues, con ella
+          SELECT ts FROM generate_series(date_bin($6::interval, GREATEST($4::timestamptz, (SELECT min(h.primera) FROM (
+                   SELECT min(ts) AS primera FROM ohlcv WHERE symbol=$1 AND interval=$3 UNION ALL SELECT min(ts) FROM ohlcv WHERE symbol=$2 AND interval=$3) h))
+                   + $6::interval - interval '1 microsecond', '1970-01-01'::timestamptz), $5::timestamptz - $6::interval, $6::interval) AS ts
+        ), p AS (
           SELECT ts,close,delta*close AS delta_usd,volume*close AS volume_usd
           FROM ohlcv WHERE symbol=$1 AND interval=$3
             AND ts >= $4
@@ -5611,12 +5616,11 @@ async def spot_perp_flow(
             AND ts >= $4
             AND ts + CASE WHEN $3='4hour' THEN interval '4 hours' ELSE interval '1 day' END <= $5
         )
-        -- LEFT JOIN a proposito: un bucket sin spot debe verse como hueco, no desaparecer.
-        SELECT p.ts,p.close,
+        SELECT g.ts,p.close,
                p.delta_usd AS perp_delta_usd,p.volume_usd AS perp_volume_usd,
                s.delta_usd AS spot_delta_usd,s.volume_usd AS spot_volume_usd
-        FROM p LEFT JOIN s ON s.ts=p.ts
-        ORDER BY p.ts
+        FROM g LEFT JOIN p ON p.ts=g.ts LEFT JOIN s ON s.ts=g.ts
+        ORDER BY g.ts
         """.replace("FROM ohlcv WHERE symbol=$1", f"FROM {tabla_finales('$1', interval, '$5')} WHERE symbol=$1")
         .replace("FROM ohlcv WHERE symbol=$2", f"FROM {tabla_finales('$2', interval, '$5')} WHERE symbol=$2"),
         symbol,
@@ -5624,6 +5628,7 @@ async def spot_perp_flow(
         interval,
         since,
         as_of,
+        DURACION[interval],
     )
     out: list[dict[str, Any]] = []
     counts: dict[str, int] = {}
