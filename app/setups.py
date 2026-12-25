@@ -1287,12 +1287,18 @@ def build_setup_context(
         else contexto_bias
     )
 
+    # «% desde el toque» es desde el CIERRE de la vela que toco (OJO6-03): antes era el movimiento de los ultimos 3 minutos con
+    # ese rotulo. Sin la medida de 3 minutos no hay precio vivo que comparar, y sin toque no hay de donde medir: None.
+    precio, reaccion = barriers.get("current_price"), None
+    if setup == "rechazo" and apertura is not None and precio and scalp.get("price_move_3m_pct") is not None:
+        reaccion = (precio / bars[apertura]["close"] - 1) * 100
+
     liq_medida = scalp.get("liquidations_measured") is True
     long_liq, short_liq = scalp.get("long_liq_5m"), scalp.get("short_liq_5m")
     presion = barriers.get("live_pressure") or {}
 
     return {
-        "price": barriers.get("current_price"),
+        "price": precio,
         "barrier_level": nivel,
         "barrier_side": (
             "resistencia" if zona is resistencia else "soporte" if zona is soporte
@@ -1312,7 +1318,7 @@ def build_setup_context(
         "oi_price_pct": scalp.get("price_move_15m_pct"),  # el precio de la ventana del OI (Z-03)
         "book_bid_share": scalp.get("imbalance_l5"),
         "absorption": scalp.get("absorption"),
-        "reaction_pct": scalp.get("price_move_3m_pct"),
+        "reaction_pct": reaccion,
         "vwap_dist_pct": scalp.get("vwap_dist_pct"),
         "prior_trend": tendencia_previa,
         "structure_event": evento,
