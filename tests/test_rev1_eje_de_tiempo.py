@@ -253,3 +253,26 @@ async def test_la_sesion_de_23_y_la_de_25_horas_son_un_dia(dia, horas):
     assert sl._complete_tail_values(filas, "price_close", 7) == [97.0, 98.0, 99.0, 100.0, 101.0, 102.0, 103.0]
     dias, cierres = [f["session_date"] for f in filas], [f["price_close"] for f in filas]
     assert sl._forward_returns(dias, cierres, 6)[0] == igual((103 / 97 - 1) * 100)
+
+
+# ------------------------------------------------------------------------------------------- 7 · lo que paso siete sesiones despues
+@pytest.mark.parametrize("falta", [7, 0], ids=["falta_una_de_dentro", "control_seguidas"])
+async def test_el_resultado_a_7_sesiones_es_el_de_esa_fecha(falta):
+    async with mercado("daily_session_agg") as c:
+        await diarias(c, [i for i in range(21) if i != falta])
+        lectura = await sl.macro_context(c, S, as_of=T)
+        h7 = next(m for m in lectura["metrics"] if m["key"] == "fr_avg")["conditional"]["h7"]
+        n, media = await c.fetchrow(
+            "SELECT count(*),avg(100*(b.price_close/a.price_close-1)) FROM daily_session_agg a JOIN daily_session_agg b"
+            " ON b.session_date=a.session_date+7 AND b.symbol=a.symbol")
+        assert (h7["n"], h7["mean_pct"]) == (n, round(media, 2))
+        assert n == (12 if falta == 7 else 13)
+
+
+async def test_los_dos_horizontes_van_por_fecha():
+    dias = [date(2026, 5, 1) + k * DIA for k in range(20) if k != 9]
+    cierres = [100.0 + (d - date(2026, 5, 1)).days for d in dias]
+    for h in sl.CONDITIONAL_HORIZONS:
+        for d, r in zip(dias, sl._forward_returns(dias, cierres, h), strict=True):
+            k = (d - date(2026, 5, 1)).days
+            assert r == (None if k + h == 9 or k + h > 19 else igual((100.0 + k + h) / (100.0 + k) * 100 - 100)), (h, d)

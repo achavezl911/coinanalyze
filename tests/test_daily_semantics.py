@@ -127,17 +127,17 @@ def test_verdicts_are_persisted_so_the_model_can_be_audited_later() -> None:
     ],
 )
 def test_forward_returns(closes, horizon, expected) -> None:
-    got = _forward_returns(closes, horizon)
+    got = _forward_returns([_dia(i) for i in range(len(closes))], closes, horizon)
     assert len(got) == len(expected)
     for a, b in zip(got, expected, strict=True):
         assert a is None if b is None else a == pytest.approx(b)
 
 
 def test_conditional_outcome_needs_a_real_sample() -> None:
-    assert _conditional_outcome([1.0] * 5, [100.0] * 5, 1.0) == {}
+    assert _conditional_outcome([_dia(i) for i in range(5)], [1.0] * 5, [100.0] * 5, 1.0) == {}
     series = [float(i) for i in range(60)]
     closes = [100.0 + i for i in range(60)]
-    out = _conditional_outcome(series, closes, 59.0)
+    out = _conditional_outcome([_dia(i) for i in range(60)], series, closes, 59.0)
     assert set(out) == {"h7", "h14"}
     for block in out.values():
         assert block["n"] >= 0

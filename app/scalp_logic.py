@@ -1950,18 +1950,16 @@ CONDITIONAL_BAND = 10.0  # +-10 puntos de percentil cuenta como "el mismo estado
 CONDITIONAL_MIN_SAMPLE = 10
 
 
-def _forward_returns(closes: list, horizon: int) -> list:
-    """closes en orden ascendente; devuelve el retorno % a `horizon` sesiones, o None."""
-    out: list[float | None] = []
-    for i in range(len(closes)):
-        j = i + horizon
-        a, b = closes[i], closes[j] if j < len(closes) else None
-        out.append(((b / a) - 1) * 100 if (a and b and a > 0) else None)
-    return out
+def _forward_returns(dias: list[date], closes: list, horizon: int) -> list:
+    """El retorno % de cada sesion a la de su fecha + `horizon`, o None. Por fecha y no por posicion (REV-1): con una sesion
+    ausente, la fila de 7 mas alla es la de 8 dias despues."""
+    cierre = dict(zip(dias, closes, strict=True))
+    pares = [(a, cierre.get(dia + timedelta(days=horizon))) for dia, a in zip(dias, closes, strict=True)]
+    return [((b / a) - 1) * 100 if (a and b and a > 0) else None for a, b in pares]
 
 
 def _conditional_outcome(
-    series_asc: list, closes_asc: list, current: float | None
+    dias: list[date], series_asc: list, closes_asc: list, current: float | None
 ) -> dict[str, Any]:
     """Que paso historicamente las veces anteriores que la metrica estuvo donde esta hoy.
 
@@ -1981,7 +1979,7 @@ def _conditional_outcome(
     ]
     out: dict[str, Any] = {}
     for horizon in CONDITIONAL_HORIZONS:
-        fwd = _forward_returns(closes_asc, horizon)
+        fwd = _forward_returns(dias, closes_asc, horizon)
         sample = [fwd[i] for i in matches if i < len(fwd) and fwd[i] is not None]
         if len(sample) < CONDITIONAL_MIN_SAMPLE:
             out[f"h{horizon}"] = {"n": len(sample), "insufficient_sample": True}
@@ -2041,7 +2039,7 @@ async def macro_context(
         # y si ocupa payload (el bundle ya ronda los 37k tokens).
         if reg not in ("normal", "s/d"):
             entry["conditional"] = _conditional_outcome(
-                [as_float(r[key]) for r in asc], closes_asc, cur
+                [r["session_date"] for r in asc], [as_float(r[key]) for r in asc], closes_asc, cur
             )
         metrics.append(entry)
     return {
