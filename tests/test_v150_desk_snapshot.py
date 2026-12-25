@@ -112,7 +112,7 @@ def test_el_snapshot_respeta_direccion_y_setup(desk: dict[str, Any]) -> None:
 def test_los_componentes_compartidos_se_calculan_una_sola_vez() -> None:
     """`trend_matrix`, `delta_matrix` y `scalp_context` aparecen UNA vez en el endpoint."""
     fuente = inspect.getsource(rutas_contexto.desk_state)
-    for funcion in ("trend_matrix(", "delta_matrix(", "scalp_context(", "data_quality("):
+    for funcion in ("trend_matrix(", "matriz(", "scalp_context(", "data_quality("):
         assert fuente.count(f"await {funcion}") == 1, funcion
 
 
