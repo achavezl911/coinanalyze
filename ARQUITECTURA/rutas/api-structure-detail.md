@@ -19,13 +19,13 @@ Handler `structure_detail_endpoint` · `app/rutas/estructura.py:416` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:2255 |
-| `canonical_for` | literal en app/scalp_logic.py:2283 |
-| `closed_bar_rule` | literal en app/scalp_logic.py:2266 |
-| `distinct_from` | literal en app/scalp_logic.py:2274 |
-| `horizons` | literal en app/scalp_logic.py:2256 |
-| `state_method` | literal en app/scalp_logic.py:2260 |
-| `symbol` | literal en app/scalp_logic.py:2254 |
+| `as_of` | literal en app/scalp_logic.py:2258 |
+| `canonical_for` | literal en app/scalp_logic.py:2286 |
+| `closed_bar_rule` | literal en app/scalp_logic.py:2269 |
+| `distinct_from` | literal en app/scalp_logic.py:2277 |
+| `horizons` | literal en app/scalp_logic.py:2259 |
+| `state_method` | literal en app/scalp_logic.py:2263 |
+| `symbol` | literal en app/scalp_logic.py:2257 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -62,7 +62,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2206`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2209`
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
@@ -77,13 +77,13 @@ Llamadas directas del handler:
 - `app.giros.giros` — `app/giros.py:36`
 - `app.metrics.current_nyse_start` — `app/metrics.py:66`
 - `app.metrics.optional_finite` — `app/metrics.py:104`
-- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2201`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1280`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2159`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1351`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2204`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2367`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1283`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2162`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1354`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2373`
 
 </details>
 
@@ -154,9 +154,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |

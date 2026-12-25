@@ -19,12 +19,12 @@ Handler `structure` · `app/rutas/estructura.py:549` (cuerpo hasta la 552) · de
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | literal en app/scalp_logic.py:1249 |
-| `as_of` | literal en app/scalp_logic.py:1247 |
-| `bias_method` | literal en app/scalp_logic.py:1254 |
-| `distinct_from` | literal en app/scalp_logic.py:1258 |
-| `layers` | literal en app/scalp_logic.py:1248 |
-| `symbol` | literal en app/scalp_logic.py:1246 |
+| `alignment` | literal en app/scalp_logic.py:1252 |
+| `as_of` | literal en app/scalp_logic.py:1250 |
+| `bias_method` | literal en app/scalp_logic.py:1257 |
+| `distinct_from` | literal en app/scalp_logic.py:1261 |
+| `layers` | literal en app/scalp_logic.py:1251 |
+| `symbol` | literal en app/scalp_logic.py:1249 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -75,7 +75,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1087`
+- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1090`
 
 <details><summary>Alcanzables de forma indirecta (29)</summary>
 
@@ -100,14 +100,14 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1030`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1011`
-- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1074`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
-- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:1005`
-- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1039`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1033`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1014`
+- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1077`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2367`
+- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:1008`
+- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1042`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2373`
 
 </details>
 
@@ -177,10 +177,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
-| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |

@@ -111,7 +111,7 @@ Llamadas directas del handler:
 - `app.metrics.sesiones_con_hueco` — `app/metrics.py:908`
 - `app.metrics.session_bounds` — `app/metrics.py:77`
 - `app.rutas.comun.records` — `app/rutas/comun.py:38`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 
 </details>
 

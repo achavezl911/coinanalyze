@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:300` (cuerpo hasta la 303) · decorador en la linea 299.
+Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:299` (cuerpo hasta la 302) · decorador en la linea 298.
 
 ## Parametros de entrada
 
@@ -15,29 +15,30 @@ Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:300` (cuerpo hasta 
 
 ## Campos que publica
 
-19 campos derivados. La procedencia dice de donde sale cada uno.
+20 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3530 |
-| `atr_1h` | literal en app/scalp_logic.py:3529 |
-| `available` | literal en app/scalp_logic.py:3526 |
-| `bucket_size` | literal en app/scalp_logic.py:3534 |
-| `buckets_total` | literal en app/scalp_logic.py:3539 |
-| `cumulative_within_band` | literal en app/scalp_logic.py:3547 |
-| `current_price` | literal en app/scalp_logic.py:3528 |
-| `feed_alive` | literal en app/scalp_logic.py:3543 |
-| `feed_reason` | literal en app/scalp_logic.py:3545 |
-| `feed_status` | literal en app/scalp_logic.py:3544 |
-| `levels` | literal en app/scalp_logic.py:3546 |
-| `levels_shown` | literal en app/scalp_logic.py:3540 |
-| `note` | literal en app/scalp_logic.py:3548 |
-| `symbol` | literal en app/scalp_logic.py:3525 |
-| `type` | literal en app/scalp_logic.py:3527 |
-| `window_end` | literal en app/scalp_logic.py:3532 |
-| `window_minutes` | literal en app/scalp_logic.py:3533 |
-| `window_notional` | literal en app/scalp_logic.py:3541 |
-| `window_start` | literal en app/scalp_logic.py:3531 |
+| `as_of` | literal en app/scalp_logic.py:3534 |
+| `atr_1h` | literal en app/scalp_logic.py:3533 |
+| `available` | literal en app/scalp_logic.py:3529 |
+| `bucket_size` | literal en app/scalp_logic.py:3538 |
+| `buckets_total` | literal en app/scalp_logic.py:3543 |
+| `cumulative_within_band` | literal en app/scalp_logic.py:3551 |
+| `current_price` | literal en app/scalp_logic.py:3531 |
+| `current_price_ts` | literal en app/scalp_logic.py:3532 |
+| `feed_alive` | literal en app/scalp_logic.py:3547 |
+| `feed_reason` | literal en app/scalp_logic.py:3549 |
+| `feed_status` | literal en app/scalp_logic.py:3548 |
+| `levels` | literal en app/scalp_logic.py:3550 |
+| `levels_shown` | literal en app/scalp_logic.py:3544 |
+| `note` | literal en app/scalp_logic.py:3552 |
+| `symbol` | literal en app/scalp_logic.py:3528 |
+| `type` | literal en app/scalp_logic.py:3530 |
+| `window_end` | literal en app/scalp_logic.py:3536 |
+| `window_minutes` | literal en app/scalp_logic.py:3537 |
+| `window_notional` | literal en app/scalp_logic.py:3545 |
+| `window_start` | literal en app/scalp_logic.py:3535 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -77,7 +78,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3454`
+- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3457`
 
 <details><summary>Alcanzables de forma indirecta (26)</summary>
 
@@ -86,8 +87,8 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
+- `app.edad._vela` — `app/edad.py:35`
 - `app.edad.es_actual` — `app/edad.py:18`
-- `app.edad.precio_actual` — `app/edad.py:29`
 - `app.edad.vela_actual` — `app/edad.py:22`
 - `app.liq_escucha._lectura` — `app/liq_escucha.py:90`
 - `app.liq_escucha._silencios` — `app/liq_escucha.py:29`
@@ -103,10 +104,10 @@ Llamadas directas del handler:
 - `app.medidas_precio.rangos_verdaderos` — `app/medidas_precio.py:58`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
 - `app.metrics.optional_finite` — `app/metrics.py:104`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:607`
-- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:3829`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1280`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:609`
+- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:3836`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1283`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 
 </details>
 
@@ -158,6 +159,7 @@ en el fichero de la capa declarada y puede corregirla con cita.
 Claves temporales entre los campos que publica:
 
 - `as_of`
+- `current_price_ts`
 - `window_end`
 - `window_minutes`
 - `window_notional`
@@ -183,14 +185,15 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._validated_window` | 17 | **0** | 37 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
+| `app.metrics.cobertura_suficiente` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.edad.es_actual` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-edad.md) |
+| `app.edad._vela` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-edad.md) |
 | `app.data_gaps.declared_gap_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._as_utc_datetime` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.edad.es_actual` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-edad.md) |
 | `app.medidas_precio._entera` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.medidas_precio._inicio` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.medidas_precio._media` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
@@ -203,7 +206,6 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.liq_escucha._tramos` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha._une` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha.por_ventana` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.scalp_logic._liquidation_feed_quality_status` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
 | _… y 4 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

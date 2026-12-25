@@ -79,18 +79,18 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-40 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+45 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.rutas.scalp.statistical_alerts` — `app/rutas/scalp.py:318`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:692`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:694`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2373`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:360`
 
-<details><summary>Alcanzables de forma indirecta (35)</summary>
+<details><summary>Alcanzables de forma indirecta (40)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:93`
@@ -104,20 +104,25 @@ Llamadas directas del handler:
 - `app.flujo_ventana.juzga` — `app/flujo_ventana.py:345`
 - `app.flujo_ventana.suma` — `app/flujo_ventana.py:420`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
+- `app.llegada.minutos` — `app/llegada.py:46`
+- `app.llegada.tope_minutos` — `app/llegada.py:41`
+- `app.llegada.ultima_escrita` — `app/llegada.py:24`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
 - `app.metrics.current_nyse_start` — `app/metrics.py:66`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:607`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:609`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:146`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:654`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:630`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:566`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:578`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:622`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:656`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:632`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2367`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:568`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:580`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:624`
 - `app.scalp_logic._utc_now` — `app/scalp_logic.py:120`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:185`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:266`
 - `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:228`
@@ -195,8 +200,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.metrics.cobertura_suficiente` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
@@ -206,6 +213,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.scalp_context` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.llegada.minutos` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-llegada.md) |
+| `app.llegada.tope_minutos` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-llegada.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
@@ -214,11 +223,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana._principios` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.evento_hasta` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.flujo` | 12 | **0** | 11 ↑ | **12** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.flujo_ventana.ultimo_cubo` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 16 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 21 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.
