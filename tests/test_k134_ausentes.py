@@ -146,7 +146,7 @@ LINEA = "app/a.py\tf\tx or 0\t1\t0 es verdad\tcuenta\n"
 def test_igual_que_la_lista_es_verde_y_moverse_no_la_cambia(banco):
     for texto in (UNA, "\n\n# antes\n" + UNA, "def g():\n    pass\n\n\n" + UNA):
         rc, salida = banco({"a.py": texto}, LINEA)
-        assert rc == 0 and salida.startswith("VERDE: 1 sitios") and "1 «0 es verdad», 0 «por revisar»" in salida, salida
+        assert rc == 0 and salida.startswith("VERDE: 1 sitios") and "1 «0 es verdad», 0 «no puede faltar», 0 «falso»" in salida, salida
 
 
 def test_uno_nuevo_uno_repetido_y_uno_en_otra_funcion_son_rojo(banco):
@@ -177,7 +177,8 @@ def test_fichero_renombrado_es_aviso_y_renombrado_con_uno_mas_es_rojo(banco):
 
 
 @pytest.mark.parametrize("lista", [
-    LINEA + LINEA, LINEA.replace("0 es verdad", "vale"), LINEA.replace("\tcuenta", "\t"), LINEA.replace("\t1\t", "\t0\t"), "app/a.py\tf\n"])
+    LINEA.replace("0 es verdad", "no puede faltar"), LINEA.replace("0 es verdad\tcuenta", "falso\ttest_x.py::test_y"),
+    LINEA.replace("0 es verdad\tcuenta", "falso\tAUS1-N8"), LINEA + LINEA, LINEA.replace("0 es verdad", "vale"), LINEA.replace("\tcuenta", "\t"), LINEA.replace("\t1\t", "\t0\t"), "app/a.py\tf\n"])
 def test_lista_mal_escrita_es_no_medido(banco, lista):
     rc, salida = banco({"a.py": UNA}, lista)
     assert rc == 2 and salida.startswith("NO MEDIDO: K134-ausentes.tsv:"), salida
@@ -228,22 +229,35 @@ def test_cada_lista_da_solo_su_que_hacer(banco):
     assert rc == 1 and suyo in salida and otro in salida, salida
 
 
-# ------------------------------------------------------------------ el tope de «por revisar»
+# ------------------------------------------------------------------ los juicios (AUS-1)
+FALSO = "falso\tAUS1-N8: test_x.py::test_y"
+
+
+def _con(n: int, juicio: str) -> tuple[dict[str, str], str]:
+    return {"a.py": "def f(x):\n" + "    x or 0\n" * n}, f"app/a.py\tf\tx or 0\t{n}\t{juicio}\n" if n else ""
+
+
+def test_por_revisar_no_es_un_juicio_ni_una_vez(banco):
+    assert K["TOPE_POR_REVISAR"] == 0 and "por revisar" not in K["JUICIOS"]
+    rc, salida = banco(*_con(1, "por revisar\tno se"))
+    assert rc == 1 and "1 «por revisar» en K134-ausentes.tsv: no es un juicio" in salida, salida
+
+
 @pytest.mark.parametrize(("de_mas", "rc_esperado", "frase"), [
-    (1, 1, "«por revisar» en K134-ausentes.tsv y el tope es {tope}: solo puede bajar"),
-    (0, 0, None), (-1, 0, "AVISO: quedan {n} «por revisar»: baja TOPE_POR_REVISAR a {n} en K134-ausentes.py")])
-def test_el_tope_de_por_revisar_uno_a_cada_lado(banco, de_mas, rc_esperado, frase):
+    (1, 1, "«falso» en K134-ausentes.tsv y el tope es {tope}: solo puede bajar"),
+    (0, 0, None), (-1, 0, "AVISO: quedan {n} «falso»: baja TOPE_FALSOS a {n} en K134-ausentes.py")])
+def test_el_tope_de_los_falsos_uno_a_cada_lado(banco, de_mas, rc_esperado, frase):
     """Cuenta las veces, no las lineas: un sitio repetido en la misma funcion tambien suma."""
-    tope = K["TOPE_POR_REVISAR"]
+    tope = K["TOPE_FALSOS"]
     n = tope + de_mas
-    rc, salida = banco({"a.py": "def f(x):\n" + "    x or 0\n" * n}, f"app/a.py\tf\tx or 0\t{n}\tpor revisar\tno se\n")
-    assert rc == rc_esperado and f"{n} «por revisar»" in salida, salida
+    rc, salida = banco(*_con(n, FALSO))
+    assert rc == rc_esperado and f"{n} «falso»" in salida, salida
     assert (frase.format(tope=tope, n=n) in salida) if frase else ("AVISO" not in salida and "tope" not in salida), salida
 
 
-def test_los_que_son_verdad_no_cuentan_para_el_tope(banco):
-    n = K["TOPE_POR_REVISAR"] + 5
-    rc, salida = banco({"a.py": "def f(x):\n" + "    x or 0\n" * n}, f"app/a.py\tf\tx or 0\t{n}\t0 es verdad\tcuenta\n")
+@pytest.mark.parametrize("juicio", ["0 es verdad\tcuenta", "no puede faltar\tNOT NULL: test_x.py::test_y"])
+def test_los_que_son_verdad_o_no_pueden_faltar_no_cuentan_para_el_tope(banco, juicio):
+    rc, salida = banco(*_con(K["TOPE_FALSOS"] + 5, juicio))
     assert rc == 0 and "solo puede bajar" not in salida, salida
 
 
@@ -263,10 +277,29 @@ def test_el_arbol_de_la_rama_esta_en_verde_y_en_menos_de_20_s():
     assert tardo < 20, tardo
 
 
+def _filas() -> list[list[str]]:
+    return [ln.split("\t") for ln in (CHECKS / TSV).read_text(encoding="utf-8").splitlines() if not ln.startswith("#")]
+
+
 def test_la_lista_no_lleva_lineas_y_dice_lo_que_hay():
-    filas = [ln.split("\t") for ln in (CHECKS / TSV).read_text(encoding="utf-8").splitlines() if not ln.startswith("#")]
+    filas = _filas()
     assert Counter({tuple(f[:3]): int(f[3]) for f in filas}) == Counter(h[:3] for h in K["halla"](RAIZ))
-    assert {f[4] for f in filas} == set(K["JUICIOS"])
+    assert {f[4] for f in filas} <= set(K["JUICIOS"])
+
+
+def test_las_pruebas_que_cita_la_lista_existen_y_los_falsos_siguen_abiertos():
+    """El check mira la forma de la cita (su arbol no lleva las pruebas); que exista, aqui."""
+    estado = {c[0]: c[2] for c in (ln.split("\t") for ln in (RAIZ / "docs/HALLAZGOS.tsv").read_text(encoding="utf-8").splitlines()) if len(c) > 2}
+    citas = {}
+    for f in _filas():
+        for cita in re.findall(r"\btest_\w+\.py::\w+", f[5]):
+            citas.setdefault(cita, f[:3])
+        assert f[4] != "falso" or {estado.get(h) for h in K["HALLAZGO"].findall(f[5])} == {"abierto"}, f
+    assert len(citas) > 30
+    for cita, fila in citas.items():
+        fichero, prueba = cita.split("::")
+        texto = (RAIZ / "tests" / fichero).read_text(encoding="utf-8")
+        assert re.search(rf"^(async )?def {prueba}\(", texto, re.M), (cita, fila)
 
 
 def test_k134_esta_en_el_gate_de_la_ci():
