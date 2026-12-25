@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `whale_delta` · `app/rutas/series.py:1357` (cuerpo hasta la 1464) · decorador en la linea 1356.
+Handler `whale_delta` · `app/rutas/series.py:1359` (cuerpo hasta la 1466) · decorador en la linea 1358.
 
 ## Parametros de entrada
 
@@ -21,11 +21,11 @@ Handler `whale_delta` · `app/rutas/series.py:1357` (cuerpo hasta la 1464) · de
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:585 |
-| `data_gaps` | literal en app/rutas/series.py:586 |
-| `interval` | literal en app/rutas/series.py:583 |
-| `rows` | literal en app/rutas/series.py:584 |
-| `symbol` | literal en app/rutas/series.py:582 |
+| `coverage` | literal en app/rutas/series.py:587 |
+| `data_gaps` | literal en app/rutas/series.py:588 |
+| `interval` | literal en app/rutas/series.py:585 |
+| `rows` | literal en app/rutas/series.py:586 |
+| `symbol` | literal en app/rutas/series.py:584 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -62,18 +62,18 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-21 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+23 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:1298`
+- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:1300`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:438`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 
-<details><summary>Alcanzables de forma indirecta (16)</summary>
+<details><summary>Alcanzables de forma indirecta (18)</summary>
 
 - `app.cutoffs.tramo_certificado` — `app/cutoffs.py:50`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
@@ -82,7 +82,9 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1136`
+- `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:304`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1138`
+- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1155`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`
@@ -159,6 +161,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.metrics.barrido_de_liquidaciones` | 6 | **0** | 28 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
@@ -167,6 +170,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.cutoffs.tramo_certificado` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-cutoffs.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
+| `app.orderflow_lectura.barrido_del_simbolo` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.rutas.series.anula_sin_barrido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.barridos_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cubierto` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
