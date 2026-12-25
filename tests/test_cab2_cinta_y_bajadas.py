@@ -100,6 +100,22 @@ def test_el_despliegue_entero_la_vuelve_a_lanzar_despues_de_los_servicios(tmp_pa
         assert LANZA not in ordenes
 
 
+@pytest.mark.parametrize("apagada", [False, True])
+def test_si_el_humo_falla_la_cinta_no_se_queda_con_el_release_rechazado(tmp_path, apagada):
+    """AUD-CAB2: el arranque del candidato la lanza; al volver atras se corta y se lanza otra vez, sobre el release que queda. Apagada, ni una."""
+    b = _banco_u(tmp_path, {"sql/schema.sql": "select 2;\n"}, smoke_max=2)
+    r = _despliega(b, ESCENA="muerto", **({"DISABLED_UNIT": "coinalyze-cinta.timer"} if apagada else {}))
+    assert r.returncode == 10, r.stderr[-2000:]
+    ordenes = _log(b, "systemctl.log").splitlines()
+    lanza = [i for i, x in enumerate(ordenes) if x == LANZA]
+    if apagada:
+        assert not lanza
+        return
+    corta, vuelve = ordenes.index("stop coinalyze-cinta.service"), max(i for i, x in enumerate(ordenes) if x.startswith("restart ") and "coinalyze-api" in x)
+    assert len(lanza) == 2 and lanza[0] < corta < vuelve < lanza[1]
+    assert not list(b["sb"].rglob("cinta-por-lanzar*"))
+
+
 # ------------------------------------------------------------------------------------------------ la unidad que falla
 def test_toda_unidad_de_coin_op_se_descarga_tambien_si_falla():
     guion = (RAIZ / "deploy/140/coin-op").read_text(encoding="utf-8")

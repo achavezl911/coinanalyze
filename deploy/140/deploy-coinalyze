@@ -1019,7 +1019,19 @@ start_services(){
   [ -z "$START_DUDA" ] || { FAIL_REASON="${FAIL_REASON:-$START_DUDA}"; return 1; }
 }
 
+# AUD-CAB2: al volver atras, la cinta que corre es la que lanzo el release que se deja: se corta, y start_services la lanza sobre el que queda.
+recorta_cinta(){
+  local q=0
+  [ -f "$UNIT_DIR/coinalyze-cinta.service" ] || return 0
+  corre coinalyze-cinta.service || q=$?
+  [ "$q" != 1 ] || return 0
+  apunta_cinta
+  systemctl stop coinalyze-cinta.service || log "WARNING: la cinta diaria no paro: sigue con el codigo del release que se deja"
+  return 0
+}
+
 restart_services(){
+  recorta_cinta
   start_services restart
 }
 
