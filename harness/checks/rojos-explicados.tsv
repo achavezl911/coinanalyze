@@ -5,4 +5,4 @@ K04-huecos	HUE1	2027-01-07	los huecos de liquidaciones que deja cada parada: la 
 K105-el-registro-antes-del-resultado	L76	2026-12-29	20 filas SOMBRA sin el motivo de objetivos, la ultima del 12-22T12:15Z; salen de la ventana de 7 d (MED-6)
 K37-tasa-de-perdida	L76	2026-12-29	cortes de luz del 12-19 (181 min) y del 12-22 (126 y 11 min); salen de la ventana de 7 d (MED-6)
 K115-el-archivo	CRUZ1	2026-12-30	horas de cinta repuestas en noviembre y diciembre que el nodo archivo antes; las repite su archivador nuevo
-K133-los-barridos-y-las-cancelaciones	CAP10	2027-01-01	dos consultas de la tasa base canceladas el 12-24, antes de que se contara una vez por hora fuera de la peticion (CERT1-N1, en produccion desde el 12-25); salen de la ventana de 7 d
+K133-los-barridos-y-las-cancelaciones	CAP10	2027-01-01	cuatro consultas canceladas el 12-22 tras un despliegue (cuentan hasta la noche del 12-29) y dos de la tasa base el 12-24, antes de que se contara una vez por hora fuera de la peticion (CERT1-N1, en produccion desde el 12-25); salen de la ventana de 7 d
