@@ -104,7 +104,7 @@ app/libro.py	escribe_minuto	salud['reconexiones'].get((lib.venue, minuto), 0)	1	
 app/libro_lectura.py	_niveles_mapa	celda[clave] or 0	1	0 es verdad	acumulador
 app/libro_lectura.py	reagrega	suma.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/liq_canal_mudo.py	<modulo>	coalesce(e.n, 0)	2	0 es verdad	cuenta
-app/metrics.py	cobertura_para_leer	0 if (hay := enteras[n][cuenta]) is None else esperados - hay	1	por revisar	sesion sin cuenta de minutos guardada = no le falta ninguno
+app/metrics.py	cobertura_para_leer	0 if (hay := enteras[n][cuenta]) is None else esperados - hay	1	0 es verdad	cuenta los minutos que se sabe que faltan; los declarados se suman aparte y la lectura dice de cuantas sesiones no hay cuenta (AUS1-N6): test_aus1_cuenta_de_minutos.py::test_una_sesion_sin_cuenta_de_minutos_se_dice_en_la_lectura
 app/metrics.py	compute_snapshot	if data.get('long_liq') is None and data.get('short_liq') is None: data['long_liq'] = 0.0	1	0 es verdad	la ventana se escucho entera y no hubo ninguna
 app/metrics.py	compute_snapshot	if data.get('long_liq') is None and data.get('short_liq') is None: data['short_liq'] = 0.0	1	0 es verdad	la ventana se escucho entera y no hubo ninguna
 app/metrics.py	segundos_cubiertos_sql	coalesce(sum(least(coalesce({columna}, 0), 60)) {donde}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)

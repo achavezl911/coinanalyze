@@ -879,10 +879,15 @@ def _cvd_coverage(rows: list[dict[str, Any]], counts: list[bool]) -> str:
                                f" (caben {coverage['caben']})"))
         elif not counted:
             incomplete.append((math.inf, day, "sin cifra ni cuenta de minutos" if len(row) > 1 else "sin fila"))
+    uncounted = [str(row.get("session_date"))[:10] for row, counted in zip(window, known, strict=True) if counted and any(
+        key in row and row[key] is None for key in ("spot_2v_minutes", "futures_ohlcv_minutes"))]
+    text = "" if not uncounted else (  # sin la cuenta no se sabe si les falta alguno: no es que no les falte (AUS-1)
+        f" De {len(uncounted)} de las {len(window)} sesiones no se guardó cuántos minutos tuvieron (la última, la {uncounted[-1]}):"
+        " de esas solo se saben los que están declarados.")
     if not incomplete:
-        return ""
+        return text
     _, worst, said = max(incomplete)
-    text = (
+    text += (
         f" Cobertura: a {len(incomplete)} de las {len(window)} sesiones les falta algo; la peor es la {worst}: {said}."
     )
     if hidden := [str(row.get("session_date"))[:10] for row, counted in zip(window, known, strict=True) if not counted]:
