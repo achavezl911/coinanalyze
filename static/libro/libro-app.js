@@ -151,7 +151,9 @@ function fechaVelas(d) {
 /* Lo que la base no habia escrito al pedir la historia (su ultimo minuto, «sin escribir aun») y lo que el vivo no vio
  * (PAG-1 F8: los instantes que se salto o en los que no tenia ningun libro): se pide cuando ya tiene que estar escrito,
  * y sus columnas se sustituyen por las de la base. Una vuelta a la vez, por trozos que caben en el tope de la ruta; si
- * falla se vuelve a pedir, cada vez mas despacio (15, 30, 60... hasta 300 s), mientras siga en la ventana. */
+ * falla se vuelve a pedir, cada vez mas despacio (15, 30, 60... hasta 300 s), mientras siga en la ventana. Lo mismo si la base
+ * contesta que siguen sin escribir: el reloj de este ordenador va por delante (con el websocket nadie corrige DESFASE) y,
+ * sin esa pausa, se pedia cada segundo hasta que la hora de verdad lo alcanzara. */
 function recuperaPendientes(mia, fallos) {
   if (VIVO.recupera && VIVO.recupera === mia) return;
   const todas = MODELO.columnas.filter((c) => c.estado === 'pendiente');
@@ -182,7 +184,7 @@ function recuperaPendientes(mia, fallos) {
     MODELO.columnas = MODELO.columnas.map((c) => nuevas.get(c.ts) || c);
     if (HONDA_EN_VIVO && MODELO.honda && MODELO.honda.pinta) MODELO.honda = rejuntaHonda(desde);
     EL_MAPA.actualiza();
-    sigue(0);
+    sigue([...nuevas.values()].some((c) => c.estado === 'pendiente') ? (fallos || 0) + 1 : 0);
   }, Math.max(1000, espera, fallos ? Math.min(300, 15 * 2 ** (fallos - 1)) * 1000 : 0));
 }
 
