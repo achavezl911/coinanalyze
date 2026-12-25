@@ -299,11 +299,11 @@ SELECT date_bin(interval '1 millisecond', c.ts, {HORA_ORIGEN}), c.venue, $1, c.c
 HAVING sum(c.usd) >= u.suelo) o"""
 MARCA_ORDEN_SQL = """
 INSERT INTO orderflow_orden_hecha(ts, symbol, filas, perdida) VALUES ($2, $1, $3, false)
-ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false"""
-# CAP-6: una marca que ya esta, tal cual (sin filas es perdida) y solo si sigue como se vio: scripts/orderflow_repone.py --ordenes.
+ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false, falta = NULL"""
+# CAP-6: una marca que ya esta, tal cual (sin filas es perdida; CAB-2: y con la parte que le falta) y solo si sigue como se vio: scripts/orderflow_repone.py --ordenes.
 CAMBIA_MARCA_ORDEN_SQL = """
-UPDATE orderflow_orden_hecha SET hecha = $3, filas = $4::int, perdida = $4::int IS NULL
- WHERE symbol = $1 AND ts = $2 AND hecha = $5 AND filas IS NOT DISTINCT FROM $6::int"""
+UPDATE orderflow_orden_hecha SET hecha = $3, filas = $4::int, perdida = $4::int IS NULL, falta = $5::numeric
+ WHERE symbol = $1 AND ts = $2 AND hecha = $6 AND filas IS NOT DISTINCT FROM $7::int AND falta IS NOT DISTINCT FROM $8::numeric"""
 # C5 de PR-2: el suelo de cada vuelta es min(SUELOS_ORDEN, U grande vigente / 4); nunca sube por encima de la constante.
 UMBRAL_GRANDE_SQL = "SELECT symbol, tipo, usd FROM orderflow_umbral WHERE nivel = 'grande' AND hasta IS NULL"
 # T41-R1 C1: con un U nuevo que cambia el suelo, se quitan las marcas buenas de las horas del activo desde `desde` ($2)
@@ -988,9 +988,10 @@ async def pon_grandes(conn: asyncpg.Connection, activo: str, minuto: datetime, v
     await conn.execute(GRANDES_SQL, *map(list, zip(*grandes, strict=True)))
 
 
-async def cambia_marca_orden(conn: asyncpg.Connection, activo: str, hora: datetime, hecha: datetime, filas: int | None, *vista: Any) -> bool:
-    """CAP-6: la marca de esa hora, si sigue siendo la `vista` (hecha, filas). Sin `filas`, perdida."""
-    return await conn.execute(CAMBIA_MARCA_ORDEN_SQL, activo, hora, hecha, filas, *vista) == "UPDATE 1"
+async def cambia_marca_orden(conn: asyncpg.Connection, activo: str, hora: datetime, hecha: datetime, filas: int | None,
+                             falta: Decimal | None, *vista: Any) -> bool:
+    """CAP-6: la marca de esa hora, si sigue siendo la `vista` (hecha, filas, falta). Sin `filas`, perdida; sin `falta`, no medida."""
+    return await conn.execute(CAMBIA_MARCA_ORDEN_SQL, activo, hora, hecha, filas, falta, *vista) == "UPDATE 1"
 
 
 async def pon_ordenes(conn: asyncpg.Connection, activo: str, minuto: datetime, venue: str, ordenes: str) -> None:

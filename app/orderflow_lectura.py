@@ -1438,7 +1438,7 @@ SELECT min(ts) FILTER (WHERE NOT perdida) AS primera,
   FROM orderflow_orden_hecha WHERE symbol = $1
 """
 HORAS_ORDEN_SQL = """
-SELECT h.ts AS hora, d.perdida
+SELECT h.ts AS hora, d.perdida, d.falta
   FROM generate_series($2::timestamptz, $3::timestamptz - interval '1 hour', interval '1 hour') AS h(ts)
   LEFT JOIN orderflow_orden_hecha d ON d.symbol = $1 AND d.ts = h.ts
  ORDER BY 1
@@ -1553,6 +1553,18 @@ def _huecos(horas: list[Any]) -> list[dict[str, str]]:
             for f in horas if f["perdida"] is not False]
 
 
+REGLA_A_MEDIAS = ("horas que se suman y a las que les faltan las ordenes de una parte de sus minutos, repuestos cuando aun no las traian: "
+                  "falta_pct es esa parte del volumen de la hora, y sus conteos son de lo demas. sin_medir: horas sumadas a las que nadie se lo "
+                  "ha mirado; no quiere decir que esten enteras")
+
+
+def _a_medias(horas: list[tuple[datetime, bool | None, Decimal | None]]) -> dict[str, Any]:
+    """CAB-2 (CAP6-N11): (hora, perdida, falta) de las marcas de la ventana. Solo cuentan las que se suman."""
+    sumadas = [(h, falta) for h, perdida, falta in horas if perdida is False]
+    return {"regla": REGLA_A_MEDIAS, "sin_medir": sum(falta is None for _, falta in sumadas),
+            "horas": [{"hora": iso(h), "falta_pct": _redondea(falta * 100, PCT)} for h, falta in sumadas if falta is not None]}
+
+
 def _lados_zona() -> dict[str, Any]:
     return {lado: _n_usd(0, Decimal(0)) for lado, _ in LADOS}
 
@@ -1579,7 +1591,7 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             falta.append({"desde": iso(a), "hasta": iso(fin), "estado": FALTA_DATO,
                           "por_que": POR_QUE_SIN_ORDEN})
         c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
-        huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
+        horas_ = await conn.fetch(HORAS_ORDEN_SQL, activo, c, b) if dato_desde and c < b else []
         filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
         usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), ["grande"], a, b)
     niveles: dict[Decimal, dict[str, Any]] = {}
@@ -1599,7 +1611,8 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "paso": texto(p), "paso_base": texto(base),
             "precio": "precio_medio de la orden (usd / base)",
-            "dato_desde": iso(dato_desde) if dato_desde else None, "falta_dato": falta, "horas_sin_dato": huecos,
+            "dato_desde": iso(dato_desde) if dato_desde else None, "falta_dato": falta, "horas_sin_dato": _huecos(horas_),
+            "horas_a_medias": _a_medias([tuple(f) for f in horas_]),
             "ultima_hora": iso(ultima) if ultima and ultima >= a else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": [{"tipo": f["tipo"], **_umbral_json(f, b)} for f in usados], "tope_niveles": TOPE_NIVELES,
@@ -1673,6 +1686,7 @@ async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
                      "(un venue caido tambien da 0: eso lo dice /api/orderflow/cobertura)",
             "fuente": FUENTE_ORDEN, "symbol": activo, "horas": horas, "desde": iso(a), "hasta": iso(b),
             "venues": list(VENUES_SPOT_CANON), "horas_sin_dato": _huecos(marcas),
+            "horas_a_medias": _a_medias([tuple(f) for f in marcas]),
             "ultima_hora": iso(ultima) if ultima else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": [_umbral_json(f) for f in usados],
@@ -1699,7 +1713,7 @@ SIN_U = "antes del primer U de orderflow_umbral"
 PERDIDA = "hora perdida: la cinta no llego a dar todas sus ordenes a orderflow_orden"
 FUERA = "hora sin marca en orderflow_orden_hecha y fuera de la cinta"
 EN_CURSO = "despues de ahora - margen_s: la cinta aun puede recibir operaciones de ese tramo"
-MARCAS_CAPA_SQL = "SELECT ts, perdida FROM orderflow_orden_hecha WHERE symbol = $1 AND ts >= $2 AND ts < $3"
+MARCAS_CAPA_SQL = "SELECT ts, perdida, falta FROM orderflow_orden_hecha WHERE symbol = $1 AND ts >= $2 AND ts < $3"
 # La primera hora ENTERA de la cinta del activo, como PRIMERA_ORDEN de app/orderflow.py.
 CINTA_DESDE_SQL = f"""
 SELECT date_bin(interval '1 hour', min(ts) - interval '1 microsecond', '{ORIGEN.isoformat()}'::timestamptz)
@@ -1793,7 +1807,8 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
         p, auto, _, _ = await _paso_resuelto(conn, activo, vs, a, b, minutos, paso, p, base)
         await conn.execute(f"SET LOCAL work_mem = '{TRABAJO_HORAS}'")  # el agrupado de la cinta, en memoria
         marcas_activo = await conn.fetchrow(MARCAS_ORDEN_SQL, activo, b)
-        marcas = {f["ts"]: f["perdida"] for f in await conn.fetch(MARCAS_CAPA_SQL, activo, a - (a - ORIGEN) % HORA, b)}
+        marcadas = await conn.fetch(MARCAS_CAPA_SQL, activo, a - (a - ORIGEN) % HORA, b)
+        marcas = {f["ts"]: f["perdida"] for f in marcadas}
         cinta_desde = await conn.fetchval(CINTA_DESDE_SQL, activo)
         trozos = _fuentes(a, b, marcas, cinta_desde, cerrado, marcas_activo["umbral_desde"])
         usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, sorted(set(tipos)), list(NIVELES_U), a, b)
@@ -1843,6 +1858,7 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             "fuentes": [{"desde": iso(x), "hasta": iso(y), "fuente": fuente[f]} for x, y, f in con_dato],
             "tramos_sin_dato": [{"desde": iso(x), "hasta": iso(y), "estado": FALTA_DATO, "motivo": f}
                                 for x, y, f in sin_dato],
+            "horas_a_medias": _a_medias(sorted(tuple(f) for f in marcadas)),
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": [{"tipo": f["tipo"], "nivel": f["nivel"], **_umbral_json(f, b)} for f in usados],
