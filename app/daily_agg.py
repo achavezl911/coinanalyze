@@ -1533,7 +1533,7 @@ async def asienta(conn: asyncpg.Connection, intervalo: str, corte: datetime,
     `recibidas` es lo que el dio bien en esta pasada, que empezo despues de esos cierres: su vela manda. Las demas cerradas
     -la dio mal, no la dio, la dio con menos volumen y la tabla no la quiso, o `daily` estuvo parado mas que su ventana- se guardan
     rehechas con nuestros minutos; y la que era la ultima, si tampoco los tenemos todos, se quita, porque con otra detras pasaria
-    por definitiva. Devuelve las que entraron: la que la tabla rechaza ni se cuenta ni se dice (REV4-N3)."""
+    por definitiva. Salvo que este entera: la que dio cierra igual y cabe en ella, o lo prueban los minutos que si tenemos. Devuelve las que entraron: la que la tabla rechaza ni se cuenta ni se dice (REV4-N3)."""
     puestas = 0
     for symbol, (ultima, filas) in propias.items():
         if ultima is None:
@@ -1546,7 +1546,8 @@ async def asienta(conn: asyncpg.Connection, intervalo: str, corte: datetime,
         for f in entran:
             LOGGER.warning("vela_rehecha_con_nuestros_minutos interval=%s symbol=%s ts=%s", intervalo, symbol, f[0].isoformat())
         cerrada = ultima + ohlcv.DURACION[intervalo] <= corte
-        if cerrada and ultima < nueva and ultima not in dadas and all(f[0] != ultima for f in pon):
+        if cerrada and ultima < nueva and ultima not in dadas and all(f[0] != ultima for f in pon) and not await ohlcv.terminada(
+                conn, symbol, intervalo, ultima):
             if await ohlcv.quita(conn, symbol, intervalo, ultima) != "DELETE 1":
                 continue  # la repuesta desde el fichero de la bolsa se queda
             LOGGER.warning("vela_a_medias_quitada_sin_nuestros_minutos interval=%s symbol=%s ts=%s", intervalo, symbol,

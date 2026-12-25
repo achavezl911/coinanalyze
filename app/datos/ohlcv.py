@@ -273,15 +273,29 @@ async def pon_rehechas(conn: asyncpg.Connection, filas: list[Any]) -> list[Any]:
 
 
 async def entraron(conn: asyncpg.Connection, records: list[tuple[object, ...]]) -> set[tuple[str, datetime]]:
-    """(simbolo, marca) de las filas, todas de un intervalo, que estan guardadas tal cual despues de upsert(): las que su regla rechazo, no."""
+    """(simbolo, marca) de las filas, todas de un intervalo, que estan guardadas despues de upsert(): tal cual, o rechazadas solo por el
+    volumen con una guardada que cierra igual y en la que caben. Esa es la misma vela ya terminada, y `asienta` no la quita ni la rehace; la
+    que cierra en otro sitio, o se queda corta de recorrido, no."""
     filas = await conn.fetch(
         """
         SELECT o.symbol, o.ts, o.open, o.high, o.low, o.close, o.volume, o.buy_volume, o.tx, o.btx FROM ohlcv o
         JOIN (SELECT DISTINCT * FROM unnest($1::text[], $2::timestamptz[])) AS k(symbol, ts) ON o.symbol = k.symbol AND o.ts = k.ts
         WHERE o.interval = $3
         """, [r[1] for r in records], [r[0] for r in records], records[0][2])
-    dichas = {(r[1], r[0], *r[3:]) for r in records}
-    return {(f["symbol"], f["ts"]) for f in filas if tuple(f) in dichas}
+    dichas: dict[tuple[object, object], list[tuple[Any, ...]]] = {}
+    for r in records:
+        dichas.setdefault((r[1], r[0]), []).append(r[3:])
+    return {(f["symbol"], f["ts"]) for f in filas for d in dichas[f["symbol"], f["ts"]]
+            if tuple(f)[2:] == d or (f["close"] == d[3] and f["high"] >= d[1] and f["low"] <= d[2] and f["volume"] > d[4])}
+
+
+async def terminada(conn: asyncpg.Connection, symbol: str, interval: str, ts: datetime) -> bool:
+    """Si nuestros minutos prueban que la guardada es definitiva, con la misma prueba que piden las lectoras (finales, `entera`). Sin nuestro
+    ultimo tramo, o sin ninguno, no lo prueban."""
+    c = {"s": "$1::text", "d": f"interval '{int(DURACION[interval].total_seconds())} seconds'", "n5": DURACION[interval] // timedelta(minutes=5)}
+    prueba = f"{_CABEN}, {_PRUEBA}".format(**c)
+    return bool(await conn.fetchval(
+        f"SELECT coalesce({prueba}, false) FROM ohlcv v WHERE v.symbol=$1 AND v.interval=$2 AND v.ts=$3", symbol, interval, ts))
 
 
 async def quita(conn: asyncpg.Connection, symbol: str, interval: str, ts: datetime) -> Any:

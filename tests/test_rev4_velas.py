@@ -185,7 +185,56 @@ def test_n3_entraron_dice_las_que_quedaron_tal_cual():
             validas, entraron = {}, {}
             filas = [vela(A, 9), vela(A + b.dur, 10), vela(A + 2 * b.dur, 3), vela(A + 2 * b.dur, 2), vela(A + 3 * b.dur, -1)]
             await b.escribe(filas, corte, observed=validas, guardadas=entraron)
-            assert validas == {S: {A, A + b.dur, A + 2 * b.dur}} and entraron == {S: {A + b.dur, A + 2 * b.dur}}
+            assert validas == {S: {A, A + b.dur, A + 2 * b.dur}} and entraron == validas     # la A guardada es la misma, con mas volumen
+            for otra in ({"cierre": VIEJO + 1}, {"alto": VIEJO + 1}, {"bajo": VIEJO - 1}):   # la guardada no es esa: esta a medias
+                entraron = {}
+                await b.escribe([vela(A, 9, **otra)], corte, guardadas=entraron)
+                assert entraron == {}
+    corre(caso)
+
+
+# --------------------------------------------------------------------------------------- la terminada que era la ultima guardada
+CORTA = {"cierre": VIEJO, "alto": VIEJO}                                    # una respuesta corta: sin su ultima hora
+
+
+@pytest.mark.parametrize("intervalo", IV)
+@pytest.mark.parametrize(("suya", "faltan", "queda"), [
+    ({}, (7,), True), ({}, "todos", True), ({}, (-1,), True),               # la misma con menos volumen: basta la suya
+    (CORTA, (7,), True), (None, (7,), True),                                # corta, o no la da: lo prueba nuestro ultimo tramo
+    (CORTA, "todos", False), (CORTA, (-1,), False), (None, (-1,), False)])  # sin el, no se sabe cual de las dos esta a medias: fuera
+def test_n3_la_terminada_no_se_quita_por_una_respuesta_con_menos_volumen(intervalo, suya, faltan, queda, caplog):
+    """`daily` la vio entera en una pasada en que el proveedor aun no daba la siguiente; en la de despues la da con menos volumen, y a
+    nosotros nos falta un minuto (o todos: del contado no tenemos)."""
+    async def caso():
+        async with mercado("ohlcv", "data_gap") as con:
+            b = Banco(con, intervalo)
+            if faltan != "todos":
+                await b.minutos(sin=tuple(i % b.n for i in faltan))
+            await b.escribe([vela(A, b.suma + 9, BUENO)], A + b.dur + timedelta(seconds=45))
+            dadas = [] if suya is None else [vela(A, b.suma + 8, suya.get("cierre", BUENO), suya.get("alto"))]
+            with caplog.at_level(logging.WARNING, logger="app.daily_agg"):
+                assert await b.pasada(1, *dadas) == 0
+            assert await b.guardada() == ((BUENO, b.suma + 9) if queda else None) and ("quitada" in caplog.text) is not queda
+    corre(caso)
+
+
+@pytest.mark.parametrize("intervalo", IV)
+@pytest.mark.parametrize(("suya", "queda"), [
+    ({}, True), ({"cierre": BUENO - 0.1}, False), ({"alto": BUENO + 49.9}, False), ({"bajo": VIEJO - 49.9}, False), ({"corta": True}, False)])
+def test_n3_la_que_nuestros_minutos_desmienten_si_se_quita(intervalo, suya, queda):
+    """Falta un minuto y el proveedor no la da. Los que hay deciden, con la prueba de las lectoras: cierre, recorrido y el 95 % del volumen."""
+    async def caso():
+        async with mercado("ohlcv", "data_gap") as con:
+            b = Banco(con, intervalo)
+            await b.minutos(sin=(b.n - 100,), mecha=50)
+            await con.execute("""INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)
+                SELECT date_bin('5 minutes', ts, 'epoch'), symbol, '5min', 60000, max(high), min(low), (array_agg(close ORDER BY ts DESC))[1],
+                       sum(volume), 0, 0, 0 FROM ohlcv WHERE interval = '1min' GROUP BY 1, 2 HAVING count(*) = 5""")
+            volumen = b.suma * (0.9 if suya.get("corta") else 1.01)
+            await b.escribe([vela(A, volumen, suya.get("cierre", BUENO), suya.get("alto", BUENO + 50), suya.get("bajo", VIEJO - 50))],
+                            A + b.dur + timedelta(seconds=45))
+            await b.pasada()
+            assert await b.guardada() == ((suya.get("cierre", BUENO), volumen) if queda else None)
     corre(caso)
 
 
