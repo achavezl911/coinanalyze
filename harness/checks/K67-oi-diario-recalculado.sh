@@ -64,11 +64,11 @@ SALIDA=$("$B/bin/prodsql" "
 WITH vivos AS (
   SELECT (ts AT TIME ZONE 'UTC')::date AS day, symbol, 'coinalyze' AS source,
          oi_open, oi_high, oi_low, oi_close, ts
-    FROM open_interest WHERE interval='5min'
+    FROM open_interest WHERE interval='5min' AND ts = date_bin('5 minutes', ts, 'epoch')
   UNION ALL
   SELECT (ts AT TIME ZONE 'UTC')::date, symbol, 'bybit',
          oi_open, oi_high, oi_low, oi_close, ts
-    FROM oi_bybit WHERE interval='5min'
+    FROM oi_bybit WHERE interval='5min' AND ts = date_bin('5 minutes', ts, 'epoch')
 ),
 rehecho AS (
   SELECT day, symbol, source,
