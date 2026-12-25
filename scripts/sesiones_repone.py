@@ -54,6 +54,8 @@ nada de la red, y no toca ninguna otra cifra.
     misma cuenta, y volveria a cambiarla despues de la copia. Se dice.
   - futures_trades_agg vive SCALP_MINUTE_RETENTION_HOURS (168 h). Los minutos cortos que le quedan de esas sesiones, hasta hace una hora, se
     rehacen con la funcion del colector (app/minuto_entero.py, CAP-4), y van en la copia del mismo lote.
+  - El hueco abierto de futures_trades cuyos minutos estan ya todos enteros, y cuenta en la cifra de sus sesiones, pasa a repuesto (CAB-2):
+    abierto, /api/daily deja la cifra en blanco. El de las ultimas 24 h no: tapa tambien las ventanas cortas.
   Antes van las reposiciones de la cinta: de un minuto que dice 60 s y es corto en orderflow, aqui sale corto.
 
 Salida: 0 hecho o nada que hacer; 1 no se puede (sin copia, el lote no vale, la tabla ocupada); 2 alguna sesion queda sin mirar o sin
@@ -89,6 +91,8 @@ import repone_oi as ro  # noqa: E402
 
 from app import daily_agg, minuto_entero  # noqa: E402
 from app.config import FUTURES_PAIR_MAP, WS_SYMBOL_MAP  # noqa: E402
+from app.data_gaps import BLOQUEA_SQL, DOS_MERCADOS  # noqa: E402
+from app.datos import data_gap  # noqa: E402
 from app.metrics import ULTIMA_SESION_DIA_UTC, session_bounds  # noqa: E402
 from scripts import orderflow_repone as R  # noqa: E402
 from scripts import spot_repone as S  # noqa: E402
@@ -376,7 +380,10 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion_h: int = 16
     async with conn.transaction():
         ahora = await (_cerrojos(conn, sorted(filas)) if escribe else _lee(conn, sorted(filas)))
         minutos, hay = await _minutos_del_lote(conn, lote.get("minutos", []), retencion_h)
-        if all(ahora.get(c) == a for c, (a, _) in filas.items()) and all(hay.get(k) == a for k, a, _ in minutos):
+        huecos = [(json.loads(a)["id"], a, z) for a, z in lote.get("huecos", [])]
+        estan = {i: await conn.fetchval(FILA_HUECO_SQL + (" FOR UPDATE NOWAIT" if escribe else ""), i) for i, _, _ in huecos}
+        if (all(ahora.get(c) == a for c, (a, _) in filas.items()) and all(hay.get(k) == a for k, a, _ in minutos)
+                and all(estan[i] == a for i, a, _ in huecos)):
             return 0                                                     # no llego a confirmarse, o ya se deshizo
         if otros := [k for k, _, z in minutos if hay.get(k) != z]:
             raise R.NoDeshace(f"{len(otros)} minutos de futuros ya no son los que dejo este lote (el primero, {otros[0][0]} {otros[0][2]}); "
@@ -384,17 +391,24 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion_h: int = 16
         if otras := [c for c, (_, z) in filas.items() if ahora.get(c) != z]:
             raise R.NoDeshace(f"{len(otras)} sesiones ya no son las que dejo este lote (la primera, {otras[0][0]} {otras[0][1]}); no se "
                               "deshace ninguna")
+        if otros := [i for i, _, z in huecos if estan[i] != z]:
+            raise R.NoDeshace(f"{len(otros)} huecos ya no son como los dejo este lote (el primero, {otros[0]}); no se deshace nada")
         if escribe:
+            for _, a, _ in huecos:
+                await data_gap.reabre_repuesto(conn, a, json.dumps(json.loads(a)["recovery_metadata"]))
             for c, (a, _) in filas.items():
                 await daily_agg.pon_sesion(conn, *c, a)
             if minutos:
                 await minuto_entero.devuelve(conn, minuto_entero.FUTUROS, [(k[0], k[1], datetime.fromisoformat(k[2])) for k, _, _ in minutos],
                                              [a for _, a, _ in minutos if a is not None])
             _, hay = await _minutos_del_lote(conn, lote.get("minutos", []), retencion_h)
-            if (await _lee(conn, sorted(filas)) != {c: a for c, (a, _) in filas.items()} or any(hay.get(k) != a for k, a, _ in minutos)):
+            if (await _lee(conn, sorted(filas)) != {c: a for c, (a, _) in filas.items()} or any(hay.get(k) != a for k, a, _ in minutos)
+                    or [await conn.fetchval(FILA_HUECO_SQL, i) for i, _, _ in huecos] != [a for _, a, _ in huecos]):
                 raise R.NoDeshace("lo devuelto no es lo de la copia; no se deshace nada")
     if minutos:
         log(f"minutos de futuros {'devueltos' if escribe else 'que volverian'}={len(minutos)}")
+    if huecos:
+        log(f"huecos de futuros {'abiertos otra vez' if escribe else 'que se abririan otra vez'}={len(huecos)}")
     return len(filas)
 
 
@@ -460,8 +474,54 @@ async def _planea_flujo(conn: Any, symbol: str, sesion: date, fila: dict[str, An
     return {"cvd_fut_2v_usd": f["cvd"], "cvd_fut_2v_minutes": f["minutos"]}, dice
 
 
+FUENTE_FLUJO = "scripts.sesiones_repone --flujo"
+FIRME_HUECO = timedelta(days=1)            # lo de hoy tapa tambien las ventanas de 4 h, que se suman de las filas de 5 s: esas no se rehacen
+HUECOS_FLUJO_SQL = f"""
+SELECT id, exchange, symbol, start_ts, end_ts, row_to_json(g)::text AS fila FROM data_gap g
+ WHERE feed = 'futures_trades' AND market = 'perpetual' AND exchange = ANY($1::text[]) AND symbol = ANY($2::text[]) AND {BLOQUEA_SQL}
+   AND start_ts < $4 AND end_ts > $3 ORDER BY symbol, start_ts, exchange, id"""  # noqa: S608 -- constantes
+FILA_HUECO_SQL = "SELECT row_to_json(g)::text FROM data_gap g WHERE id = $1"
+
+
+def sesiones_de(a: datetime, b: datetime) -> list[date]:
+    """Los nombres de las sesiones que tocan [a, b)."""
+    dias = (a.date() + timedelta(days=i) for i in range(-1, (b.date() - a.date()).days + 2))
+    return [d for d in dias if session_bounds(d)[0] < b and session_bounds(d)[1] > a]
+
+
+async def _huecos_enteros(conn: Any, ini: date, fin: date, vistas: dict[Clave, str], planes: dict[Clave, dict[str, Any]], podado: datetime,
+                          ahora: datetime) -> tuple[list[Any], list[str]]:
+    """CAB-2 (CAP6-N5) · (los huecos de operaciones de futuros que ya no lo son, lo que se dice de cada uno). Abierto, /api/daily deja en blanco
+    una cifra entera. Pasa a repuesto si una de las dos capturas prueba entero cada uno de sus minutos y la cifra de todas las sesiones que toca,
+    guardada o de este lote, es la suma que los incluye."""
+    suyos, dice, flujos = [], [], {}
+    for g in await conn.fetch(HUECOS_FLUJO_SQL, list(DOS_MERCADOS), list(FUTURES_PAIR_MAP), session_bounds(ini)[0], session_bounds(fin - UN_DIA)[1]):
+        a, b = g["start_ts"].replace(second=0, microsecond=0), g["end_ts"]
+        quien = f"hueco {g['id']} {g['symbol'].split('USDT')[0]} {g['exchange']} {a:%Y-%m-%dT%H:%M} a {b:%Y-%m-%dT%H:%M}Z"
+        minutos = {a + i * UN_MINUTO for i in range(-((a - b) // UN_MINUTO))}
+        sesiones = sesiones_de(a, b)
+        motivo = "es de las ultimas 24 h" if b > ahora - FIRME_HUECO else ""
+        for clave in [(g["symbol"], d) for d in sesiones] if not motivo else ():
+            if clave not in vistas:
+                motivo = f"toca la sesion {clave[1]}, que no esta en este mes del tramo"
+                break
+            if clave not in flujos:
+                flujos[clave] = await daily_agg.flujo_de_sesion(conn, *clave, podado)
+            f, hay = flujos[clave], (json.loads(vistas[clave]) | planes.get(clave, {}))["cvd_fut_2v_usd"]
+            if sin := minutos & set(f["sin"]):
+                motivo = f"{len(sin)} de sus minutos no los prueba enteros ninguna captura"
+                break
+            if f["cvd"] is None or hay is None or abs(hay - f["cvd"]) >= 0.01:
+                motivo = f"la cifra de la sesion {clave[1]} no es la suma que los incluye"
+                break
+        if not motivo:
+            suyos.append(g)
+        dice.append(f"{quien}: " + (f"se queda: {motivo}" if motivo else f"sus {len(minutos)} minutos estan enteros, a repuesto"))
+    return suyos, dice
+
+
 async def _escribe_flujo(conn: Any, vistas: dict[Clave, str], planes: dict[Clave, dict[str, Any]], tarea: Any, tramo: tuple[datetime, datetime] | None,
-                         carpeta: Path, lote: str) -> int:
+                         carpeta: Path, lote: str, huecos: Iterable[Any] = ()) -> int:
     """Las sesiones y los minutos del lote o nada, con la copia en disco antes de confirmar. Cuantas filas de minuto cambiaron."""
     async with conn.transaction():
         claves = sorted(planes)
@@ -476,14 +536,21 @@ async def _escribe_flujo(conn: Any, vistas: dict[Clave, str], planes: dict[Clave
             await tarea.pon(conn, plan)
             hay = await minuto_entero.filas_de(conn, minuto_entero.FUTUROS, tocados)
             minutos = [[*k, habia.get(k), hay[k]] for k in sorted(hay) if hay[k] != habia.get(k)]
-        if not (planes or minutos):
+        cerrados: list[list[str]] = []
+        for g in huecos:
+            if await conn.fetchval(FILA_HUECO_SQL + " FOR UPDATE NOWAIT", g["id"]) != g["fila"]:
+                raise S.Cambio("un hueco cambio entre mirar y escribir")
+            meta = {**json.loads(g["fila"])["recovery_metadata"], "flujo": {"lote": lote, "prueba": "todos sus minutos enteros en futures_trades_agg o en orderflow"}}
+            await data_gap.marca_recuperado(conn, g["id"], FUENTE_FLUJO, json.dumps(meta))
+            cerrados.append([g["fila"], await conn.fetchval(FILA_HUECO_SQL, g["id"])])
+        if not (planes or minutos or cerrados):
             return 0
         en = (await conn.fetchval("SELECT clock_timestamp()")).isoformat()
         for c in claves:
             await daily_agg.pon_sesion(conn, *c, json.dumps(json.loads(antes[c]) | planes[c] | {"updated_at": en}))
         despues = await _lee(conn, claves)
         S._guarda(carpeta / f"{lote}.json.gz", {"lote": lote, "filas": [[c[0], str(c[1]), antes[c], despues[c]] for c in claves],
-                                               "minutos": minutos})
+                                               "minutos": minutos, "huecos": cerrados})
     return len(minutos)
 
 
@@ -515,22 +582,24 @@ async def repone_flujo(conn: Any, desde: date, hasta: date, *, escribe_: bool, r
             plan = await tarea.mira(conn, *tramo) if tramo else minuto_entero.Plan()
             for r in plan.rehechos:
                 dichas.append("minuto " + tarea._dice(r))
+            huecos, de_huecos = await _huecos_enteros(conn, ini, fin, vistas, planes, ahora - timedelta(days=celdas_d), ahora)
+            dichas += de_huecos
             dichas += ["minuto sin rehacer, oimos mas que orderflow: " + tarea._dice(r) for r in plan.no]
-            if not (escribe_ and (planes or plan.tocados)):
+            if not (escribe_ and (planes or plan.tocados or huecos)):
                 break
             try:
-                filas = await _escribe_flujo(conn, vistas, planes, tarea, tramo, copias, lote)
-                hecho = bool(planes or filas)
+                filas = await _escribe_flujo(conn, vistas, planes, tarea, tramo, copias, lote, huecos)
+                hecho = bool(planes or filas or huecos)
                 break
             except (S.Cambio, asyncpg.LockNotAvailableError, asyncpg.DeadlockDetectedError):
                 if vuelta == VUELTAS - 1:
                     dichas.append(f"{ini:%Y-%m} sin escribir: la tabla esta ocupada")
-                    sin, planes = sin + len(planes), {}
+                    sin, planes, huecos = sin + len(planes) + bool(huecos), {}, []
                 await asyncio.sleep(vuelta + 1)
         for linea in dichas:
             log(linea)
         log(f"{ini:%Y-%m} sesiones={len(vistas)} {'cambiadas' if hecho else 'cambiarian'}={len(planes)} iguales={iguales} se_quedan={quedan} sin_probar={sin} "
-            f"de_la_pasada={pasada} minutos={len(plan.rehechos)}" + (f" filas={filas} lote={lote}" if hecho else "" if escribe_ else " ensayo"))
+            f"de_la_pasada={pasada} minutos={len(plan.rehechos)}" + (f" huecos={len(huecos)}" if huecos else "") + (f" filas={filas} lote={lote}" if hecho else "" if escribe_ else " ensayo"))
         total += len(planes)
         sale = max(sale, 2 * bool(sin))
     log(f"total {'cambiadas' if escribe_ else 'cambiarian'}={total}")
