@@ -89,14 +89,15 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1357`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1407`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:290`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:300`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:328`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:329`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`

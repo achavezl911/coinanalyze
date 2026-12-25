@@ -38,7 +38,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 6 | 44 | 0 |
+| [`ohlcv`](#ohlcv) | 7 | 44 | 0 |
 | [`oi_bybit`](#oi-bybit) | 4 | 3 | 0 |
 | [`open_interest`](#open-interest) | 4 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -77,7 +77,7 @@ Definiciones, escritas antes del recuento:
 
 | tabla | columnas de cobertura |
 |---|---|
-| `daily_session_agg` | `cvd_fut_2v_minutes`, `session_expected_minutes`, `futures_ohlcv_minutes`, `spot_2v_minutes`, `session_expected_5m_samples`, `oi_5m_samples`, `funding_5m_samples` |
+| `daily_session_agg` | `cvd_fut_2v_minutes`, `session_expected_minutes`, `futures_ohlcv_minutes`, `spot_2v_minutes`, `session_expected_5m_samples`, `oi_5m_samples`, `funding_5m_samples`, `inst_2v_minutes` |
 | `futures_trades_agg` | `covered_seconds`, `venue_count` |
 | `futures_trades_realtime` | `venue_count` |
 | `orderbook_snapshot` | `venue_count` |
@@ -133,13 +133,13 @@ distinguir un periodo vacio de uno no medido:
 
 ### Columnas que NO estan en su `CREATE TABLE`
 
-**32 columnas en 7 tablas** se añaden con
+**33 columnas en 7 tablas** se añaden con
 `ALTER TABLE ... ADD COLUMN`. Un instrumento que lea solo los `CREATE` no las ve — y
 **este generador no las veia hasta F4**: `daily_session_agg` figuraba con 14 columnas
 y tiene 37, y entre las que faltaban estaba **`covered_seconds`**, que es justamente
 la columna con la que el sistema declara si un minuto se midio entero.
 
-- `daily_session_agg` — 23: `cvd_fut_2v_usd`, `cvd_fut_2v_minutes`, `cvd_diff_2v_usd`, `volume_usd`, `price_high`, `price_low` _(+17)_
+- `daily_session_agg` — 24: `cvd_fut_2v_usd`, `cvd_fut_2v_minutes`, `cvd_diff_2v_usd`, `volume_usd`, `price_high`, `price_low` _(+18)_
 - `futures_trades_agg` — 2: `covered_seconds`, `venue_count`
 - `futures_trades_realtime` — 1: `venue_count`
 - `orderbook_snapshot` — 2: `venue_count`, `oldest_source_ts`
@@ -215,7 +215,7 @@ solape un reinicio pasa por completo), que leen las paradas del journal y no de 
 
 ### bot_estado
 
-`sql/schema.sql:4066`, 3 columnas.
+`sql/schema.sql:4071`, 3 columnas.
 
 La escriben:
 
@@ -229,14 +229,14 @@ La escriben:
 
 ### daily_session_agg
 
-`sql/schema.sql:1237`, 37 columnas.
+`sql/schema.sql:1237`, 38 columnas.
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1178`
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:371`
-- `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:554`
-- `app.daily_agg.pon_sesion` — **UPDATE** en `app/daily_agg.py:593`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1228`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:398`
+- `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:601`
+- `app.daily_agg.pon_sesion` — **UPDATE** en `app/daily_agg.py:640`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 28 rutas lo notan:**
 
@@ -271,11 +271,11 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2633`, 10 columnas.
+`sql/schema.sql:2638`, 10 columnas.
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:940`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:987`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -289,7 +289,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:783`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:830`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -366,7 +366,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3609`, 10 columnas.
+`sql/schema.sql:3614`, 10 columnas.
 
 La escriben:
 
@@ -378,7 +378,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:3060`, 8 columnas.
+`sql/schema.sql:3065`, 8 columnas.
 
 La escriben:
 
@@ -391,7 +391,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:3023`, 26 columnas.
+`sql/schema.sql:3028`, 26 columnas.
 
 La escriben:
 
@@ -404,7 +404,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:3013`, 6 columnas.
+`sql/schema.sql:3018`, 6 columnas.
 
 La escriben:
 
@@ -417,7 +417,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3202`, 12 columnas.
+`sql/schema.sql:3207`, 12 columnas.
 
 La escriben:
 
@@ -623,7 +623,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1357`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1407`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -670,12 +670,13 @@ La escriben:
 
 La escriben:
 
-- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:116`
+- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:137`
 - `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:24`
-- `app.datos.ohlcv.quita` — **DELETE** en `app/datos/ohlcv.py:252`
-- `app.datos.ohlcv.repone` — **INSERT** en `app/datos/ohlcv.py:262`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:290`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:291`
+- `app.datos.ohlcv.quita` — **DELETE** en `app/datos/ohlcv.py:290`
+- `app.datos.ohlcv.repone` — **INSERT** en `app/datos/ohlcv.py:300`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:328`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:329`
+- `app.datos.ohlcv.pon_rehechas` — **INSERT** en `app/datos/ohlcv.py:44`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 44 rutas lo notan:**
 
@@ -817,7 +818,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3284`, 2 columnas.
+`sql/schema.sql:3289`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -936,7 +937,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2825`, 8 columnas.
+`sql/schema.sql:2830`, 8 columnas.
 
 La escriben:
 
@@ -1030,7 +1031,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1198`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:1182`, `app/daily_agg.py:824`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:1232`, `app/daily_agg.py:871`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1273`, `app/libro.py:1551`
 - `libro_foto` — la escriben 1: `app/libro.py:1269`
@@ -1041,7 +1042,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:194`, `app/opciones_oi.py:63`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:273`, `app/opciones_oi.py:68`
-- `open_interest_daily` — la escriben 3: `app/daily_agg.py:1015`, `app/daily_agg.py:1015`, `app/daily_agg.py:1053`
+- `open_interest_daily` — la escriben 3: `app/daily_agg.py:1065`, `app/daily_agg.py:1065`, `app/daily_agg.py:1103`
 - `orderflow_celda` — la escriben 8: `app/orderflow.py:1017`, `app/orderflow.py:1022`, `app/orderflow.py:791`, `app/orderflow.py:794`
 - `orderflow_celda_hora` — la escriben 5: `app/orderflow.py:1049`, `app/orderflow.py:1068`, `app/orderflow.py:1109`, `app/orderflow.py:1552`
 - `orderflow_cobertura` — la escriben 11: `app/orderflow.py:1025`, `app/orderflow.py:1032`, `app/orderflow.py:1114`, `app/orderflow.py:1171`

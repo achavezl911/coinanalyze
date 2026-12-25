@@ -196,11 +196,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1178`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:371`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1228`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:398`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:601`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:640`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1810`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:846`
@@ -219,17 +219,18 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1357`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1407`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:290`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:300`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:328`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:329`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
@@ -301,9 +302,9 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (72)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
-- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:276`
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:303`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:92`
 - `app.flujo_ventana._cubos` — `app/flujo_ventana.py:233`
 - `app.flujo_ventana._lee` — `app/flujo_ventana.py:276`

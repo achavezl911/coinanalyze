@@ -36,11 +36,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1178`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:371`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1228`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:398`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:601`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:640`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -62,7 +62,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:276`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:303`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:148`
 - `app.interpretation._pendiente_corta` — `app/interpretation.py:163`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:292`

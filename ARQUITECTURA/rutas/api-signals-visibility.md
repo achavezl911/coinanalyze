@@ -49,7 +49,7 @@ LEE:
   - la llena `app.signal_outcomes._finalize_not_evaluable` (UPDATE) — `app/signal_outcomes.py:368`
   - la llena `app.signal_outcomes._defer_missing_path` (UPDATE) — `app/signal_outcomes.py:395`
   - la llena `app.signal_outcomes._finalize_evaluated` (UPDATE) — `app/signal_outcomes.py:421`
-- `signal_outcome_final_visibility` — `sql/schema.sql:2825`, 8 columnas
+- `signal_outcome_final_visibility` — `sql/schema.sql:2830`, 8 columnas
   - la llena `app.signal_visibility._certify_final_outcomes_once` (INSERT) — `app/signal_visibility.py:713`
 
 ## Funciones que la componen
