@@ -385,13 +385,14 @@ Lo que se calcula con ellas: `metric_baseline`, los percentiles y las zonas sale
 pasada; las sesiones ya cerradas, con `coin-op repone-sesiones`; lo que se apuntó en su momento (señales, entradas y sus resultados,
 `metrics_snapshot`, `daily_verdict_snapshot`) se queda como se vio.
 
-Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. Las velas de ese tramo quedan sin juzgar y las que faltan siguen faltando. Y el de BTC del
+Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. Las velas de ese tramo quedan sin juzgar y las que faltan siguen faltando. La bolsa sí operó: su fichero de velas de un minuto las trae (SOL, 00:03Z: 1.717 operaciones), y el de operaciones sueltas (`trades`), enteras; ninguna orden de aquí lee todavía ese último. Y el de BTC del
 2026-06-04 salta 664 operaciones sueltas entre dos órdenes seguidas, a las 00:24:48Z: tampoco se juzgan sus velas de 4hour y daily.
 
 Un hueco declarado de esas velas no lo cierra nada solo si tiene alguna guardada dentro. `coin-op repone-velas --desde 2026-10-27 --hasta
 2026-10-28 --intervalo 1min --certifica` dice cuáles cerraría y por qué, y con `--escribe` las cierra como «la bolsa no lo tiene»: la fila
-guarda la pregunta, el fichero con su sha256, cuándo se miró y qué contestó, y K04 la vuelve a comprobar. No escribe ninguna vela, no
-acepta un fichero al que le salten los números de orden, y si el fichero trae la vela lo dice y no cierra nada. `--deshace LOTE --escribe`
+guarda la pregunta, los ficheros con su sha256, cuándo se miró y qué contestó, y K04 la vuelve a comprobar. No escribe ninguna vela, no
+acepta un fichero al que le salten los números de orden, y si el fichero trae la vela lo dice y no cierra nada. Tampoco cierra la que la bolsa
+publica con alguna operación en su fichero de velas de un minuto: es el caso de las seis filas de ese día, que siguen abiertas. `--deshace LOTE --escribe`
 las vuelve a abrir. Vale para `1min` y `5min`, con más de nueve días.
 
 **Declarar un libro que se guardó parado** (140). Un libro cuya conexión sigue entregando lo de los otros, y que ya no se mueve, se guardaba

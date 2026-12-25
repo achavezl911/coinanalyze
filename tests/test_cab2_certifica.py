@@ -4,9 +4,12 @@ El agujero es el del 2026-10-27: las ordenes se cortan a mitad del minuto 2 y vu
 2 esta guardada, las dos filas de cada moneda dicen [00:02, 00:04) y por eso ni el archivado diario ni nadie las cerraba. K04 entero."""
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import os
 import subprocess
+import zipfile
 from datetime import date, timedelta
 
 import asyncpg
@@ -51,6 +54,20 @@ def cortado(dia, saltan: bool = False) -> list[str]:
     return suyas[:5] + [x if saltan else f"{int(x.split(',')[0]) - n},{x.split(',', 1)[1]}" for x in suyas[5 + n:]]
 
 
+def publica(web, dia, sin=range(3, 30), callan=()) -> None:  # noqa: F811
+    """El fichero de velas de un minuto de la bolsa: en las de `sin` no hubo ninguna operacion, y de las de `callan` no dice nada."""
+    filas = ["open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore"]
+    for m in (m for m in range(1440) if m not in callan):
+        t = V._seg(dia) + m * 60
+        v = None if m in sin else verdad(t, 60)
+        filas.append(f"{t * 1000},1,1,1,1,{v[4] if v else 0},{t * 1000 + 59999},0,{v[6] if v else 0},0,0,0")
+    b, nombre = io.BytesIO(), f"{PAR}-1m-{dia}"
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr(f"{nombre}.csv", "\n".join(filas) + "\n")
+    web.hay[f"{nombre}.zip"] = b.getvalue()
+    web.hay[f"{nombre}.zip.CHECKSUM"] = f"{hashlib.sha256(b.getvalue()).hexdigest()}  {nombre}.zip\n".encode()
+
+
 async def abre(c, a: int, b: int, fuentes=DOS, *, desde=None, intervalo: str = "1min") -> list[int]:
     paso = V.SEGUNDOS[intervalo]
     ini = V._seg(desde or D)
@@ -60,6 +77,7 @@ async def abre(c, a: int, b: int, fuentes=DOS, *, desde=None, intervalo: str = "
 
 async def agujero(c, web, saltan: bool = False) -> None:  # noqa: F811
     web.dia(D, cortado(D, saltan))
+    publica(web, D)
     await siembra(c, "1min", D, D + UN_DIA)
     await c.execute("DELETE FROM ohlcv WHERE ts > $1 AND ts < $2", V._hora(V._seg(D) + 120), V._hora(V._seg(D) + 1800))
 
@@ -95,6 +113,7 @@ async def test_las_dos_filas_se_cierran_con_su_prueba_y_k04_las_sostiene(web, tm
         p = m["prueba"]
         assert (m["window_returned_rows"], m["response_returned_rows"]) == (0, 1440 - 29 - 1)       # las 29 del agujero y la CALMA
         assert p["fichero"].endswith(f"/{PAR}-aggTrades-{D}.zip") and len(p["sha256"]) == 64 and p["visto"].endswith("Z")
+        assert list(p["velas"]) == [f"{PAR}-1m-{D}.zip"] and len(p["velas"][f"{PAR}-1m-{D}.zip"]) == 64
         assert list(p["contesta"].values()) == ["ninguna orden"] and "00:03" in next(iter(p["contesta"]))
         assert len(p["agujeros"]) == 1 and p["agujeros"][0][0][11:16] == "00:02" and p["agujeros"][0][1][11:16] == "00:30"
         assert {k: v for k, v in (await todo(c)).items() if k != "data_gap"} == {k: v for k, v in antes.items() if k != "data_gap"}
@@ -136,6 +155,7 @@ async def test_lo_que_no_prueba_nada_no_cierra_nada(web, tmp_path, que):  # noqa
         elif que == "reciente":
             desde = T.DIA
             web.dia(desde, cortado(desde))
+            publica(web, desde)
         elif que == "cruza la medianoche":
             a, b = -1, 4
         await abre(c, a, b, desde=desde)
@@ -147,6 +167,33 @@ async def test_lo_que_no_prueba_nada_no_cierra_nada(web, tmp_path, que):  # noqa
                 "cruza la medianoche": "cruza la medianoche"}[que] in dicho
 
 
+@pytest.mark.parametrize(("que", "dice"), [("la publica", "la bolsa si la publica en su fichero de velas"), ("una sola operacion", "(1 operaciones sueltas"),
+                                          ("no habla", "no habla de ella"), ("sin fichero", "fichero de velas de la bolsa no esta publicado")])
+async def test_la_que_la_bolsa_publica_en_sus_velas_no_se_cierra(web, tmp_path, que, dice):  # noqa: F811
+    """AUD-CAB2: el 2026-10-27 de verdad. El fichero de ordenes no trae ninguna del minuto 3, y el de velas lo trae con 1.717 operaciones en SOL."""
+    async with esquema() as c:
+        await agujero(c, web)
+        if que == "la publica":
+            publica(web, D, sin=())
+        elif que == "una sola operacion":
+            publica(web, D)
+            t = V._seg(D) + 180
+            crudo = zipfile.ZipFile(io.BytesIO(web.hay[f"{PAR}-1m-{D}.zip"])).read(f"{PAR}-1m-{D}.csv").decode()
+            b = io.BytesIO()
+            with zipfile.ZipFile(b, "w") as z:
+                z.writestr(f"{PAR}-1m-{D}.csv", crudo.replace(f"{t * 1000 + 59999},0,0,", f"{t * 1000 + 59999},0,1,"))
+            web.hay[f"{PAR}-1m-{D}.zip"] = b.getvalue()
+            web.hay[f"{PAR}-1m-{D}.zip.CHECKSUM"] = f"{hashlib.sha256(b.getvalue()).hexdigest()}  {PAR}-1m-{D}.zip\n".encode()
+        elif que == "no habla":
+            publica(web, D, callan=(3,))
+        else:
+            web.hay.pop(f"{PAR}-1m-{D}.zip.CHECKSUM")
+        await abre(c, 2, 4)
+        antes = await todo(c)
+        rc, dicho = await corre(c, tmp_path, escribe=True)
+        assert rc == 2 and await todo(c) == antes and dice in dicho and "certificados=0" in dicho, dicho
+
+
 async def test_el_plazo_del_proveedor_en_su_borde(web, tmp_path):  # noqa: F811
     """A los nueve dias justos ya no puede darla; una vela antes, si."""
     async with esquema() as c:
@@ -154,13 +201,14 @@ async def test_el_plazo_del_proveedor_en_su_borde(web, tmp_path):  # noqa: F811
         for corre_, motivo in ((timedelta(0), ""), (MIN, "el proveedor aun puede darla")):
             g = {"start_ts": ahora - V.ESPERA_CERTIFICA - MIN + corre_, "end_ts": ahora - V.ESPERA_CERTIFICA + corre_, "id": 1}
             t = int(g["start_ts"].timestamp())
-            assert V._por_que_no(g, [], set(), {t: "x"}, V.serie_de("1min"), g["start_ts"].date(), ahora - V.ESPERA_CERTIFICA).startswith(motivo or "")
-            assert bool(V._por_que_no(g, [], set(), {t: "x"}, V.serie_de("1min"), g["start_ts"].date(), ahora - V.ESPERA_CERTIFICA)) is bool(motivo)
+            assert V._por_que_no(g, [], set(), {t: "x"}, V.serie_de("1min"), g["start_ts"].date(), ahora - V.ESPERA_CERTIFICA, {}).startswith(motivo or "")
+            assert bool(V._por_que_no(g, [], set(), {t: "x"}, V.serie_de("1min"), g["start_ts"].date(), ahora - V.ESPERA_CERTIFICA, {})) is bool(motivo)
 
 
 async def test_la_de_5min_a_medias_se_cierra_y_dice_por_que(web, tmp_path):  # noqa: F811
     async with esquema() as c:
         web.dia(D, cortado(D))
+        publica(web, D)
         await siembra(c, "5min", D, D + UN_DIA)
         await c.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", V._hora(V._seg(D)), V._hora(V._seg(D) + 1800))
         await abre(c, 5, 35, intervalo="5min")                           # de la 00:05 a la 00:30, que solo le falta el principio
@@ -223,3 +271,12 @@ def test_la_puerta_la_admite_y_nada_mas(tmp_path):
     assert "opciones+=(--certifica)" in texto
     with pytest.raises(SystemExit):
         V.main(["--desde", "2026-10-27", "--hasta", "2026-10-28", "--intervalo", "daily", "--certifica"])
+
+
+def test_solo_vale_la_que_la_bolsa_da_con_cero_en_todos_sus_minutos():
+    """AUD-CAB2: con su precio por cada minuto; basta uno con una operacion, o uno del que no se hable, para no cerrar la de 5 minutos."""
+    vacias = {t: (0.0, 0) for t in range(0, 600, 60)}
+    assert V.la_bolsa_la_tiene([0, 300], vacias, 300) == {}
+    assert list(V.la_bolsa_la_tiene([0, 300], vacias | {540: (0.0, 1)}, 300)) == [300]
+    assert list(V.la_bolsa_la_tiene([0, 300], vacias | {240: (0.5, 0)}, 300)) == [0]
+    assert "no habla" in V.la_bolsa_la_tiene([0, 300], {t: x for t, x in vacias.items() if t != 120}, 300)[0]

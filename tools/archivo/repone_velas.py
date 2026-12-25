@@ -41,7 +41,9 @@ no admite una vela sin ellos: quedan sin juzgar, y su hueco declarado.
 
 --certifica NO PONE NINGUNA VELA. Mira los huecos sin resolver de esa serie, y cierra (unrecoverable, source_response_absence, la prueba
 que K04 vuelve a derivar) el que solo espera velas que el fichero de la bolsa no puede dar enteras: no hay ninguna orden, o las que hay
-se cortan en un agujero de la propia bolsa. La fila guarda la pregunta, el fichero con su sha256, cuando se miro y que contesto. No vale
+se cortan en un agujero de la propia bolsa. Que falten ahi no quiere decir que la bolsa no tenga la vela: se mira tambien su fichero de
+velas de un minuto, y la que ese trae con alguna operacion no se cierra (AUD-CAB2: es el caso del 2026-10-27, minuto 00:03, que ademas sale
+entera, tx y btx incluidos, de su fichero `trades`). La fila guarda la pregunta, los ficheros con su sha256, cuando se miro y que contesto. No vale
 de prueba un fichero al que le saltan los numeros de orden (esas ordenes existen), que empieza tarde o acaba pronto, ni uno sin publicar;
 y si el fichero trae la vela, se dice y se pone con la orden de siempre. Un hueco con parte de sus velas en la tabla se parte, como hace
 recupera_huecos.py --parte: por eso no lo cerraba nadie. Las filas dobles (los dos detectores de la ingesta miran cada tramo, uno la
@@ -758,6 +760,36 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion: dict[str, 
 CERTIFICA = f"{FUENTE} --certifica"
 
 
+def lee_publicadas(z: zipfile.ZipFile, dentro: str) -> dict[int, tuple[float, int]]:
+    """El fichero de velas de un minuto de la bolsa: segundo en que empieza cada una -> (volumen, operaciones sueltas)."""
+    if z.namelist() != [dentro]:
+        raise ValueError(f"no trae {dentro} y nada mas")
+    with io.TextIOWrapper(z.open(dentro), encoding="ascii", newline="") as texto:
+        filas = [x.rstrip("\r\n").split(",") for x in texto if x[:1].isdigit()]
+    return {int(f[0]) // 1000: (float(f[5]), int(f[8])) for f in filas}
+
+
+def las_publicadas(ficheros: Ficheros, par: str, dia: date) -> tuple[dict[int, tuple[float, int]], dict[str, str]]:
+    x = ficheros._trae(f"daily/klines/{par}/1m/{par}-1m-{dia}.zip", lee_publicadas)
+    if x is None:
+        raise Malo("el fichero de velas de la bolsa no esta publicado")
+    return x
+
+
+def la_bolsa_la_tiene(no: Iterable[int], publicadas: dict[int, tuple[float, int]], segundos: int) -> dict[int, str]:
+    """AUD-CAB2: de las velas que el fichero de ordenes no da enteras, las que no se pueden cerrar como «la bolsa no la tiene», y por que. Solo
+    vale la que su fichero de velas da con cero operaciones en todos sus minutos; de la que no habla no se sabe."""
+    tiene = {}
+    for t in no:
+        suyas = [publicadas.get(m) for m in range(t, t + segundos, 60)]
+        if None in suyas:
+            tiene[t] = "el fichero de velas de la bolsa no habla de ella"
+        elif any(v > 0 or n > 0 for v, n in suyas):  # type: ignore[misc]
+            tiene[t] = (f"la bolsa si la publica en su fichero de velas ({sum(n for _, n in suyas)} operaciones sueltas, volumen "  # type: ignore[misc]
+                        f"{math.fsum(v for v, _ in suyas):g}) aunque el de ordenes no la trae entera: se puede sacar de su fichero trades")  # type: ignore[misc]
+    return tiene
+
+
 def lo_que_no_tiene(o: Ordenes, dia: date, segundos: int) -> tuple[dict[int, str], tuple[int, int, int]]:
     """(vela -> por que la bolsa no la da; cuantas da enteras, y la primera y la ultima con alguna orden) de un dia. Malo si el fichero no prueba nada: con los numeros de orden
     saltados faltan ordenes que existen, y uno que empieza tarde o acaba pronto no llega a hablar de ese rato."""
@@ -799,7 +831,8 @@ def _esperan(g: Any, hay: set[int], segundos: int, esta: bool = False) -> list[i
     return [t for t in range(int(g["start_ts"].timestamp()), int(g["end_ts"].timestamp()), segundos) if (t in hay) is esta]
 
 
-def _por_que_no(g: Any, huecos: list[Any], hay: set[int], no: dict[int, str], serie: Serie, dia: date, limite: datetime) -> str:
+def _por_que_no(g: Any, huecos: list[Any], hay: set[int], no: dict[int, str], serie: Serie, dia: date, limite: datetime,
+                tiene: dict[int, str]) -> str:
     """Por que este hueco no se puede cerrar aqui, o ""."""
     esperan = _esperan(g, hay, serie.segundos)
     if g["end_ts"] > limite:
@@ -810,6 +843,8 @@ def _por_que_no(g: Any, huecos: list[Any], hay: set[int], no: dict[int, str], se
         return "ya tiene todas sus velas: lo cierra la recuperacion sola"
     if trae := [t for t in esperan if t not in no]:
         return f"el fichero de la bolsa trae {len(trae)} de las que faltan, desde {_dice(trae[0])}: se ponen con la misma orden sin --certifica"
+    if suya := next((t for t in esperan if t in tiene), None):
+        return f"{_dice(suya)} {tiene[suya]}"
     hijos = {(h["start_ts"], h["end_ts"]) for h in huecos if h["detection_source"] == PARTITION_DETECTION_SOURCE
              and h["start_ts"] < g["end_ts"] and h["end_ts"] > g["start_ts"] and h["id"] != g["id"]}
     return "ya se partio de otra manera" if hijos and hijos != {(a, b) for a, b, _ in _trozos(g, hay, serie.segundos)} else ""
@@ -852,7 +887,7 @@ async def _certifica_dia(conn: Any, serie: Serie, dia: date, sabe: dict[str, Any
         await conn.execute(f"SET LOCAL lock_timeout = '{CERROJO_S}s'")
         if escribe:
             await serie.dueno.cerrojo(conn)
-        for symbol, (o, suyos, no, contesta) in sabe.items():
+        for symbol, (o, suyos, no, contesta, tiene, de_velas) in sabe.items():
             antes = await _del_dia(conn, serie, symbol, dia, " FOR UPDATE OF g NOWAIT" if escribe else "")
             hay = {t for _, t in await _filas(conn, serie, [symbol], _seg(dia), _seg(dia + UN_DIA))}
             (nombre, suma), = suyos.items()
@@ -860,7 +895,7 @@ async def _certifica_dia(conn: Any, serie: Serie, dia: date, sabe: dict[str, Any
                 if g["status"] != "unresolved" or g["feed_class"] != "cadence":
                     continue
                 que = f"{g['id']} {symbol} {serie.intervalo} {_dice(g['start_ts'].timestamp())} a {_dice(g['end_ts'].timestamp())}"
-                if motivo := _por_que_no(g, antes, hay, no, serie, dia, limite):
+                if motivo := _por_que_no(g, antes, hay, no, serie, dia, limite, tiene):
                     log(f"se queda abierto {que}: {motivo}")
                     fuera += 1
                     continue
@@ -870,7 +905,7 @@ async def _certifica_dia(conn: Any, serie: Serie, dia: date, sabe: dict[str, Any
                 if escribe:
                     await _cierra_hueco(conn, serie, symbol, dia, g, hay, json.dumps({"prueba": {
                         "pregunta": f"las velas de {serie.intervalo} que faltan de {symbol}, en el fichero de ordenes de la bolsa de ese dia",
-                        "fichero": f"{VISION}daily/aggTrades/{FUTURES_PAIR_MAP[symbol]}/{nombre}", "sha256": suma,
+                        "fichero": f"{VISION}daily/aggTrades/{FUTURES_PAIR_MAP[symbol]}/{nombre}", "sha256": suma, "velas": de_velas,
                         "visto": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}", "ordenes": [o.primera[0], o.ultima[0]],
                         "agujeros": [[_ms(a), _ms(b)] for a, b in o.faltas], "contesta": dicho, "lote": lote}}), contesta)
             if escribe:
@@ -898,7 +933,9 @@ async def certifica(conn: Any, red: Any, desde: date, hasta: date, intervalo: st
                 x = ficheros.ordenes(FUTURES_PAIR_MAP[symbol], dia, dia + UN_DIA)
                 if x is None:
                     raise Malo("el fichero no esta publicado")
-                sabe[symbol] = (*x, *lo_que_no_tiene(x[0], dia, serie.segundos))
+                no, contesta = lo_que_no_tiene(x[0], dia, serie.segundos)
+                publicadas, de_velas = las_publicadas(ficheros, FUTURES_PAIR_MAP[symbol], dia)
+                sabe[symbol] = (*x, no, contesta, la_bolsa_la_tiene(no, publicadas, serie.segundos), de_velas)
             except (R.Pendiente, Malo) as e:
                 log(f"sin mirar {symbol} {intervalo} {dia}: {e}")
                 sale = 2
