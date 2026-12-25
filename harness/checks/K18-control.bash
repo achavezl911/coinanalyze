@@ -223,6 +223,7 @@ caso "F1 prodsql no contesta: NOMED"           2 "prodsql no responde" "$G"
 # ventana al mismo sitio del que la toma el podador, podria volverse tautologico y aprobar
 # siempre. NO LO ES, y V4-V6 lo demuestran: lo que se compara es una CONFIGURACION contra un
 # HECHO MEDIDO EN LA BASE, asi que un podador muerto -span por encima de su ventana- condena.
+# La ultima pareja es una tabla sana en los dos lados: un espejo sin una sola tabla con filas es NO MEDIDO (CTL1 F4).
 guion_ventana() {  # <fichero> <span de futures_trades_agg> <span de futures_trades_realtime>
   cat > "$1" <<EOG
 prodsql	*canal_ok*	canal_ok
@@ -233,6 +234,8 @@ prodsql	*min(ts)*orderbook_snapshot*	7.5
 prodsql	*min(ts)*scalp_signal_snapshot*	73.5
 prodsql	*min(ts)*spot_trades_realtime*	2.5
 prodsql	*pipeline_heartbeat*	99
+espejosql	SELECT relname*	ohlcv 100000
+prodsql	SELECT relname*	ohlcv 100000
 EOG
 }
 
