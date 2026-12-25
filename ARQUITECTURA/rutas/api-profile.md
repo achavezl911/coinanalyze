@@ -43,11 +43,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1288`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:399`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:602`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -84,18 +84,21 @@ LEE:
   - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:592`
   - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:601`
   - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:602`
-  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:623`
+  - la llena `app.datos.data_gap.declara_libro_parado` (INSERT) — `app/datos/data_gap.py:626`
+  - la llena `app.datos.data_gap.adjunta_prueba` (UPDATE) — `app/datos/data_gap.py:638`
+  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:645`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1461`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1511`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
@@ -140,8 +143,8 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (49)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
 - `app.direccion.barras_de_sesiones` — `app/direccion.py:27`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:93`
 - `app.flujo_ventana._cubos` — `app/flujo_ventana.py:234`

@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1451 |
-| `available` | literal en app/interpretation.py:1448 |
-| `current_price` | literal en app/interpretation.py:1449 |
-| `decision` | literal en app/interpretation.py:1450 |
+| `active_zone` | literal en app/interpretation.py:1457 |
+| `available` | literal en app/interpretation.py:1454 |
+| `current_price` | literal en app/interpretation.py:1455 |
+| `decision` | literal en app/interpretation.py:1456 |
 | `intraday_source_interval` | literal en app/scalp_logic.py:1414 |
-| `live_pressure` | literal en app/interpretation.py:1454 |
-| `long_case` | literal en app/interpretation.py:1475 |
-| `method` | literal en app/interpretation.py:1489 |
-| `nearest_resistance` | literal en app/interpretation.py:1453 |
-| `nearest_support` | literal en app/interpretation.py:1452 |
-| `reason` | literal en app/interpretation.py:1335 |
-| `short_case` | literal en app/interpretation.py:1482 |
+| `live_pressure` | literal en app/interpretation.py:1460 |
+| `long_case` | literal en app/interpretation.py:1481 |
+| `method` | literal en app/interpretation.py:1495 |
+| `nearest_resistance` | literal en app/interpretation.py:1459 |
+| `nearest_support` | literal en app/interpretation.py:1458 |
+| `reason` | literal en app/interpretation.py:1341 |
+| `short_case` | literal en app/interpretation.py:1488 |
 | `symbol` | literal en app/scalp_logic.py:1413 |
-| `warning` | literal en app/interpretation.py:1514 |
-| `warnings` | literal en app/interpretation.py:1502 |
+| `warning` | literal en app/interpretation.py:1520 |
+| `warnings` | literal en app/interpretation.py:1508 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -43,22 +43,23 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1288`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:399`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:602`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1849`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:838`
   - la llena `app.scalp_collector._write_enteros` (INSERT) — `app/scalp_collector.py:867`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:918`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:982`
@@ -88,22 +89,22 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1355`
 
 <details><summary>Alcanzables de forma indirecta (14)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
 - `app.edad.es_actual` — `app/edad.py:18`
 - `app.edad.precio_actual` — `app/edad.py:22`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1133`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1228`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1139`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1234`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1326`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:47`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1332`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:49`
 - `app.presion.presion_viva` — `app/presion.py:34`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1278`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
@@ -122,7 +123,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -43,15 +43,15 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
-- `daily_verdict_outcome` — `sql/schema.sql:2532`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:941`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1288`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:399`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:602`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
+- `daily_verdict_outcome` — `sql/schema.sql:2537`, 10 columnas
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:988`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:784`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:831`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -88,7 +88,9 @@ LEE:
   - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:592`
   - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:601`
   - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:602`
-  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:623`
+  - la llena `app.datos.data_gap.declara_libro_parado` (INSERT) — `app/datos/data_gap.py:626`
+  - la llena `app.datos.data_gap.adjunta_prueba` (UPDATE) — `app/datos/data_gap.py:638`
+  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:645`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `external_macro_observation` — `sql/schema.sql:1434`, 5 columnas
@@ -122,17 +124,18 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1461`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1511`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `oi_bybit` — `sql/schema.sql:198`, 7 columnas
   - la llena `app.datos.oi_bybit.upsert` (INSERT) — `app/datos/oi_bybit.py:16`
   - la llena `app.datos.oi_bybit.repone` (INSERT) — `app/datos/oi_bybit.py:27`
@@ -207,16 +210,16 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-284 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+285 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.ai_context.build_ai_context` — `app/ai_context.py:1146`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:235`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
-<details><summary>Alcanzables de forma indirecta (281)</summary>
+<details><summary>Alcanzables de forma indirecta (282)</summary>
 
 - `app.ai_context._armar_sobre` — `app/ai_context.py:974`
 - `app.ai_context._corte_unico` — `app/ai_context.py:920`
@@ -241,7 +244,7 @@ Llamadas directas del handler:
 - `app.ai_context.verdict_history` — `app/ai_context.py:526`
 - `app.config.get_settings` — `app/config.py:456`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
-- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:277`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:304`
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:115`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:104`
 - `app.data_gaps._anula_diario` — `app/data_gaps.py:1883`
@@ -255,8 +258,8 @@ Llamadas directas del handler:
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1925`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1904`
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
 - `app.db._ingest_required_max_ages` — `app/db.py:47`
 - `app.db.ai_context_required_max_ages` — `app/db.py:63`
 - `app.db.estado_de_latido` — `app/db.py:171`
@@ -310,36 +313,36 @@ Llamadas directas del handler:
 - `app.giros._de_un_lado` — `app/giros.py:23`
 - `app.giros.giros` — `app/giros.py:36`
 - `app.giros.patron` — `app/giros.py:41`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1133`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1228`
-- `app.interpretation._consecutive_run` — `app/interpretation.py:701`
-- `app.interpretation._cvd_calendar` — `app/interpretation.py:726`
-- `app.interpretation._cvd_counts` — `app/interpretation.py:741`
-- `app.interpretation._cvd_coverage` — `app/interpretation.py:869`
-- `app.interpretation._cvd_missing` — `app/interpretation.py:981`
-- `app.interpretation._cvd_observation` — `app/interpretation.py:754`
-- `app.interpretation._cvd_range` — `app/interpretation.py:822`
-- `app.interpretation._cvd_rows` — `app/interpretation.py:715`
-- `app.interpretation._cvd_side` — `app/interpretation.py:926`
-- `app.interpretation._cvd_vuelve` — `app/interpretation.py:988`
-- `app.interpretation._cvd_window_ok` — `app/interpretation.py:747`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1139`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1234`
+- `app.interpretation._consecutive_run` — `app/interpretation.py:707`
+- `app.interpretation._cvd_calendar` — `app/interpretation.py:732`
+- `app.interpretation._cvd_counts` — `app/interpretation.py:747`
+- `app.interpretation._cvd_coverage` — `app/interpretation.py:875`
+- `app.interpretation._cvd_missing` — `app/interpretation.py:987`
+- `app.interpretation._cvd_observation` — `app/interpretation.py:760`
+- `app.interpretation._cvd_range` — `app/interpretation.py:828`
+- `app.interpretation._cvd_rows` — `app/interpretation.py:721`
+- `app.interpretation._cvd_side` — `app/interpretation.py:932`
+- `app.interpretation._cvd_vuelve` — `app/interpretation.py:994`
+- `app.interpretation._cvd_window_ok` — `app/interpretation.py:753`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:162`
-- `app.interpretation._memory_absent` — `app/interpretation.py:540`
-- `app.interpretation._memory_days` — `app/interpretation.py:492`
-- `app.interpretation._memory_features` — `app/interpretation.py:503`
-- `app.interpretation._memory_reason` — `app/interpretation.py:556`
-- `app.interpretation._minutos` — `app/interpretation.py:865`
+- `app.interpretation._memory_absent` — `app/interpretation.py:546`
+- `app.interpretation._memory_days` — `app/interpretation.py:498`
+- `app.interpretation._memory_features` — `app/interpretation.py:509`
+- `app.interpretation._memory_reason` — `app/interpretation.py:562`
+- `app.interpretation._minutos` — `app/interpretation.py:871`
 - `app.interpretation._pendiente_corta` — `app/interpretation.py:177`
-- `app.interpretation._percentile` — `app/interpretation.py:485`
-- `app.interpretation._session_days` — `app/interpretation.py:689`
-- `app.interpretation._since` — `app/interpretation.py:1001`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:934`
-- `app.interpretation.cvd_swing_read` — `app/interpretation.py:1009`
+- `app.interpretation._percentile` — `app/interpretation.py:491`
+- `app.interpretation._session_days` — `app/interpretation.py:695`
+- `app.interpretation._since` — `app/interpretation.py:1007`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:940`
+- `app.interpretation.cvd_swing_read` — `app/interpretation.py:1015`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:206`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:567`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:573`
 - `app.interpretation.notas_de_lo_callado` — `app/interpretation.py:273`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1326`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1332`
 - `app.interpretation.racha_diaria` — `app/interpretation.py:191`
 - `app.liq_escucha._lectura` — `app/liq_escucha.py:90`
 - `app.liq_escucha._silencios` — `app/liq_escucha.py:29`
@@ -363,25 +366,26 @@ Llamadas directas del handler:
 - `app.medidas_precio.signo_publicado` — `app/medidas_precio.py:122`
 - `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
 - `app.medidas_precio.vol_realizada` — `app/medidas_precio.py:90`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1108`
-- `app.metrics._de_un_feed` — `app/metrics.py:1005`
-- `app.metrics._margen` — `app/metrics.py:1167`
-- `app.metrics._minutos_tocados` — `app/metrics.py:1018`
-- `app.metrics._pone_margenes` — `app/metrics.py:1179`
-- `app.metrics._recordado` — `app/metrics.py:1036`
-- `app.metrics._recuerda` — `app/metrics.py:1030`
-- `app.metrics._volumenes` — `app/metrics.py:1116`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:1041`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
-- `app.metrics.corte_de_las_liquidaciones` — `app/metrics.py:430`
-- `app.metrics.current_nyse_start` — `app/metrics.py:64`
-- `app.metrics.enmascara_para_leer` — `app/metrics.py:885`
-- `app.metrics.lo_que_mueven` — `app/metrics.py:1156`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:1013`
-- `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:47`
-- `app.metrics.sesiones_con_hueco` — `app/metrics.py:874`
-- `app.metrics.session_bounds` — `app/metrics.py:75`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1142`
+- `app.metrics._de_un_feed` — `app/metrics.py:1039`
+- `app.metrics._margen` — `app/metrics.py:1201`
+- `app.metrics._minutos_tocados` — `app/metrics.py:1052`
+- `app.metrics._pone_margenes` — `app/metrics.py:1213`
+- `app.metrics._recordado` — `app/metrics.py:1070`
+- `app.metrics._recuerda` — `app/metrics.py:1064`
+- `app.metrics._ventanas_sin_dato` — `app/metrics.py:435`
+- `app.metrics._volumenes` — `app/metrics.py:1150`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:1075`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.corte_de_las_liquidaciones` — `app/metrics.py:444`
+- `app.metrics.current_nyse_start` — `app/metrics.py:66`
+- `app.metrics.enmascara_para_leer` — `app/metrics.py:919`
+- `app.metrics.lo_que_mueven` — `app/metrics.py:1190`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:1047`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:49`
+- `app.metrics.sesiones_con_hueco` — `app/metrics.py:908`
+- `app.metrics.session_bounds` — `app/metrics.py:77`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_de_sesion` — `app/oi_monedas.py:51`
 - `app.oi_monedas.cambio_de_ventana` — `app/oi_monedas.py:79`
@@ -520,7 +524,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:145` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -594,7 +598,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
-| _… y 260 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 261 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.
