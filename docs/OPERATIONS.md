@@ -365,6 +365,9 @@ coin-op repone-velas --desde 2026-08-18 --hasta 2026-12-23 --intervalo ratio
   `distintas=0 faltan=0`. `ratio` no usa lo recibido: pide sus propios ficheros, que son pequeños.
 - Se para, sin escribir, si `sobran` no es 0, si en una `distinta` nuestro volumen es mayor que el de la bolsa, si un «sin juzgar» da un motivo
   que no se esperaba o si sale con 1.
+- La de `1min` mira además las de `5min`, `4hour` y `daily` y las sesiones cerradas que contienen los minutos que cambia, o que cambió en otra
+  corrida (los dice su marca), y las deja con su suma por poco que se aparten: cada grupo es un lote suyo, con su `--deshace`. Una sesión solo
+  se toca si sus dos días entran en el tramo y tiene todas sus velas; si no, la línea dice qué falta y la salida es 2.
 - Después de las cuatro de vela, K137 tiene que salir verde.
 - Después, una pasada horaria de `daily` (la hora está en `metric_baseline.updated_at`) y, con las velas ya buenas,
   `coin-op repone-sesiones` para las sesiones cerradas que las usan; al acabar, K81 en verde. `coin-op repara-diario` no sirve para esto:
@@ -1185,7 +1188,11 @@ colector, en la suma, en la orden y en K81: `entero_sql` de `app/minuto_entero.p
    `futures_trades_agg` de la última semana (la tabla guarda 168 h) que rehace, con la misma cuenta que el colector.
 2. Con `--escribe`, lo hace: un mes, un lote, con su copia en la misma carpeta que las demás de `repone-sesiones`. La segunda vez,
    `cambiadas=0`. Sale con 2 si alguna sesión se queda «sin probar»: su cifra no se toca.
-3. `coin-op repone-sesiones --deshace LOTE` (y `--escribe`) devuelve las filas y los minutos de ese lote, o nada si algo cambió después.
+3. `coin-op repone-sesiones --deshace LOTE` (y `--escribe`) devuelve las filas, los minutos y los huecos de ese lote, o nada si algo cambió después.
+
+La misma orden cierra los huecos de `futures_trades` que ya no lo son: con todos sus minutos enteros en una de las dos capturas y contados en la
+cifra de sus sesiones, pasan a repuestos y `/api/daily` deja de tapar esa cifra. Cada hueco abierto del tramo sale en una línea, con lo que le
+falta si se queda. Los de las últimas 24 horas se quedan siempre: tapan también las ventanas cortas.
 
 Una cifra guardada solo se cambia si los minutos sin probar llevan como mucho el 1 % del volumen de la sesión y si la nueva acierta más. Eso
 lo dicen las velas de 1 min de Binance sumadas a lo de Bybit: la línea «se queda» da las tres cifras y la duda, y con ella no hay nada que
