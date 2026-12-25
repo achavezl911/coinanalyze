@@ -208,8 +208,11 @@ if [ "${#fallos[@]}" -eq 0 ]; then
   exit 0
 fi
 for f in "${fallos[@]}"; do printf '  %s\n' "$f"; done
-case "${fallos[*]}" in
-  *NOMED*) printf 'NO MEDIDO: %d incidencias en %s, alguna por canal\n' "${#fallos[@]}" "$DONDE"; exit 2 ;;
-esac
-printf 'ROJO: %d desajustes de ventana en %s · ts::date usa la TZ de sesion, no UTC\n' "${#fallos[@]}" "$DONDE"
+# LO DECIDIBLE VA ANTES (A54, y CTL1): un brazo sin medir no se come el desajuste que otro SI midio.
+sin_canal=$(printf '%s\n' "${fallos[@]}" | grep -c ': NOMED ' || true)
+if [ "$sin_canal" -eq "${#fallos[@]}" ]; then
+  printf 'NO MEDIDO: %d incidencias en %s, todas por canal\n' "${#fallos[@]}" "$DONDE"; exit 2
+fi
+printf 'ROJO: %d desajustes de ventana en %s · ts::date usa la TZ de sesion, no UTC%s\n' "$((${#fallos[@]} - sin_canal))" "$DONDE" \
+  "$([ "$sin_canal" -eq 0 ] || printf ' · y %d sin medir por canal' "$sin_canal")"
 exit 1
