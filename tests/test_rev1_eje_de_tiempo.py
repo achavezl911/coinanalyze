@@ -457,3 +457,71 @@ async def test_el_rango_con_una_muestra_no_dice_cero(segundos):
         else:
             assert (d["ventana"]["muestras_oi"], d["ventana"]["oi_pct"], prueba["cifra"]) == (1, None, "N/D")
             assert prueba["dice"] == "una sola muestra de OI" and "hay una" in prueba["no_vota_porque"]
+
+
+# --------------------------------------------------------------------------------------------------------------- los hermanos
+@pytest.mark.parametrize("falta", [16, 8], ids=["falta_una_de_las_tres", "control_falta_una_vieja"])
+async def test_tendencia_de_3_dias_contra_la_sesion_de_hace_3_dias(falta):
+    """Sin la sesion de hace 3 dias no hay momentum ni cambio del interes abierto de 3 dias: antes salian de la de hace 4."""
+    async with mercado("daily_session_agg", "ohlcv", "spot_trades_realtime", "futures_trades_realtime", "spot_trades_agg",
+                       "futures_trades_agg", "open_interest") as c:
+        await diarias(c, [i for i in range(21) if i != falta + 1])
+        await c.execute("UPDATE daily_session_agg SET oi_open=1e9,oi_close=1e9,oi_low=1e9,oi_high=1e9,oi_5m_samples=288")
+        m = (await sl.trend_matrix(c, S, as_of=T))["timeframes"]
+        assert m["1d"]["momentum_pct"] == round((96000 / 95200 - 1) * 100, 3)
+        if falta == 16:
+            assert (m["3d"]["momentum_pct"], m["3d"]["oi_change_pct"]) == (None, None)
+        else:
+            assert m["3d"]["momentum_pct"] == round((96000 / 93600 - 1) * 100, 3)
+            assert m["3d"]["oi_change_pct"] == round((93600 / 96000 - 1) * 100, 2)
+
+
+@pytest.mark.parametrize(("antes", "hay"), [(61, True), (63, True), (64, False), (90, False)])
+async def test_el_precio_al_empezar_no_es_el_de_otra_ventana(antes, hay):
+    """La vela de antes del principio puede llevar el retraso que se le perdona a la ultima, 3 minutos; mas, ya es otra ventana."""
+    async with mercado("ohlcv") as c:
+        for m in (1, 2, antes):
+            await precio(c, T - m * MIN, 80000)
+        assert (await sl._precio_al_empezar(c, S, 3600, T) is not None) is hay
+
+
+@pytest.mark.parametrize("hueco", [None, 16, 5], ids=["enteras", "sin_la_de_hace_15", "falta_una_de_dentro"])
+async def test_estructura_los_15_minutos_son_15_minutos(hueco):
+    """El precio cayo hace 17 minutos y desde hace 15 sube: contando filas, un hueco dentro lo comparaba con el de antes de caer."""
+    async with mercado("ohlcv", "liquidations_realtime", "futures_trades_realtime", "futures_trades_agg", "open_interest", "liquidations",
+                       "daily_session_agg") as c:
+        for m in range(1, 41):
+            if m != hueco:
+                await precio(c, T - m * MIN, 90000 if m > 16 else 80000 - m)
+        capa = (await sl.market_structure(c, S, as_of=T))["layers"][0]
+        assert capa["components"]["px15m"] == (None if hueco == 16 else True if "up" not in capa else "up")
+
+
+@pytest.mark.parametrize("marcas", [(0, 48), (47, 48), (3, 48), (2, 50)], ids=["dos_a_4_h", "dos_vecinas", "falta_la_primera", "llega_tarde"])
+async def test_estructura_el_interes_abierto_de_4_h_pide_dos_muestras_a_4_h(marcas):
+    """La ultima muestra es la de T-5 min menos lo que llegue tarde; su pareja, la de 4 h antes."""
+    async with mercado("ohlcv", "liquidations_realtime", "futures_trades_realtime", "futures_trades_agg", "open_interest", "liquidations",
+                       "daily_session_agg") as c:
+        for m in range(1, 300):
+            await precio(c, T - m * MIN, 80000 - m)
+        primera, ultima = marcas
+        a, b = (T - 250 * MIN, T - 10 * MIN) if marcas == (0, 48) else (T - 255 * MIN, T - 15 * MIN) if marcas == (2, 50) else (
+            T - 5 * MIN - (ultima - primera) * 5 * MIN, T - 5 * MIN)
+        for t, monedas in ((a, 100), (b, 200)):
+            await vela(c, t, 80000, 10, "5min")
+            await c.execute(open_interest.UPSERT_SQL, t, S, "5min", *[monedas * 80000] * 4)
+        capa = (await sl.market_structure(c, S, as_of=T))["layers"][1]
+        assert (capa["components"]["oi"] is not None) is (marcas in ((0, 48), (2, 50)))
+
+
+async def test_el_precio_de_15_minutos_de_las_barreras_no_sale_de_una_vela():
+    async with mercado("ohlcv", "spot_trades_agg", "futures_trades_agg", "orderbook_snapshot", "daily_session_agg") as c:
+        ahora = await c.fetchval("SELECT date_trunc('minute',now())")
+        base = 80000.0
+        for i in range(130):
+            await vela(c, ahora.replace(hour=0, minute=0) - (i + 1) * DIA, base + 100 * (i % 5), 100, "daily")
+        await vela(c, ahora - MIN, base)
+        movio = (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"]
+        assert movio is None
+        await vela(c, ahora - 14 * MIN, base / 1.01)
+        assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(1.0)

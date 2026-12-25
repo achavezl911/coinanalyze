@@ -190,10 +190,10 @@ async def test_estructura_con_velas_viejas_y_con_todas(conn):
     r = await market_structure(conn, BTC, CORTE)
     assert [c["bias"] for c in r["layers"]] == ["alcista", "neutral", "alcista"] and r["alignment"] == "mixto"
     await conn.executemany("INSERT INTO open_interest(ts,symbol,interval,oi_open,oi_high,oi_low,oi_close) VALUES($1,$2,'5min',$3,$3,$3,$3)",
-                           [(CORTE - 4 * HORA, BTC, 100.0), (CORTE - 10 * MIN, BTC, 110.0)])
+                           [(CORTE - 4 * HORA - 10 * MIN, BTC, 100.0), (CORTE - 10 * MIN, BTC, 110.0)])  # REV-1: a 4 h justas
     # PAN-2: con el precio de cada barra, que el OI se mide en monedas
     await conn.executemany("INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) "
-                           "VALUES($1,$2,'5min',100,100,100,100,1,0.5,1,1)", [(CORTE - 4 * HORA, BTC), (CORTE - 10 * MIN, BTC)])
+                           "VALUES($1,$2,'5min',100,100,100,100,1,0.5,1,1)", [(CORTE - 4 * HORA - 10 * MIN, BTC), (CORTE - 10 * MIN, BTC)])
     r = await market_structure(conn, BTC, CORTE)
     assert [c["bias"] for c in r["layers"]] == ["alcista"] * 3 and r["alignment"] == "alineado_alcista"
 

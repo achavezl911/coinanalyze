@@ -1032,18 +1032,6 @@ def _complete_tail_values(rows: list, key: str, count: int) -> list[float] | Non
     return [value for value in values if value is not None]
 
 
-def _contiguous_measured_suffix(rows: list, key: str) -> list[tuple[object, float]]:
-    # Preserve the temporal axis: never cross the first missing value toward the past.
-    suffix: list[tuple[object, float]] = []
-    for row in reversed(rows):
-        value = as_float(row[key])
-        if value is None:
-            break
-        suffix.append((row, value))
-    suffix.reverse()
-    return suffix
-
-
 # EL TRAMO DE CADA CAPA, EN UN SOLO SITIO. Antes eran tres literales sueltos dentro de
 # market_structure; el glosario del sobre (field_disambiguation) los recibe de aqui por
 # argumento, asi que no puede quedarse viejo si alguien mueve un tramo. Los valores son
@@ -1120,7 +1108,7 @@ async def market_structure(
     """
     cutoff = await resolve_matrix_as_of(conn, as_of)
     m1_rows = await conn.fetch(
-        "SELECT high, low, close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
+        "SELECT ts, high, low, close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
         "AND ts <= $2::timestamptz-interval '1 minute' AND EXISTS (SELECT 1 FROM ohlcv v WHERE v.symbol=$1 "  # sin una vela
         "AND v.interval='1min' AND v.ts > $2::timestamptz-interval '15 minutes' AND v.ts <= $2) "  # en el tramo, no vota
         "ORDER BY ts DESC LIMIT 120",
@@ -1152,13 +1140,11 @@ async def market_structure(
     )
     daily = [dict(r) for r in reversed(daily_rows)]
 
-    def px_change(rows: list, back: int) -> float | None:
-        if len(rows) <= back:
-            return None
-        last, prev = as_float(rows[-1]["close"]), as_float(rows[-1 - back]["close"])
-        if last is None or prev is None:
-            return None
-        return last - prev
+    def px_change(rows: list, hace: timedelta, hora: str = "bucket") -> float | None:
+        """Contra la barra que empieza JUSTO `hace` antes de la ultima (REV-1): contar filas cruzaba los huecos."""
+        cierres = {r[hora]: as_float(r["close"]) for r in rows}
+        last, prev = (cierres.get(rows[-1][hora] - d) if rows else None for d in (timedelta(0), hace))
+        return last - prev if last is not None and prev is not None else None
 
     # ---- micro (1m-15m)
     liq_rt = await conn.fetchrow(
@@ -1177,7 +1163,7 @@ async def market_structure(
         _pivot_structure([r["high"] for r in m1], [r["low"] for r in m1]) if len(m1) > 10 else None
     )
     juicio = await juzga(conn, "futures_trades_realtime", symbol, (900, 3600, 14400), cutoff, sumar=True)  # las tres de una lectura
-    cvd15m, px15m = await _cvd_fut_window(conn, symbol, 900, cutoff, juicio), px_change(m1, 15)
+    cvd15m, px15m = await _cvd_fut_window(conn, symbol, 900, cutoff, juicio), px_change(m1, timedelta(minutes=15), "ts")
     micro = _structure_layer(
         "micro",
         _MS_LAYER_HORIZONS["micro"],
@@ -1192,15 +1178,18 @@ async def market_structure(
 
     # ---- mid (30m-4h)
     oi_rows = await conn.fetch(
-        f"SELECT oi.oi_close, {precio_de_barra_sql('oi')} AS precio FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' "
-        "AND oi.ts >= $2::timestamptz-interval '250 minutes' AND oi.ts <= $2::timestamptz-interval '5 minutes' ORDER BY oi.ts",
+        f"SELECT oi.ts, oi.oi_close, {precio_de_barra_sql('oi')} AS precio FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' "
+        "AND oi.ts >= $2::timestamptz-interval '265 minutes' AND oi.ts <= $2::timestamptz-interval '5 minutes' ORDER BY oi.ts",
         symbol,
         cutoff,
     )
-    oi_vals = [monedas(r["oi_close"], r["precio"]) for r in oi_rows]
-    px4h = px_change(m15, 16)
+    oi_por_ts = {r["ts"]: monedas(r["oi_close"], r["precio"]) for r in oi_rows}
+    oi_ts = [t for t in oi_por_ts if t >= cutoff - timedelta(minutes=250)]
+    oi_vals = [oi_por_ts[t] for t in oi_ts]
+    px4h = px_change(m15, timedelta(hours=4))
     oi_conf = None
-    oi_4h = cambio_pct(oi_vals[0], oi_vals[-1]) if oi_vals else None
+    # REV-1: dos muestras a 4 h, no la primera y la ultima que haya. Si la ultima llega tarde, su pareja es la de 4 h antes de ella.
+    oi_4h = cambio_pct(oi_por_ts.get(min(oi_ts[0], oi_ts[-1] - timedelta(hours=4))), oi_vals[-1]) if oi_ts else None
     if oi_4h is not None and oi_4h > 0 and px4h is not None and px4h != 0:
         oi_conf = (
             px4h > 0
@@ -1461,8 +1450,9 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
           WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
             AND ts >= now()-interval '15 minutes'
         ), price AS (
-          SELECT (array_agg(close ORDER BY ts ASC))[1] AS first_px,
-                 (array_agg(close ORDER BY ts DESC))[1] AS last_px
+          -- REV-1: a cada extremo, lo que se le perdona a la ultima vela; con una sola, el «cambio de 15 minutos» era 0
+          SELECT (array_agg(close ORDER BY ts ASC) FILTER (WHERE ts < now()-interval '12 minutes'))[1] AS first_px,
+                 (array_agg(close ORDER BY ts DESC) FILTER (WHERE ts > now()-interval '4 minutes'))[1] AS last_px
           FROM ohlcv
           WHERE symbol=$1 AND interval='1min' AND ts >= now()-interval '15 minutes'
         ), book AS (
@@ -5935,15 +5925,16 @@ _TREND_TF = (
 
 async def _precio_al_empezar(conn: asyncpg.Connection, symbol: str, sec: int, cutoff: datetime) -> float | None:
     """El cierre con el que empieza la ventana. None si la ventana no tiene ni una vela: el precio de ahora seria ese
-    MISMO cierre, y su 0 % diria «no se movio» de un precio que nadie miro."""
+    MISMO cierre, y su 0 % diria «no se movio» de un precio que nadie miro. Y None si a su principio no hay una vela a menos de lo que
+    se le perdona a la ultima (REV-1): la de mas atras es de otra ventana."""
     return as_float(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-            "AND ts <= $2::timestamptz-($3::int*interval '1 second') "
+            "AND ts <= $2::timestamptz-($3::int*interval '1 second') AND ts >= $2::timestamptz-($3::int*interval '1 second')-$4::interval "
             "AND EXISTS (SELECT 1 FROM ohlcv v WHERE v.symbol=$1 AND v.interval='1min' "
             "AND v.ts > $2::timestamptz-($3::int*interval '1 second') AND v.ts <= $2::timestamptz-interval '1 minute') "
             "ORDER BY ts DESC LIMIT 1",
-            symbol, cutoff, sec,
+            symbol, cutoff, sec, PRICE_CADENCE + PRECIO_HOLGURA,
         )
     )
 
@@ -6014,21 +6005,17 @@ async def trend_matrix(
         else:
             flow_status = "daily_aggregate"
             n = unit
-            ds = [daily[i] for i in range(len(daily) - 1, -1, -n)][::-1]
-            closes = [value for _, value in _contiguous_measured_suffix(ds, "price_close")]
             barras = barras_de_sesiones(daily, n)
             if len(barras) >= 5:
                 st = _estructura_de_barras(barras, k=1)["state"]
             n_back = max(n, 1)
             cvd_tail = _complete_tail_values(daily, "cvd_spot_usd", n_back)
             cvd_flow = sum(cvd_tail) if cvd_tail is not None else None
-            # el OI debe medirse sobre las mismas n sesiones que el CVD: usar ds[0]
-            # tomaba el extremo de toda la ventana cargada (~60 sesiones).
-            if len(daily) > n_back:
-                oi_first = monedas(daily[-n_back - 1]["oi_close"], daily[-n_back - 1]["price_close"])
-                oi_last = monedas(daily[-1]["oi_close"], daily[-1]["price_close"])
-                oi_chg = cambio_pct(oi_first, oi_last)
-            mom = (closes[-1] / closes[-2] - 1) * 100 if len(closes) >= 2 else None
+            # El OI y el momentum, contra la sesion de n DIAS antes (REV-1): la de n filas mas atras es otra si falta una.
+            por_dia = {d["session_date"]: d for d in daily}
+            if antes := por_dia.get(daily[-1]["session_date"] - timedelta(days=n_back)) if daily else None:
+                oi_chg = cambio_pct(monedas(antes["oi_close"], antes["price_close"]), monedas(daily[-1]["oi_close"], daily[-1]["price_close"]))
+                mom = cambio_pct(as_float(antes["price_close"]), as_float(daily[-1]["price_close"]))
             # En 1d/3d el flujo es CVD spot puro: es una sola pata, no hay confirmacion
             # cruzada que medir, asi que el voto sale directo de su signo.
             if cvd_flow is not None:
