@@ -58,8 +58,8 @@ Llamadas directas del handler:
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:114`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:103`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.estructura._session_window` — `app/rutas/estructura.py:99`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
@@ -95,7 +95,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | — | `app/rutas/estructura.py:454` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -108,7 +108,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:161` | — |
 | **herramientas** | `tools/dato_sintetico.py:65`, `tools/dato_sintetico.py:66` | `tools/dato_sintetico.py:283` |
-| **panel** | `static/js/07-decision-y-ciclos.js:555` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:560` | — |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:121`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:177` _(+1)_ | `tests/test_pr21_point_in_time.py:15`, `tests/test_rutas_estructura.py:93` |
 
 **La llama el panel: es superficie de producto.**

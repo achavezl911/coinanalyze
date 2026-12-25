@@ -21,7 +21,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_session_date`](#-session-date) | 260 | 3 | **0** | 0 | **3** |
 | [`_signed_balance`](#-signed-balance) | 184 | 3 | **0** | 0 | **3** |
 | [`detect_latest_range`](#detect-latest-range) | 105 | 3 | **0** | 0 | **3** |
-| [`wyckoff_auto_read`](#wyckoff-auto-read) | 457 | 3 | **0** | 0 | **3** |
+| [`wyckoff_auto_read`](#wyckoff-auto-read) | 464 | 3 | **0** | 0 | **3** |
 
 ## _atr_abs
 
@@ -71,7 +71,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _bias_read
 
@@ -350,7 +350,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## wyckoff_auto_read
 
-`app/wyckoff.py:457` · clave completa `app.wyckoff.wyckoff_auto_read`
+`app/wyckoff.py:464` · clave completa `app.wyckoff.wyckoff_auto_read`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
