@@ -139,7 +139,7 @@ else:
           "WHERE f.fin <= now() - interval '42 minutes') "
           "SELECT json_build_object('comparadas', count(*), 'difieren', count(*) FILTER (WHERE abs(ao - o) > 1e-9 OR abs(ah - h) > 1e-9 OR abs(al - l) > 1e-9 OR abs(ac - c) > 1e-9 OR ao IS NULL)) FROM a")
 PY
-consulta "$(cat "$D/velas.sql")" > "$D/velas.json" 2>/dev/null || echo '{"comparadas": 0, "difieren": 0}' > "$D/velas.json"
+consulta "$(cat "$D/velas.sql")" > "$D/velas.json" 2>/dev/null || echo '{"comparadas": null, "difieren": null}' > "$D/velas.json"
 
 # f: la retencion del ohlcv 1min de 140, como la leen K104 y K67 (env de 140; si no esta, el defecto)
 case "$SUJETO" in
