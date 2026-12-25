@@ -132,7 +132,8 @@ async def test_un_precio_plano_medido_si_es_neutral(conn):
 @pytest.mark.parametrize(("ultima", "sesgo_15m", "momento"), [
     (CORTE - 3 * DIA, None, None),       # existe, y es de hace tres dias
     (CORTE - 15 * MIN, None, None),      # la que abre la ventana es la referencia, no una vela de dentro
-    (CORTE - 14 * MIN, "alcista", 0.01)])  # la primera de dentro
+    (CORTE - 14 * MIN, None, None),      # de dentro, pero LEC-1 (REV1-N4): con mas de tres minutos ya no es el precio de ahora
+    (CORTE - 3 * MIN, "alcista", 0.113)])  # la mas vieja que lo es
 async def test_la_vela_vieja_no_vota_y_el_borde_es_exacto(conn, ultima, sesgo_15m, momento):
     await _velas(conn, ultima - 10 * HORA, ultima, sube=0.01)
     r = await trend_matrix(conn, BTC, CORTE)
