@@ -131,18 +131,32 @@ async def test_c2_agregado_de_63586_con_0_eventos_no_escribe(conn) -> None:
     assert await _huecos(conn) == []
 
 
-async def test_c2_hora_ya_cubierta_por_un_collector_outage_no_escribe(conn) -> None:
+@pytest.mark.parametrize("desde, hasta, monedas, escribe", [
+    (-30, 60, 3, False),  # la hora entera, las tres: ya esta dicho
+    (-30, 59, 3, True),  # le falta un minuto
+    (1, 60, 3, True),
+    (-30, 60, 2, True),  # a una moneda no la cubre nadie
+    (-30, 20, 1, True),  # lo que fijaba esta prueba hasta OJO3-03: un corte de 20 min tapaba la hora
+])
+async def test_c2_hora_ya_cubierta_por_un_collector_outage_no_escribe(conn, desde, hasta, monedas, escribe) -> None:
+    """Solo si la cubre ENTERA y a las tres monedas (OJO3-03). Con menos, la hora se declara y el canal se reabre."""
     recien = _hora_actual() - timedelta(hours=1)
     await _certifica(conn, _hora_actual())
     await _agregado(conn, recien, 300_000)
     await _eventos(conn, recien, "binance", 9)
-    await record_event_stream_loss(
-        conn, feed="liquidations", exchange="bybit", market="perpetual", symbol=SIMBOLOS[0],
-        start=recien - timedelta(minutes=30), end=recien + timedelta(minutes=20), evidence_type="collector_outage",
-        detection_reason="plantado", detection_source="scalp_collector.reconnect")
+    for symbol in SIMBOLOS[:monedas]:
+        await record_event_stream_loss(
+            conn, feed="liquidations", exchange="bybit", market="perpetual", symbol=symbol,
+            start=recien + timedelta(minutes=desde), end=recien + timedelta(minutes=hasta), evidence_type="collector_outage",
+            detection_reason="plantado", detection_source="scalp_collector.reconnect")
 
-    assert await mudo.vuelta(conn, ahora=_hora_actual() + timedelta(minutes=10), symbols=SIMBOLOS) == set()
-    assert [f["evidence_type"] for f in await _huecos(conn)] == ["collector_outage"]
+    for _ in range(2):  # y a la segunda vuelta la hora ya esta cubierta por su propia fila
+        reabre = await mudo.vuelta(conn, ahora=_hora_actual() + timedelta(minutes=10), symbols=SIMBOLOS)
+        assert reabre == ({"bybit"} if escribe else set())
+        escribe_ya, escribe = escribe, False
+        propias = [f for f in await _huecos(conn) if f["detection_source"] == mudo.FUENTE]
+        assert [(f["symbol"], f["start_ts"], f["end_ts"]) for f in propias] == (
+            [(s, recien, recien + timedelta(hours=1)) for s in SIMBOLOS] if propias or escribe_ya else [])
 
 
 async def test_c2_hora_sin_certificar_no_se_juzga_y_se_juzga_al_completarse(conn) -> None:
