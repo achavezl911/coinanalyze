@@ -339,7 +339,7 @@
     },
     "institutional_flows": {
      "available,configured": "bool",
-     "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,materiality_threshold_usd": "num",
+     "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
      "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
      "interpretation": "texto"
     },
@@ -1327,7 +1327,7 @@
     },
     "institutional_flows": {
      "available,configured": "bool",
-     "btc_closes_ausentes,btc_closes_usados": 0,
+     "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
      "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
      "interpretation": "texto",
      "materiality_threshold_usd": 100000000.0
@@ -2205,7 +2205,7 @@
       },
       "institutional_flows": {
        "available,configured": "bool",
-       "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,materiality_threshold_usd": "num",
+       "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
        "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
        "interpretation": "texto"
       },
@@ -2890,7 +2890,7 @@
      }
     }
    },
-   "rough_token_estimate": 40891,
+   "rough_token_estimate": 40911,
    "symbols": {
     "[]": {
      "absorption": {
@@ -3239,7 +3239,7 @@
       },
       "institutional_flows": {
        "available,configured": "bool",
-       "btc_closes_ausentes,btc_closes_usados": 0,
+       "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
        "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
        "interpretation": "texto",
        "materiality_threshold_usd": 100000000.0
@@ -5996,7 +5996,7 @@
    },
    "institutional_flows": {
     "available,configured": "bool",
-    "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,materiality_threshold_usd": "num",
+    "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
     "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
     "interpretation": "texto"
    },
@@ -6033,7 +6033,7 @@
    },
    "institutional_flows": {
     "available,configured": "bool",
-    "btc_closes_ausentes,btc_closes_usados": 0,
+    "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
     "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
     "interpretation": "texto",
     "materiality_threshold_usd": 100000000.0
