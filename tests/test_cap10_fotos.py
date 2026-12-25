@@ -66,3 +66,14 @@ def test_f_control_la_cinta_no_tiene_ese_fallo(salto):
         alm.anade(venue, ops, reloj, alm.lee(venue, ops, reloj))
     seg = [alm.segundos(venue, "BTC", t0 + 60 * k, t0 + 400 + salto) for k in range(75)]
     assert seg[0] == seg[1] == 60 and not any(seg[8:])
+
+
+@pytest.mark.parametrize(("fotos", "sale"), [(12, [60]), (11, [55]), (0, [])])
+def test_f_la_reposicion_del_minuto_sin_fotos_tampoco_dice_60(fotos, sale):
+    """libro_reposicion lleva sus propios segundos: los del mismo minuto, con la misma regla."""
+    from test_l67_reposicion import LARGO_A, LARGO_B, T, _bybit, _Uno
+    u, alm = _Uno(), lb.Almacen(T)
+    u.manda(_bybit("snapshot", 1, LARGO_B, LARGO_A), T - 5.0)
+    alm.n_fotos[u.lib.venue, u.lib.activo, T] = fotos
+    lb.recoge_reposicion(alm, [u.lib], T, T + 122.0, {})
+    assert [x[3] for x in alm.reposicion] == sale
