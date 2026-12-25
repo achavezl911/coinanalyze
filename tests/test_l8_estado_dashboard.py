@@ -129,6 +129,8 @@ async def _estado(c) -> tuple[int, dict]:
     app = FastAPI()
     app.include_router(contexto.router)
     app.state.pool = SimpleNamespace(acquire=adquirir)
+    contexto._BASE_RATE_FALLO.clear()
+    await contexto.calcula_tasa_base(app.state.pool, BTC)  # CERT1-N1: la cuenta ya no la hace la peticion, la hace una tarea
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://l8") as cli:
         r = await cli.get("/api/dashboard/state", params={"symbol": "BTC"})
     return r.status_code, r.json()
@@ -200,11 +202,11 @@ async def test_b_daily_atrasado_da_200_con_el_alcance_sin_dato_y_el_resto_igual(
     assert tb["alcance"]["motivo"].startswith("sin dato: ohlcv daily sin el cierre de ")
     # el resto del estado, el mismo que con la tasa base fuera del camino (un sustituto que no toca la base)
     async def sustituto(c, symbol):
-        return {"sustituto": True}
+        return {"sustituto": True, "as_of": "2026-12-25T10:00:00+00:00"}
 
     monkeypatch.setattr(contexto, "signal_base_rate", sustituto)
     codigo, sin = await _estado(conn)
-    assert codigo == 200 and sin["signal_base_rate"] == {"sustituto": True}
+    assert codigo == 200 and sin["signal_base_rate"] == {"sustituto": True, "as_of": "2026-12-25T10:00:00+00:00"}
     resto = [k for k in con if k != "signal_base_rate"]
     assert resto == [k for k in sin if k != "signal_base_rate"] and len(resto) == 8
     assert {k: con[k] for k in resto} == {k: sin[k] for k in resto}  # con el reloj parado, tambien los as_of
@@ -285,7 +287,8 @@ async def test_d_la_ruta_da_el_codigo_de_cada_salida(conn, monkeypatch, t, entra
     # L56-R: la frase de siempre y, detras, con que version del resultado se midio y con cuantas filas. SEN-1: y con que regla.
     assert tb["lectura"] == contexto.LECTURAS_TASA_BASE[codigo] + f" · regla {SCALP_SIGNAL_LOGIC_VERSION}, aun sin observaciones" + (
         " · resultado version 2, desde el punto medio de Binance: 300 filas, 100 guardadas y 200 calculadas sobre filas "
-        "de la version 1; 7 sin libro valido de Binance, no evaluables")
+        "de la version 1; 7 sin libro valido de Binance, no evaluables"
+        f" · calculado el {tb['as_of'][:10]} {tb['as_of'][11:16]} UTC")  # CERT1-N1: y a que hora se conto
     assert sorted(contexto.LECTURAS_TASA_BASE) == ["desventaja", "se_come", "sin_dato", "ventaja"]
 
 

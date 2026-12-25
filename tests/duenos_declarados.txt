@@ -117,3 +117,5 @@ funcion app.scalp_logic._swings pasa a app.giros.giros
 ruta /api/scalp/liquidations lee market_feed_health
 funcion app.orderflow._particion_hora pasa a app.orderflow_poda._particion_hora  # K132: app/orderflow.py, bajo 2.000
 funcion app.ingest._declara_liquidaciones escribe data_gap  # ING-1: declara el tramo de liquidaciones que el proveedor no trajo
+ruta /api/dashboard/state ya no lee signal_execution_snapshot  # CERT1-N1: la tasa base la cuenta vigila_tasa_base cada hora
+ruta /api/dashboard/state ya no lee signal_outcome  # CERT1-N1: lo mismo
