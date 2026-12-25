@@ -1174,8 +1174,10 @@ async def cvd_divergence(
                    count(fut) AS fut_minutos,count(spot) AS spot_minutos,
                    CASE WHEN count(fut) <> $5 THEN COALESCE(array_agg(ts) FILTER (WHERE fut IS NOT NULL),'{}') END AS fut_presentes,
                    CASE WHEN count(spot) <> $5 THEN COALESCE(array_agg(ts) FILTER (WHERE spot IS NOT NULL),'{}') END AS spot_presentes,
-                   -- los segundos que NO se oyeron de los minutos de contado que si estan (CAP-7: el que se corta en un reinicio tiene fila)
-                   SUM(sordos)::int AS spot_sordos
+                   -- los segundos que NO se oyeron de los minutos de contado que si estan (CAP-7: el que se corta en un reinicio tiene
+                   -- fila), y cuales se oyeron enteros
+                   SUM(sordos)::int AS spot_sordos,
+                   CASE WHEN SUM(sordos) > 0 THEN COALESCE(array_agg(ts) FILTER (WHERE sordos = 0),'{}') END AS spot_enteros
             FROM (
               SELECT generate_series(ini,fin,$3::interval) AS ts,NULL::float8 AS fut,NULL::float8 AS spot,NULL::int AS sordos FROM ventana
               UNION ALL
@@ -1185,7 +1187,7 @@ async def cvd_divergence(
               -- OJO al repetir esta consulta a mano: el simbolo de la pata de contado es el de websocket
               -- ('BTC'), no el de derivados ('BTCUSDT_PERP.A'). Con el de derivados da 0 filas y la pata
               -- parece muerta cuando esta sana.
-              SELECT ts,NULL,buy_vol_usd-sell_vol_usd,60-covered_seconds FROM spot_trades_agg
+              SELECT ts,NULL,buy_vol_usd-sell_vol_usd,60-LEAST(COALESCE(covered_seconds,0),60) FROM spot_trades_agg
               WHERE symbol=$2 AND exchange='combined' AND venue_count=2
                 AND (interval, ts) >= ('1min', (SELECT ini FROM ventana)) AND (interval, ts) < ('1min', (SELECT fin+$3::interval FROM ventana))
             ) minutos
@@ -1221,7 +1223,13 @@ async def cvd_divergence(
                     huecos[pata] = [
                         (datetime.fromisoformat(h["start"]), datetime.fromisoformat(h["end"])) for h in declarados
                     ]
-        result, tramos = divergencia_por_tramos(records(rows), bucket, huecos)
+        cubos = records(rows)
+        segundos = bucket.total_seconds()
+        for cubo in cubos:
+            # CAP7-N3 · V-12: con menos del 98 % de los segundos oidos el cubo no tiene cifra, como si le faltaran sus minutos cortos
+            if cubo["spot_sordos"] and not cobertura_suficiente(segundos - cubo["spot_sordos"], segundos):
+                cubo["spot_presentes"] = cubo["spot_enteros"]
+        result, tramos = divergencia_por_tramos(cubos, bucket, huecos)
         # FIN1-N2 · con una pata parada las dos curvas acaban ahi, y la ventana servida, que va de fila a fila, salia entera.
         data_gaps, incompleta = await patas_hasta_ahora(conn, rows, patas, bucket=bucket, limit=limit, ahora=_reloj())
         # K43 · esta ruta servia un ARRAY PELADO: no tenia donde declarar su ventana, que es
@@ -1246,11 +1254,7 @@ async def cvd_divergence(
                 ),
             )
             # El hueco declarado cuyos minutos si estan en la tabla no baja la cuenta, pero corta: tampoco es completa.
-            # Ni el cubo con un minuto de contado corto, si le falta mas del 2 % (la regla de app/flujo_ventana.py). Su cifra se sirve igual:
-            # cortar la suma de 48 h por siete segundos es otra decision (CAP7-N3).
-            segundos = bucket.total_seconds()
-            cortos = any(row["spot_sordos"] and not cobertura_suficiente(segundos - row["spot_sordos"], segundos) for row in rows)
-            if incompleta or cortos or any(tramo["missing_minutes"] for tramo in tramos):
+            if incompleta or any(tramo["missing_minutes"] for tramo in tramos):
                 cobertura["complete"] = False
     return {
         "symbol": selected,

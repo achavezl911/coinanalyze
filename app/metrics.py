@@ -943,7 +943,8 @@ SELECT p.minuto, e.usd, 1 + (
 FROM unnest($2::timestamptz[], $3::timestamptz[]) AS p(minuto, hora)
 CROSS JOIN LATERAL (
   SELECT buy_vol_usd + sell_vol_usd AS usd FROM spot_trades_agg
-  WHERE symbol = $1 AND exchange = 'combined' AND venue_count = 2 AND interval = '1min' AND ts = p.minuto LIMIT 1) e
+  WHERE symbol = $1 AND exchange = 'combined' AND venue_count = 2 AND interval = '1min' AND ts = p.minuto
+    AND covered_seconds >= $4::float8 * 60 LIMIT 1) e  -- V-12: el de un minuto corto no es su volumen, y pasaba por flojo
 WHERE e.usd IS NOT NULL
 """
 
@@ -1118,7 +1119,7 @@ async def _volumenes(
 ) -> list[dict[tuple[str, datetime], tuple[float | None, int | None]]]:
     """De cada sesion, el volumen en la otra pata de cada (feed, minuto) que falta y su puesto en la hora.
 
-    Sin puesto si en la otra pata tampoco esta: entonces es el del minuto mas fuerte de esa hora del reloj de Nueva York en las
+    Sin puesto si en la otra pata tampoco esta, o esta corto: entonces es el del minuto mas fuerte de esa hora del reloj de Nueva York en las
     20 sesiones que acaban en esta, o None si no queda ninguno.
     """
     faltan = [(k, feed, minuto) for k, suya in enumerate(sesiones) for feed, donde in suya["donde"].items() for minuto in donde]
@@ -1130,7 +1131,7 @@ async def _volumenes(
         for fila in await conn.fetch(VOLUMEN_EN_FUTUROS_SQL, symbol, pide, [align_down(m, 60 * MINUTO) for m in pide]):
             medidos["spot_trades", fila["minuto"]] = (fila["usd"], fila["puesto"])
     if pide := solo_en_una["ohlcv_1min"]:
-        for fila in await conn.fetch(VOLUMEN_EN_CONTADO_SQL, activo, pide, [align_down(m, 60 * MINUTO) for m in pide]):
+        for fila in await conn.fetch(VOLUMEN_EN_CONTADO_SQL, activo, pide, [align_down(m, 60 * MINUTO) for m in pide], COBERTURA_MINIMA):
             medidos["ohlcv_1min", fila["minuto"]] = (fila["usd"], fila["puesto"])
     horas: dict[tuple[int, str, datetime], int] = {}
     for k, feed, minuto in faltan:

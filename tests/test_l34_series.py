@@ -216,11 +216,12 @@ async def test_divergencia_con_un_minuto_ausente(conn, patas, minuto) -> None:
     ("5min", {32: 54}, True),             # 6 de 300, justo el 2 %
     ("5min", {31: 57, 32: 57, 33: 59}, False),  # se juntan los del cubo
     ("5min", {31: 57, 36: 56}, True),     # y no los de dos cubos
-    ("5min", {32: None}, True),           # no saberlo no es que falte
+    ("5min", {32: None}, False),          # CAB-1: sin cuenta de segundos no se sabe si se oyo, y no saberlo no vale por entero
     ("15min", {32: 53}, True),            # 7 de 900
 ])
 async def test_divergencia_con_un_minuto_de_contado_corto_no_dice_que_esta_completa(conn, interval, segundos, entera) -> None:
-    """CAP7-N9: desde CAP-7 el minuto que se corta en un reinicio tiene fila. La cifra sale igual; «complete» no."""
+    """CAP7-N9: desde CAP-7 el minuto que se corta en un reinicio tiene fila. CAP7-N3: por debajo del 98 % el cubo no tiene cifra, y si
+    llega, la respuesta es la misma."""
     await futuro(conn, range(-15, 62))
     await contado(conn, range(-15, 62))
     lo_que_hay = 12 if interval == "5min" else 5  # a 15min hay cinco cubos: pedir doce es una ventana que no esta entera
@@ -230,7 +231,14 @@ async def test_divergencia_con_un_minuto_de_contado_corto_no_dice_que_esta_compl
         assert await conn.execute("UPDATE spot_trades_agg SET covered_seconds=$2 WHERE ts=$1", T + m * MIN, s) == "UPDATE 1"
     r = await divergencia(conn, interval, lo_que_hay)
     assert r["coverage"]["served_window"].pop("complete") is entera and limpia["coverage"]["served_window"].pop("complete")
-    assert r == limpia
+    if entera:
+        assert r == limpia
+        return
+    malo = T + min(segundos) // 5 * 5 * MIN
+    antes, ahora = ({x["bucket"]: x for x in y["rows"]} for y in (limpia, r))
+    assert ahora[malo]["cvd_spot"] is None and antes[malo]["cvd_spot"] is not None
+    assert all(ahora[b]["cvd_fut"] is not None for b in antes)  # la otra pata no se toca
+    assert [m for t in r["tramos"] for x in t["missing_minutes"] for m in [x]] != []
 
 
 @pytest.mark.parametrize("pata", ["fut", "spot"])

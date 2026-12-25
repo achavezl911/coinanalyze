@@ -21,7 +21,8 @@ Ninguno paga la comision (P4) y el lado a 240 min es pequeno: nada de esto dice 
 
 Trampas de los datos (I18, REGLAS COMUNES): liquidations y open_interest de 5 min llevan el ts de APERTURA (el bloque se
 conoce 5 min despues; sin fila = 0); oi_close va en USD, asi que el cambio se mide NETO del precio; spot_trades_agg y
-futures_trades_agg traen un exchange `combined` = binance + bybit que no se suma con los demas.
+futures_trades_agg traen un exchange `combined` = binance + bybit que no se suma con los demas. El flujo de un bloque sin el 98 % de
+sus segundos oidos no es 0: falta (CAB-1, V-12).
 
 Lee la base de 140 que el bot ya lee, SOLO lectura. Aproximaciones: el delta de 5 min va por bloques alineados (I18 lo
 mide al cierre de cada minuto) y el tramo viejo del nivel de 7 d se relee cada hora (puede incluir hasta 59 min de mas).
@@ -53,6 +54,8 @@ MISMO_NIVEL_ATR = 0.25  # dos niveles a menos de esto son el mismo: se nombra el
 ATR_VELAS, ATR_MIN = 14, 15  # ATR = 14 velas de 15 min cerradas
 DIAS, DIAS_GRA = 30, 10
 ENFRIA_MIN, ENFRIA_RUPTURA_MIN = 30, 60
+# V-12, copiado de app/metrics.py (COBERTURA_MINIMA): importarlo traeria al bot la configuracion de la web. Lo ata una prueba
+BLOQUE_S, COBERTURA_MINIMA = 300, 0.98
 MENSAJE_MIN = 10  # un mensaje por activo cada 10 min como mucho: el retraso maximo de un aviso (AVISOS R1, H4)
 VELAS_LEIDAS = 1500  # 24 h + la hora que el nivel de 24 h deja fuera + el ATR
 AVISAN = ("LIQ", "GRA", "OI", "RUPTURA", "DIV")
@@ -121,14 +124,16 @@ SELECT (floor(extract(epoch FROM ts) / 60)::bigint)::int, compra, sum(usd)::floa
 """
 # por bloque de 5 min y exchange: el `combined` se descarta en Python (_por_bloque), donde lo ve la prueba
 SQL_FLUJO_PERP = """
-SELECT (floor(extract(epoch FROM ts) / 60)::bigint / 5 * 5)::int, exchange, sum(buy_vol_usd - sell_vol_usd)
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint / 5 * 5)::int, exchange, sum(buy_vol_usd - sell_vol_usd),
+       sum(least(coalesce(covered_seconds, 0), 60))
   FROM futures_trades_agg
  WHERE interval = '1min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
  GROUP BY 1, 2
 """
 SQL_FLUJO_CONT = """
-SELECT (floor(extract(epoch FROM ts) / 60)::bigint / 5 * 5)::int, exchange, sum(buy_vol_usd - sell_vol_usd)
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint / 5 * 5)::int, exchange, sum(buy_vol_usd - sell_vol_usd),
+       sum(least(coalesce(covered_seconds, 0), 60))
   FROM spot_trades_agg
  WHERE interval = '1min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
@@ -201,10 +206,12 @@ def _pctl0(xs: list, n: int, q: float) -> float:
 
 
 def _por_bloque(filas) -> dict:
-    """{bloque: delta} sumando los exchanges SIN `combined` (= binance + bybit: sumarlo cuenta doble)."""
+    """{bloque: delta} sumando los exchanges SIN `combined` (= binance + bybit: sumarlo cuenta doble). Solo los bloques oidos (V-12):
+    el `combined` lleva los segundos en que se oyo a las DOS bolsas, y con menos del 98 % de los 300 el bloque no esta. No es un 0."""
     out: dict = {}
-    for b, ex, x in filas:
-        if ex != "combined":
+    oidos = {int(b) for b, ex, _, s in filas if ex == "combined" and s is not None and float(s) >= COBERTURA_MINIMA * BLOQUE_S}
+    for b, ex, x, _ in filas:
+        if ex != "combined" and int(b) in oidos:
             out[int(b)] = out.get(int(b), 0.0) + float(x)
     return out
 
@@ -312,12 +319,14 @@ def senales(d: dict, activo: str, ahora: int) -> tuple[list[dict], list[str]]:
         out.append(_c("CONT", f"CONT|{int(compra)}", usd > 0 and usd >= co["cont"][compra], 1 if compra else -1,
                       f"{activo}: {usd / 1e6:.2f} M$ de {que} en {n} operaciones grandes de contado en 1 min, de los minutos mas"
                       " cargados de 10 dias", registro=True))
-    # DIV: contado y perpetuo del bloque, sin `combined`
-    dc, dpp = _por_bloque(d["cont"]).get(b, 0.0), _por_bloque(d["perp"]).get(b, 0.0)
-    out.append(_c("DIV", "DIV", dc * dpp < 0 and abs(dc) >= co["div_cont"] and abs(dpp) >= co["div_perp"], None,
-                  f"{activo}: el contado {'compra' if dc > 0 else 'vende'} {abs(dc) / 1e6:.2f} M$ en 5 min y el perpetuo hace lo"
-                  f" contrario ({abs(dpp) / 1e6:.2f} M$). / Los dos mercados tiran en sentidos opuestos; despues hay algo mas de"
-                  " movimiento, sin lado medido."))
+    # DIV: contado y perpetuo del bloque, sin `combined`. Sin uno de los dos no se juzga, ni SI ni NO, como el OI: el minuto llega
+    # a la tabla a los 3, asi que el bloque recien cerrado se juzga cuando esta entero
+    dc, dpp = _por_bloque(d["cont"]).get(b), _por_bloque(d["perp"]).get(b)
+    if dc is not None and dpp is not None:
+        out.append(_c("DIV", "DIV", dc * dpp < 0 and abs(dc) >= co["div_cont"] and abs(dpp) >= co["div_perp"], None,
+                      f"{activo}: el contado {'compra' if dc > 0 else 'vende'} {abs(dc) / 1e6:.2f} M$ en 5 min y el perpetuo hace lo"
+                      f" contrario ({abs(dpp) / 1e6:.2f} M$). / Los dos mercados tiran en sentidos opuestos; despues hay algo mas de"
+                      " movimiento, sin lado medido."))
     s = _serie(d["velas"])
     if s is None or ahora - s[1] > 3 or s[1] < b + 4:  # sin velas frescas no se juzga el precio (el centinela avisa del retraso)
         return out, ctx
@@ -342,6 +351,8 @@ def senales(d: dict, activo: str, ahora: int) -> tuple[list[dict], list[str]]:
     mov = c5[b] - v[b - 1][2]
     dperp = sum((2 * v[m][3] - v[m][4]) * v[m][2] for m in range(b, b + 5))
     for mercado, dl, um in (("perpetuo", dperp, co["abs_perp"]), ("contado", dc, co["abs_cont"])):
+        if dl is None:
+            continue
         sg = 1 if dl > 0 else -1
         out.append(_c("ABS", f"ABS|{mercado}|{sg}", dl != 0 and abs(dl) >= um and sg * mov <= ABS_QUIETO_ATR * atr, -sg,
                       f"{activo}: absorcion en {mercado}, delta {dl / 1e6:+.2f} M$ en 5 min y el precio {mov / atr:+.2f} ATR",
