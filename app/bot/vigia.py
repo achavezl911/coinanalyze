@@ -18,7 +18,7 @@ coinalyze-bot (en systemd 257 salta en CADA caida: BOT2.r1.onfailure en hechos.t
   informe  el semanal de la semana ISO, pasado su lunes a las 13:30Z (con la causa que dejo 143 si no llego)
   bybit    (remate 7) con Bybit activo y el bot latiendo, el ultimo tic de Bybit COMPLETO de hace <= BYBIT_MIN minutos: si
            la identidad o cualquier paso revienta cada minuto, el latido sigue y sin esto nadie lo veria. (Remate 8) sin
-           ningun tic, pasados BYBIT_MIN del arranque, tambien; y solo se da por resuelto con un tic completo reciente
+           ningun tic, o sin haber podido leer la clave que tiene (BOT-1), pasados BYBIT_MIN del arranque, tambien; y solo se da por resuelto con un tic completo reciente
   recupera (DATOS B) el latido del recuperador de huecos (scripts/recupera_huecos.py, RECUPERA_LATIDO): que late cada
            <= RECUPERA_MAX_MIN, y que ningun hueco recuperable sin recuperar se quede con < RECUPERA_RELOJ_H horas antes
            de salir del horizonte de la fuente. Sin el fichero (no instalado o ilegible), sin juzgar
@@ -68,7 +68,7 @@ from app.bot.informativas import (
     por_latido,
     vence,
 )
-from app.bot.servicio import PARTE_HORA_UTC, Telegram, js, semana_iso
+from app.bot.servicio import PARTE_HORA_UTC, SIN_CLAVE, Telegram, js, semana_iso
 from app.datos import bot as B
 
 LATIDO_MIN = 5
@@ -194,6 +194,13 @@ def problemas(ahora: datetime, unidad: dict | None, monitor: str | None, base_er
         out["latido"] = "el bot no ha latido nunca"
     elif ahora - latido > timedelta(minutes=latido_min):
         out["latido"] = f"el bot no late desde hace {int((ahora - latido).total_seconds() // 60)} min (ultimo {latido:%H:%MZ})"
+    elif isinstance(bybit, dict) and not bybit.get("activo") and not bybit.get("leida") and bybit.get("error") != SIN_CLAVE:
+        # (BOT-1) tiene clave y desde que arranco no ha podido ni leer sus permisos: no mira posiciones y nadie lo ha dicho. Una
+        # clave que Bybit juzgo y no vale trae «leida», y el bot ya lo aviso al juzgarla
+        arranque = _hora(bybit.get("arranque"))
+        if arranque and ahora - arranque > timedelta(minutes=BYBIT_MIN):
+            out["bybit"] = (f"el bot late pero no lee posiciones desde que arranco hace {int((ahora - arranque).total_seconds() // 60)} min"
+                            f" ({arranque:%H:%MZ}): {bybit.get('error') or 'aun no ha leido la clave de Bybit'}; ni avisos de stop ni evaluaciones")
     elif isinstance(bybit, dict) and bybit.get("activo"):  # late, pero ¿lee Bybit entero?
         tic, arranque = _hora(bybit.get("tic")), _hora(bybit.get("arranque"))
         if tic and ahora - tic > timedelta(minutes=BYBIT_MIN):
