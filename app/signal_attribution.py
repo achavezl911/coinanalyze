@@ -162,12 +162,15 @@ def _component_values_sql() -> str:
     The returned value is the exact signed component vote after the same
     [-1, +1] clamp used by score_component(). Positive is bullish, negative is
     bearish, zero is a measured neutral vote and NULL means not measured.
+    fut_delta is NULL when EITHER window is: the kernel casts no vote then (OJO6-01).
     """
 
     fut_delta = f"""
     CASE
       WHEN NULLIF((b.evidence->>'fut_volume_1m')::float8, 0.0) IS NULL
         OR (b.evidence->>'fut_delta_1m') IS NULL
+        OR NULLIF((b.context->>'fut_volume_3m')::float8, 0.0) IS NULL
+        OR (b.evidence->>'fut_delta_3m') IS NULL
       THEN NULL
       ELSE {_clamp('''
         (
@@ -176,14 +179,8 @@ def _component_values_sql() -> str:
         ) * 0.65
         +
         (
-          CASE
-            WHEN NULLIF((b.context->>'fut_volume_3m')::float8, 0.0) IS NULL
-              OR (b.evidence->>'fut_delta_3m') IS NULL
-            THEN 0.0
-            ELSE
-              (b.evidence->>'fut_delta_3m')::float8
-              / NULLIF((b.context->>'fut_volume_3m')::float8, 0.0)
-          END
+          (b.evidence->>'fut_delta_3m')::float8
+          / NULLIF((b.context->>'fut_volume_3m')::float8, 0.0)
         ) * 0.35
     ''')}
     END
