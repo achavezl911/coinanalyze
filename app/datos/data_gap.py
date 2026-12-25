@@ -164,11 +164,20 @@ UPDATE data_gap SET recovery_attempts=recovery_attempts+1, last_recovery_attempt
 """
 
 # ------------------------------------------------------------------------------ app/libro.py y app/orderflow.py
+# ING1-N8: la misma regla que el order-flow (L32-P, abajo). Repetir el minuto cuando se pierde la respuesta de su COMMIT, o volver a
+# arrancar antes de escribir ninguno, abria otra fila encima de la que ya lo decia: la primera vez la habia alargado, y ya no acababa en $5.
 HUECO_LIBRO_SQL = """
-WITH ext AS (
-  UPDATE data_gap SET end_ts=$6
+WITH suyas AS (
+  SELECT id, start_ts, end_ts FROM data_gap
    WHERE feed='libro' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
-     AND evidence_type=$4 AND detection_source='app.libro' AND status='unrecoverable' AND end_ts=$5
+     AND evidence_type=$4 AND detection_source='app.libro' AND status='unrecoverable'
+     AND start_ts<=$5 AND end_ts>=$5
+), ya AS (
+  SELECT 1 FROM suyas WHERE end_ts>=$6
+), ext AS (
+  UPDATE data_gap SET end_ts=$6
+   WHERE id=(SELECT id FROM suyas ORDER BY end_ts DESC, start_ts LIMIT 1) AND NOT EXISTS (SELECT 1 FROM ya)
+     AND status='unrecoverable' AND end_ts>=$5 AND end_ts<$6
   RETURNING id
 )
 INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
@@ -176,7 +185,7 @@ INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts
 SELECT 'libro','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.libro','unrecoverable',now(),
        'decision OF-4a: un libro que no se escucho no se rellena; el minuto queda declarado incompleto',
        '{"method": "libro_sin_cobertura", "tabla": "libro_cobertura"}'::jsonb
- WHERE NOT EXISTS (SELECT 1 FROM ext)
+ WHERE NOT EXISTS (SELECT 1 FROM ext) AND NOT EXISTS (SELECT 1 FROM ya)
 ON CONFLICT DO NOTHING
 """
 # L32-P: declarar dos veces el mismo hueco no cambia nada. El volcado repite el minuto entero si la respuesta de su COMMIT
