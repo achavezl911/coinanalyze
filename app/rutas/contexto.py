@@ -41,7 +41,6 @@ from app.scalp_logic import (
     cross_asset,
     cvd_matrix,
     data_quality,
-    delta_matrix,
     funding_context,
     hypothesis_evidence,
     liquidation_map,
@@ -67,6 +66,7 @@ from app.scalp_logic import (
 from app.setups import DIRECTIONS, SETUP_LABELS, build_setup_context
 from app.signal_outcomes import outcome_rows_sql
 from app.signal_replay import con_la_regla_vigente, regla_vigente
+from app.ventana_corta import matriz
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -164,7 +164,7 @@ async def desk_state(
     async with request.app.state.pool.acquire() as conn:
         as_of = await resolve_matrix_as_of(conn)
         trend = await trend_matrix(conn, selected, as_of)
-        matrix = await delta_matrix(conn, selected, PROFILE_WINDOWS, as_of)
+        matrix = await matriz(conn, selected, PROFILE_WINDOWS, as_of)
         ctx = await scalp_context(conn, selected, as_of)
         quality = await data_quality(conn, selected)
         barriers = await price_barriers(conn, selected)

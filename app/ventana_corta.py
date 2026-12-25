@@ -1,4 +1,5 @@
-"""PAN-3 · donde acaban las ventanas de 15 s, 30 s y 1 min de la matriz de delta (/api/scalp/delta-matrix).
+"""PAN-3 · donde acaban las ventanas de 15 s, 30 s y 1 min de la matriz de delta: la de /api/scalp/delta-matrix, la del texto para la IA
+y las de los perfiles, que la piden todas por `matriz` (CAB-1).
 
 Las filas de 5 s llegan cuando su tramo se cierra, y tarde unos segundos. Una ventana que acaba en la hora de la lectura lleva dentro
 segundos que aun no estan: la de 15 s sumaba 5 o 10 y salia «Completa». Aqui acaban en el fin del ultimo tramo de 5 s cerrado que tienen
@@ -17,7 +18,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from app.config import REALTIME_STALE_SECONDS, WS_SYMBOL_MAP
-from app.scalp_logic import baseline_band
+from app.scalp_logic import baseline_band, delta_matrix
 
 TRAMO = timedelta(seconds=5)
 CORTA = 60  # segundos: hasta el minuto, unos segundos que faltan al final cambian la cifra
@@ -60,3 +61,16 @@ def a_la_lectura(filas: list[dict[str, Any]], segundos: dict[str, int], fin: dat
             if fila.get(hueco) is not None:
                 fila[hueco] = round(fila[hueco] + (as_of - fin).total_seconds(), 1)
     return filas
+
+
+async def matriz(conn: Any, symbol: str, ventanas: list[tuple[str, int]], as_of: datetime) -> list[dict[str, Any]]:
+    """La matriz de delta de esas ventanas, en su orden: las cortas acaban en el ultimo tramo que han servido los dos mercados; las largas, en la lectura."""
+    cortas = [v for v in ventanas if v[1] <= CORTA]
+    fin = await fin_servido(conn, symbol, as_of) if cortas else None
+    if fin is None:
+        filas = await delta_matrix(conn, symbol, ventanas, as_of)
+    else:
+        filas = await delta_matrix(conn, symbol, cortas, fin)
+        if largas := [v for v in ventanas if v[1] > CORTA]:
+            filas += await delta_matrix(conn, symbol, largas, as_of)
+    return a_la_lectura(filas, dict(ventanas), fin, as_of)

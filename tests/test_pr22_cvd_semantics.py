@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from app import ai_context, api, scalp_logic
+from app import ai_context, api, scalp_logic, ventana_corta
 from app.ai_context import DAILY_HISTORY_QUERY, daily_data, daily_history
 from app.flujo_ventana import Juicio, Ventana
 from app.metrics import (
@@ -523,7 +523,7 @@ async def test_pr22_api_exposes_effective_matrix_as_of(
 
     monkeypatch.setattr(api.app.state, "pool", Pool(), raising=False)
     monkeypatch.setattr(rutas_scalp, "resolve_matrix_as_of", fixed_as_of)
-    monkeypatch.setattr(rutas_scalp, "delta_matrix", fake_delta)
+    monkeypatch.setattr(ventana_corta, "delta_matrix", fake_delta)
     result = await rutas_scalp.scalp_delta_matrix(SimpleNamespace(app=api.app), "BTCUSDT_PERP.A")
     assert result[0]["as_of"] == cutoff.isoformat()
 
@@ -754,7 +754,7 @@ def _patch_api_bundle(
     monkeypatch.setattr(api.app.state, "pool", _BundlePool(), raising=False)
     monkeypatch.setattr(modulo, "resolve_matrix_as_of", fixed_as_of)
     monkeypatch.setattr(modulo, "trend_matrix", fake_trend)
-    monkeypatch.setattr(modulo, "delta_matrix", fake_delta)
+    monkeypatch.setattr(ventana_corta, "delta_matrix", fake_delta)  # la piden todos por ventana_corta.matriz (CAB-1)
     for name in (
         "scalp_context",
         "price_barriers",
@@ -856,7 +856,7 @@ async def test_pr22_ai_bundle_shares_cvd_flow_as_of(monkeypatch) -> None:
         return {}
 
     monkeypatch.setattr(ai_context, "resolve_matrix_as_of", fixed_as_of)
-    monkeypatch.setattr(ai_context, "delta_matrix", fake_delta)
+    monkeypatch.setattr(ventana_corta, "delta_matrix", fake_delta)
     for name in (
         "cvd_matrix",
         "market_structure",
