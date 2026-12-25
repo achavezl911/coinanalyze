@@ -1129,10 +1129,28 @@ Todo lo que llega de una bolsa queda escrito o queda declarado en `data_gap`. Qu
 - Una foto de opciones con un grupo sin filas útiles sale `parcial` (o `error`) con `ninguna fila util` en `detalle`; antes salía `ok`.
 - `completos_desde`, en `/api/libro/cobertura` y `/api/orderflow/cobertura`, es desde cuándo se guardan los minutos completos
   (`LIBRO_RETENTION_DAYS` y `ORDERFLOW_CELL_RETENTION_DAYS`): los esperados se cuentan desde ahí, y los cortos de antes siguen en `filas`.
+  De una serie más joven que eso, desde su primer minuto (CAP-10); con varias bolsas es el de la más antigua, y cada una lleva sus
+  `minutos_esperados`.
 - `/api/orderflow/grandes-ahora` dice `FALTA DATO`, con los importes en `null`, en una ventana sin una sola operación de la moneda en la cinta.
 
 Al parar, `coinalyze-scalp` tiene 30 s de systemd y a los 25 corta sus conexiones con la base. Con la base sana las liquidaciones pendientes son
 un `INSERT` a la vez que los minutos. Con la tabla cerrada: hasta 10 s de cerrar las tareas, 10 de intentarlo y lo que cueste declararlo.
+
+### El umbral de «orden grande» (CAP-10)
+
+`ORDERFLOW_UMBRAL_7_DIAS=1` en `/etc/coinalyze/coinalyze.env`, y reiniciar `coinalyze-orderflow`, hace que el umbral se calibre con los últimos 7 días
+completos de los 14 anteriores, aunque no sean seguidos. Viene **apagado**: con los tres días de cinta medidos, lo que se pinta como grande o muy grande
+cambia más de un 20 %. Sin esa línea manda la regla de siempre, la semana natural entera, que también calibra (y mueve lo mismo) el primer lunes en
+que la tenga.
+
+- Completo es el 98 % (V-12) de los USD de `orderflow_minuto` en el histograma y de los segundos oídos, en perp y en spot.
+- `orderflow_umbral_dias` en el journal dice qué días usa y cuáles deja fuera y por qué; con menos de 7, `el umbral sigue como estaba`.
+- `orderflow_umbral_nuevo` es el cambio. Apagarlo después no lo deshace: la fila nueva sigue vigente.
+- Una lectura cuyo rango cruza un cambio lo dice al final de `regla`, con los dos importes y la hora.
+- `/api/orderflow/tamanos` dice en `fuente` los días cortos: los que tienen al menos un 0,5 % menos que los minutos, porque se reparó un hueco.
+
+La tarjeta «tasa base» se cuenta una vez por hora en `coinalyze-api` (`vigila_tasa_base`), con 120 s de plazo, y dice a qué hora. Tras un reinicio
+está sin dato hasta que acaba la primera. Si una cuenta falla queda la anterior, lo dice y se repite a los 5 minutos (`signal_base_rate_failed`).
 
 ### Hasta dónde llega cada fuente (VEN-1)
 
