@@ -8,7 +8,19 @@ import urllib.parse as url
 
 import httpx
 import pytest
-from comun_ojo3 import AJUSTES, BTC, HORA, M5, TABLAS, Pool, Proveedor, arregla, en_punto, mercado, siembra_velas
+from comun_ojo3 import (
+    AJUSTES,
+    BTC,
+    HORA,
+    M5,
+    TABLAS,
+    Pool,
+    Proveedor,
+    arregla,
+    en_punto,
+    mercado,
+    siembra_velas,
+)
 
 from app import ingest
 from app.coinalyze import CoinalyzeClient
