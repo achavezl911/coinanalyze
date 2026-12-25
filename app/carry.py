@@ -70,6 +70,9 @@ def _iso(v: Any) -> str | None:
     return None if v is None else v.isoformat()
 
 
+DECIMALES_8H = 6  # los que se publican de una tasa de 8 h
+
+
 def coste_de_carry(fr_8h: float | None) -> dict[str, float | None]:
     """De la tasa por periodo de 8 h a lo que se paga en 7 dias, 30 y un anio.
 
@@ -80,7 +83,7 @@ def coste_de_carry(fr_8h: float | None) -> dict[str, float | None]:
     if fr_8h is None:
         return {"por_8h": None, "a_7d": None, "a_30d": None, "anual": None}
     return {
-        "por_8h": round(fr_8h, 6),
+        "por_8h": round(fr_8h, DECIMALES_8H) + 0.0,  # + 0.0: un -0.0 no se publica
         "a_7d": round(fr_8h * PAGOS_POR_DIA * 7, 4),
         "a_30d": round(fr_8h * PAGOS_POR_DIA * 30, 4),
         "anual": round(fr_8h * PAGOS_POR_DIA * 365, 3),
@@ -88,14 +91,15 @@ def coste_de_carry(fr_8h: float | None) -> dict[str, float | None]:
 
 
 def quien_paga(fr_8h: float | None) -> str:
-    """La convencion de la casa, copiada de scalp_logic.py:3451-3456."""
+    """La convencion de la casa, copiada de scalp_logic.py:3451-3456. El lado lo da la cifra SIN redondear, y no hay lado
+    cuando la que se publica (coste_de_carry, por_8h) es 0."""
     if fr_8h is None:
         return "NO MEDIDO"
+    if not round(fr_8h, DECIMALES_8H):
+        return "no paga nadie"
     if fr_8h > 0:
         return "pagan los largos"
-    if fr_8h < 0:
-        return "pagan los cortos"
-    return "no paga nadie"
+    return "pagan los cortos"
 
 
 async def matriz_de_carry(
@@ -142,6 +146,9 @@ async def matriz_de_carry(
     # decian 219 de 288 con la fuente ya completa.
     sin_dato: list[dict[str, Any]] = []
 
+    # Lo guardado, SIN redondear: la media sale de aqui y no de lo que se ensena. Tres dias redondeados a 6 decimales
+    # le daban la vuelta a quien paga (REV-2).
+    medidos: dict[str, list[float]] = {s: [] for s in simbolos}
     funding_por_dia, oi_por_dia = [], []
     for fecha in fechas:
         fila_f: dict[str, Any] = {}
@@ -165,7 +172,8 @@ async def matriz_de_carry(
                     ),
                 })
             else:
-                fila_f[s] = {"pct_8h": round(fr, 6), "muestras": n_fr,
+                medidos[s].append(fr)
+                fila_f[s] = {"pct_8h": round(fr, DECIMALES_8H), "muestras": n_fr,
                              "completo": _coverage_complete(n_fr, cubos)}
             chg = cambio_de_sesion(
                 {"session_date": d["vispera"], "oi_close": d["oi_vispera"], "price_close": d["precio_vispera"]}
@@ -195,7 +203,7 @@ async def matriz_de_carry(
     # mas bajo de lo que es.
     coste = []
     for s in simbolos:
-        vals = [v["valores"][s]["pct_8h"] for v in funding_por_dia if v["valores"].get(s)]
+        vals = medidos[s]
         media = sum(vals) / len(vals) if vals else None
         coste.append({
             "symbol": s,

@@ -450,6 +450,8 @@ function pintaHeat(idCaja, filas, simbolos, campo, sufijo, factor, coste = false
   return { vacias, total };
 }
 
+// La tasa se pinta con 5 decimales: si asi sale 0, al lado no va un pagador (REV-2). La ruta ya lo hace con sus 6.
+function quienPaga(c) { return c.por_8h !== null && Number(c.por_8h.toFixed(5)) === 0 ? 'no paga nadie' : c.quien_paga; }
 
 function renderCarry(m) {
   if (!m || !m.coste) return;
@@ -466,7 +468,7 @@ function renderCarry(m) {
       cel(c.a_7d === null ? '—' : `${c.a_7d.toFixed(3)} %`);
       cel(c.a_30d === null ? '—' : `${c.a_30d.toFixed(3)} %`, 'carry-destacado');
       cel(c.anual === null ? '—' : `${c.anual.toFixed(2)} %`);
-      cel(c.quien_paga);
+      cel(quienPaga(c));
       cel(String(c.dias_promediados));
       cuerpo.append(tr);
     }
@@ -598,7 +600,7 @@ function renderPortada(res, matriz) {
   textoEn('portada-carry', !c || c.a_30d === null ? 'NO MEDIDO' : `${c.a_30d.toFixed(3)} %`, 'portada-valor');
   textoEn('portada-carry-pie', !c || c.a_30d === null
     ? 'sin días medidos de funding'
-    : `${c.quien_paga} · ${c.por_8h.toFixed(5)} % por 8 h sobre ${c.dias_promediados} días`);
+    : `${quienPaga(c)} · ${c.por_8h.toFixed(5)} % por 8 h sobre ${c.dias_promediados} días`);
 
   textoEn('portada-liq', liq.cifra ? liq.cifra.split(' sobre ')[0] : 'NO MEDIDO', 'portada-valor');
   textoEn('portada-liq-pie', liq.cifra ? liq.cifra.split(' sobre ').slice(1).join(' sobre ') : '');
