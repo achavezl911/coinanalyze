@@ -51,15 +51,19 @@ function pintaCinta() {
   cab.appendChild(document.createTextNode('órdenes agregadas · ' + fam.rotulo + ' (' + fam.venues.join(', ') + ') · '
     + 'mismo venue, milisegundo y lado · ≥ ' + Number(filtro).toLocaleString('es-ES') + ' USD'));
   const est = vaciar(document.getElementById('cinta-estado'));
+  // (PAG-1 F12) la tabla lleva las CINTA_FILAS ultimas: si hubo mas, se dice desde que hora son las que se ven
+  const desdeCuando = () => 'las últimas ' + CINTA.filas.length + ' órdenes, desde las '
+    + (CINTA.filas.length ? horaMs(CINTA.filas[CINTA.filas.length - 1].ts) + 'Z' : '—') + '; antes hay más y no caben';
   let texto;
   if (CINTA.fallo) {
     est.appendChild(noSe('error', (CINTA.fallo.http === 503 ? sinDato(CINTA.fallo) + ' · ' : '') + 'HTTP ' + CINTA.fallo.http + ' · ' + (CINTA.fallo.motivo || '')));
     texto = null;
   } else if (e.hasta) {
-    texto = 'ventana fija: la hora anterior a ' + e.hasta.slice(11, 16) + 'Z (la cinta se guarda 48 h)';
+    texto = (CINTA.truncada ? 'ventana fija hasta ' + e.hasta.slice(11, 16) + 'Z: ' + desdeCuando()
+      : 'ventana fija: la hora anterior a ' + e.hasta.slice(11, 16) + 'Z') + ' (la cinta se guarda 48 h)';
   } else {
     texto = 'vivo: pide lo nuevo cada ' + CINTA_VIVO_S + ' s, hasta 8 s antes de ahora' + (CINTA.hasta
-      ? ' · servido hasta ' + horaMs(CINTA.hasta) + 'Z' : '');
+      ? ' · servido hasta ' + horaMs(CINTA.hasta) + 'Z' : '') + (CINTA.truncada ? ' · ' + desdeCuando() : '');
   }
   if (texto) est.appendChild(document.createTextNode(texto));
   est.setAttribute('data-estado', CINTA.fallo ? 'error' : e.hasta ? 'fija' : 'vivo');
@@ -100,6 +104,7 @@ async function cargaCinta(e, alPedir) {
   CINTA.hasta = null;
   CINTA.fallo = null;
   CINTA.aplicadas = [];
+  Object.assign(CINTA, { recarga: 0, espera: 0, truncada: false });
   const caja = document.getElementById('cinta');
   caja.hidden = !(e.ind || []).includes('cinta') || e.modo === 'tpo';
   if (caja.hidden) {
@@ -120,8 +125,16 @@ async function cargaCinta(e, alPedir) {
   if (!e.hasta) CINTA.latido = setInterval(() => lateCinta(mia, alPedir), CINTA_VIVO_S * 1000);
 }
 
+/* (PAG-1 F14) UN 422 ES PARA SIEMPRE: con mas de 60 min desde lo ultimo servido (una pestana dormida) la ruta rechaza el
+ * tramo, y cada latido pedia el mismo. Tras una pausa de 5 latidos se vuelve a cargar la ventana de la ruta (la ultima
+ * hora), UNA vez (`recarga` 1); si tambien la rechaza (2), se queda dicho y no insiste. */
 async function lateCinta(mia, alPedir) {
-  if (CINTA.pidiendo || document.hidden || !CINTA.hasta || mia !== CINTA.pide) return;
+  if (CINTA.pidiendo || document.hidden || mia !== CINTA.pide) return;
+  if (CINTA.espera > 0) {
+    CINTA.espera -= 1;
+    return;
+  }
+  if (!CINTA.hasta && CINTA.recarga !== 1) return;
   CINTA.pidiendo = true;
   const e = CINTA.vista;
   const sobre = await pedir(RUTA_ORDENES, { symbol: e.activo, venues: FAMILIAS[e.familia].venues.join(','),
@@ -129,6 +142,7 @@ async function lateCinta(mia, alPedir) {
   CINTA.pidiendo = false;
   if (alPedir) alPedir(sobre);
   if (mia !== CINTA.pide || CINTA.latido === null) return;
+  if (!sobre.ok && sobre.http === 422) Object.assign(CINTA, CINTA.recarga === 1 ? { recarga: 2 } : { recarga: 1, espera: 5, hasta: null });
   aplicaCinta(sobre);
 }
 
@@ -139,6 +153,10 @@ function aplicaCinta(sobre) {
     return;
   }
   CINTA.fallo = null;
+  if (CINTA.recarga === 1) CINTA.filas = []; // la ventana entera, de nuevo: entre las de antes y estas falta un tramo
+  if (sobre.datos.truncada || !CINTA.hasta || CINTA.recarga === 1) CINTA.truncada = !!sobre.datos.truncada;
+  else if (sobre.datos.ordenes.length + CINTA.filas.length > CINTA_FILAS) CINTA.truncada = true;
+  CINTA.recarga = 0;
   CINTA.hasta = sobre.datos.hasta;
   CINTA.filas = sobre.datos.ordenes.concat(CINTA.filas).slice(0, CINTA_FILAS);
   CINTA.aplicadas.push({ desde: sobre.datos.desde, hasta: sobre.datos.hasta, n: sobre.datos.ordenes.length,

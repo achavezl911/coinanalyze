@@ -92,7 +92,10 @@ async function cargaVistaIndicadores(mia) {
   if (!MODELO || mia !== CARGA) return;
   window.FLUJO_HITOS.indicadores = false;
   const m = FLUJO_MARCOS[VISTA.marco] * 60000;
-  const w = { desde: MODELO.velas[0].ts, hasta: isoZ(Date.parse(MODELO.velas[MODELO.velas.length - 1].ts) + m) };
+  const fin = Date.parse(MODELO.velas[MODELO.velas.length - 1].ts) + m;
+  // (PAG-1 F14) sin pasar del tope de la ruta (app/orderflow_lectura.py TOPE_VELAS, 1500): el vivo anade velas y no quita
+  // ninguna, y a las 21 h de abierta en 1m los paneles se quedaban en 422. Lo de antes sale rayado (sinPedir)
+  const w = { desde: isoZ(Math.max(Date.parse(MODELO.velas[0].ts), fin - 1500 * m)), hasta: isoZ(fin) };
   await cargaIndicadores(VISTA, w, (s) => {
     apuntar(s);
     apunta(s); // solo llega aqui lo que se aplica (la ultima peticion de cada vista)
