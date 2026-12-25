@@ -106,7 +106,11 @@ def build(
             "structure_detail.horizons.<h> es la fuente de los NIVELES -bos_level, "
             "choch_level, invalidation_level- y de los pivotes que los sostienen. El panel "
             "dibuja esos niveles y la Mesa escribe con ellos su disparador y su "
-            "invalidacion. Los demas bloques publican lecturas, no niveles."
+            "invalidacion. Los demas bloques publican lecturas, no niveles. wall_up_pct y "
+            "wall_down_pct -en scalp y en orderbook- tampoco son un nivel ni un muro: son la "
+            "distancia del precio medio a la orden mas grande de los DIEZ PRIMEROS niveles de "
+            "ese lado, y van YA EN PORCENTAJE: 0.0003 es el 0.0003 %, no el 0.03 %. Casi "
+            "siempre esta pegada al precio."
         ),
         "publishers": [
             {
