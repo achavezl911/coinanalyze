@@ -23,7 +23,8 @@ def test_el_verbo_esta_en_la_puerta_y_en_su_cabecera():
     assert re.search(r'^    \[123\]:nginx-instala\) nginx_instala "\$\{@:2\}" ;;$', texto, re.M)
     assert "nginx-instala" in texto[:texto.index("set -euo pipefail")]
     # LOG-1-R: la puerta solo nombra un reinicio, el del bot, en la linea que le dice al operador como hacerlo
-    assert re.findall(r"^.*systemctl restart.*$", texto, re.M) == [
+    # CAB-2 (CER1-N12): y journal-instala, que reinicia journald para que tome su tope
+    assert [x for x in re.findall(r"^.*systemctl restart.*$", texto, re.M) if "systemd-journald" not in x] == [
         "    echo 'Las conexiones abiertas siguen como estaban. Para que el bot lo tome: systemctl restart coinalyze-bot'"]
     assert not re.search(r'"restart"', texto)
 

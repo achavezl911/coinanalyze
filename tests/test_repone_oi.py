@@ -377,7 +377,7 @@ def _corta(trozo: str, dejan: int, veces: int = 99):
 def test_media_pagina_no_deja_nada_a_medias_y_el_rc_lo_dice(corre, monkeypatch, trozo, dejan, son) -> None:
     media = _corta(trozo, dejan)
     monkeypatch.setattr(r.extrae, "__kwdefaults__", {"pide": media})
-    monkeypatch.setattr(r.baja, "__defaults__", (r._pide, lambda s: None))
+    monkeypatch.setattr(r.baja, "__defaults__", (r.techo_red.pide, lambda s: None))
     rc, dicho, barras = corre(tablas=("oi_bybit",))
     assert rc == 2 and barras is None and f"trae {dejan} de sus {son} lecturas" in dicho, dicho
     assert len(media.pedidas) == 5
@@ -393,7 +393,7 @@ def test_media_pagina_una_vez_se_pide_otra_y_sale_lo_mismo(corre, monkeypatch) -
     for f in corre.publico.iterdir():
         f.unlink()
     monkeypatch.setattr(r.extrae, "__kwdefaults__", {"pide": _corta("open-interest", 100, veces=1)})
-    monkeypatch.setattr(r.baja, "__defaults__", (r._pide, lambda s: None))
+    monkeypatch.setattr(r.baja, "__defaults__", (r.techo_red.pide, lambda s: None))
     rc, _, barras = corre(tablas=("oi_bybit",))
     assert rc == 0 and barras == enteras
 
