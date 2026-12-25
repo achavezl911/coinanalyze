@@ -168,8 +168,8 @@ n_pedidas=$(printf '%s\n' $SERIE | grep -c .)
 det_arbol=$(grep -rhoE "feed=\"[a-z_0-9]+\"" $(grep -rl "record_event_stream_loss(\|record_data_gap(" \
              "$REPO/app/" --include='*.py' 2>/dev/null | grep -v '/data_gaps.py$') 2>/dev/null \
              | sed 's/feed="//; s/"//' | sort -u | tr '\n' ' ')
-det_base=$("$B/bin/prodsql" "SELECT DISTINCT feed FROM data_gap" 2>/dev/null \
-           | grep -E '^[a-z_0-9]+$' | sort -u | tr '\n' ' ')
+det_base=$("$B/bin/prodsql" "SELECT DISTINCT feed FROM data_gap" 2>/dev/null) || det_base=""  # a medias no vale (CTL1)
+det_base=$(printf '%s\n' "$det_base" | grep -E '^[a-z_0-9]+$' | sort -u | tr '\n' ' ')
 if [ -z "${det_base// /}" ]; then
   aviso="  (la base no respondio: el reparto fino sale solo del arbol y puede marcar como hueca una llamada que si se honra)"
 else

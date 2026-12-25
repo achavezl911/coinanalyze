@@ -119,7 +119,11 @@ ahora_s=$(date -u +%s)
 parados=$(cd "$REPO" && gh run list --limit 20 \
           --json databaseId,status,createdAt,workflowName \
           --jq '.[] | select(.status=="queued" or .status=="waiting" or .status=="pending")
-                | "\(.databaseId) \(.createdAt) \(.workflowName)"' 2>/dev/null)
+                | "\(.databaseId) \(.createdAt) \(.workflowName)"' 2>/dev/null) || {
+  parados=""
+  sin_medir="${sin_medir:+$sin_medir; y }gh no contesto si hay runs en cola"
+  cola=", y de la cola no se sabe"
+}
 while read -r rid creado flujo; do
   [ -n "$rid" ] || continue
   mins=$(( (ahora_s - $(date -u -d "$creado" +%s)) / 60 ))
@@ -132,5 +136,5 @@ EOF
 # caido, un run atascado en cola- es un hecho, y no puede quedar tapado por una afirmacion
 # que no se pudo medir.
 [ -z "${fallos# }" ] || { echo "${fallos#; }" | sed 's/^ //'; exit 1; }
-[ -z "${sin_medir:-}" ] || { echo "NO MEDIDO: $sin_medir. Lo demas si se midio: 1 listener, unit active, NRestarts=$ahora sin crecer, ningun run en cola por encima de $COLA_MAX min"; exit 2; }
+[ -z "${sin_medir:-}" ] || { echo "NO MEDIDO: $sin_medir. Lo demas si se midio: 1 listener, unit active, NRestarts=$ahora sin crecer${cola:-, ningun run en cola por encima de $COLA_MAX min}"; exit 2; }
 echo "1 listener, unit active, NRestarts=$ahora sin crecer, ultimo CI de main success$nota hace $edad dias, ningun run en cola por encima de $COLA_MAX min"
