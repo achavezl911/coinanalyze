@@ -302,7 +302,7 @@ function nivelesRows(dl, niveles) {
 // `precio` y `alcance` son de formato, no de calculo: no derivan nada del nivel.
 function precio(v) {
   const n = asNumber(v);
-  return n === null ? 'N/D' : number(n, 1);
+  return n === null ? 'N/D' : nivel(n);
 }
 function alcance(s) {
   const v = asNumber(s && s.velas);
@@ -445,7 +445,7 @@ function renderExecutionCost(result) {
         const tr = document.createElement('tr');
         [[v.exchange, ''], [etiqueta, ''],
          [money(f.size_usd, 0), ''],
-         [f.avg_price == null ? '—' : money(f.avg_price, 2), ''],
+         [f.avg_price == null ? '—' : nivel(f.avg_price), ''],
          // Neutro: el slippage por si solo no dice si la operacion sale cara; entra al
          // coste total y ahi se compara contra el objetivo.
          [nd(f.slippage_bps, v2 => `${number(v2, 2)} bps`), 'neutral'],

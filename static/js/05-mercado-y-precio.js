@@ -37,7 +37,7 @@ function renderMarketMemory(result) {
   stats.className = 'memory-stats';
   for (const [name, value, detail, cls] of [
     ['Posición rango 60d', `${number(current.range_position_60d_pct, 1)}%`, '0% mínimo · 100% máximo', 'neutral'],
-    ['Desde máximo 2 años', pct(current.distance_from_high_pct, 1), money(current.two_year_high, 2), signClass(current.distance_from_high_pct)],
+    ['Desde máximo 2 años', pct(current.distance_from_high_pct, 1), nivel(current.two_year_high), signClass(current.distance_from_high_pct)],
     ['Retorno 20 días', pct(current.return_20d_pct, 1), `volatilidad ${number(current.volatility_20d_pct, 2)}%`, signClass(current.return_20d_pct)],
     ['Análogos +20 días', pct(summary.median_return_20d_pct, 1), `${number(summary.positive_20d_count, 0)}/${number(summary.sample, 0)} terminaron arriba`, signClass(summary.median_return_20d_pct)],
   ]) {
@@ -199,8 +199,8 @@ function renderMarketReading(result, trend, swing, divergences, confidence, setu
     const ciegas = safeArray(primary.sin_dato);
     noteTexts.push(`Setup principal: ${primary.name} · ${primary.state} · ${primary.confidence}/100.${ciegas.length ? ` Sin dato: ${ciegas.join(', ')}.` : ''}`);
   } else if (setup && setup.setups) noteTexts.push('Setup principal: sin dato para evaluar ninguno.');
-  if (signal === 'LONG') noteTexts.push(`Confirmación: cierre sobre ${money(levels.confirm_above, 2)}. ${result.invalidation}`);
-  else if (signal === 'SHORT') noteTexts.push(`Confirmación: cierre bajo ${money(levels.confirm_below, 2)}. ${result.invalidation}`);
+  if (signal === 'LONG') noteTexts.push(`Confirmación: cierre sobre ${nivel(levels.confirm_above)}. ${result.invalidation}`);
+  else if (signal === 'SHORT') noteTexts.push(`Confirmación: cierre bajo ${nivel(levels.confirm_below)}. ${result.invalidation}`);
   else noteTexts.push(result.invalidation);
   const bt = result.backtest || {};
   noteTexts.push(`Walk-forward del activo: ${number(bt.trades, 0)} señales, ${number(bt.win_rate_pct, 1)}% favorables, retorno medio firmado ${pct(bt.mean_return_pct)} a 2 sesiones.`);
@@ -593,8 +593,8 @@ function renderBasisDetails(result) {
   rowDL(dl, 'Basis', valid ? `${number(result.basis_bps, 2)} bps` : 'No utilizable', valid ? signClass(result.basis_bps) : 'negative');
   rowDL(dl, 'Estado', result.status || '—', valid ? 'estado-ok' : 'estado-malo');
   if (!valid && result.reason) rowDL(dl, 'Motivo', result.reason, 'neutral');
-  rowDL(dl, 'Futuros', money(result.fut_price, 2), 'neutral');
-  rowDL(dl, 'Spot', money(result.spot_price, 2), 'neutral');
+  rowDL(dl, 'Futuros', nivel(result.fut_price), 'neutral');
+  rowDL(dl, 'Spot', nivel(result.spot_price), 'neutral');
   // Edad del ULTIMO TRADE de cada pata: es lo que decide si el basis se publica. El lag de
   // bucket va aparte porque incluye el redondeo de 5 s de la rejilla.
   rowDL(dl, 'Edad fut/spot', `${number(result.fut_age_seconds, 1)}s / ${number(result.spot_age_seconds, 1)}s`, 'neutral');

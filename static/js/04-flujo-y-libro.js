@@ -59,12 +59,12 @@ function renderSummary(s, scalp, cvdSwing = {}) {
   const sessions = safeArray((state.daily || {}).rows).length;
   const note = sessions ? `Últimas ${sessions} sesiones` : '';
   $('summary').replaceChildren(
-    card('Precio', money(s.price, 2), priceDirection1h(s.price_dir_1h), signClass(s.price_dir_1h), dailySeries('price_close'), `Cierre diario · ${note}`),
+    card('Precio', nivel(s.price), priceDirection1h(s.price_dir_1h), signClass(s.price_dir_1h), dailySeries('price_close'), `Cierre diario · ${note}`),
     card('CVD spot 24 h', money(s.cvd_spot_24h), 'Binance + Bybit', signClass(s.cvd_spot_24h), dailySeries('cumulative_spot'), `CVD spot acumulado · ${note}`),
     card('Open Interest', money(s.oi), `Binance · ${asNumber(s.oi_chg_24h_pct) === null ? 'cambio sin dato' : `${pct(s.oi_chg_24h_pct)} en monedas`} / 24 h`, signClass(s.oi_chg_24h_pct), dailySeries('oi_close'), `Open interest al cierre · ${note}`),
     card('Funding / liquidez', rate(s.fr_avg), `${number(scalp.spread_bps, 2)} bps · book ${scalp.book_status || 'sin datos'}`, fundingClass(s.fr_avg), dailySeries('fr_avg'), `Funding medio por sesión · ${note}`),
   );
-  $('price-context').textContent = `${money(s.price, 2)} · Δ3m Binance ${money(s.delta_3min)}`;
+  $('price-context').textContent = `${nivel(s.price)} · Δ3m Binance ${money(s.delta_3min)}`;
 }
 function rowDL(container, name, value, cls = '') { const row = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd'); dt.textContent = name; dd.textContent = value; dd.className = cls; row.append(dt, dd); container.append(row); }
 
