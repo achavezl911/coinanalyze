@@ -1365,7 +1365,8 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
         try:
             quita(NUEVO, VUELTA, COPIAS + "/.tmp")
             copia = apuntes()[-1] if DESHACE else None
-            nombre = copia["copia"] if copia else time.strftime("nginx-%Y%m%dT%H%M%S", time.gmtime()) + f"{time.time_ns() // 1000 % 10**6:06d}Z.conf"
+            us = time.time_ns() // 1000  # un solo instante: con dos, al cambiar de segundo entre ambos la copia nueva quedaba antes que la vieja
+            nombre = copia["copia"] if copia else time.strftime("nginx-%Y%m%dT%H%M%S", time.gmtime(us // 10**6)) + f"{us % 10**6:06d}Z.conf"
             dato = {"copia": nombre, "antes": huella(vivo), "nuevo": huella(nuevo), "hora": hora}
             if not DESHACE:
                 estrena = [f"{COPIAS}/{nombre}", f"{COPIAS}/{nombre[:-5]}.json"]
