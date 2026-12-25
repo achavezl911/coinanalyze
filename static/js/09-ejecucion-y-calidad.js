@@ -292,9 +292,10 @@ function nivelesRows(dl, niveles) {
     // sus 480 velas, Londres sobre sus 540, y Nueva York sobre 215 de las 540 que dura. Un maximo
     // de sesion sacado de un puñado de velas y uno sacado de la sesion completa no son la misma
     // cifra, y hasta hoy la tarjeta los habria presentado igual.
+    const empezada = asNumber(s.velas_posibles) !== 0;
     rowDL(dl, `${etiqueta} ${s.window_utc || ''} UTC`,
-      `${precio(s.high)} máx · ${precio(s.low)} mín${alcance(s)}`,
-      s.en_curso ? 'neutral' : 'positive');
+      empezada ? `${precio(s.high)} máx · ${precio(s.low)} mín${alcance(s)}` : 'hoy aún no ha empezado',
+      s.en_curso || !empezada ? 'neutral' : 'positive');
   }
 }
 

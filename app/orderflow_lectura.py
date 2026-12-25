@@ -13,7 +13,6 @@ import math
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
@@ -28,6 +27,7 @@ from app.orderflow import (
     VENUES_SPOT,
     carga_config,
 )
+from app.sesiones_plaza import SESIONES, en_utc
 
 MARCOS = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
 ORIGEN = datetime(2000, 1, 1, tzinfo=UTC)  # date_bin: las velas empiezan en minutos UTC multiplos del marco
@@ -661,11 +661,6 @@ async def referencia(conn: Any) -> dict[str, Any]:
 # bandas. Solo se ANADE: nada de lo de OF-1/OF-2 cambia. POC y value area son poc_de() y value_area() de arriba,
 # tambien en el TPO (sobre {nivel: numero de TPO}).
 # =====================================================================================================================
-# PAN-3: Europa y EE.UU. abren por el reloj de Londres y de Nueva York, y cada sesion lleva el desfase de SU fecha (hasta el 2026-12-24
-# iban a sus horas de verano todo el año: en invierno el VWAP de Nueva York empezaba una hora antes de abrir). Asia sigue en UTC: son las
-# 09:00-17:00 de Tokio, que no cambia de hora. La pagina hace la misma cuenta: static/flujo/flujo-calculo.js, SESIONES.
-SESIONES = {"dia": ("00:00", "24:00", UTC), "asia": ("00:00", "08:00", UTC),
-            "europa": ("08:00", "17:00", ZoneInfo("Europe/London")), "eeuu": ("09:30", "16:00", ZoneInfo("America/New_York"))}
 REGLA_SESION = (
     "Una sesion es una ventana diaria de HH:MM a HH:MM: dia 00:00-24:00 UTC, asia 00:00-08:00 UTC, europa 08:00-17:00 de Londres, "
     "eeuu 09:30-16:00 de Nueva York, o una propia en UTC. Las de Londres y Nueva York llevan el cambio de hora de su fecha; inicio y "
@@ -736,9 +731,8 @@ def sesion_de(valor: str | None) -> dict[str, Any]:
 
 
 def _sesion_del(ses: dict[str, Any], dia: date) -> tuple[datetime, datetime]:
-    """La sesion [inicio, fin) que empieza ese dia de su reloj, en UTC. Ninguna de las dos plazas cambia la hora dentro de su sesion."""
-    s = (datetime.combine(dia, datetime.min.time(), ses["_zona"]) + timedelta(minutes=ses["_ini"])).astimezone(UTC)
-    return s, s + timedelta(minutes=ses["minutos"])
+    """La sesion [inicio, fin) que empieza ese dia de su reloj, en UTC."""
+    return en_utc(dia, ses["_ini"], ses["minutos"], ses["_zona"])
 
 
 def instancias(ses: dict[str, Any], a: datetime, b: datetime) -> list[tuple[datetime, datetime]]:
