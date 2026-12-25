@@ -37,9 +37,11 @@ def test_el_borde_del_perpetuo(atras, vale):
             d.binance(*_par(atras), "BTC", T0 + 1.0)
 
 
-@pytest.mark.parametrize(("atras", "vale"), [(840_000, True), (1_800_000, True), (1_800_001, False), (-60_001, False)])
+@pytest.mark.parametrize(("atras", "vale"), [(840_000, True), (1_800_001, True), (4_080_000, True), (7_259_000, True),
+                                             (10_800_000, True), (10_800_001, False), (-60_001, False)])
 def test_el_borde_del_trimestral(atras, vale):
-    """840 s quieto es lo que se vio en 140 sin que fallara nada."""
+    """840 s quieto es lo que se vio en 140 en un dia sin que fallara nada; 4.080 s, ETHUSDT_261225 el domingo 2026-08-16 de 07:56 a 09:04Z;
+    7.258, el peor rato sin una operacion de diez contratos en quince meses. La hora del OI es la de la ultima operacion."""
     if vale:
         assert d.binance_contrato(*_par(atras, TRIM.symbol), TRIM, T0 + 1.0).oi_base == 80000
     else:

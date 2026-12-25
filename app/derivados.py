@@ -84,9 +84,12 @@ CORTE_S = 2.5  # el corte de cada cubo de FILA_S va a mitad, lejos de los sondeo
 VIEJO_S = 15.0
 HUECO_S = 20.0  # Bybit: cuatro sondeos seguidos sin muestra; Binance: diez
 # CAP-9: lo mas que el OI puede ir por detras de su marca, por las horas de Binance. En 24 h de 140 el OI de los perpetuos cambia cada ~5 s y
-# nunca paso de 14 s quieto, y su hora va 5-6 s por detras de la respuesta: 20 s es lo peor visto y aqui caben tres veces. Un trimestral
-# llega a 840 s quieto sin que falle nada, porque nadie opera: caben dos veces. La marca se calcula cada segundo, opere alguien o no.
-OI_ATRAS_S, OI_ATRAS_TRIM_S, MARCA_ATRAS_S = 60.0, 1800.0, 60.0
+# nunca paso de 14 s quieto, y su hora va 5-6 s por detras de la respuesta: 20 s es lo peor visto y aqui caben tres veces. La hora del OI
+# de Binance es la de la ultima operacion del contrato mas 5 s (medido el 2026-12-25), y en un trimestral se para con todo sano: en diez
+# contratos de BTC y ETH (19,3 millones de operaciones, 2025-09 a 2026-12) hubo 69 ratos de mas de 30 min sin ninguna, casi todos en
+# fin de semana, y el peor fue de 7.258 s: en tres horas caben todos. Un motor parado lo dice antes el perpetuo de su moneda. La marca se
+# calcula cada segundo, opere alguien o no.
+OI_ATRAS_S, OI_ATRAS_TRIM_S, MARCA_ATRAS_S = 60.0, 10_800.0, 60.0
 AVISO_S = 1.0  # como mucho un NOTIFY por serie y segundo
 TIMEOUT_S = 3.0
 FRENO_S = 60.0  # un «pides de mas» o un veto (RV.TABLA) para el venue entero este tiempo (o el Retry-After si lo da)

@@ -1003,7 +1003,8 @@ Todo lo que llega de una bolsa queda escrito o queda declarado en `data_gap`. Qu
 - Una operación ilegible de orderflow ya no se lleva el mensaje entero. Suma uno en `mal_formados` del latido, como antes, y además su minuto dice
   59 s y se declara. Si `mal_formados` crece sin parar, la bolsa cambió su formato.
 - Derivados: `el OI de la respuesta es de mas de 60 s antes que su marca` en el motivo de un hueco es que Binance contesta con un interés abierto
-  que ya no se mueve. En los trimestrales el plazo es de 1.800 s: se quedan quietos hasta 14 minutos sin que falle nada.
+  que ya no se mueve. En los trimestrales el plazo es de 3 horas: esa hora es la de su última operación, y un domingo pasan más de una
+  sin ninguna sin que falle nada.
 - Una foto de opciones con un grupo sin filas útiles sale `parcial` (o `error`) con `ninguna fila util` en `detalle`; antes salía `ok`.
 - `completos_desde`, en `/api/libro/cobertura` y `/api/orderflow/cobertura`, es desde cuándo se guardan los minutos completos
   (`LIBRO_RETENTION_DAYS` y `ORDERFLOW_CELL_RETENTION_DAYS`): los esperados se cuentan desde ahí, y los cortos de antes siguen en `filas`.
