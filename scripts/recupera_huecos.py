@@ -97,6 +97,7 @@ from app.datos import data_gap as DG  # noqa: E402
 from app.db import create_pool  # noqa: E402
 from app.ingest import (  # noqa: E402
     BARRIDO_CADENCIA,
+    LIQUIDATION_HISTORY_LOOKBACK_HOURS,
     Devueltos,
     source_response_buckets,
     upsert_long_short,
@@ -1078,6 +1079,10 @@ COLA_OIDA = timedelta(seconds=2)
 # JIT, 0,7 s asi; la conexion corta a los 20 (statement_timeout) y la corrida moriria sin latido.
 # `oido_desde`: el suceso con que volvio la captura lleva la hora de la bolsa, y el hueco acaba cuando se apunto, un poco despues. Si
 # es el UNICO de dentro y cae a COLA_OIDA o menos del final, se juzga el tramo hasta el: de ahi en adelante ya se oia.
+# `sin_preguntar_hasta` (OPE1-N3): la ingesta pide el agregado de las ultimas 74 h, y un cubo que falta es «no se pregunto» o «no hubo
+# nada». Cada pasada suya deja su hora en metrics_snapshot: si entre dos pasan mas de 74 h, por lo de en medio no pregunto nadie
+# hasta 74 h antes de la segunda. Sin pasadas guardadas a los dos lados, manda lo que dura el hueco.
+VENTANA_AGREGADO = f"interval '{LIQUIDATION_HISTORY_LOOKBACK_HOURS} hours'"
 LIQUIDACIONES_SQL = f"""
 SELECT g.id, g.exchange, g.symbol, g.start_ts, g.end_ts, g.evidence_type,
        d.eventos, o.oido_desde,
@@ -1095,7 +1100,15 @@ SELECT g.id, g.exchange, g.symbol, g.start_ts, g.end_ts, g.evidence_type,
            AND a.ts >= g.end_ts AND a.ts < g.end_ts + interval '1 day') AS agregado_despues,
        (SELECT coalesce(jsonb_agg(jsonb_build_array(to_char(a.ts AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI"Z"'), a.long_liq, a.short_liq)
                                   ORDER BY a.ts), '[]') FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
-           AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < coalesce(o.oido_desde, g.end_ts) AND a.long_liq + a.short_liq > 0) AS cubos
+           AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < coalesce(o.oido_desde, g.end_ts) AND a.long_liq + a.short_liq > 0) AS cubos,
+       CASE WHEN EXISTS (SELECT 1 FROM metrics_snapshot WHERE ts < g.start_ts) AND EXISTS (SELECT 1 FROM metrics_snapshot WHERE ts >= g.end_ts)
+            THEN (SELECT max(p.ts) - {VENTANA_AGREGADO} FROM (
+                    SELECT r.ts, lag(r.ts) OVER (ORDER BY r.ts) AS antes FROM (
+                      SELECT max(ts) AS ts FROM metrics_snapshot WHERE ts < g.start_ts UNION ALL
+                      SELECT DISTINCT ts FROM metrics_snapshot
+                       WHERE ts >= g.start_ts AND ts <= (SELECT min(ts) FROM metrics_snapshot WHERE ts >= g.end_ts)) r) p
+                   WHERE p.ts - p.antes > {VENTANA_AGREGADO} AND p.ts - {VENTANA_AGREGADO} > g.start_ts)
+            WHEN g.end_ts - g.start_ts > {VENTANA_AGREGADO} THEN g.end_ts - {VENTANA_AGREGADO} END AS sin_preguntar_hasta
   FROM data_gap g
  CROSS JOIN LATERAL (SELECT count(*) AS eventos, min(e.ts) AS primero FROM liquidations_realtime e
                       WHERE e.exchange=g.exchange AND e.ts >= g.start_ts AND e.ts < g.end_ts) d
@@ -1225,6 +1238,8 @@ def decide_liquidaciones(f, corte: datetime | None, ahora: datetime) -> str:
         return "sin_tabla_ahi" if f["evento_antes"] is None else "aun_no" if f["evento_despues"] is None else SIN_IMPORTE
     if f["evento_antes"] is None or f["agregado_antes"] is None:
         return "sin_tabla_ahi"  # podada o sin empezar: cero filas no dice nada
+    if f["sin_preguntar_hasta"] is not None:
+        return "sin_preguntar"  # un importe seria corto y un «no hubo nada», inventado. Cerrado no se vuelve a mirar: sigue abierto
     fin = _techo(f["end_ts"], timedelta(minutes=5)) if f["agregado_usd"] else f["end_ts"]  # el importe, del ultimo cubo entero
     if corte is None or corte < fin or f["evento_despues"] is None or f["agregado_despues"] is None:
         return "aun_no"
@@ -1269,7 +1284,7 @@ def _prueba(f, motivo: str) -> tuple[dict, str]:
 
 async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter, ahora: datetime) -> list[int]:
     """Las de un venue y un dia. Devuelve los ids que siguen abiertos porque los eventos y el agregado no dicen lo mismo; los que solo
-    esperan van en la cuenta y no en esa lista."""
+    esperan, y los que nadie pregunto enteros al proveedor, van en la cuenta y no en esa lista."""
     corte = await conn.fetchval(CORTE_SQL, LATIDO_AGREGADO)
     tx = conn.transaction(readonly=True)
     await tx.start()
