@@ -213,7 +213,7 @@ async def test_la_tabla_es_la_de_session_query_y_la_del_esquema():
     for nombre, cuerpo in re.findall(r"\b(\w+) AS \(\n(.*?)\n\)", daily_agg.SESSION_QUERY, re.S):
         if nombre.startswith(("fut2v_", "spot_")):
             continue
-        (tabla,) = (de.get(t, t) for t in re.findall(r"\bFROM (\w+)", cuerpo))
+        (tabla,) = {de.get(t, t) for t in re.findall(r"\bFROM (\w+)", cuerpo)}  # REV4-N1: inst la lee dos veces (la suma y podado)
         for alias in re.findall(r"\bAS (\w+)", cuerpo):
             leidas[COLUMNA.get(alias, alias)] = (FEED_DE_TABLA[tabla],)
     assert set(leidas.values()) == {(f,) for f in FEED_DE_TABLA.values()}

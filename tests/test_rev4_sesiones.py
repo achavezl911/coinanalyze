@@ -249,7 +249,7 @@ def test_n1_repone_sesiones_solo_cambia_lo_que_puede_probar(tmp_path, que, dice)
     corre(caso)
 
 
-@pytest.mark.parametrize("copia_vieja", [False, True])
+@pytest.mark.parametrize("copia_vieja", ["", "vieja", "vieja_y_el_ciclo_ya_puso_la_cuenta"])
 def test_n1_deshacer_un_lote_de_contado_devuelve_la_cuenta_o_su_ausencia(tmp_path, copia_vieja):
     async def caso():
         async with mercado(*TABLAS) as c:
@@ -262,11 +262,27 @@ def test_n1_deshacer_un_lote_de_contado_devuelve_la_cuenta_o_su_ausencia(tmp_pat
             if copia_vieja:                                                 # las dos fotos, de un programa sin la columna
                 await c.execute("UPDATE daily_session_agg SET inst_2v_minutes = NULL")
                 antes, despues = ({k: v for k, v in x.items() if k != "inst_2v_minutes"} for x in (antes, despues))
+            if "ciclo" in copia_vieja:
+                await c.execute("UPDATE daily_session_agg SET inst_2v_minutes = 1438")
             lote = tmp_path / "repone-spot.json.gz"
             SR._guarda(lote, {"dia": str(INI.date()), "marcas": [], "huecos": [], "sesiones": [[antes, despues]],
                               "minutos": [[*k, None, hay[k]] for k in claves]})
             assert await SR.deshace(c, lote, escribe=True, retencion=365) == (INI.date(), 1, 3)
             assert (await SR._lee_sesiones(c, [clave]))[clave] == antes | {"inst_2v_minutes": None}
+    corre(caso)
+
+
+def test_n1_sin_cifra_la_cuenta_es_la_mayor_que_hubo():
+    """Con menos del 95 % no hay institucional, y su cuenta dice cuantos minutos llego a haber: igual que la del CVD."""
+    async def caso():
+        async with mercado(*TABLAS) as c:
+            await velas(c, 0, 1440)
+            for hasta, desde, hay in ((1000, 0, 1000), (1200, 0, 1200), (1200, 100, 1200)):
+                await repone(c, *range(hasta))
+                await c.execute("DELETE FROM spot_trades_agg WHERE ts < $1", INI + desde * MIN)
+                await calcula(c)
+                f = await fila(c)
+                assert (f["inst_delta_usd"], f["inst_2v_minutes"], f["cvd_spot_usd"], f["spot_2v_minutes"]) == (None, hay, None, hay)
     corre(caso)
 
 

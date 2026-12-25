@@ -515,7 +515,7 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion: int) -> tu
             raise R.NoDeshace(f"{dia}: hay minutos que ya no son los que dejo este lote; no se deshace ninguno")
         for clave, (_, d) in zip(claves, copia["sesiones"], strict=True):
             s = sesiones.get(clave)
-            if s is not None and any(s[c] != d.get(c) for c in cifras):  # un lote de antes de inst_2v_minutes no la trae: no se sabia
+            if s is not None and any(c in d and s[c] != d[c] for c in cifras):  # un lote de antes de inst_2v_minutes no la trae
                 raise R.NoDeshace(f"{dia}: la sesion {clave[1]} ya no es la que dejo este lote; si hay un lote de un dia posterior, "
                                   "se deshace antes. No se deshace nada")
         if escribe:
