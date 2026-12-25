@@ -361,9 +361,10 @@ function renderLiquidations(result) {
     // QUE VENUES CUBRE LA FILA, dicho y no supuesto. Hasta el 2026-08-31 esta tabla mezclaba
     // dos fuentes: 1m/5m/15m traian binance y bybit, y 30m/1h/4h solo binance, con las mismas
     // columnas y sin nada que lo dijera. Ya salen las seis de la misma fuente; el rotulo
-    // existe para que volver a mezclarlas no pueda pasar desapercibido.
+    // existe para que volver a mezclarlas no pueda pasar desapercibido. Con una bolsa sin escuchar no
+    // hay cifra y el motivo va delante; con las dos y ni un evento es 0, y dice calma (TAB-1).
     const venues = safeArray(r.venues);
-    tr.title = venues.length ? `Cubre ${venues.join(' + ')}` : 'Cobertura de venues no declarada';
+    tr.title = [r.reason, venues.length ? `Cubre ${venues.join(' + ')}` : r.reason ? '' : 'Cobertura de venues no declarada'].filter(Boolean).join(' · ');
     [[r.window, ''],
      [longV === null ? 'Sin dato' : money(longV), longV === null ? 'neutral' : 'negative'],
      [shortV === null ? 'Sin dato' : money(shortV), shortV === null ? 'neutral' : 'positive'],

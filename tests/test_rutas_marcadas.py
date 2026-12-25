@@ -140,6 +140,11 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
         if cambia:  # MOT-1: dice por que falta cada cifra, y sin base la expansion es null y no «no». Lo demas, igual que siempre
             assert any(k.startswith(".null_reasons") for k in cy) and c1[".range_expansion"] is False and cy[".range_expansion"] is None
             cy = {k: v for k, v in cy.items() if not k.startswith(".null_reasons")} | {".range_expansion": False}
+        if camino == "/api/context-metadata":  # TAB-1: dos textos decian que sin eventos es calma; ahora, la regla del canal. Nada mas
+            cambia = True
+            for k in (".note", ".feeds.liquidations.note"):
+                assert "scalp_liquidations.matrix" in cy[k] and cy[k] != c1[k]
+                cy[k] = c1[k]
         assert c1.keys() == cy.keys() == c2.keys(), camino
         inestables = {k for k in c1 if c1[k] != c2[k]}
         sellos = {k for k in c1 if k.endswith(SELLOS)}  # todos: dos corridas pueden dar por azar la misma decima

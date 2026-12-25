@@ -213,6 +213,8 @@ app/scalp_logic.py	scalp_absorption	item.get('buckets') or 0	1	0 es verdad	cuent
 app/scalp_logic.py	scalp_basis	as_float(item.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
 app/scalp_logic.py	spot_perp_flow	counts.get(confirm['state'], 0)	1	0 es verdad	cuenta
 app/scalp_logic.py	volume_profile	as_float(r['volume']) or 0.0	2	por revisar	volumen ausente pesa 0; hoy la columna es NOT NULL
+app/scalp_logic.py	scalp_liquidations	coalesce(sum(case when side = 'long' then notional_usd end), 0)	1	0 es verdad	lo oido en la ventana, sin ningun evento 0; si no se escucho entera, liq_escucha.ventana lo deja en null (TAB-1)
+app/scalp_logic.py	scalp_liquidations	coalesce(sum(case when side = 'short' then notional_usd end), 0)	1	0 es verdad	lo oido en la ventana, sin ningun evento 0; si no se escucho entera, liq_escucha.ventana lo deja en null (TAB-1)
 app/setups.py	build_setup_context	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
 app/setups.py	setup_observables	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
 app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'long_liq_5m')::float8, 0.0)	3	por revisar	lado ausente = 0: vota el otro
