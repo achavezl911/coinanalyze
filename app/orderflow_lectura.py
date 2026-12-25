@@ -1858,7 +1858,7 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             "fuentes": [{"desde": iso(x), "hasta": iso(y), "fuente": fuente[f]} for x, y, f in con_dato],
             "tramos_sin_dato": [{"desde": iso(x), "hasta": iso(y), "estado": FALTA_DATO, "motivo": f}
                                 for x, y, f in sin_dato],
-            "horas_a_medias": _a_medias(sorted(tuple(f) for f in marcadas)),
+            "horas_a_medias": _a_medias(sorted(tuple(f) for f in marcadas if f["ts"] + HORA <= min(b, cerrado))),  # la que acaba tras el corte no se sabia
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": [{"tipo": f["tipo"], "nivel": f["nivel"], **_umbral_json(f, b)} for f in usados],
