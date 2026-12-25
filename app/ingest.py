@@ -6,6 +6,7 @@ import logging
 import math
 import signal
 import time
+from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple
@@ -74,6 +75,8 @@ def finite(value: object) -> float:
 # puede empezar antes del start_ts pedido si este no cae en un limite. Con la tolerancia fija
 # de 300 s, un bucket de 4 h o diario quedaba fuera de rango y se descartaba en silencio.
 OHLCV_INTERVAL_SECONDS = {"1min": 60, "5min": 300, "4hour": 14400, "daily": 86400}
+# La rejilla de las series de 5 min: OI, financiacion, prevista, long/short y liquidaciones.
+PASO_METRICAS = 300
 
 
 def valid_ts(value: object, start_ts: int, end_ts: int, tolerance: int = 300) -> datetime:
@@ -95,6 +98,7 @@ def source_response_buckets(
     symbol_map: dict[str, str],
     start_ts: int,
     end_ts: int,
+    paso: int | None = None,
 ) -> dict[str, Devueltos]:
     """Los buckets que la FUENTE devolvio, antes de que validemos nada.
 
@@ -107,14 +111,18 @@ def source_response_buckets(
     Una fila nula o sin marca legible (L5-R) tambien llego, pero no dice de que bucket es: se
     cuenta en `ilegibles` y con ella la respuesta no prueba ninguna ausencia. Las nulas las
     quita el cliente y solo da su total (Historial.descartadas), asi que cuentan para todos
-    los simbolos de esa respuesta.
+    los simbolos de esa respuesta. Con ``paso`` (los segundos de la serie) tampoco lo dice una marca que no cae en su
+    rejilla (OJO3-04): los upsert la rechazan, y puede ser la del bucket que falta al lado.
     """
     devueltos: dict[str, Devueltos] = {}
     ilegibles: dict[str, int] = {}
     for symbol, row in rows_for(payload, symbol_map):
         try:
             int(row["t"])
+            ilegible = paso is not None and float(row["t"]) % paso != 0
         except (KeyError, TypeError, ValueError, OverflowError):
+            ilegible = True
+        if ilegible:
             ilegibles[symbol] = ilegibles.get(symbol, 0) + 1
             continue
         try:
@@ -138,6 +146,14 @@ def rows_for(
             continue
         for row in history:
             yield target, row
+
+
+def _cuenta_desalineadas(que: str, rechazadas: dict[str, int], desalineadas: dict[str, int] | None) -> None:
+    """Las filas rechazadas porque su marca no cae en la rejilla (L54, OJO3-04): en el registro y en el total de quien llama."""
+    for symbol, filas in rechazadas.items():
+        LOGGER.warning("%s symbol=%s filas=%d", que, symbol, filas)
+    if desalineadas is not None:
+        desalineadas.update(rechazadas)  # en un Counter, suma: el ciclo de metricas junta en uno sus cinco tablas
 
 
 async def upsert_ohlcv(
@@ -198,10 +214,7 @@ async def upsert_ohlcv(
                 observed.setdefault(symbol, set()).add(row_ts)
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
-    for symbol, filas in rechazadas.items():
-        LOGGER.warning("ohlcv_marca_desalineada interval=%s symbol=%s filas=%d", interval, symbol, filas)
-    if desalineadas is not None:
-        desalineadas.update(rechazadas)
+    _cuenta_desalineadas(f"ohlcv_marca_desalineada interval={interval}", rechazadas, desalineadas)
     if not records:
         return 0
     aceptadas = len(records)
@@ -239,7 +252,10 @@ async def upsert_ohlc_metric(
     start_ts: int,
     end_ts: int,
     observed: dict[str, set[datetime]] | None = None,
+    desalineadas: dict[str, int] | None = None,
 ) -> int:
+    """Guarda las filas validas de una serie de 5 min. La que no cae en su rejilla se rechaza y se cuenta, como en
+    upsert_ohlcv (OJO3-04): guardada, seria la muestra 289 de un dia de 288 y pararia la pasada diaria."""
     allowed = {
         ("open_interest", "oi"),
         ("oi_bybit", "oi"),
@@ -248,6 +264,7 @@ async def upsert_ohlc_metric(
     }
     if (table, prefix) not in allowed:
         raise ValueError("invalid metric table")
+    rechazadas: Counter[str] = Counter()
     records: list[tuple[object, ...]] = []
     for symbol, row in rows_for(payload, symbol_map):
         try:
@@ -260,11 +277,15 @@ async def upsert_ohlc_metric(
             ):
                 continue
             row_ts = valid_ts(row["t"], start_ts, end_ts)
+            if float(row["t"]) % PASO_METRICAS:
+                rechazadas[symbol] += 1
+                continue
             records.append((row_ts, symbol, "5min", *values))
             if observed is not None:
                 observed.setdefault(symbol, set()).add(row_ts)
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
+    _cuenta_desalineadas(f"metrica_marca_desalineada table={table}", rechazadas, desalineadas)
     if not records:
         return 0
     aceptadas = len(records)
@@ -288,7 +309,11 @@ async def upsert_liquidations(
     symbol_map: dict[str, str],
     start_ts: int,
     end_ts: int,
+    desalineadas: dict[str, int] | None = None,
 ) -> int:
+    """Guarda las liquidaciones validas. Una fila fuera de la rejilla de 5 min se rechaza y se cuenta (OJO3-04): guardada
+    al lado de la suya, la misma liquidacion se sumaria dos veces."""
+    rechazadas: Counter[str] = Counter()
     records: list[tuple[object, ...]] = []
     for symbol, row in rows_for(payload, symbol_map):
         try:
@@ -296,11 +321,14 @@ async def upsert_liquidations(
             short_liq = finite(row["s"])
             if long_liq < 0 or short_liq < 0:
                 continue
-            records.append(
-                (valid_ts(row["t"], start_ts, end_ts), symbol, "5min", long_liq, short_liq)
-            )
+            row_ts = valid_ts(row["t"], start_ts, end_ts)
+            if float(row["t"]) % PASO_METRICAS:
+                rechazadas[symbol] += 1
+                continue
+            records.append((row_ts, symbol, "5min", long_liq, short_liq))
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
+    _cuenta_desalineadas("metrica_marca_desalineada table=liquidations", rechazadas, desalineadas)
     if not records:
         return 0
     await datos_liquidations.upsert(conn, records)
@@ -314,8 +342,10 @@ async def upsert_long_short(
     start_ts: int,
     end_ts: int,
     observed: dict[str, set[datetime]] | None = None,
+    desalineadas: dict[str, int] | None = None,
 ) -> int:
-    """Posicionamiento: l/s son porcentajes que suman 100 y r es su cociente."""
+    """Posicionamiento: l/s son porcentajes que suman 100 y r es su cociente. Fuera de la rejilla, como los demas (OJO3-04)."""
+    rechazadas: Counter[str] = Counter()
     records: list[tuple[object, ...]] = []
     for symbol, row in rows_for(payload, symbol_map):
         try:
@@ -329,11 +359,15 @@ async def upsert_long_short(
             if abs(long_pct + short_pct - 100) > 1.0:
                 continue
             row_ts = valid_ts(row["t"], start_ts, end_ts)
+            if float(row["t"]) % PASO_METRICAS:
+                rechazadas[symbol] += 1
+                continue
             records.append((row_ts, symbol, "5min", long_pct, short_pct, ratio))
             if observed is not None:
                 observed.setdefault(symbol, set()).add(row_ts)
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
+    _cuenta_desalineadas("metrica_marca_desalineada table=long_short_ratio", rechazadas, desalineadas)
     if not records:
         return 0
     aceptadas = len(records)
@@ -1099,6 +1133,7 @@ async def ingest_metrics_cycle(
     )
 
     counts: dict[str, int] = {}
+    desalineadas: Counter[str] = Counter()
     metric_observations: dict[str, dict[str, set[datetime]]] = {
         "oi": {}, "oi_bybit": {}, "funding": {}, "predicted": {}, "long_short": {},
     }
@@ -1112,26 +1147,26 @@ async def ingest_metrics_cycle(
             )
             counts["oi"] = await upsert_ohlc_metric(
                 conn, "open_interest", "oi", oi, identity, start_history, end_ts,
-                observed=metric_observations["oi"],
+                observed=metric_observations["oi"], desalineadas=desalineadas,
             )
             counts["oi_bybit"] = await upsert_ohlc_metric(
                 conn, "oi_bybit", "oi", oi_bybit, bybit_inverse, start_history, end_ts,
-                observed=metric_observations["oi_bybit"],
+                observed=metric_observations["oi_bybit"], desalineadas=desalineadas,
             )
             counts["funding"] = await upsert_ohlc_metric(
                 conn, "funding_rate", "fr", funding, identity, start_history, end_ts,
-                observed=metric_observations["funding"],
+                observed=metric_observations["funding"], desalineadas=desalineadas,
             )
             counts["predicted"] = await upsert_ohlc_metric(
                 conn, "predicted_funding_rate", "pfr", predicted, identity, start_history, end_ts,
-                observed=metric_observations["predicted"],
+                observed=metric_observations["predicted"], desalineadas=desalineadas,
             )
             counts["liquidations"] = await upsert_liquidations(
-                conn, liquidations, identity, liq_start_history, end_ts
+                conn, liquidations, identity, liq_start_history, end_ts, desalineadas=desalineadas,
             )
             counts["long_short"] = await upsert_long_short(
                 conn, long_short, identity, start_history, end_ts,
-                observed=metric_observations["long_short"],
+                observed=metric_observations["long_short"], desalineadas=desalineadas,
             )
 
             liq_status, liq_detail = _liquidation_history_observation(
@@ -1157,16 +1192,16 @@ async def ingest_metrics_cycle(
             # diciendo eso. Si se calla, si trunca, o si el bucket vino y lo descartamos
             # nosotros, no hay prueba y el hueco se queda pendiente.
             devueltos_por_fuente = {
-                "oi": source_response_buckets(oi, identity, start_history, end_ts),
+                "oi": source_response_buckets(oi, identity, start_history, end_ts, PASO_METRICAS),
                 "oi_bybit": source_response_buckets(
-                    oi_bybit, bybit_inverse, start_history, end_ts
+                    oi_bybit, bybit_inverse, start_history, end_ts, PASO_METRICAS
                 ),
-                "funding": source_response_buckets(funding, identity, start_history, end_ts),
+                "funding": source_response_buckets(funding, identity, start_history, end_ts, PASO_METRICAS),
                 "predicted": source_response_buckets(
-                    predicted, identity, start_history, end_ts
+                    predicted, identity, start_history, end_ts, PASO_METRICAS
                 ),
                 "long_short": source_response_buckets(
-                    long_short, identity, start_history, end_ts
+                    long_short, identity, start_history, end_ts, PASO_METRICAS
                 ),
             }
             for observation_key, feed, exchange in cadence_sources:
@@ -1207,7 +1242,7 @@ async def ingest_metrics_cycle(
             dense_status, metrics_detail = _coverage_heartbeat_detail(
                 feed="metrics_5m", cutoff=cutoff.exclusive_boundary,
                 rows=counts, coverages=metrics_coverages,
-                extra=f"liquidations_history={liq_status}",
+                extra=(f"desalineadas={desalineadas.total()}," if desalineadas else "") + f"liquidations_history={liq_status}",
                 rejected=rechazadas,
                 eventos=liquidaciones,
             )
