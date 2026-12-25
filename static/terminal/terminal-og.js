@@ -122,12 +122,19 @@ function vAhora(a) {
   return tabla(['Última ventana', ...V.map((w) => esc(w.minutos) + ' min')], filas);
 }
 
-/* PAG-1 F6: las horas de la ventana que no estan sumadas ({n, de, texto}); lo que se ve es de las otras. */
+/* PAG-1 (auditoria): la hora que acaba de cerrar aun no lleva marca y no le falta nada: se suma a los ~11 min (medido en
+ * 48 h: de 11,0 a 13,4). Hasta HORA_SUMA_S despues de cerrar es «aun sin sumar»; desde ahi, o si es «perdida», FALTA DATO. */
+const HORA_SUMA_S = 1200;
+const porSumar = (d, x) => x.motivo === 'sin marca' && Date.parse(d.as_of) < Date.parse(x.hora) + 3600e3 + HORA_SUMA_S * 1000;
+
+/* PAG-1 F6: las horas de la ventana que no estan sumadas ({n, de, con, texto, aun}); lo que se ve es de las `con` otras. */
 function sinSumar(d) {
-  const xs = d.horas_sin_dato || [];
-  const de = Math.max(xs.length, Math.round((Date.parse(d.hasta) - Date.parse(d.desde)) / 3600e3) || 0);
+  const todas = d.horas_sin_dato || [];
+  const xs = todas.filter((x) => !porSumar(d, x));
+  const pronto = todas.filter((x) => porSumar(d, x)).map((x) => hh(x.hora)).join(', ');
+  const de = Math.max(todas.length, Math.round((Date.parse(d.hasta) - Date.parse(d.desde)) / 3600e3) || 0);
   const lista = xs.slice(0, 6).map((x) => hh(x.hora)).join(', ') + (xs.length > 6 ? '…' : '');
-  return { n: xs.length, de, texto: xs.length ? 'FALTA DATO en ' + xs.length + ' de ' + de + ' horas (' + lista + ' CDMX)' : '' };
+  return { n: xs.length, de, con: de - todas.length, aun: pronto ? 'La hora de ' + pronto + ' CDMX acaba de cerrar y aún no está sumada' : '', texto: xs.length ? 'FALTA DATO en ' + xs.length + ' de ' + de + ' horas (' + lista + ' CDMX)' : '' };
 }
 
 function vZona(z) {
@@ -137,25 +144,26 @@ function vZona(z) {
   const sin = sinSumar(z);
   if (!T.length) {
     if (sin.n && sin.n >= sin.de) return vacio('FALTA DATO: ninguna de las ' + sin.de + ' horas está sumada');
-    if (sin.n) return vacio('Sin órdenes grandes en las ' + (sin.de - sin.n) + ' horas con dato. ' + sin.texto);
+    if (sin.n) return vacio('Sin órdenes grandes en las ' + sin.con + ' horas con dato. ' + sin.texto);
+    if (sin.aun) return vacio('Sin órdenes grandes en las ' + sin.con + ' horas sumadas. ' + sin.aun);
     if (Date.parse(z.dato_desde) > Date.parse(z.desde)) return vacio('Sin órdenes grandes desde ' + hh(z.dato_desde) + ' CDMX; antes, FALTA DATO');
     return vacio('Sin órdenes grandes en las últimas 24 h');
   }
   const mx = Math.max(1, ...T.map((x) => x.t));
   const pa = n(z.paso);
   const cz = (o) => (o.n ? esc(o.n) + (o.n === 1 ? ' orden' : ' órdenes') + ' · ' + short(n(o.usd)) : '—');
-  return (sin.n ? '<p class="warn">' + esc(sin.texto) + ': las cifras son de las otras ' + (sin.de - sin.n) + '.</p>' : '') + tabla(['Rango de precio', 'Compra', 'Venta', 'Concentración'], T.map((x) => [num(x.lo) + ' — ' + num(x.lo + pa), cz(x.c), cz(x.v), '<div class="barra b' + Math.round(100 * x.t / mx) + '"></div>']));
+  return (sin.n ? '<p class="warn">' + esc(sin.texto) + ': las cifras son de las otras ' + sin.con + '.</p>' : '') + tabla(['Rango de precio', 'Compra', 'Venta', 'Concentración'], T.map((x) => [num(x.lo) + ' — ' + num(x.lo + pa), cz(x.c), cz(x.v), '<div class="barra b' + Math.round(100 * x.t / mx) + '"></div>']));
 }
 
 function vSpot(s) {
   const V = s.venues, F = s.filas;
   if (!Array.isArray(V) || !Array.isArray(F)) return vacio('FALTA DATO: la ruta no trajo filas.');
-  const sinHora = new Set((s.horas_sin_dato || []).map((x) => Date.parse(x.hora)));
+  const sinHora = new Map((s.horas_sin_dato || []).map((x) => [Date.parse(x.hora), porSumar(s, x)]));
   const estan = new Set(F.map((f) => Date.parse(f.hora)));
   const horas = F.concat((s.horas_sin_dato || []).filter((x) => !estan.has(Date.parse(x.hora))))
     .sort((p, q) => Date.parse(q.hora) - Date.parse(p.hora));
   return tabla(['Hora', ...V.map((v) => esc(VENUES[v] || v)), 'Total'], horas.map((f) => {
-    if (sinHora.has(Date.parse(f.hora))) return [hh(f.hora), ...V.map(() => '—'), '<span class="warn">FALTA DATO</span>'];
+    if (sinHora.has(Date.parse(f.hora))) return [hh(f.hora), ...V.map(() => '—'), sinHora.get(Date.parse(f.hora)) ? '<span class="mut">aún sin sumar</span>' : '<span class="warn">FALTA DATO</span>'];
     let tc = 0, tv = 0;
     const cols = V.map((v) => {
       const q = (f.venues || []).find((x) => x.venue === v);
@@ -182,7 +190,7 @@ function nota(id, d) {
     spot: 'Etiqueta «fuerte»: ' + esc(d.etiqueta_fuerte?.estado ?? 'FALTA DATO') + ' (n ' + esc(d.etiqueta_fuerte?.n_dias ?? '—') + ' días). Se ven n, USD y umbral, sin color. Un 0 en una hora con marca no distingue un venue caído.',
   }[id];
   const e = d.estado || {};
-  return 'Conteos: <b>' + esc(e.conteos ?? 'FALTA DATO') + '</b> · umbral: <b>' + esc(e.umbral ?? 'FALTA DATO') + '</b> (' + umbrales + '; orden grande = 10 % superior del volumen). ' + (sin.n ? '<b>' + esc(sin.texto) + '</b>. ' : '') + base + ' Sin color de dirección: no predice precio.';
+  return 'Conteos: <b>' + esc(e.conteos ?? 'FALTA DATO') + '</b> · umbral: <b>' + esc(e.umbral ?? 'FALTA DATO') + '</b> (' + umbrales + '; orden grande = 10 % superior del volumen). ' + (sin.n ? '<b>' + esc(sin.texto) + '</b>. ' : '') + (sin.aun ? esc(sin.aun) + '. ' : '') + base + ' Sin color de dirección: no predice precio.';
 }
 
 function pintar() {
