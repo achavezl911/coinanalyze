@@ -1217,13 +1217,14 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
             sueltas = await conn.fetch(
                 SUELTAS_SQL, simbolo, borde, b, TOPE_SUELTAS + 1, activo, VENUE_CINTA_LIQ["binance"],
                 VENUE_CINTA_LIQ["bybit"], VENTANA_EJECUCION)
-        huecos = await conn.fetch(
-            """SELECT exchange, start_ts, end_ts, status,
+        huecos = await conn.fetch(  # el tope, de cada bolsa: con uno para las dos, una escondia los huecos de la otra (REV-2)
+            """SELECT exchange, start_ts, end_ts, status, turno,
                       CASE WHEN recovery_metadata->>'method' IN ('liquidaciones_sucesos_perdidos', 'liquidaciones_perdidas_sin_importe')
                            THEN resolution_reason
-                           ELSE evidence_type END AS evidence_type FROM data_gap
-                WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
-                ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
+                           ELSE evidence_type END AS evidence_type
+                 FROM (SELECT *, row_number() OVER (PARTITION BY exchange ORDER BY start_ts, end_ts, id) AS turno FROM data_gap
+                        WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2) g
+                WHERE turno <= $4 ORDER BY start_ts, exchange, turno""", simbolo, a, b, TOPE_HUECOS + 1)
     eventos = sueltas[-TOPE_SUELTAS:]
     cortadas = any(f["avg_price"] is None and f["ts"] + VENTANA_EJECUCION >= b for f in eventos)
     return {
@@ -1241,7 +1242,8 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
             "regla_ejecucion": REGLA_EJECUCION + (REGLA_EJECUCION_CORTE if cortadas else ""),
             "eventos": [_evento(f) for f in eventos],
             "huecos": [{"exchange": f["exchange"], "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]),
-                        "evidencia": f["evidence_type"], "estado": f["status"]} for f in huecos[:TOPE_HUECOS]],
+                        "evidencia": f["evidence_type"], "estado": f["status"]} for f in huecos if f["turno"] <= TOPE_HUECOS],
+            **({"huecos_truncados": True} if any(f["turno"] > TOPE_HUECOS for f in huecos) else {}),
             "cascada": {"n": CASCADA_N, "s": CASCADA_S, "regla": REGLA_CASCADA},
         },
     }
