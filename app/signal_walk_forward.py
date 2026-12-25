@@ -85,12 +85,13 @@ WALK_FORWARD_REPORT_VERSION_V2 = 2
 WALK_FORWARD_SPEC_VERSION_V3 = 3
 WALK_FORWARD_REPORT_VERSION_V3 = 3
 
-# L56-R: spec 4 = el estudio exploratorio del spec 2 con la tupla de hoy: senal v2, evidencia 7, resultado de la
-# version 2 (parte del punto medio de Binance) y su visibilidad 3. Sin contrato confirmatorio: el del spec 3 no cierra
-# si queda UN resultado no evaluable, y con la version 2 los hay siempre (los minutos sin libro valido de Binance).
+# L56-R: spec 4 = el exploratorio del spec 2 con la senal v2, evidencia 7, resultado 2 (punto medio de Binance) y visibilidad 3.
+# Sin contrato confirmatorio: el del spec 3 no cierra si queda UN resultado no evaluable, y con el resultado 2 los hay siempre.
+# SEN-1: spec 5 = el 4 con la senal v3. SPEC_DE_HOY es el de lo que se escribe ahora; tests/test_sen1_spec.py lo ata al escritor.
 WALK_FORWARD_SPEC_VERSION_V4 = 4
-SUPPORTED_WALK_FORWARD_SPEC_VERSIONS = (WALK_FORWARD_SPEC_VERSION, WALK_FORWARD_SPEC_VERSION_V2,
-                                        WALK_FORWARD_SPEC_VERSION_V3, WALK_FORWARD_SPEC_VERSION_V4)
+WALK_FORWARD_SPEC_VERSION_V5 = SPEC_DE_HOY = 5
+SUPPORTED_WALK_FORWARD_SPEC_VERSIONS = (WALK_FORWARD_SPEC_VERSION, WALK_FORWARD_SPEC_VERSION_V2, WALK_FORWARD_SPEC_VERSION_V3,
+                                        WALK_FORWARD_SPEC_VERSION_V4, WALK_FORWARD_SPEC_VERSION_V5)
 
 # The only supported prospective spec-v2 scientific version tuple for PR25.
 # validate_manifest_options() fails closed unless every one of these values
@@ -115,9 +116,9 @@ SPEC_V2_SUPPORTED_RESEARCH_VISIBILITY_VERSION = 1
 # La del spec 4, literal por lo mismo. Las constantes SPEC_V2_* de arriba no se editan.
 SPEC_V4_SUPPORTED_TUPLE = {
     "logic_version": "scalp-summary-v2", "evidence_version": 7, "sampling_version": 1, "context_version": 1,
-    "outcome_version": 2, "execution_snapshot_version": 1, "research_visibility_version": 3,
-}
-
+    "outcome_version": 2, "execution_snapshot_version": 1, "research_visibility_version": 3}
+SPEC_V5_SUPPORTED_TUPLE = {**SPEC_V4_SUPPORTED_TUPLE, "logic_version": "scalp-summary-v3"}
+TUPLA_DEL_SPEC = {WALK_FORWARD_SPEC_VERSION_V4: SPEC_V4_SUPPORTED_TUPLE, WALK_FORWARD_SPEC_VERSION_V5: SPEC_V5_SUPPORTED_TUPLE}
 SELECTION_POLICY = "fixed_kernel_no_selection_v1"
 
 DEFAULT_MANIFEST_NAME = "pr11-fixed-kernel-v1"
@@ -221,7 +222,7 @@ def validate_manifest_options(
 
     # Spec v1: la version viva se exige al CONGELAR; lo congelado se lee con la suya (L2-R1).
     admitidas = (SCALP_SIGNAL_LOGIC_VERSION,) if require_declared_execution_cost else (
-        "scalp-summary-v1", "scalp-summary-v2", SCALP_SIGNAL_LOGIC_VERSION)
+        "scalp-summary-v1", "scalp-summary-v2", "scalp-summary-v3", SCALP_SIGNAL_LOGIC_VERSION)
     if options.spec_version == WALK_FORWARD_SPEC_VERSION and options.logic_version not in admitidas:
         raise ValueError(
             "unsupported walk-forward logic_version; register a version-specific kernel"
@@ -242,9 +243,8 @@ def validate_manifest_options(
         if options.research_visibility_version is not None:
             raise ValueError("walk-forward spec v1 must not set research_visibility_version")
     else:
-        required_tuple = tuple(
-            (label, getattr(options, label), expected) for label, expected in SPEC_V4_SUPPORTED_TUPLE.items()
-        ) if options.spec_version == WALK_FORWARD_SPEC_VERSION_V4 else (
+        required_tuple = tuple((label, getattr(options, label), expected) for label, expected in TUPLA_DEL_SPEC[options.spec_version].items()
+        ) if options.spec_version in TUPLA_DEL_SPEC else (
             ("logic_version", options.logic_version, SPEC_V2_SUPPORTED_LOGIC_VERSION),
             ("evidence_version", options.evidence_version, SPEC_V2_SUPPORTED_EVIDENCE_VERSION),
             ("sampling_version", options.sampling_version, SPEC_V2_SUPPORTED_SAMPLING_VERSION),
@@ -258,7 +258,7 @@ def validate_manifest_options(
         for label, actual, expected in required_tuple:
             if actual != expected:
                 raise ValueError(
-                    f"walk-forward spec v{4 if options.spec_version == 4 else 2} requires the exact supported prospective "
+                    f"walk-forward spec v{options.spec_version if options.spec_version >= 4 else 2} requires the exact supported prospective "
                     f"scientific version tuple; {label}={actual!r} is not {expected!r}"
                 )
 
@@ -547,8 +547,8 @@ async def _fetch_discovery_start(
         options.sampling_version,
         options.context_version,
         list(options.symbols),
-        # L56-R: spec 4 empieza en lo certificado con SU visibilidad; lo anterior es de otra regla del resultado.
-        options.research_visibility_version if options.spec_version == WALK_FORWARD_SPEC_VERSION_V4 else None,
+        # L56-R: specs 4 y 5 empiezan en lo certificado con SU visibilidad; lo anterior es de otra regla del resultado.
+        options.research_visibility_version if options.spec_version in TUPLA_DEL_SPEC else None,
     )
     return None if value is None else _aware_utc(value)
 

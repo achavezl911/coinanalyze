@@ -571,7 +571,8 @@ over version 1 rows (`outcome_rows_sql`): a certificate proves when a *stored*
 result was visible, and a computed one has none.
 
 Spec v4 is spec v2 (exploratory, certificate-gated, every version flag
-explicit) with the tuple in force since the change:
+explicit) with the tuple in force from that change until signal v3. It is frozen
+now: for what is written today use spec v5, below.
 
 ```text
 logic_version               scalp-summary-v2
@@ -588,6 +589,39 @@ as one primary row is not evaluable, and version 2 always has some (about 0.7 %
 have no valid Binance book), so a confirmatory spec for version 2 needs its own
 missing-data rule, decided before freezing it.
 
+### Spec v5: what is written today
+
+Signal `scalp-summary-v3` (open interest measured in coins) is not in the tuple
+of any earlier spec. Spec v5 is spec v4 with that signal version and nothing
+else changed. This is the tuple of today:
+
+```text
+logic_version               scalp-summary-v3
+evidence_version            7
+sampling_version            1
+context_version             1
+outcome_version             2
+execution_snapshot_version  1
+research_visibility_version 3
+```
+
+```bash
+python scripts/freeze_walk_forward_manifest.py --name <name> --spec-version 5 \
+  --logic-version scalp-summary-v3 --evidence-version 7 --sampling-version 1 \
+  --context-version 1 --outcome-version 2 --execution-snapshot-version 1 \
+  --research-visibility-version 3 \
+  --fee-bps-per-side binance=<bps> --fee-bps-per-side bybit=<bps>
+```
+
+Its discovery starts at the first v3 observation with a visibility 3
+certificate. Rows of signal v1 and v2 never enter it.
+
+`app.signal_walk_forward.SPEC_DE_HOY` names the spec of today, and
+`tests/test_sen1_spec.py` compares its tuple, this section and the text of
+`outcome_rule_changed` with the constants of the writers. When a writer's
+version goes up, that test fails until a new spec is added; the tuples of the
+existing specs are not edited.
+
 ### A manifest that spans the change
 
 A manifest frozen with outcome version 1 whose folds reach past the deployment
@@ -598,6 +632,6 @@ recomputed:
 - a fold with rows of another version is `outcome_rule_changed`, with
   `evaluation_ready=false`; `not_evaluable_reason` says in words how many rows
   are stored with which version and that what follows the change is studied
-  with a new manifest (spec v4). Its verdict cells carry the same label;
+  with a new manifest (spec v5). Its verdict cells carry the same label;
 - `integrity_blocked` keeps meaning a real integrity failure, and wins when
   both apply.
