@@ -42,60 +42,46 @@ TIPOS = {".html": "text/html; charset=utf-8", ".js": "application/javascript; ch
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; "
        "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
        "form-action 'none'")
-# Las tablas de order-flow que leen las rutas que sirve SALEN de sql/schema.sql al cargar (K122-esquema.py: columnas,
-# CHECK, clave, indices; las particionadas con una particion DEFAULT): si schema.sql cambia una columna, el banco la
+# TODAS las tablas que leen las rutas que sirve SALEN de sql/schema.sql al cargar (K122-esquema.py: columnas, CHECK,
+# clave, indices; las particionadas con una particion DEFAULT): si schema.sql cambia una columna, el banco la
 # sigue. orderflow_celda_hora y orderflow_hora_hecha (OF-1b) se crean VACIAS: sin marca en orderflow_hora_hecha la 1h y
-# mas se lee de los minutos (app/orderflow_lectura.py:185). Las demas, a mano (no las lee el footprint).
+# mas se lee de los minutos (app/orderflow_lectura.py:185).
 TABLAS_OF = ("orderflow_paso", "orderflow_celda", "orderflow_cobertura", "orderflow_cinta", "orderflow_grande",
              "orderflow_celda_hora", "orderflow_hora_hecha")
+TABLAS_SERIES = ("open_interest", "oi_bybit", "funding_rate", "predicted_funding_rate", "long_short_ratio", "liquidations",
+                 "liquidations_realtime", "pipeline_heartbeat", "data_gap")
 # las columnas del sujeto, en su orden (las de schema.sql que no trae, como `escrito`, van con su DEFAULT)
 COLUMNAS = {"orderflow_paso": "symbol, paso",
             "orderflow_celda": "ts, venue, symbol, nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas",
             "orderflow_cobertura": "ts, venue, symbol, segundos, operaciones, tardias, fuera, reconexiones, definitivo",
             "orderflow_cinta": "ts, venue, symbol, precio, base, usd, compra, id",
-            "orderflow_grande": "ts, venue, symbol, precio, base, usd, compra, id, umbral_usd"}
-# orderflow_cinta sigue aqui A MANO solo para K120-banco.py siembra (lee K112.DDL y crea la cinta en una base de
-# K111-banco); el banco NO usa esta linea: ddl_banco() la quita y crea la de schema.sql.
-DDL = """
-CREATE TABLE orderflow_cinta (ts timestamptz NOT NULL, venue text NOT NULL, symbol text NOT NULL, precio numeric NOT NULL,
-    base numeric NOT NULL, usd numeric NOT NULL, compra boolean NOT NULL, id text NOT NULL);
-CREATE INDEX ON orderflow_cinta (symbol, ts DESC);
-CREATE TABLE open_interest (ts timestamptz, symbol text, interval text, oi_open float8, oi_high float8, oi_low float8,
-    oi_close float8, PRIMARY KEY (symbol, interval, ts));
-CREATE TABLE oi_bybit (LIKE open_interest INCLUDING ALL);
-CREATE TABLE funding_rate (ts timestamptz, symbol text, interval text, fr_open float8, fr_high float8, fr_low float8,
-    fr_close float8, PRIMARY KEY (symbol, interval, ts));
-CREATE TABLE predicted_funding_rate (ts timestamptz, symbol text, interval text, pfr_open float8, pfr_high float8,
-    pfr_low float8, pfr_close float8, PRIMARY KEY (symbol, interval, ts));
-CREATE TABLE long_short_ratio (ts timestamptz, symbol text, interval text, long_pct float8, short_pct float8,
-    ratio float8, PRIMARY KEY (symbol, interval, ts));
-CREATE TABLE liquidations (ts timestamptz, symbol text, interval text, long_liq float8, short_liq float8,
-    PRIMARY KEY (symbol, interval, ts));
-CREATE TABLE liquidations_realtime (ts timestamptz, symbol text, exchange text, side text, notional_usd float8,
-    price float8, qty float8, event_id text, PRIMARY KEY (exchange, event_id, ts));
-CREATE TABLE pipeline_heartbeat (service text PRIMARY KEY, updated_at timestamptz, status text, detail text);
-CREATE TABLE data_gap (feed text, exchange text, symbol text, start_ts timestamptz, end_ts timestamptz,
-    evidence_type text, status text, recovery_metadata jsonb);
-"""
+            "orderflow_grande": "ts, venue, symbol, precio, base, usd, compra, id, umbral_usd",
+            "liquidations_realtime": "ts, symbol, exchange, side, notional_usd, price, qty, event_id",
+            "pipeline_heartbeat": "service, updated_at, status, detail"}
 
 
-def ddl_banco() -> str:
+def _k122():
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("k122_esquema", Path(__file__).resolve().parent / "K122-esquema.py")
     esquema = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(esquema)
-    a_mano = [x.strip() + ";\n" for x in DDL.split(";") if x.strip() and " orderflow_" not in x.split("(")[0]]
-    return esquema.ddl(TABLAS_OF, REPO / "sql" / "schema.sql") + "".join(a_mano)
+    return esquema
 
 
-# liq-precio r1 (campana 150): la novena columna (la `ap` de binance) DESPUES de los fixtures, que traen 8 campos
-DDL_DESPUES = "ALTER TABLE liquidations_realtime ADD COLUMN IF NOT EXISTS avg_price float8;\n"
+def ddl_banco(tablas: tuple[str, ...] = TABLAS_OF + TABLAS_SERIES) -> str:
+    return _k122().ddl(tablas, REPO / "sql" / "schema.sql")
+
+
+DDL_DESPUES = ""  # ya nada va despues: avg_price viene con su tabla, y COPY nombra sus columnas
+# las series cuelgan de symbols, y symbols de market_assets: los tres del sujeto
+MONEDAS = """INSERT INTO market_assets (base_asset) VALUES ('BTC'), ('ETH'), ('SOL') ON CONFLICT DO NOTHING;
+INSERT INTO symbols (symbol, base_asset) VALUES ('BTCUSDT_PERP.A', 'BTC'), ('ETHUSDT_PERP.A', 'ETH'), ('SOLUSDT_PERP.A', 'SOL') ON CONFLICT DO NOTHING;
+"""
 # por tabla: las columnas que son instantes (en epoch ms en el sujeto)
 INSTANTES = {"orderflow_celda": (0,), "orderflow_cobertura": (0,), "orderflow_cinta": (0,), "orderflow_grande": (0,),
              "open_interest": (0,), "oi_bybit": (0,), "funding_rate": (0,), "predicted_funding_rate": (0,),
-             "long_short_ratio": (0,), "liquidations": (0,), "liquidations_realtime": (0,), "pipeline_heartbeat": (1,),
-             "data_gap": (3, 4)}
+             "long_short_ratio": (0,), "liquidations": (0,), "liquidations_realtime": (0,), "pipeline_heartbeat": (1,)}
 
 
 def _iso(ms: int) -> str:
@@ -120,7 +106,7 @@ def carga(dsn: str, ahora: datetime, sujeto: Path = SUJETO, mas: Path | None = N
     s = int((hora + timedelta(hours=2)).timestamp() * 1000)
     dh = s - t1  # horas enteras: las velas, las sesiones de 5 min y los cubos siguen alineados
     dv = int((ahora - timedelta(minutes=10)).timestamp() * 1000) - vivo0
-    lineas = []
+    lineas = []  # y al final ANALYZE: recien cargada y sin estadisticas, la primera cinta de BTC tardaba 116 s
     for tabla, xs in filas.items():
         destino = "orderflow_cinta" if tabla == "orderflow_cinta_vivo" else tabla
         d = dv if tabla == "orderflow_cinta_vivo" else dh
@@ -137,7 +123,7 @@ def carga(dsn: str, ahora: datetime, sujeto: Path = SUJETO, mas: Path | None = N
             bloque.append("\t".join(x))
         cols = f" ({COLUMNAS[destino]})" if destino in COLUMNAS else ""
         lineas.append(f"COPY {destino}{cols} FROM STDIN;\n" + "\n".join(bloque) + "\n\\.\n")
-    r = subprocess.run(["psql", dsn, "-X", "-q", "-v", "ON_ERROR_STOP=1"], input=ddl_banco() + "".join(lineas) + DDL_DESPUES, text=True,
+    r = subprocess.run(["psql", dsn, "-X", "-q", "-v", "ON_ERROR_STOP=1"], input=ddl_banco() + MONEDAS + "".join(lineas) + "ANALYZE;\n", text=True,
                        capture_output=True, timeout=600)
     if r.returncode:
         print(f"carga rc={r.returncode}: {r.stderr[:400]}", file=sys.stderr)

@@ -224,7 +224,8 @@ def test_los_que_no_dicen_segundos_pasan_a_60_sin_cambiar_una_cifra_y_la_sesion_
 
 def test_la_sesion_que_cambia_de_signo_se_dice_la_primera():
     plan = S.Plan(date(2026, 8, 25))
-    fila = {"symbol": "A", "session_date": "2026-08-25", "cvd_spot_usd": 5.0, "inst_delta_usd": 1.0, "spot_2v_minutes": 1440}
+    fila = {"symbol": "A", "session_date": "2026-08-25", "cvd_spot_usd": 5.0, "inst_delta_usd": 1.0, "spot_2v_minutes": 1440,
+            "inst_2v_minutes": 1440}
     otra_ = {**fila, "symbol": "B"}
     plan.sesiones = [(fila, {**fila, "cvd_spot_usd": 9.0}), (otra_, {**otra_, "cvd_spot_usd": -2.5}),
                      ({**otra_, "symbol": "C", "cvd_spot_usd": None}, {**otra_, "symbol": "C"})]

@@ -50,7 +50,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K102-sobre-plantado.py:262`, `harness/checks/K43-control.bash:179`, `harness/checks/K44-control.bash:918`, `harness/checks/K44-control.bash:919` _(+8)_ | `harness/checks/K102-sobre-plantado.py:258`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:48`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:50`, `harness/checks/K90-la-senal-no-dura-su-rotulo.sh:200` |
+| **checks** | `harness/checks/K102-sobre-plantado.py:262`, `harness/checks/K43-control.bash:179`, `harness/checks/K44-control.bash:918`, `harness/checks/K44-control.bash:919` _(+8)_ | `harness/checks/K102-sobre-plantado.py:258`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:48`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:50`, `harness/checks/K90-la-senal-no-dura-su-rotulo.sh:203` |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **panel-html** | — | `static/index.html:89` |
 | **readme** | — | `README.md:63` |

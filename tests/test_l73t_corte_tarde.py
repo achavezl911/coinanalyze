@@ -28,7 +28,7 @@ BUCLES = {"futuros binance": (sc, "binance", sc.binance_loop), "futuros bybit": 
 def _mensaje(venue: str, ms: object, moneda: str, precio: str) -> str:
     par = f"{moneda}USDT"
     if venue == "binance":
-        return json.dumps({"stream": f"{par.lower()}@trade", "data": {"e": "trade", "s": par, "p": precio, "q": "1", "T": ms, "m": False}})
+        return json.dumps({"stream": f"{par.lower()}@aggTrade", "data": {"e": "aggTrade", "s": par, "p": precio, "q": "1", "T": ms, "m": False}})
     return json.dumps({"topic": f"publicTrade.{par}", "ts": ms, "data": [{"s": par, "p": precio, "v": "1", "T": ms, "S": "Buy"}]})
 
 

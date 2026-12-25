@@ -208,7 +208,7 @@ def test_delta_matrix_exposes_window_coverage_and_oi_resolution():
     # "Spot | Futuros | Diferencia" porque la diferencia ya no encabeza la lectura.
     assert "<th>Horizonte</th><th>Cobertura</th><th>Δ spot</th><th>Δ futuros</th>" in HTML
     assert "<th>Δ/vol spot</th><th>Δ/vol fut</th><th>Cuadrante</th>" in HTML
-    assert "ΔOI (5m+)" in HTML
+    assert "ΔOI monedas (5m+)" in HTML
     assert "coverage_status" in delta
     assert "Cobertura 8h:" in JS
     assert ".summary-card .value { overflow-wrap: anywhere" in CSS
@@ -281,16 +281,16 @@ def test_la_mesa_da_precio_y_declara_el_alcance_de_cada_nivel():
         assert prohibido not in niveles, prohibido
 
 
-def test_la_confianza_se_publica_con_lo_que_ha_valido():
-    """Las DOS cifras, porque una sola se lee mal en las dos direcciones."""
+def test_la_confianza_no_lleva_una_tasa_de_acierto_escrita_a_mano():
+    """PAN-1: dos tasas de BTC, de cuatro semanas, se pintaban para cualquier moneda y cualquier dia. Sin una ruta que
+    sirva la tasa viva de esa moneda y esa etiqueta, con su n y sus fechas, no hay cifra (tests/js/pan1_direccion)."""
     conf = function_source("confianzaRow", "renderHypothesis")
-    assert "CONFIANZA_MEDIDA" in JS
-    # frecuencia Y magnitud en la MISMA frase
-    assert "acertado la dirección" in conf and "se movió" in conf
-    assert "sobre ${m.n} observaciones" in conf, "falta el tamaño de muestra por etiqueta"
-    # y `baja` no es un peldaño mas: es la ausencia de apuesta, medido 0 de 23 560 con direccion.
+    assert "CONFIANZA_MEDIDA" not in JS
+    for cifra in ("45.1", "48.6", "0.3355", "619", "13717", "23 560", "23560"):
+        assert cifra not in conf, cifra
+    assert "sin dato" in conf
+    # y `baja` no es un peldaño mas: es la ausencia de apuesta.
     assert "SIN dirección" in conf
-    assert "23 560" in conf
 
 
 def test_la_lectura_de_corto_declara_que_es_una_cifra_y_su_complemento():

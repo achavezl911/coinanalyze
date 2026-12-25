@@ -4,9 +4,11 @@ import math
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from statistics import median, pstdev
 from typing import Any
+
+from app.metrics import cobertura_suficiente
 
 
 def number(value: Any, default: float = math.nan) -> float:
@@ -22,6 +24,7 @@ class Condition:
     text: str
     weight: int
     predicate: Callable[[dict[str, Any]], bool]
+    mira: tuple[str, ...]  # los datos que mira: si falta uno, la condicion no se evalua (TAB-1, OJO6-08)
 
 
 SETUPS: tuple[dict[str, Any], ...] = (
@@ -31,18 +34,21 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "bias": "SHORT de mediano plazo",
         "horizon": "mediano plazo",
         "conditions": (
-            Condition("CVD spot 24h vendedor", 25, lambda c: number(c.get("cvd_spot_24h")) < 0),
+            Condition("CVD spot 24h vendedor", 25, lambda c: number(c.get("cvd_spot_24h")) < 0, ("cvd_spot_24h",)),
             Condition(
-                "Precio lateral o subiendo", 20, lambda c: number(c.get("price_dir_1h")) >= 0
+                "Precio lateral o subiendo", 20, lambda c: number(c.get("price_dir_1h")) >= 0,
+                ("price_dir_1h",),
             ),
             Condition(
-                "Racha de CVD spot vendedor ≥3", 20, lambda c: number(c.get("daily_streak")) <= -3
+                "Racha de CVD spot vendedor ≥3", 20, lambda c: number(c.get("daily_streak")) <= -3,
+                ("daily_streak",),
             ),
-            Condition("CVD spot acumulado bajista", 20, lambda c: number(c.get("daily_slope")) < 0),
+            Condition("CVD spot acumulado bajista", 20, lambda c: number(c.get("daily_slope")) < 0, ("daily_slope",)),
             Condition(
                 "OI sube con funding positivo",
                 15,
                 lambda c: number(c.get("oi_chg_24h_pct")) > 0 and number(c.get("fr_avg")) > 0,
+                ("oi_chg_24h_pct", "fr_avg"),
             ),
         ),
         "reading": "El spot vende mientras el precio o el apalancamiento sostienen la cotización.",
@@ -54,18 +60,20 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "bias": "LONG de mediano plazo",
         "horizon": "mediano plazo",
         "conditions": (
-            Condition("CVD spot 24h comprador", 25, lambda c: number(c.get("cvd_spot_24h")) > 0),
-            Condition("Precio lateral o débil", 20, lambda c: number(c.get("price_dir_1h")) <= 0),
+            Condition("CVD spot 24h comprador", 25, lambda c: number(c.get("cvd_spot_24h")) > 0, ("cvd_spot_24h",)),
+            Condition("Precio lateral o débil", 20, lambda c: number(c.get("price_dir_1h")) <= 0, ("price_dir_1h",)),
             Condition(
-                "Racha de CVD spot comprador ≥3", 20, lambda c: number(c.get("daily_streak")) >= 3
+                "Racha de CVD spot comprador ≥3", 20, lambda c: number(c.get("daily_streak")) >= 3,
+                ("daily_streak",),
             ),
-            Condition("CVD spot acumulado alcista", 20, lambda c: number(c.get("daily_slope")) > 0),
+            Condition("CVD spot acumulado alcista", 20, lambda c: number(c.get("daily_slope")) > 0, ("daily_slope",)),
             Condition(
                 "Funding neutro/negativo y OI no acelerado",
                 15,
                 lambda c: (
                     number(c.get("fr_avg")) <= 0.01 and number(c.get("oi_chg_24h_pct")) <= 1.0
                 ),
+                ("fr_avg", "oi_chg_24h_pct"),
             ),
         ),
         "reading": "Demanda spot absorbe oferta sin que el precio refleje aún toda la presión.",
@@ -77,22 +85,25 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "bias": "LONG de corto plazo",
         "horizon": "corto plazo",
         "conditions": (
-            Condition("Funding negativo", 25, lambda c: number(c.get("fr_avg")) < 0),
+            Condition("Funding negativo", 25, lambda c: number(c.get("fr_avg")) < 0, ("fr_avg",)),
             Condition(
                 "Predomina liquidación de shorts",
                 20,
                 lambda c: 0 < number(c.get("liq_ratio_24h"), 1) < 1,
+                ("liq_ratio_24h",),
             ),
             Condition(
-                "Mercado cargado de OI", 15, lambda c: number(c.get("oi_vol_24h_ratio")) >= 0.5
+                "Mercado cargado de OI", 15, lambda c: number(c.get("oi_vol_24h_ratio")) >= 0.5,
+                ("oi_vol_24h_ratio",),
             ),
-            Condition("Precio rebotando", 15, lambda c: number(c.get("price_dir_1h")) > 0),
+            Condition("Precio rebotando", 15, lambda c: number(c.get("price_dir_1h")) > 0, ("price_dir_1h",)),
             Condition(
                 "Participación compradora acelera",
                 25,
                 lambda c: (
                     number(c.get("btr_15m")) > number(c.get("btr_1h")) > number(c.get("btr_24h"))
                 ),
+                ("btr_15m", "btr_1h", "btr_24h"),
             ),
         ),
         "reading": "Exceso de cortos vulnerable a liquidación en cascada.",
@@ -104,15 +115,17 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "bias": "Reducir LONG / SHORT táctico",
         "horizon": "corto plazo",
         "conditions": (
-            Condition("Funding elevado", 25, lambda c: number(c.get("fr_avg")) >= 0.03),
+            Condition("Funding elevado", 25, lambda c: number(c.get("fr_avg")) >= 0.03, ("fr_avg",)),
             Condition(
                 "OI y precio suben",
                 25,
                 lambda c: number(c.get("oi_chg_24h_pct")) > 1 and number(c.get("price_dir_1h")) > 0,
+                ("oi_chg_24h_pct", "price_dir_1h"),
             ),
-            Condition("CVD spot no confirma", 25, lambda c: number(c.get("cvd_spot_24h")) <= 0),
+            Condition("CVD spot no confirma", 25, lambda c: number(c.get("cvd_spot_24h")) <= 0, ("cvd_spot_24h",)),
             Condition(
-                "Longs comienzan a liquidarse", 25, lambda c: number(c.get("liq_ratio_24h"), 1) > 1
+                "Longs comienzan a liquidarse", 25, lambda c: number(c.get("liq_ratio_24h"), 1) > 1,
+                ("liq_ratio_24h",),
             ),
         ),
         "reading": "Alza apalancada sin respaldo spot, vulnerable a corrección violenta.",
@@ -125,12 +138,13 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "horizon": "corto plazo",
         "conditions": (
             Condition(
-                "Long liquidations dominantes", 25, lambda c: number(c.get("liq_ratio_24h"), 1) >= 2
+                "Long liquidations dominantes", 25, lambda c: number(c.get("liq_ratio_24h"), 1) >= 2,
+                ("liq_ratio_24h",),
             ),
-            Condition("OI cae con fuerza", 20, lambda c: number(c.get("oi_chg_24h_pct")) <= -2),
-            Condition("Spot CVD gira comprador", 25, lambda c: number(c.get("cvd_spot_24h")) > 0),
-            Condition("Precio aún débil", 15, lambda c: number(c.get("price_dir_1h")) <= 0),
-            Condition("Funding neutro o negativo", 15, lambda c: number(c.get("fr_avg")) <= 0),
+            Condition("OI cae con fuerza", 20, lambda c: number(c.get("oi_chg_24h_pct")) <= -2, ("oi_chg_24h_pct",)),
+            Condition("Spot CVD gira comprador", 25, lambda c: number(c.get("cvd_spot_24h")) > 0, ("cvd_spot_24h",)),
+            Condition("Precio aún débil", 15, lambda c: number(c.get("price_dir_1h")) <= 0, ("price_dir_1h",)),
+            Condition("Funding neutro o negativo", 15, lambda c: number(c.get("fr_avg")) <= 0, ("fr_avg",)),
         ),
         "reading": "Desapalancamiento forzado con indicios de compra spot institucional.",
         "invalidation": "Continúan liquidaciones sin acumulación spot.",
@@ -153,30 +167,52 @@ def _flujo_sin_medir(daily_rows: list[dict[str, Any]], slope: float | None) -> s
     if not math.isfinite(number(daily_rows[-1].get("cvd_spot_usd"))):
         return f" · racha y pendiente sin dato: la última sesión{f' ({session})' if session else ''} no tiene CVD spot"
     if slope is None:
-        return " · pendiente sin dato: hacen falta 2 sesiones seguidas con CVD spot y solo lo tiene la última"
+        return " · pendiente sin dato: hacen falta 2 sesiones de fechas seguidas con CVD spot y la última va sola"
     return ""
+
+
+PENDIENTE_SESIONES = 5  # las que mira la pendiente del acumulado
+
+
+def _pendiente_corta(daily_rows: list[dict[str, Any]], seguidas: int | None) -> str:
+    """Sobre cuantas sesiones sale la pendiente si el acumulado acaba de volver a empezar: con 2 no dice lo que con 5."""
+    if seguidas is None or seguidas >= min(PENDIENTE_SESIONES, len(daily_rows)):
+        return ""
+    primera, mala = (str(daily_rows[-seguidas - k].get("session_date") or "sin fecha")[:10] for k in (0, 1))
+    corte = _session_days(daily_rows)[-seguidas - 1 :][:2]
+    if None not in corte and corte[1] - corte[0] > timedelta(days=1):
+        mala, porque = str(corte[1] - timedelta(days=1)), "no esta"
+    else:
+        porque = "no tiene CVD spot"
+    return (f" · pendiente sobre {seguidas} sesiones y no {PENDIENTE_SESIONES}: el acumulado vuelve a empezar en la"
+            f" {primera}, porque la {mala} {porque}")
+
+
+def racha_diaria(rows: list[dict[str, Any]]) -> int:
+    """Sesiones seguidas del mismo signo de CVD spot que acaban en la ultima. Se corta en un cero, en una sin medir y donde dos filas no son
+    de dos fechas seguidas (TAB-1, OJO6-07 y F9): de la sesion que no esta nadie sabe que hizo el contado."""
+    sign = 0
+    streak = 0
+    for row in reversed(rows[-_consecutive_run(_session_days(rows))[-1] :] if rows else []):
+        spot = number(row.get("cvd_spot_usd"))
+        suyo = 1 if spot > 0 else -1 if spot < 0 else 0
+        if suyo == 0 or suyo == -sign:
+            break
+        sign = suyo
+        streak += sign
+    return streak
 
 
 def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
     # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana.
     measured = bool(daily_rows) and math.isfinite(number(daily_rows[-1].get("cvd_spot_usd")))
-    streak: int | None = 0 if measured else None
-    for row in reversed(daily_rows if measured else []):
-        spot = number(row.get("cvd_spot_usd"))
-        sign = 1 if spot > 0 else -1 if spot < 0 else 0
-        if sign == 0:
-            break
-        if streak == 0:
-            streak = sign
-        elif (streak > 0 and sign > 0) or (streak < 0 and sign < 0):
-            streak += sign
-        else:
-            break
+    streak = racha_diaria(daily_rows) if measured else None
+    seguidas = _consecutive_run(_session_days(daily_rows))[-1] if daily_rows else 0  # las de fechas seguidas que acaban en la ultima
 
     # PR20 segmenta cumulative_spot al encontrar un hueco. Usar todos los valores finitos
     # reconectaba segmentos separados y fabricaba una pendiente a traves de evidencia ausente.
     cumulative: list[float] = []
-    for row in reversed(daily_rows):
+    for row in reversed(daily_rows[-seguidas:]):  # tampoco cruza una fecha sin fila
         value = number(row.get("cumulative_spot"))
         if not math.isfinite(value):
             break
@@ -184,7 +220,7 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
     cumulative.reverse()
     slope: float | None = None  # con una sola sesion no hay pendiente: tampoco es 0
     if measured and len(cumulative) >= 2:
-        sample = cumulative[-min(5, len(cumulative)) :]
+        sample = cumulative[-min(PENDIENTE_SESIONES, len(cumulative)) :]
         slope = (sample[-1] - sample[0]) / max(len(sample) - 1, 1)
 
     context = dict(snapshot)
@@ -195,34 +231,40 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
     for setup in SETUPS:
         matched: list[str] = []
         missing: list[str] = []
+        sin_dato: list[str] = []
         score = 0
         for condition in setup["conditions"]:
-            if condition.predicate(context):
+            if not all(math.isfinite(number(context.get(dato))) for dato in condition.mira):
+                sin_dato.append(condition.text)
+            elif condition.predicate(context):
                 matched.append(condition.text)
                 score += condition.weight
             else:
                 missing.append(condition.text)
-        state = "activo" if score >= 70 else "vigilancia" if score >= 50 else "inactivo"
+        evaluada = bool(matched or missing)  # sin una sola condicion que se pudiera mirar no hay confianza 0: no hay confianza
+        state = None if not evaluada else "activo" if score >= 70 else "vigilancia" if score >= 50 else "inactivo"
         evaluations.append(
             {
                 "id": setup["id"],
                 "name": setup["name"],
                 "bias": setup["bias"],
                 "horizon": setup["horizon"],
-                "confidence": score,
+                "confidence": score if evaluada else None,
                 "state": state,
                 "matched": matched,
                 "missing": missing,
+                "sin_dato": sin_dato,
                 "reading": setup["reading"],
                 "invalidation": setup["invalidation"],
             }
         )
-    evaluations.sort(key=lambda item: item["confidence"], reverse=True)
+    evaluations.sort(key=lambda item: -1 if item["confidence"] is None else item["confidence"], reverse=True)
     return {
         "daily_streak": streak,
         "daily_slope": slope,
-        "daily_flow_source": "cvd_spot_usd (Binance+Bybit)" + _flujo_sin_medir(daily_rows, slope),
-        "primary": evaluations[0] if evaluations else None,
+        "daily_flow_source": "cvd_spot_usd (Binance+Bybit)" + _flujo_sin_medir(daily_rows, slope)
+        + _pendiente_corta(daily_rows, len(cumulative) if slope is not None else None),
+        "primary": evaluations[0] if evaluations and evaluations[0]["confidence"] is not None else None,
         "setups": evaluations,
         "warning": "Sesgo probabilístico. No constituye señal mecánica ni recomendación financiera.",
     }
@@ -276,6 +318,12 @@ def notas_de_lo_callado(
     return notes
 
 
+def _rango_spot(row: dict[str, Any], default: float = math.nan) -> float:
+    """El rango con el que se decide el cuartil: sin redondear si la fila lo trae (REV-3). Un 74,5 se sirve como 75 y no esta en el
+    cuartil de arriba."""
+    return number(row.get("cvd_spot_rank", row.get("cvd_spot_percentile")), default)
+
+
 def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Resume la última sesión cerrada sin convertir CVD en inventario no observable.
 
@@ -299,16 +347,16 @@ def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
             "reason": "La última sesión no tiene CVD spot, futuros, precio y percentil completos.",
         }
 
-    strong_buy = spot > 0 and percentile >= 75
-    strong_sell = spot < 0 and percentile <= 25
+    strong_buy = spot > 0 and _rango_spot(latest) >= 75
+    strong_sell = spot < 0 and _rango_spot(latest) <= 25
     both_buy = spot > 0 and futures > 0
     both_sell = spot < 0 and futures < 0
     prior_defense = next(
         (
             row
-            for row in reversed(rows[-4:-1])
+            for row in reversed(_cvd_calendar(rows)[-4:-1])  # cuatro sesiones por FECHA: la que no tiene fila ocupa su sitio (REV-3)
             if row.get("price_response") == "venta_sin_caida"
-            and number(row.get("cvd_spot_percentile"), 50.0) <= 25
+            and _rango_spot(row, 50.0) <= 25
         ),
         None,
     )
@@ -444,32 +492,82 @@ def _percentile(value: float, sample: list[float]) -> float:
     return sum(item <= value for item in sample) / len(sample) * 100.0
 
 
-def _memory_features(rows: list[dict[str, Any]], index: int) -> dict[str, float] | None:
-    if index < 60:
+_MEMORY_AGO = tuple(timedelta(days=k) for k in range(59, -1, -1))  # los 60 dias del rango, del mas viejo al de hoy
+
+
+def _memory_days(rows: list[dict[str, Any]]) -> dict[date, dict[str, float]]:
+    """Las velas diarias por su fecha, ya en numeros: cada una entra en 60 regimenes, y convertirla en cada uno era un tercio de lo que tardaba.
+    Un dia sin fila, con dos, o sin maximo, minimo y cierre que sean un precio, no esta."""
+    days = {}
+    for day, row in zip(_session_days(rows, "date", "bucket"), rows, strict=True):
+        candle = {key: number(row.get(key)) for key in ("close", "high", "low", "volume_usd")}
+        if day is not None and all(math.isfinite(candle[key]) and candle[key] > 0 for key in ("close", "high", "low")):
+            days[day] = candle
+    return days
+
+
+def _memory_features(days: dict[date, dict[str, float]], day: date) -> dict[str, float] | None:
+    """El regimen de un dia, por FECHA (REV-1): contar filas daba el retorno de 6 dias con el nombre del de 5.
+
+    LA REGLA DE LO QUE FALTA. Los retornos van de cierre a cierre de su fecha exacta: sin la vela de hace 5 o de hace 20 dias ese dia no
+    tiene regimen. La volatilidad sale solo de pares de dias seguidos. El rango y el drawdown de 60 dias admiten el dia que quepa en
+    COBERTURA_MINIMA (59 de 60; con 58, no) y salen de los que estan. Asi un dia ausente apaga 2 lecturas y no 60, y la respuesta dice
+    en `warning` cual falta.
+    """
+    window = [other for ago in _MEMORY_AGO if (other := day - ago) in days]
+    before = [days.get(day - timedelta(days=k)) for k in (5, 20)]
+    if day not in days or None in before or not cobertura_suficiente(len(window), 60):
         return None
-    window = rows[index - 59 : index + 1]
-    closes = [number(row.get("close")) for row in window]
-    highs = [number(row.get("high")) for row in window]
-    lows = [number(row.get("low")) for row in window]
-    volumes = [number(row.get("volume_usd")) for row in window]
-    if not all(math.isfinite(value) and value > 0 for value in closes + highs + lows):
-        return None
-    returns = [(closes[i] / closes[i - 1] - 1) * 100 for i in range(1, len(closes))]
-    low_60, high_60 = min(lows), max(highs)
+    close = {other: days[other]["close"] for other in window}
+    low_60 = min(days[other]["low"] for other in window)
+    high_60 = max(days[other]["high"] for other in window)
+    volumes = {other: days[other]["volume_usd"] for other in window}
+    returns = [
+        (close[other] / close[previous] - 1) * 100
+        for previous, other in zip(window, window[1:], strict=False)
+        if (day - other).days < 20 and (other - previous).days == 1
+    ]
     span = high_60 - low_60
-    valid_volumes = [value for value in volumes if math.isfinite(value) and value > 0]
+    valid_volumes = [value for value in volumes.values() if math.isfinite(value) and value > 0]
     volume_ratio = 1.0
     if len(valid_volumes) >= 20:
-        recent = [value for value in volumes[-5:] if math.isfinite(value) and value > 0]
+        recent = [value for other, value in volumes.items() if (day - other).days < 5 and math.isfinite(value) and value > 0]
         volume_ratio = median(recent) / median(valid_volumes) if recent else 1.0
     return {
-        "return_5d_pct": (closes[-1] / closes[-6] - 1) * 100,
-        "return_20d_pct": (closes[-1] / closes[-21] - 1) * 100,
-        "drawdown_60d_pct": (closes[-1] / high_60 - 1) * 100,
-        "range_position_60d_pct": (closes[-1] - low_60) / span * 100 if span > 0 else 50.0,
-        "volatility_20d_pct": pstdev(returns[-20:]),
+        "return_5d_pct": (close[day] / close[day - timedelta(days=5)] - 1) * 100,
+        "return_20d_pct": (close[day] / close[day - timedelta(days=20)] - 1) * 100,
+        "drawdown_60d_pct": (close[day] / high_60 - 1) * 100,
+        "range_position_60d_pct": (close[day] - low_60) / span * 100 if span > 0 else 50.0,
+        "volatility_20d_pct": pstdev(returns),
         "volume_ratio_5d": volume_ratio,
     }
+
+
+def _memory_absent(days: dict[date, dict[str, Any]], last: date) -> str:
+    """Que dias faltan entre la primera vela y la ultima: los extremos salen sin ellos, y se dice."""
+    absent = [day for k in range(1, (last - min(days)).days) if (day := last - timedelta(days=k)) not in days]
+    if not absent:
+        return ""
+    text = (
+        f" Falta la vela diaria del {absent[0]}: los extremos salen sin ella." if len(absent) == 1
+        else f" Faltan {len(absent)} velas diarias, la última la del {absent[0]}: los extremos salen sin ellas."
+    )
+    if (last - absent[0]).days < 60:
+        text += " El rango de 60 días de hoy también."
+    if (last - absent[0]).days <= 20:
+        text += " Y la volatilidad de 20 días."
+    return text
+
+
+def _memory_reason(days: dict[date, dict[str, Any]], last: date) -> str:
+    """Por que el ultimo dia no tiene regimen."""
+    if last not in days:
+        return f"La vela diaria del {last} no trae precios válidos."
+    for k in (5, 20):
+        if last - timedelta(days=k) not in days:
+            return f"Falta la vela diaria del {last - timedelta(days=k)}, contra la que se mide el retorno de {k} días."
+    seen = sum(last - timedelta(days=k) in days for k in range(60))
+    return f"Historia diaria incompleta: hay {seen} velas de los últimos 60 días y se admite que falte una."
 
 
 def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -486,17 +584,20 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "sessions": len(ordered),
             "reason": "Se necesitan al menos 120 días diarios completos para comparar regímenes.",
         }
-    current_index = len(ordered) - 1
-    current = _memory_features(ordered, current_index)
-    if current is None:
-        return {"available": False, "sessions": len(ordered), "reason": "Historia diaria incompleta."}
+    days = _memory_days(ordered)
+    last = _session_days(ordered[-1:], "date", "bucket")[0]
+    current = _memory_features(days, last) if last is not None else None
+    if last is None or current is None:
+        reason = "La última vela diaria no trae fecha." if last is None else _memory_reason(days, last)
+        return {"available": False, "sessions": len(ordered), "reason": reason}
 
     feature_names = tuple(current)
-    candidates: list[tuple[int, dict[str, float]]] = []
-    for index in range(60, current_index - 20):
-        features = _memory_features(ordered, index)
-        if features is not None:
-            candidates.append((index, features))
+    # Un episodio cuenta si estan los 20 dias de DESPUES, uno a uno (REV-1): sin alguno, su «+10 dias» o su peor momento no se saben.
+    candidates: list[tuple[date, dict[str, float]]] = []
+    for k in range(60, (last - min(days)).days - 20):
+        day = min(days) + timedelta(days=k)
+        if all(day + timedelta(days=ahead) in days for ahead in range(1, 21)) and (features := _memory_features(days, day)):
+            candidates.append((day, features))
     if len(candidates) < 20:
         return {"available": False, "sessions": len(ordered), "reason": "No hay suficientes episodios comparables."}
 
@@ -509,29 +610,26 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     ranked = sorted(
         (
             sum(abs(features[name] - current[name]) / scales[name] for name in feature_names),
-            index,
+            day,
             features,
         )
-        for index, features in candidates
+        for day, features in candidates
     )
-    selected: list[tuple[float, int, dict[str, float]]] = []
+    selected: list[tuple[float, date, dict[str, float]]] = []
     for item in ranked:
-        if all(abs(item[1] - other[1]) >= 20 for other in selected):
+        if all(abs((item[1] - other[1]).days) >= 20 for other in selected):
             selected.append(item)
         if len(selected) == MARKET_MEMORY_ANALOGS:
             break
 
     analogs: list[dict[str, Any]] = []
-    for distance, index, features in selected:
-        close = number(ordered[index].get("close"))
-        future = {
-            f"return_{days}d_pct": (number(ordered[index + days].get("close")) / close - 1) * 100
-            for days in (5, 10, 20)
-        }
-        future_closes = [number(row.get("close")) for row in ordered[index + 1 : index + 21]]
+    for distance, day, features in selected:
+        close = days[day]["close"]
+        future_closes = [days[day + timedelta(days=ahead)]["close"] for ahead in range(1, 21)]
+        future = {f"return_{ahead}d_pct": (future_closes[ahead - 1] / close - 1) * 100 for ahead in (5, 10, 20)}
         analogs.append(
             {
-                "date": str(ordered[index].get("date") or ordered[index].get("bucket"))[:10],
+                "date": str(day),
                 "similarity_score": round(100 / (1 + distance), 1),
                 "state": {name: round(value, 2) for name, value in features.items()},
                 "forward": {
@@ -559,15 +657,15 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     else:
         phase = "transición de régimen"
 
-    highs = [number(row.get("high")) for row in ordered]
-    lows = [number(row.get("low")) for row in ordered]
-    close = number(ordered[-1].get("close"))
+    highs = [candle["high"] for candle in days.values()]
+    lows = [candle["low"] for candle in days.values()]
+    close = days[last]["close"]
     return {
         "available": True,
         "coverage": {
-            "days": len(ordered),
-            "from": str(ordered[0].get("date") or ordered[0].get("bucket"))[:10],
-            "to": str(ordered[-1].get("date") or ordered[-1].get("bucket"))[:10],
+            "days": len(days),
+            "from": str(min(days)),
+            "to": str(last),
             "target_days": MARKET_MEMORY_DAYS,
         },
         "phase": phase,
@@ -589,16 +687,17 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
         },
         "method": "5 vecinos no solapados por retorno 5/20d, posición y drawdown 60d, volatilidad 20d y volumen relativo; distancia robusta por MAD",
         "source": "OHLCV diario de futuros Binance vía Coinalyze; no contiene CVD spot histórico.",
-        "warning": "Los análogos describen lo que ocurrió después en pocos casos similares; no son probabilidad, señal autónoma ni garantía de repetición.",
+        "warning": "Los análogos describen lo que ocurrió después en pocos casos similares; no son probabilidad, señal autónoma ni garantía de repetición."
+        + _memory_absent(days, last),
     }
 
 
-def _session_days(rows: list[dict[str, Any]]) -> list[date | None]:
+def _session_days(rows: list[dict[str, Any]], *keys: str) -> list[date | None]:
     """La fecha de cada fila; None si no se lee o si la llevan dos filas (dos cierres no son uno)."""
     days: list[date | None] = []
     for row in rows:
         try:
-            days.append(date.fromisoformat(str(row.get("session_date") or "")[:10]))
+            days.append(date.fromisoformat(str(next(filter(None, map(row.get, keys or ("session_date",))), ""))[:10]))
         except ValueError:
             days.append(None)
     times = Counter(days)
@@ -786,10 +885,15 @@ def _cvd_coverage(rows: list[dict[str, Any]], counts: list[bool]) -> str:
                                f" (caben {coverage['caben']})"))
         elif not counted:
             incomplete.append((math.inf, day, "sin cifra ni cuenta de minutos" if len(row) > 1 else "sin fila"))
+    uncounted = [str(row.get("session_date"))[:10] for row, counted in zip(window, known, strict=True) if counted and any(
+        key in row and row[key] is None for key in ("spot_2v_minutes", "futures_ohlcv_minutes"))]
+    text = "" if not uncounted else (  # sin la cuenta no se sabe si les falta alguno: no es que no les falte (AUS-1)
+        f" De {len(uncounted)} de las {len(window)} sesiones no se guardó cuántos minutos tuvieron (la última, la {uncounted[-1]}):"
+        " de esas solo se saben los que están declarados.")
     if not incomplete:
-        return ""
+        return text
     _, worst, said = max(incomplete)
-    text = (
+    text += (
         f" Cobertura: a {len(incomplete)} de las {len(window)} sesiones les falta algo; la peor es la {worst}: {said}."
     )
     if hidden := [str(row.get("session_date"))[:10] for row, counted in zip(window, known, strict=True) if not counted]:
@@ -887,6 +991,19 @@ def _cvd_missing(ordered: list[dict[str, Any]]) -> str:
     return f"La ventana contiene datos incompletos: {'; '.join(missing)}."
 
 
+def _cvd_vuelve(days: list[date | None], run: list[int], counts: list[bool]) -> str:
+    """Con que sesion vuelve la lectura si las que quedan por llegar cuentan todas: hasta cuando dura el «sin dato».
+
+    Lo dice la misma regla que la apago (_cvd_window_ok), no una resta: una sesion que no cuenta apaga la lectura mientras
+    es una de las 4 ultimas, y despues solo si hay mas de CVD_MAX_NULL_SESSIONS dentro de las 91."""
+    if days[-1] is None:
+        return ""
+    for k in range(1, CVD_LOOKBACK_SESSIONS + 2):
+        if run[-1] + k > CVD_LOOKBACK_SESSIONS and _cvd_window_ok(len(counts) + k - 1, counts + [True] * k):
+            return f" Vuelve con la sesión {days[-1] + timedelta(days=k)} si las que faltan por llegar vienen enteras."
+    return ""
+
+
 def _since(name: str, days: list[str]) -> list[str]:
     if not days:
         return []
@@ -925,7 +1042,7 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     counts = [_cvd_counts(row) for row in ordered]
     latest = _cvd_observation(ordered, len(ordered) - 1, run, counts)
     if latest is None:
-        return {"available": False, "reason": _cvd_missing(_cvd_calendar(served))}
+        return {"available": False, "reason": _cvd_missing(_cvd_calendar(served)) + _cvd_vuelve(days, run, counts)}
 
     signed_returns: list[float] = []
     longs = shorts = 0
@@ -1212,11 +1329,19 @@ def _barrier_zones(
     return zones
 
 
+def _por_rechazo(lado: str, zona: dict[str, Any]) -> str:
+    """PAN1-N4 · una zona junta los rechazos por arriba y por abajo: se dice cuantos son del lado del que se habla."""
+    abajo, arriba = zona["low_rejections"], zona["high_rejections"]
+    como, propios = ("soporte", abajo) if lado == "LONG" else ("resistencia", arriba)
+    return f"VIGILAR {lado} por rechazo (como {como}, {propios} de {abajo + arriba} rechazos)"
+
+
 def price_barrier_read(
     daily_rows: list[dict[str, Any]],
     intraday_rows: list[dict[str, Any]],
     current_price: Any,
     live: dict[str, Any] | None = None,
+    price_ts: datetime | None = None,
 ) -> dict[str, Any]:
     """Estima dificultad de soportes/resistencias; no pretende ver liquidez oculta."""
     price = number(current_price)
@@ -1296,8 +1421,9 @@ def price_barrier_read(
         bull_pressure += max(-1.0, min(1.0, price_move / 0.30)) * 15
     if live.get("book_status") == "ok" and math.isfinite(imbalance):
         bull_pressure += max(-1.0, min(1.0, (imbalance - 0.5) / 0.15)) * 10
-    absorption = "ninguna"
+    absorption = None  # sin el flujo o sin el precio no se sabe: «ninguna» es que se midieron y no la hay
     if math.isfinite(delta_ratio) and math.isfinite(price_move):
+        absorption = "ninguna"
         if delta_ratio >= 0.10 and price_move <= 0:
             absorption = "compras absorbidas"
             bull_pressure -= 25
@@ -1319,14 +1445,14 @@ def price_barrier_read(
         if attack_up >= 70:
             decision = "VIGILAR LONG de ruptura"
         elif resistance["score"] >= 50 and attack_down >= 55:
-            decision = "VIGILAR SHORT por rechazo"
+            decision = _por_rechazo("SHORT", resistance)
         else:
             decision = "ESPERAR frente a resistencia"
     elif near_support:
         if attack_down >= 70:
             decision = "VIGILAR SHORT de ruptura"
         elif support["score"] >= 50 and attack_up >= 55:
-            decision = "VIGILAR LONG por rechazo"
+            decision = _por_rechazo("LONG", support)
         else:
             decision = "ESPERAR frente a soporte"
     else:
@@ -1344,6 +1470,10 @@ def price_barrier_read(
             "bear_score": round(100 - bull_pressure, 1),
             "breakout_up_score": attack_up,
             "breakdown_score": attack_down,
+            # el tramo de los 15 minutos -el mismo para el volumen, el reparto, el precio y la absorcion- y, si no hay cifra, por que
+            "window_start": live.get("window_start"),
+            "window_end": live.get("window_end"),
+            "reason": live.get("reason"),
             "volume_15m_usd": live.get("volume_15m_usd"),
             "normal_volume_15m_usd": live.get("normal_volume_15m_usd"),
             "volume_multiple_15m": round(volume_multiple, 2)
@@ -1391,6 +1521,10 @@ def price_barrier_read(
             ]
             if intraday_status != "complete"
             else []
-        ),
-        "warning": "La dificultad es evidencia historica, no volumen oculto ni probabilidad. Una ruptura exige cierre 15m, volumen relativo, delta direccional y retest; no basta una mecha.",
+        ) + ([] if daily_atr else [
+            f"Sin ATR diario ({len(daily)} sesiones con las que medirlo): las zonas se juntan con la tolerancia mínima, el 0,35 % "
+            "del precio, y no con la que pide el movimiento del día."
+        ]),
+        "warning": "La dificultad es evidencia historica, no volumen oculto ni probabilidad. Una ruptura exige cierre 15m, volumen relativo, delta direccional y retest; no basta una mecha."
+        + (f" Precio: cierre de la vela de 1 min de las {price_ts:%H:%M} UTC." if price_ts else ""),
     }

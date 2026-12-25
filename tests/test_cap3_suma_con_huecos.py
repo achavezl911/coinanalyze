@@ -613,13 +613,13 @@ async def test_el_plan_generico_tambien_lee_minuto_a_minuto(pata):
             return await c.fetch(consulta, *args)
 
         await juzga(SimpleNamespace(fetch=fetch), f"{pata[0]}_trades_realtime", pata[1], [900], C)
-        (consulta, (simbolo_, minutos_, monedas, bolsas, hasta)), = [v for v in vistas if "bool_or" in v[0]]
+        (consulta, (simbolo_, minutos_, monedas, bolsas)), = [v for v in vistas if "bool_or" in v[0]]
         lista = {k: "ARRAY[" + ",".join(f"'{x}'" for x in v) + "]" for k, v in (("m", minutos_), ("s", monedas), ("b", bolsas))}
         await c.execute("SET LOCAL plan_cache_mode=force_generic_plan")
-        await c.execute(f"PREPARE cap3_cubos(text,timestamptz[],text[],text[],timestamptz) AS {consulta}")
+        await c.execute(f"PREPARE cap3_cubos(text,timestamptz[],text[],text[]) AS {consulta}")
         try:
             plan = "\n".join(f[0] for f in await c.fetch(
-                f"EXPLAIN EXECUTE cap3_cubos('{simbolo_}',{lista['m']}::timestamptz[],{lista['s']},{lista['b']},'{hasta.isoformat()}')"))
+                f"EXPLAIN EXECUTE cap3_cubos('{simbolo_}',{lista['m']}::timestamptz[],{lista['s']},{lista['b']})"))
         finally:
             await c.execute("DEALLOCATE cap3_cubos")
         assert "Limit" in plan and "Hash Join" not in plan and "Merge Join" not in plan, plan

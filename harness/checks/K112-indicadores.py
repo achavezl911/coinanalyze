@@ -262,11 +262,27 @@ def lee_vista(h: str) -> dict:
     return e
 
 
+def perdidos(c: dict, desde: int, minutos: int, as_of: int) -> tuple:
+    """(PAG-1 F7) los minutos-venue ya pasados y no escuchados enteros de un rango en curso, (menor, mayor): su fila se
+    escribe a los 10 s de cerrarse el minuto y a los 30 ya esta; entre medias caben las dos cuentas."""
+    if not c.get("minutos_esperados"):
+        return 0, 0
+    por = c["minutos_esperados"] / minutos
+    menor, mayor = (max(0, round(por * max(0, min(minutos, (as_of - m - desde) // 60)) - (c.get("minutos_completos") or 0)))
+                    for m in (30, 10))
+    return menor, max(menor, mayor)
+
+
+def sin_oir(v: dict) -> bool:
+    """(PAG-1 F7) en curso, con minutos ya perdidos y sin una fila: sus ceros no son un dato."""
+    return v["_est"][0] == "abierta" and bool(v["_est"][1]) and not (v.get("cobertura") or {}).get("minutos_con_fila")
+
+
 def estado_vela(v: dict, as_of: int, marco: str) -> tuple:
     """(estado, faltan) de una vela servida contra el reloj de su respuesta (la regla de OF-2, aqui con su aritmetica)."""
     c = v.get("cobertura") or {}
     if ms(v["ts"]) + MARCOS[marco] * 60000 + CIERRE_S * 1000 > as_of:
-        return "abierta", None
+        return "abierta", perdidos(c, ms(v["ts"]) // 1000, MARCOS[marco], as_of // 1000)[0] or None
     if not c.get("minutos_con_fila"):
         return "hueco", c.get("minutos_esperados")
     if not c.get("completa"):
@@ -300,7 +316,7 @@ def cvd(velas: list[dict]) -> list[tuple]:
     """(valor, origen) por vela: desde la primera y, tras un HUECO, otra vez desde 0. None en el hueco."""
     out, acum, origen = [], Decimal(0), None
     for v in velas:
-        if v["_est"][0] == "hueco":
+        if v["_est"][0] == "hueco" or sin_oir(v):
             out.append((None, None))
             origen = None
             continue
@@ -626,7 +642,7 @@ def juzga_delta(caja: dict, visibles: list, y_de, malos: list) -> int:
     huecos = {h["ts"] for h in caja["huecos"]}
     n = 0
     for _i, v, r in visibles:
-        hueco = v["_est"][0] == "hueco"
+        hueco = v["_est"][0] == "hueco" or sin_oir(v)
         p = pts.pop(r["ts"], None)
         if hueco:
             if p is not None:
@@ -685,6 +701,12 @@ def _visible(xT, t: int, fin: int, ancho: float, holgura: float) -> bool:
     return xT(fin) > -holgura and xT(t) < ancho + holgura
 
 
+def parte_cubo(c: dict) -> float:
+    """(PAG-1 F13) la parte del cubo que tiene dato: la linea no sigue por donde no lo hay."""
+    de = sum(c.get(k) or 0 for k in ("puntos", "faltan", "pendientes"))
+    return 1.0 if c["estado"] == "completo" or not de else (c.get("puntos") or 0) / de
+
+
 def juzga_serie(clave: str, caja: dict, d: dict, xT, ancho: float, y_de, malos: list) -> int:
     c_ms = d["cubo_minutos"] * 60000
     campo, n = CAMPO[clave], 0
@@ -715,9 +737,9 @@ def juzga_serie(clave: str, caja: dict, d: dict, xT, ancho: float, y_de, malos: 
                 continue
             if D(p["valor"]) != D(c["valores"][campo]):
                 malos.append(f"{serie} {c['ts'][5:16]}: pinta {p['valor']} y se sirvio {c['valores'][campo]}")
-            elif abs(p["x0"] - xT(t)) > TOL or abs(p["x1"] - xT(t + c_ms)) > TOL:
-                malos.append(f"{serie} {c['ts'][5:16]}: el escalon va de x {p['x0']} a {p['x1']} y su hora lo pone de "
-                             f"{xT(t):.1f} a {xT(t + c_ms):.1f}: no esta en el eje de tiempo del footprint")
+            elif abs(p["x0"] - xT(t)) > TOL or abs(p["x1"] - xT(t + c_ms * parte_cubo(c))) > TOL:
+                malos.append(f"{serie} {c['ts'][5:16]}: el escalon va de x {p['x0']} a {p['x1']} y su hora (y la parte con "
+                             f"dato) lo pone de {xT(t):.1f} a {xT(t + c_ms * parte_cubo(c)):.1f}: no esta en el eje de tiempo del footprint")
             elif abs(p["y"] - y_de(c["valores"][campo])) > TOL:
                 malos.append(f"{serie} {c['ts'][5:16]}: el escalon esta en y {p['y']} y su valor lo pone en "
                              f"{y_de(c['valores'][campo]):.1f}")

@@ -89,6 +89,17 @@ SMOKE_LAST=""
 REINICIADAS=()
 RESULT="${STATE%/*}/ultimo-despliegue.json"
 FAIL_REASON=""
+# LAS CAPTURAS, EN DOS PASOS (CAP-7). ws y scalp oyen las mismas operaciones que orderflow, y el minuto que se les corta lo rehacen de el
+# (app/minuto_entero.py) si orderflow tiene enteros ese y el siguiente. Reiniciados a la vez, a los tres les falta el mismo. Asi que va
+# primero orderflow, y ws y scalp cuando en la base esta el primer minuto que ha oido entero: esta oyendo, y sigue. Cuatro mercados por tres
+# monedas, los que ellos le leen. orderflow escribe un minuto a los 10 s de cerrarse: la espera es de 70 a 135 s, y nunca pasa del techo.
+CAPTURAS=(coinalyze-ws coinalyze-scalp)
+CAPTURAS_TECHO=230
+CAPTURAS_SLEEP=3
+CAPTURAS_SQL="SELECT count(*) FROM (SELECT ts FROM orderflow_cobertura WHERE ts >= to_timestamp(%s) AND segundos = 60
+  AND venue IN ('binance_spot','bybit_spot','binance_usdm','bybit_linear') GROUP BY ts HAVING count(*) = 12) m"
+CAPTURAS_AVISO=""  # si cayeron juntas, por que: va al desenlace
+CAPTURAS_ESPERAN=""  # mientras esperan, que siguen en el release de antes: va al «en-curso»
 DB_QUIET_TRIES=20
 DB_QUIET_SLEEP=1
 PG_LOCK_TIMEOUT=15s
@@ -403,7 +414,7 @@ result_en_sitio(){ printf '%s\n' "$LLANO" 1<> "$RESULT" && { truncate -s 4096 "$
 # sabe que se reinicia, y al cerrar la vuelta: desde ahi, si muere juzgandola, es la unica lista que le queda a la siguiente.
 RESULT_MIO=0
 open_result(){
-  local dice="la orden no ha acabado; si ya no corre, murio a mitad" u vivas=()
+  local dice="la orden no ha acabado; si ya no corre, murio a mitad${CAPTURAS_ESPERAN:+; $CAPTURAS_ESPERAN}" u vivas=()
   for u in "${CORRIAN[@]}" "${DEPLOY_RESTARTED[@]}" "${REINICIADAS[@]}" "${PENDIENTES[@]}"; do
     case " ${vivas[*]} " in *" $u "*) ;; *) vivas+=("$u") ;; esac
   done
@@ -916,8 +927,40 @@ installed_units(){
   return 0
 }
 
+# LA CINTA DIARIA QUE UN DESPLIEGUE CORTA, O NO DEJA EMPEZAR (CAB-2, CER1-N14). Va a las 02:45Z y puede durar tres horas; pararla dejaba
+# esa noche sin reponer, y en silencio. Antes de pararla se apunta en el disco que corria, o desde cuando esta parado su temporizador; al
+# volver a arrancar se lanza otra vez si corria o si su hora paso mientras tanto. Lo que ya repuso queda entero y no lo repite. Apagada por
+# el operador no se lanza. El apunte sobrevive a un corte de luz: lo cumple la siguiente orden que arranque servicios.
+CINTA_DEBE="${STATE%/*}/cinta-por-lanzar"
+apunta_cinta(){
+  local q=0 corria=si
+  [ -f "$UNIT_DIR/coinalyze-cinta.service" ] && [ ! -e "$CINTA_DEBE" ] || return 0
+  corre coinalyze-cinta.service || q=$?
+  [ "$q" != 1 ] || corria=no
+  { printf '%s %s\n' "$EPOCHSECONDS" "$corria" > "$CINTA_DEBE.nuevo" && pon "$CINTA_DEBE.nuevo" "$CINTA_DEBE"; } ||
+    log "WARNING: no se pudo apuntar la cinta diaria; si corria, hay que lanzarla a mano: systemctl start --no-block coinalyze-cinta.service"
+  return 0
+}
+
+lanza_cinta(){
+  local desde="" corria="" hora="" est=0
+  [ -e "$CINTA_DEBE" ] || return 0
+  unidad_esta is-enabled --quiet coinalyze-cinta.timer || est=$?
+  [ "$est" = 0 ] || { [ "$est" = 2 ] || rm -f "$CINTA_DEBE"; return 0; }
+  read -r desde corria < "$CINTA_DEBE" || true
+  [[ $desde =~ ^[0-9]{1,12}$ ]] || corria=si                        # el apunte esta cortado: mejor una de mas, que no escribe nada
+  hora="$(sed -n 's/^OnCalendar=\*-\*-\* \([0-9:]*\) UTC$/\1/p' "$UNIT_DIR/coinalyze-cinta.timer")" && hora="$(date -u -d "today ${hora:-02:45}" +%s)" || corria=si
+  [ "$corria" = si ] || [ "$hora" -le "$EPOCHSECONDS" ] || hora=$((hora - 86400))
+  if [ "$corria" = si ] || [ "$desde" -le "$((hora + 60))" ]; then     # 60: AccuracySec del temporizador
+    log "la cinta diaria se corto o no pudo empezar por este despliegue: se lanza ahora"
+    systemctl start --no-block coinalyze-cinta.service || { log "WARNING: la cinta diaria no arranco; queda apuntada para la siguiente orden"; return 0; }
+  fi
+  rm -f "$CINTA_DEBE"
+}
+
 stop_services(){
   log "stopping application services before schema"
+  apunta_cinta
   local opt=()
   lee_lista opt installed_units "${OPTIONAL_STOP[@]}" || { log "no se pudieron listar las unidades opcionales"; return 1; }
   [ "${#opt[@]}" -eq 0 ] || systemctl stop "${opt[@]}" || log "optional units did not stop: ${opt[*]}"
@@ -971,11 +1014,24 @@ start_services(){
   ULTIMO_ARRANQUE=$EPOCHSECONDS
   if systemctl "${1:-start}" "${units[@]}"; then arrancadas "${units[@]}"; else rc=1; fi
   start_optional  # tambien si cayo alguna: se paro con las demas
+  lanza_cinta
   [ "$rc" = 0 ] || return 1
   [ -z "$START_DUDA" ] || { FAIL_REASON="${FAIL_REASON:-$START_DUDA}"; return 1; }
 }
 
+# AUD-CAB2: al volver atras, la cinta que corre es la que lanzo el release que se deja: se corta, y start_services la lanza sobre el que queda.
+recorta_cinta(){
+  local q=0
+  [ -f "$UNIT_DIR/coinalyze-cinta.service" ] || return 0
+  corre coinalyze-cinta.service || q=$?
+  [ "$q" != 1 ] || return 0
+  apunta_cinta
+  systemctl stop coinalyze-cinta.service || log "WARNING: la cinta diaria no paro: sigue con el codigo del release que se deja"
+  return 0
+}
+
 restart_services(){
+  recorta_cinta
   start_services restart
 }
 
@@ -1406,6 +1462,8 @@ vuelta_en_disco(){
 
 # Ninguna release de la que corra una unidad viva se borra, este donde este en el orden; si de una unidad viva no se
 # sabe de que release corre, no se poda nada (no se sabe cual protege).
+# prune_releases <activo> <anterior>: ninguno de los dos se borra (OPE1-N9): los intentos que fallan dejan aqui su carpeta, mas nueva que
+# la del anterior, y con cuatro se iba el release al que rollback vuelve. Cada borrado deja su linea.
 prune_releases(){
   local d r u kept=0 all=() units=() vivos=" "
   lee_lista units deploy_units || { log "prune skipped: no se pudieron listar las unidades del despliegue"; return 0; }
@@ -1421,6 +1479,8 @@ prune_releases(){
     [ "$kept" -gt "$KEEP_RELEASES" ] || continue
     r="${d%/}"; r="${r##*/}"
     case "$vivos" in *" $r "*) log "prune: keeping $r (a running service executes it)"; continue ;; esac
+    case " $* " in *" $r "*) log "prune: keeping $r (rollback returns to it)"; continue ;; esac
+    log "prune: deleting release $r"
     rm -rf "$d"
     rm -f "$(lista_de "${d%/}")" "$(paquete_de "${d%/}")" "$(marca_de "${d%/}")" "$(guardado_de "${d%/}")"
   done
@@ -1479,6 +1539,60 @@ restart_units(){
     arrancadas "$u"
   done
   return "$rc"
+}
+
+# orderflow_entero <epoch>: rc 0 si orderflow tiene en la base un minuto entero que empezo de ahi en adelante. Un psql que no contesta es un no.
+orderflow_entero(){
+  local n sql
+  # shellcheck disable=SC2059
+  printf -v sql "$CAPTURAS_SQL" "$1"
+  n="$(load_env; PGPASSWORD="${PG_PASSWORD:-}" PGCONNECT_TIMEOUT=5 timeout -k 1 5 psql -h "${PG_HOST:-127.0.0.1}" -p "${PG_PORT:-5432}" \
+    -U "${PG_USER:?}" -d "${PG_DB:?}" -Atqc "$sql" 2>/dev/null < /dev/null)" || return 1
+  [[ "$n" =~ ^[1-9][0-9]*$ ]]
+}
+
+# espera_orderflow: tras reiniciarlo, hasta que haya oido un minuto entero. Al techo, o si no corre, se sigue sin el (rc 1) y
+# CAPTURAS_AVISO lo dice: una captura no se queda parada ni en el release de antes por esto. Que systemd no conteste no es que no corra.
+espera_orderflow(){
+  local desde=$EPOCHSECONDS q
+  log "ws y scalp esperan a que orderflow oiga un minuto entero (como mucho $CAPTURAS_TECHO s); siguen en el release de antes, oyendo"
+  while :; do
+    q=0; corre coinalyze-orderflow || q=$?
+    if [ "$q" = 1 ]; then CAPTURAS_AVISO="orderflow no corre"; break; fi
+    if orderflow_entero "$desde"; then
+      log "orderflow oye: tiene un minuto entero a los $((EPOCHSECONDS - desde)) s"
+      return 0
+    fi
+    if [ "$((EPOCHSECONDS - desde))" -ge "$CAPTURAS_TECHO" ]; then CAPTURAS_AVISO="orderflow sin un minuto entero en $CAPTURAS_TECHO s"; break; fi
+    sleep "$CAPTURAS_SLEEP"
+  done
+  CAPTURAS_AVISO+=": ws y scalp se reinician sin el, y el minuto que se les corta puede quedarse corto"
+  log "WARNING: $CAPTURAS_AVISO"
+  return 1
+}
+
+# corta_plan <rc>: SIGHUP y SIGTERM mientras se reinicia el plan. Sin trampa, SIGHUP puede matar a bash sin pasar por la guarda, y quedan dos
+# releases en marcha (CAP7-N8). Lo primero es no oir mas, y va en las dos: con una sola, la otra que llega detras corta la vuelta (CAP7-N11).
+corta_plan(){ trap '' HUP INT TERM; FAIL_REASON="una senal corto la orden"; exit "$1"; }
+
+# Reinicia el PLAN de un despliegue: si trae orderflow y alguna de CAPTURAS, estas las ultimas y tras esperarle; mientras, lo demas. Si no,
+# todo seguido: con orderflow en marcha no hay a que esperar. La vuelta atras no pasa por aqui: no espera a nadie.
+reinicia_plan(){
+  local u antes=() despues=()
+  for u in "$@"; do
+    case " ${CAPTURAS[*]} " in *" $u "*) despues+=("$u") ;; *) [ "$u" = coinalyze-orderflow ] || antes+=("$u") ;; esac
+  done
+  if [ "${#despues[@]}" = 0 ] || [[ " $* " != *" coinalyze-orderflow "* ]]; then restart_units "$@"; return; fi
+  trap 'corta_plan 129' HUP
+  trap 'corta_plan 143' TERM
+  restart_units coinalyze-orderflow "${antes[@]}" || return 1
+  # Si la matan (kill -9, la maquina) mientras espera, nadie esta parado y nada lo delata: que lo diga lo que se lee.
+  CAPTURAS_ESPERAN="${despues[*]} pueden seguir en el release de antes, esperando a orderflow"
+  open_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" || true
+  espera_orderflow || true
+  restart_units "${despues[@]}" || return 1
+  CAPTURAS_ESPERAN=""
+  trap - HUP TERM
 }
 
 # UNIDADES (T4 A, P12: la maquina sale del repo). $MANIFEST dice que fichero del release va a que destino bajo UNIT_DIR
@@ -2074,15 +2188,21 @@ do_backup(){
   if [ "$ok" != 1 ]; then
     rm -f -- "$tmp"; die "DB backup failed (${st:+pg_dump|tee|gzip rc: }${st:-no end marker})" 5
   fi
-  mv -- "$tmp" "$out"
+  # En el disco antes de podar: un corte de luz no puede dejar vacio el nuevo y borrado el de antes (OPE1-N10).
+  pon "$tmp" "$out" || { rm -f -- "$tmp"; die "DB backup failed (could not be flushed to disk)" 5; }
 
   # Poda TRAS el volcado entero: se quedan el nuevo y el predeploy anterior mas reciente (el del ultimo despliegue que
   # aplico esquema: los que no lo aplican no vuelcan). SOLO por cuenta, nunca por edad: entre dos despliegues con esquema
-  # pasan semanas, y el anterior es la foto de la base de antes del esquema que corre ahora.
-  local f n=0
+  # pasan semanas, y el anterior es la foto de la base de antes del esquema que corre ahora. OPE1-N6: si el anterior es de un
+  # intento que fallo, esa foto es la del release activo, y se queda tambien: tres como mucho, como en scripts/backup.sh.
+  local f n=0 activo; activo=$(readlink -f -- "$CURRENT" 2>/dev/null) || activo=; activo=${activo##*/}
   while IFS= read -r -d '' f; do
-    n=$((n + 1)); [ "$n" -le 2 ] && continue
-    f=${f#* }; rm -f -- "$f" "$f.sha256"; log "pruned pre-deploy backup: $f"
+    n=$((n + 1)); f=${f#* }
+    if [ -n "$activo" ] && [[ ${f##*/} == predeploy-"$activo"-* ]]; then
+      activo=; [ "$n" -le 2 ] || log "kept pre-deploy backup of the active release: $f"; continue
+    fi
+    [ "$n" -le 2 ] && continue
+    rm -f -- "$f" "$f.sha256"; log "pruned pre-deploy backup: $f"
   done < <(find "$BACKUPDIR" -maxdepth 1 -type f -name 'predeploy-*.sql.gz' -printf '%T@ %p\0' | LC_ALL=C sort -z -rn)
 
   log "pre-deploy DB backup: $out"
@@ -2888,7 +3008,7 @@ cmd_deploy(){
     switch_to "$rel" || die "current no se pudo poner en $commit" 11
     DEPLOY_SWITCHED=1
     log "current -> $rel"
-    restart_units "${PLAN[@]}"
+    reinicia_plan "${PLAN[@]}"
     units_start || die "unidades: $UNITS_FAIL" 18
     arranca_pendientes
     log "restarted: ${PLAN[*]}; kept running: ${kept[*]:-none} (no schema change; reasons above)"
@@ -2933,9 +3053,9 @@ cmd_deploy(){
   # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
   # La que corria sin estar habilitada no se arranca con el candidato, y la que arranco puede haber muerto: consta.
   quedan_paradas enteras || true
-  write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)" \
+  write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)${CAPTURAS_AVISO:+; $CAPTURAS_AVISO}" \
     || die "deployment.json no se pudo escribir" 12
-  prune_releases || log "WARNING: la poda de releases fallo"
+  prune_releases "$commit" "$prev" || log "WARNING: la poda de releases fallo"
 
   log "DEPLOY OK $commit (previous $prev)"
   echo "DEPLOY_OK $commit"

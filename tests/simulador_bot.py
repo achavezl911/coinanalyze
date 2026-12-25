@@ -421,6 +421,8 @@ class BaseFalsa:
         self._mira(sql)
         if "sum(coste_usd)" in sql:
             return 0.0
+        if "FROM now() - interval '1 day') * 1000000" in sql:  # BOT-1: la hora de la base menos un dia, en us
+            return int(self.reloj[0] * 1000) - 86_400_000_000
         if "tipo = 'parte'" in sql:
             return None
         if "detalle->'correccion'->>'orden'" in sql:  # R8: esa correccion ya apuntada
@@ -453,6 +455,11 @@ class BaseFalsa:
         self._mira(sql)
         if "tipo IN ('rafaga', 'clase')" in sql or "detalle->>'semana'" in sql or "WHERE tipo = 'validacion'" in sql:
             return []
+        if "detalle->'correccion'->>'origen' IS NULL" in sql:  # BOT-1: las CERRADA y CORRECCION sin decir
+            return [Rec({"id": str(n), "us": int(e["ts"] * 1000), "posicion": e["posicion"], "veredicto": e["veredicto"], "pnl_usd": e["pnl"],
+                         "acierto": e["acierto"], "detalle": json.dumps(e["detalle"])})
+                    for n, e in sorted(enumerate(self.evaluacion), key=lambda x: x[1]["ts"])
+                    if e["tipo"] == "cierre" and int(e["ts"] * 1000) > a[0] and str(n) not in a[1]]
         if "DISTINCT ON (posicion)" in sql:
             cerradas = {e["posicion"] for e in self.evaluacion if e["tipo"] == "cierre"}
             primero: dict = {}
@@ -478,7 +485,8 @@ class BaseFalsa:
                     k = d.get("visto") or d.get("posicion")
                 else:  # R5
                     k = d.get("posicion")
-                out.append(Rec({"k": k, "tipo": e["tipo"]}))
+                out.append(Rec({"k": k, "tipo": e["tipo"]} | ({"u": p.get("actualizada"), "ms": int(e["ts"])}  # BOT-1: de que vida
+                                                              if "epoch" in sql else {})))
             return out
         if "posicion, pnl_usd, detalle->'ordenes'" in sql:  # R8: las ordenes y la ultima cifra de cada cierre apuntado
             return [Rec({"posicion": e["posicion"], "pnl": e["pnl"], "o": json.dumps((e["detalle"] or {}).get("ordenes") or [])})
@@ -590,7 +598,7 @@ class Simulacion:
                               set(reg.ultima or ())))
             await evalua(p, motivo)
 
-        async def escala(p, alerta):
+        async def escala(p, alerta, *_otras):
             reg.pagos.append((self.reloj[0], "escala", dict(p), set(reg.ultima or ())))
 
         anota = b.anota

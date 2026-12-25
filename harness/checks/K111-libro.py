@@ -239,6 +239,31 @@ def unidad(q: float, k: int, paso: str, u: str) -> float:
     return q * (k + 0.5) * float(paso) if u == "usd" else q
 
 
+def agrupa(d: dict, paso: str) -> dict:
+    """(PAG-1 F1) las fotos llegan al paso GUARDADO y la pagina las agrupa al de la vista con la regla de la ruta (por suelo;
+    un nivel del borde que los finos no cubren entero no sale). `fina`: el libro al paso guardado, para la capa honda."""
+    m = round(float(paso) / float(d["paso"]))
+    if m <= 1:
+        return d
+
+    def lado(x, abajo: bool):
+        if not x or not x.get("cantidades"):
+            return None
+        k0, qs = round(float(x["desde"]) / float(d["paso"])), x["cantidades"]
+        fino = {(k0 - i if abajo else k0 + i): Decimal(q) for i, q in enumerate(qs)}
+        ks = [k for k in dict.fromkeys(y // m for y in fino)
+              if (k * m >= min(fino) if abajo else k * m + m - 1 <= max(fino))]
+        if not ks:
+            return None
+        return {"desde": str(ks[0] * Decimal(paso)),
+                "cantidades": [str(sum((fino.get(y, Decimal(0)) for y in range(k * m, k * m + m)), Decimal(0))) for k in ks]}
+
+    fotos = [dict(f, compras=lado(f["compras"], True), ventas=lado(f["ventas"], False),
+                  fina=libro(f["venue"], f["compra"], f["venta"], f["compras"], f["ventas"], d["paso"]))
+             for f in d.get("fotos") or []]
+    return dict(d, paso=paso, fotos=fotos)
+
+
 def columnas(d: dict, e: dict, instantes: list[int], as_of: int) -> list[dict]:
     por = {}
     for f in d.get("fotos") or []:
@@ -282,10 +307,11 @@ def honda_por_venue(fotos: list) -> dict:
     return por
 
 
-def extras_honda(por: dict, venues: list, t: int, alcance: dict, paso: str, guardado: str) -> list:
+def extras_honda(por: dict, venues: list, t: int, alcance: dict, paso: str, guardado: str, finos: dict | None = None) -> list:
     """La regla de la capa honda para UNA columna en t: por venue, su ultima foto con ts <= t, de no mas de 75 s, no
     rancia y con niveles; sus niveles (por suelo al paso de la vista) solo fuera del alcance vivo de ese venue
-    (alcance[venue] = (lo, hi), o ninguno). -> [(venue, edad_s, {k: [compra, venta]})]"""
+    (alcance[venue] = (lo, hi), o ninguno). (PAG-1 F1) Un nivel de la vista solo cuenta si entre la honda y el vivo al
+    paso guardado (`finos[venue]`, un libro; sin el, el alcance) cubren TODOS sus pasos. -> [(venue, edad_s, {k: [compra, venta]})]"""
     s_, m_ = float(guardado), round(float(paso) / float(guardado))
     extras = []
     for venue in venues:
@@ -296,16 +322,30 @@ def extras_honda(por: dict, venues: list, t: int, alcance: dict, paso: str, guar
         if t - t_ > HONDA_RANCIA_MS or f.get("rancia") or (not f.get("compras") and not f.get("ventas")):
             continue
         L = alcance.get(venue)
+        fino = (finos or {}).get(venue)
+        vivo = range(fino["lo"], fino["hi"] + 1) if fino else range(L[0] * m_, (L[1] + 1) * m_) if L else range(0)
         niv: dict = {}
+        cubre: dict = {}
         for lado, campo, sig in ((0, "compras", -1), (1, "ventas", 1)):
             if not f.get(campo):
                 continue
             k0 = round(float(f[campo]["desde"]) / s_)
             for i, q in enumerate(f[campo]["cantidades"]):
-                k = (k0 + sig * i) // m_
+                ks = k0 + sig * i
+                k = ks // m_
                 if L and (k >= L[0] if lado == 0 else k <= L[1]):
                     continue
+                if (fino or L) and (ks >= vivo.start if lado == 0 else ks < vivo.stop):
+                    continue
                 niv.setdefault(k, [0.0, 0.0])[lado] += float(q)
+                cubre.setdefault(k, set()).add(ks)
+        for k in list(niv):
+            del_vivo = [ks for ks in range(k * m_, k * m_ + m_) if ks in vivo] if fino else []
+            for ks in del_vivo:
+                niv[k][0] += fino["qc"][fino["kc"] - ks] if 0 <= fino["kc"] - ks < len(fino["qc"]) else 0.0
+                niv[k][1] += fino["qv"][ks - fino["kv"]] if 0 <= ks - fino["kv"] < len(fino["qv"]) else 0.0
+            if len(cubre[k] | set(del_vivo)) < m_:
+                del niv[k]
         if niv:
             extras.append((venue, (t - t_) / 1000, niv))
     return extras
@@ -330,7 +370,7 @@ def junta_honda(cols: list[dict], d: dict | None, e: dict, paso: str) -> dict:
         for y in c["fotos"]:
             L = libro(y["venue"], y["compra"], y["venta"], y["compras"], y["ventas"], paso)
             alc[y["venue"]] = (L["lo"], L["hi"])
-        extras = extras_honda(por, e["venues"], c["ts"], alc, paso, guardado)
+        extras = extras_honda(por, e["venues"], c["ts"], alc, paso, guardado, {y["venue"]: y["fina"] for y in c["fotos"] if y.get("fina")})
         if not extras:
             continue
         cuantas += 1
@@ -563,7 +603,7 @@ def esperado_mapa(vio: dict, e: dict) -> dict | None:
     resp = [p for p in vio["fotos"] if p.get("cuerpo")]
     if not resp:
         return None
-    d0 = resp[0]["cuerpo"]
+    d0 = agrupa(resp[0]["cuerpo"], e["paso"])
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(resp[0]["url"]).query).items()}
     c = int(q.get("cada", "0") or 0)
     a, b = epoch_ms(q["desde"]), epoch_ms(q["hasta"])
@@ -574,7 +614,7 @@ def esperado_mapa(vio: dict, e: dict) -> dict | None:
     hr = [p for p in vio.get("honda") or [] if p.get("cuerpo")]
     honda = junta_honda(cols, hr[-1 if e["hasta"] else 0]["cuerpo"] if hr else None, e, d0["paso"])
     for p in resp[1:]:
-        d = p["cuerpo"]
+        d = agrupa(p["cuerpo"], e["paso"])
         nuevas = {x["ts"]: x for x in columnas(d, e, [x["ts"] for x in cols if x["estado"] == "pendiente"],
                                                epoch_ms(d["as_of"]))}
         cols = [nuevas.get(x["ts"], x) if x["estado"] == "pendiente" else x for x in cols]
@@ -788,8 +828,9 @@ def juzga_alrededor(vio: dict, e: dict, esp: dict, eje: dict, m: dict, cols: lis
     # el ultimo precio: el cierre de la ultima vela del footprint
     velas = ((esp.get("huella") or {}).get("velas")) or []
     u = m.get("ultimo")
-    if velas:
-        v_ = velas[-1]
+    con_cierre = [x for x in velas if x.get("cierre") is not None]  # (PAG-1 F10) un minuto sin operaciones no tiene precio
+    if con_cierre:
+        v_ = con_cierre[-1]
         if not u or u.get("precio") != v_["cierre"] or u.get("ts") != v_["ts"] or u.get("y") != y_precio(v_["cierre"]):
             malos.append(f"el ultimo precio pintado {u} y la ultima vela servida cierra en {v_['cierre']} ({v_['ts']})")
         elif entero and 0 <= u["y"] < alto:
@@ -898,20 +939,25 @@ def juzga_alrededor(vio: dict, e: dict, esp: dict, eje: dict, m: dict, cols: lis
                                  f"{'compra' if color == COMPRA else 'venta'} y la barra mide {largo_ * pr:.1f}")
                     break
         # el volumen por minuto, debajo, alineado con el tiempo del mapa
-        bt = max([0.0] + [float(x["compra"]) + float(x["venta"]) for x in dentro])
+        # (PAG-1 F3) el minuto del que no hay ni una fila de cobertura no tiene volumen: null, no 0
+        oido = lambda x: "cobertura" not in x or bool(x["cobertura"].get("minutos_con_fila"))  # noqa: E731
+        bt = max([0.0] + [float(x["compra"]) + float(x["venta"]) for x in dentro if oido(x)])
         xt0 = x_de(j0)
         esperado = []
         for x in dentro:
             t_ = epoch_ms(x["ts"])
-            esperado.append((x["ts"], float(x["compra"]), float(x["venta"]), xt0 + (t_ - tA) / cada_ms * bs,
+            esperado.append((x["ts"], float(x["compra"]) if oido(x) else None, float(x["venta"]) if oido(x) else None, xt0 + (t_ - tA) / cada_ms * bs,
                              xt0 + (t_ + 60000 - tA) / cada_ms * bs))
         decl = (m.get("bajo") or {}).get("velas") or []
         if len(decl) != len(esperado) or any(isoz(epoch_ms(a[0])) != isoz(epoch_ms(b[0])) or not all(
-                cerca(a[i], b[i]) for i in range(1, 5)) for a, b in zip(decl, esperado, strict=False)):
+                a[i] is b[i] if a[i] is None or b[i] is None else cerca(a[i], b[i]) for i in range(1, 5))
+                for a, b in zip(decl, esperado, strict=False)):
             malos.append(f"el volumen de debajo declara {len(decl)} velas ({decl[:1]}) y lo visible da {len(esperado)} "
                          f"({esperado[:1]})")
         hb, base = BAJO_PX - 4, alto + BAJO_PX
         for ts_, c, v, x0, x1 in esperado:
+            if c is None:
+                continue
             wb = max(1, x1 - x0 - 1)
             if wb * pr < 2 or x0 + 0.5 < 0 or x0 + 0.5 + wb > ancho:
                 continue
@@ -1418,7 +1464,7 @@ def juzga_vista(vista: str, vio: dict, rojos: list, nomed: list, info: list, cas
     cada = cada_para(len(e["venues"]), s)
     hasta = epoch_ms(e["hasta"]) if e["hasta"] else None
     malos = []
-    for k, v in (("symbol", e["activo"]), ("paso", e["paso"]), ("cada", str(cada))):
+    for k, v in (("symbol", e["activo"]), ("paso", PASO_GUARDADO[e["activo"]]), ("cada", str(cada))):  # PAG-1 F1: al guardado
         if q.get(k) != v:
             malos.append(f"{k}={q.get(k)} (su hash dice {v})")
     if hasta is not None and (epoch_ms(q["hasta"]) != hasta or epoch_ms(q["desde"]) != hasta - s * 1000):
@@ -1478,11 +1524,16 @@ def juzga_honda_vivo(vio: dict, e: dict, rojos: list, info: list, pref: str) -> 
     por = honda_por_venue(list(fotos.values()))
     eje, guardado, paso = m.get("eje") or {}, PASO_GUARDADO[e["activo"]], e["paso"]
     malos, ncol, nviv, nceldas = [], 0, 0, 0
+    finos: dict = {}  # (PAG-1 F1) los libros guardados de las columnas de la historia: {ts: {venue: libro}}
+    for p in vio.get("fotos") or []:
+        for x in agrupa(p["cuerpo"], paso).get("fotos") or [] if p.get("cuerpo") else []:
+            if x.get("fina"):
+                finos.setdefault(epoch_ms(x["ts"]), {})[x["venue"]] = x["fina"]
     for c in m.get("columnas") or []:
         if c["estado"] != "foto":
             continue
         t, alc = epoch_ms(c["ts"]), c.get("alcance") or {}
-        ex = extras_honda(por, e["venues"], t, alc, paso, guardado)
+        ex = extras_honda(por, e["venues"], t, alc, paso, guardado, finos.get(t) if c["origen"] == "historia" else None)
         dice = sorted((h["venue"], round(h["edad_s"], 3)) for h in c.get("honda") or [])
         quiere = sorted((v, round(a, 3)) for v, a, _ in ex)
         ncol += 1 if quiere else 0

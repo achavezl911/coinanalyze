@@ -30,9 +30,9 @@ Tipo declarado en la firma: `list[dict[str, Any]]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:805`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1285`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1511`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -48,29 +48,29 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5535`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5195`
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
-- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:222`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:265`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:366`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:314`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:254`
-- `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:52`
-- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:417`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:323`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:394`
-- `app.flujo_ventana.totales` — `app/flujo_ventana.py:259`
-- `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:154`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:197`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:178`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
+- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:93`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:234`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:277`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:392`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:326`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:266`
+- `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:58`
+- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:443`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:345`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:420`
+- `app.flujo_ventana.totales` — `app/flujo_ventana.py:271`
+- `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:185`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:228`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:209`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
 
 </details>
 
@@ -86,7 +86,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -97,7 +97,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:225` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:426` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:471` | — |
 | **tests** | `tests/test_metrics_endpoint.py:238` | — |
 
 **La llama el panel: es superficie de producto.**
@@ -138,7 +138,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |

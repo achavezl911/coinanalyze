@@ -15,6 +15,7 @@ from statistics import median
 from typing import Any
 
 from app.interpretation import number
+from app.oi_monedas import cambio_pct, monedas
 from app.zones import RANGE_PASSES_FOR_FORMING, range_validate_read
 
 RANGE_WINDOWS = (365, 270, 240, 180, 150, 120, 90, 75, 60, 45, 40)
@@ -373,9 +374,9 @@ def _bias_read(
         "neutral": "equilibrio_sin_ventaja",
     }[bias]
 
-    oi_values = [number(row.get("oi_close")) for row in matching_sessions]
-    oi_values = [value for value in oi_values if math.isfinite(value) and value > 0]
-    oi_change = (oi_values[-1] / oi_values[0] - 1) * 100 if len(oi_values) >= 2 else None
+    # en monedas: el cierre de cada sesion entre su precio. Una sesion sin alguno de los dos no cuenta
+    oi_values = [value for row in matching_sessions if (value := monedas(row.get("oi_close"), row.get("price_close")))]
+    oi_change = cambio_pct(oi_values[0], oi_values[-1]) if len(oi_values) >= 2 else None
     funding_values = [number(row.get("fr_avg")) for row in matching_sessions]
     funding_values = [value for value in funding_values if math.isfinite(value)]
     return {
@@ -413,13 +414,20 @@ def _phase(
     low, high = detected["low"], detected["high"]
     last = all_bars[-3:]
     closes = [number(bar["close"]) for bar in last]
-    if len(closes) >= 2 and all(close > high for close in closes[-2:]):
+    # CONSECUTIVOS = UN DIA ENTRE LOS DOS (OJO6-12). Son las dos ultimas velas que hay, y entre ellas puede faltar alguna.
+    fechas = [_bar_date(bar) for bar in last[-2:]]
+    seguidos = len(fechas) == 2 and None not in fechas and (fechas[1] - fechas[0]).days == 1
+    fuera = len(closes) >= 2 and (min(closes[-2:]) > high or max(closes[-2:]) < low)
+    salto = "" if seguidos or not fuera else (
+        f"Los dos ultimos cierres estan fuera del rango, pero son del {fechas[0]} y del {fechas[1]}: no son dias seguidos y no "
+        "confirman la salida.")
+    if seguidos and all(close > high for close in closes[-2:]):
         return {
             "code": "E",
             "state": "markup_fuera_del_rango",
             "explanation": "Dos cierres diarios consecutivos estan sobre la resistencia automatica.",
         }
-    if len(closes) >= 2 and all(close < low for close in closes[-2:]):
+    if seguidos and all(close < low for close in closes[-2:]):
         return {
             "code": "E",
             "state": "markdown_fuera_del_rango",
@@ -431,25 +439,25 @@ def _phase(
         return {
             "code": "C",
             "state": "prueba_spring" if latest["type"] == "spring" else "prueba_upthrust",
-            "explanation": latest["detail"],
+            "explanation": f"{latest['detail']} {salto}".strip(),
         }
     position = _clamp((closes[-1] - low) / (high - low), 0, 1) if closes else 0.5
     if bias["bias"] == "bullish" and position >= 0.60:
         return {
             "code": "D",
             "state": "demanda_toma_control",
-            "explanation": "El balance es alcista y el precio trabaja en el 40% superior del rango.",
+            "explanation": salto or "El balance es alcista y el precio trabaja en el 40% superior del rango.",
         }
     if bias["bias"] == "bearish" and position <= 0.40:
         return {
             "code": "D",
             "state": "oferta_toma_control",
-            "explanation": "El balance es bajista y el precio trabaja en el 40% inferior del rango.",
+            "explanation": salto or "El balance es bajista y el precio trabaja en el 40% inferior del rango.",
         }
     return {
         "code": "B",
         "state": "construccion_de_causa",
-        "explanation": "El precio sigue rotando dentro del rango sin ruptura confirmada.",
+        "explanation": salto or "El precio sigue rotando dentro del rango sin ruptura confirmada.",
     }
 
 

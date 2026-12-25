@@ -5,6 +5,9 @@ convierten un valor que falta en 0:
     x or 0        cualquier `or` con un cero que no va el primero; float(x or 0) cuenta por su `x or 0`
     d.get(k, 0)   tambien get(k, default=0)
     COALESCE(x, 0)   con 0, 0.0, '0', 0::tipo, CAST(0 AS tipo), entre parentesis o con signo
+    0 if x is None else x   (CTL1 F12) el cero en la rama en que algo falta: tambien `y if x is not None else 0`, `x if x else 0`,
+                  `0 if not x else x` y con and/or; y en sentencia, `if x is None: x = 0` o `return 0`
+    CASE WHEN x IS NULL THEN 0   y CASE WHEN x IS NOT NULL THEN y ELSE 0 (o sin THEN de cero en ninguna otra rama)
 Cero de Python: 0, 0.0, -0, Decimal(0), Decimal("0"), float(0), int(0) o un nombre de modulo que vale eso. No cuentan
 `or 0.5`, `or None`, `or False`, COALESCE a otra columna, max(0, x), los comentarios ni los docstrings.
 Lo que encuentra tiene que ser EXACTAMENTE lo de K134-ausentes.tsv: lo nuevo es ROJO y lo que ya no esta, tambien.
@@ -14,8 +17,10 @@ la cambia; un fichero renombrado entero es un AVISO. No adivina si el 0 es verda
 Brazo 2 (L18). tests/saltadas-permitidas.tsv se lee bien y no tiene lineas caducadas. Que sobre o falte una linea lo
 juzga la CI, que es donde se corre pytest (tests/saltadas.py).
 
-El tope. Un sitio nuevo puede entrar en la lista como «por revisar» y ponerse en verde: TOPE_POR_REVISAR no deja que esos
-crezcan. Por encima es ROJO; por debajo, un AVISO de bajarlo, que su prueba no deja pasar (tests/test_k134_ausentes.py).
+El juicio de cada linea (AUS-1). «0 es verdad»: ahi lo que falta es de verdad un 0, y la razon dice por que. «no puede faltar»:
+algo lo impide antes, y la razon dice que es y cita la prueba que cae si se quita (test_x.py::test_y). «falso»: el 0 se ve o vota,
+hay una prueba marcada que lo ensena y su hallazgo esta abierto (AUS1-Nn). «por revisar» ya no es un juicio: es ROJO.
+El tope de los «falso»: por encima es ROJO; por debajo, un AVISO de bajarlo, que su prueba no deja pasar (tests/test_k134_ausentes.py).
 
 rc 0 VERDE, 1 ROJO, 2 NO MEDIDO. --halla: imprime fichero:linea, funcion y expresion de todo lo que encuentra."""
 
@@ -30,14 +35,17 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 LISTA = AQUI / "K134-ausentes.tsv"
-JUICIOS = ("0 es verdad", "por revisar")
-# SOLO BAJA. Los «por revisar» que habia el 2026-12-22 en limpieza/tren8 (5379d5a3), contando las veces de cada linea: son
-# deuda conocida, cada una puede votar, sumar o verse como 0. Al arreglar o juzgar uno, se baja aqui en el mismo cambio.
-TOPE_POR_REVISAR = 74
+JUICIOS = ("0 es verdad", "no puede faltar", "falso")
+SIN_JUICIO, TOPE_POR_REVISAR = "por revisar", 0  # habia 74 el 2026-12-25: AUS-1 los juzgo uno a uno
+# SOLO BAJA, contando las veces de cada linea. Son los de AUS-1 que llegan a una fila guardada con su version (AUS1-N8 a N11):
+# curarlos cambia esa regla y lo decide el operador. Al curar uno se quita su linea y se baja aqui en el mismo cambio.
+TOPE_FALSOS = 7
+PRUEBA, HALLAZGO = re.compile(r"\btest_\w+\.py::test_\w+"), re.compile(r"\b[A-Z][A-Z0-9]*-N\d+\b")
 QUE_HACER = (
     "Que hacer: si el valor puede faltar, deja None (o NULL) y que quien lo usa lo trate como «sin dato»; si 0 es la "
     f"verdad (una cuenta, una suma de lo que hay), anade su linea a harness/checks/{LISTA.name} con «0 es verdad» y la "
-    "razon. Una linea que sobra se quita. Los sitios: python3 harness/checks/K134-ausentes.py --halla")
+    "razon; si algo impide que falte, con «no puede faltar», que es y la prueba que cae si se quita (test_x.py::test_y). "
+    "Una linea que sobra se quita. Los sitios: python3 harness/checks/K134-ausentes.py --halla")
 
 
 def no_medido(texto):
@@ -145,9 +153,36 @@ def objeto(toks, n):
     return f"<{texto[0]}>"
 
 
+def case_a_cero(toks, i):
+    """El final del CASE que empieza en toks[i] si da 0 en la rama en que algo es NULL; None si no."""
+    ramas, hondo, casos, clave = [["", []]], 0, 0, ""
+    for j in range(i, len(toks)):
+        t = toks[j][1]
+        if hondo == 0 and casos == 1 and t in ("when", "then", "else", "end"):
+            clave = t
+            if t == "end":
+                break
+            ramas.append([t, []])
+            continue
+        hondo += (t in ("(", "[")) - (t in (")", "]"))
+        casos += (t == "case") - (t == "end")
+        if hondo < 0 or casos < 1:
+            return None
+        ramas[-1][1].append(toks[j])
+    if clave != "end":
+        return None
+    condiciones, falta = [], False
+    for _n, (que, trozo) in enumerate(ramas):
+        if que == "when":
+            condiciones.append(" ".join(t[1] for t in trozo))
+        elif que == "then" and re.search(r"\bis null\b", condiciones[-1]) and cero_sql(trozo) or que == "else" and any(re.search(r"\bis not null\b", c) for c in condiciones) and cero_sql(trozo):
+            falta = True
+    return j if falta else None
+
+
 def halla_sql(sql, huecos=()):
-    """(objeto, expresion, posicion) de cada COALESCE con un cero que no va el primero."""
-    if "coalesce" not in sql.lower():
+    """(objeto, expresion, posicion) de cada COALESCE con un cero que no va el primero, y de cada CASE que da 0 a lo que es NULL."""
+    if "coalesce" not in sql.lower() and not re.search(r"\bcase\b.*\bnull\b", sql, re.I | re.S):
         return []
     toks, salida, nombre, empieza = tokens(sql), [], "<sql>", True
     for i, (tipo, texto, pos, en_cuerpo) in enumerate(toks):
@@ -155,6 +190,10 @@ def halla_sql(sql, huecos=()):
             nombre, empieza = objeto(toks, i), False
         if texto == ";" and not en_cuerpo:
             empieza = True
+        if tipo == "palabra" and texto == "case":
+            fin = case_a_cero(toks, i)
+            if fin is not None:
+                salida.append((nombre, escribe_sql(toks[i:fin + 1], huecos), pos))
         if tipo == "cadena" and "coalesce" in texto.lower():  # SQL dinamico: EXECUTE 'SELECT COALESCE(x, 0)'
             dentro = texto[texto.index("'") + 1:-1].replace("''", "'")
             salida += [(nombre, expresion, pos) for _, expresion, _ in halla_sql(dentro, huecos)]
@@ -197,6 +236,28 @@ def cero_py(nodo, nombres=frozenset()):
             return cero_py(arg, nombres) or (
                 isinstance(arg, ast.Constant) and isinstance(arg.value, str) and _numero_cero(arg.value))
     return False
+
+
+def _pelada(nodo):
+    """x de float(x), Decimal(str(x)), round(x, 2)...: el mismo valor con otra ropa."""
+    while isinstance(nodo, ast.Call) and nodo.args and isinstance(nodo.func, ast.Name) and nodo.func.id in ROPA:
+        nodo = nodo.args[0]
+    return ast.dump(nodo)
+
+
+ROPA = ("float", "Decimal", "int", "str", "round", "abs", "as_float", "_f")
+
+
+def falta(prueba, valor, cierta=True):
+    """Que `prueba` sea `cierta` quiere decir que algo falta. valor: la otra rama; `x if x else 0` solo cuenta si es ella misma."""
+    if isinstance(prueba, ast.UnaryOp) and isinstance(prueba.op, ast.Not):
+        return falta(prueba.operand, valor, not cierta)
+    if isinstance(prueba, ast.BoolOp):
+        return any(falta(v, valor, cierta) for v in prueba.values)
+    if isinstance(prueba, ast.Compare):
+        nulo = isinstance(prueba.comparators[-1], ast.Constant) and prueba.comparators[-1].value is None
+        return len(prueba.ops) == 1 and nulo and isinstance(prueba.ops[0], (ast.Is, ast.Eq) if cierta else (ast.IsNot, ast.NotEq))
+    return not cierta and valor is not None and _pelada(prueba) == _pelada(valor)
 
 
 def _texto_f(nodo, huecos):
@@ -259,6 +320,20 @@ class Python(ast.NodeVisitor):
                 (k.value for k in nodo.keywords if k.arg == "default"), None)
             if valor is not None and cero_py(valor, self.ceros):
                 self._apunta(nodo, escribe_py(nodo))
+        self.generic_visit(nodo)
+
+    def visit_IfExp(self, nodo):
+        if (cero_py(nodo.body, self.ceros) and falta(nodo.test, nodo.orelse)
+                or cero_py(nodo.orelse, self.ceros) and falta(nodo.test, nodo.body, cierta=False)):
+            self._apunta(nodo, escribe_py(nodo))
+        self.generic_visit(nodo)
+
+    def visit_If(self, nodo):
+        """`if x is None: x = 0` y `if x is None: return 0`: la misma regla en sentencia."""
+        for s in nodo.body if falta(nodo.test, None) else ():
+            valor = s.value if isinstance(s, (ast.Assign, ast.Return)) else None
+            if valor is not None and cero_py(valor, self.ceros):
+                self._apunta(s, " ".join(f"if {escribe_py(nodo.test)}: {ast.unparse(s)}".split()))
         self.generic_visit(nodo)
 
     # ---- cadenas
@@ -334,10 +409,13 @@ def lee_lista():
         if not linea.strip() or linea.startswith("#"):
             continue
         c = linea.split("\t")
-        if (len(c) != 6 or not all(x.strip() for x in c) or not re.fullmatch(r"[1-9]\d*", c[3]) or c[4] not in JUICIOS
+        if (len(c) != 6 or not all(x.strip() for x in c) or not re.fullmatch(r"[1-9]\d*", c[3]) or c[4] not in (*JUICIOS, SIN_JUICIO)
                 or tuple(c[:3]) in filas):
             no_medido(f"{LISTA.name}:{n}: se espera fichero<TAB>funcion<TAB>expresion<TAB>veces<TAB>"
                       f"{'|'.join(JUICIOS)}<TAB>razon, sin repetir")
+        if c[4] in ("no puede faltar", "falso") and not PRUEBA.search(c[5]) or c[4] == "falso" and not HALLAZGO.search(c[5]):
+            no_medido(f"{LISTA.name}:{n}: «{c[4]}» pide en su razon la prueba (test_x.py::test_y)"
+                      + " y el hallazgo abierto (AUS1-N8)" * (c[4] == "falso"))
         filas[tuple(c[:3])] = int(c[3])
         juicios[c[4]] += int(c[3])
     return filas, juicios
@@ -380,12 +458,15 @@ def brazo_ausentes(raiz):
         if hallado[clave] < antes:
             f, funcion, expresion = clave
             rojos.append(f"ya no esta ({hallado[clave]} de {antes}), quitalo de la lista: {f} en {funcion}: {expresion}")
-    revisar = juicios["por revisar"]
+    revisar, falsos = juicios[SIN_JUICIO], juicios["falso"]
     if revisar > TOPE_POR_REVISAR:
-        rojos.append(f"{revisar} «por revisar» en {LISTA.name} y el tope es {TOPE_POR_REVISAR}: solo puede bajar. Arregla uno "
-                     "(None en vez de 0) o, si su 0 es verdad, dilo con su razon")
-    elif revisar < TOPE_POR_REVISAR:
-        avisos.append(f"AVISO: quedan {revisar} «por revisar»: baja TOPE_POR_REVISAR a {revisar} en {Path(__file__).name}")
+        rojos.append(f"{revisar} «{SIN_JUICIO}» en {LISTA.name}: no es un juicio. Sigue el valor hasta quien lo usa y di «0 es verdad» "
+                     "o «no puede faltar», con su razon, o deja None en vez de 0")
+    if falsos > TOPE_FALSOS:
+        rojos.append(f"{falsos} «falso» en {LISTA.name} y el tope es {TOPE_FALSOS}: solo puede bajar. Uno nuevo se arregla (None en vez "
+                     "de 0), no se apunta")
+    elif falsos < TOPE_FALSOS:
+        avisos.append(f"AVISO: quedan {falsos} «falso»: baja TOPE_FALSOS a {falsos} en {Path(__file__).name}")
     resumen = f"{sum(hallado.values())} sitios donde lo ausente pasa a 0, " + ", ".join(f"{juicios[j]} «{j}»" for j in JUICIOS)
     return rojos, avisos, resumen
 

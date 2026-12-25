@@ -178,9 +178,9 @@ function renderWyckoff(result) {
   const rangeGrid = document.createElement('div');
   rangeGrid.className = 'wyckoff-range';
   const rangeItems = [
-    ['Soporte', money(range.low, 2)],
-    ['Mitad', money(range.mid, 2)],
-    ['Resistencia', money(range.high, 2)],
+    ['Soporte', nivel(range.low)],
+    ['Mitad', nivel(range.mid)],
+    ['Resistencia', nivel(range.high)],
     ['Validación', `${validation.passed || 0}/${validation.evaluated || 0} pruebas`],
   ];
   for (const [label, value] of rangeItems) {
@@ -304,6 +304,16 @@ function renderTrend(result) {
     + (medidos < 3 ? ` · medidos ${medidos} de 3 marcos` : '');
 }
 
+// La letra de un pivote sale de compararlo con el anterior de su clase; el primero no tiene con quien y va sin letra.
+// Antes el ultimo maximo decia HH y el ultimo minimo HL siempre, tambien en una estructura bajista o mixta.
+function letraPivote(ultimo, previo, clase) {
+  const [a, b] = [asNumber((ultimo || {}).price), asNumber((previo || {}).price)];
+  if (a === null || b === null) return '';
+  return a === b ? 'igual' : `${a > b ? 'H' : 'L'}${clase}`;
+}
+// Romper el BOS confirma: hacia arriba en una alcista, hacia abajo en una bajista. En una mixta es solo una referencia.
+const colorBos = estado => ({ HH_HL: COLORS.green, LH_LL: COLORS.red })[estado] || COLORS.text;
+
 function renderStructureLevels(sd, barriers, wyckoff) {
   try {
     const priceSeries = state.series.price;
@@ -332,14 +342,14 @@ function renderStructureLevels(sd, barriers, wyckoff) {
     const horizon = ((sd && sd.horizons) || {})['4h'];
     if (state.priceMode === 'intraday') {
       if (horizon) {
-        add(horizon.bos_level, COLORS.green, 'BOS 4h');
+        add(horizon.bos_level, colorBos(horizon.state), 'BOS 4h');
         add(horizon.choch_level, COLORS.amber, 'CHoCH 4h');
         add(horizon.invalidation_level, COLORS.red, 'Invalid 4h');
       }
       const support = barriers && barriers.nearest_support;
       const resistance = barriers && barriers.nearest_resistance;
-      if (support && asNumber(support.distance_pct) <= 5) add(support.center, COLORS.green, `S ${number(support.score, 0)}`);
-      if (resistance && asNumber(resistance.distance_pct) <= 5) add(resistance.center, COLORS.red, `R ${number(resistance.score, 0)}`);
+      if (support && asNumber(support.distance_pct) <= 5) add(support.center, COLORS.green, `S ${number(support.score, 0)} · ${rechazosPorLado(support, 'support').corto}`);
+      if (resistance && asNumber(resistance.distance_pct) <= 5) add(resistance.center, COLORS.red, `R ${number(resistance.score, 0)} · ${rechazosPorLado(resistance, 'resistance').corto}`);
     }
 
     const markers = [];
@@ -358,9 +368,9 @@ function renderStructureLevels(sd, barriers, wyckoff) {
         if (swing && swing.timestamp && swing.price != null) markers.push({ time: ts(swing.timestamp), position, color, shape: 'circle', text });
       };
       push(horizon.previous_swing_high, '', COLORS.green, 'aboveBar');
-      push(horizon.last_swing_high, 'HH', COLORS.green, 'aboveBar');
+      push(horizon.last_swing_high, letraPivote(horizon.last_swing_high, horizon.previous_swing_high, 'H'), COLORS.green, 'aboveBar');
       push(horizon.previous_swing_low, '', COLORS.amber, 'belowBar');
-      push(horizon.last_swing_low, 'HL', COLORS.amber, 'belowBar');
+      push(horizon.last_swing_low, letraPivote(horizon.last_swing_low, horizon.previous_swing_low, 'L'), COLORS.amber, 'belowBar');
     }
     markers.sort((a, b) => a.time - b.time);
     if (state.priceMarkers && state.priceMarkers.setMarkers) state.priceMarkers.setMarkers(markers);
@@ -445,7 +455,9 @@ function renderSwing(result) {
     // Un 0 puede ser "medido y neutral", "las sub-senales se contradicen" o "no hay dato".
     // Sin esta marca los tres se veian igual en el panel.
     const STATUS_TAG = { unavailable: ' · sin dato', conflict: ' · conflicto', partial: ' · parcial' };
-    name.textContent = (component.name || '—') + (STATUS_TAG[component.status] || '');
+    // PAN1-N2 · una estructura cuyo nivel ya cruzo el cierre no vota: se dice aqui, que el porque va en un title.
+    const rota = /^(?:1d|3d|1d y 3d) rotas?(?=,)/.exec(String(component.why || ''));
+    name.textContent = (component.name || '—') + (STATUS_TAG[component.status] || '') + (rota ? ` · ${rota[0]}` : '');
     const track = document.createElement('span');
     track.className = 'evidence-track';
     const fill = document.createElement('span');
@@ -562,7 +574,7 @@ function renderDailyBars(daily) {
   priceLabel.textContent = 'Precio por sesión';
   const priceMeta = document.createElement('span');
   priceMeta.textContent = priceDomain
-    ? `OHLC 09:30 ET → 09:30 ET · rango ${money(priceDomain.observed_low, 2)} – ${money(priceDomain.observed_high, 2)} · ${priceDomain.present}/${n} completas`
+    ? `OHLC 09:30 ET → 09:30 ET · rango ${nivel(priceDomain.observed_low)} – ${nivel(priceDomain.observed_high)} · ${priceDomain.present}/${n} completas`
     : 'OHLC 09:30 ET → 09:30 ET · sin velas completas';
   priceHead.append(priceLabel, priceMeta);
   priceTrack.append(priceHead);
@@ -620,7 +632,7 @@ function renderDailyBars(daily) {
       const tip = document.createElementNS(NS, 'title');
       const sessionReturn = (candle.close / candle.open - 1) * 100;
       tip.textContent = `${iso} · OHLC de la misma sesión`
-        + `\nO ${money(candle.open, 2)} · H ${money(candle.high, 2)} · L ${money(candle.low, 2)} · C ${money(candle.close, 2)}`
+        + `\nO ${nivel(candle.open)} · H ${nivel(candle.high)} · L ${nivel(candle.low)} · C ${nivel(candle.close)}`
         + `\nRetorno ${pct(sessionReturn)}`
         + `\nFlujo ${q.label}`
         + `\nRespuesta ${response.label}`;
@@ -701,7 +713,7 @@ function renderDailyBars(daily) {
 
       const candle = sessionOhlc(row);
       const priceDetail = candle
-        ? `OHLC ${money(candle.open, 2)} / ${money(candle.high, 2)} / ${money(candle.low, 2)} / ${money(candle.close, 2)}`
+        ? `OHLC ${nivel(candle.open)} / ${nivel(candle.high)} / ${nivel(candle.low)} / ${nivel(candle.close)}`
         : 'OHLC N/D';
       const tip = document.createElementNS(NS, 'title');
       tip.textContent = `${iso} · ${q.label}`
@@ -774,6 +786,12 @@ function renderDivergences(result) {
     tr.append(cell);
     body.append(tr);
   };
+  // REV-1 · por que una ventana no da cifra; lo que no esta aqui cae en su recuento de velas o de sesiones.
+  const sinDato = v => ({
+    missing_anchor_bar: 'sin dato: no est\u00e1 la vela con la que empieza',
+    agg_minutes_short: `sin dato: contado o\u00eddo ${number(v.seconds_heard, 0)} de ${number(v.seconds_expected, 0)} s`,
+    missing_daily_evidence: 'sin dato: falta una sesi\u00f3n, o su cifra, dentro de la ventana',
+  }[v.reason]);
   const divergenceRow = (key, w, opts) => {
     const tr = document.createElement('tr');
     const nameCell = td(tr, names[key] || key, '');
@@ -801,7 +819,7 @@ function renderDivergences(result) {
       'El CVD spot espera la ventana de trades tard\u00edos, por eso las ventanas se anclan al \u00faltimo minuto con ambas series');
     for (const [key, w] of Object.entries(intraday.windows || {})) {
       divergenceRow(key, w, {
-        missing: v => `faltan velas (${v.bars}/${v.required})`,
+        missing: v => sinDato(v) || `faltan velas (${v.bars}/${v.required})`,
         weak: v => v.freshness === 'stale' || v.above_noise === false,
         weakHint: 'El retraso pesa demasiado en esta ventana, o el movimiento no supera su propio ruido',
         hint: v => v.above_noise === false
@@ -813,7 +831,7 @@ function renderDivergences(result) {
   groupRow('Por sesiones NYSE', 'Una sesi\u00f3n va de 09:30 ET a 09:30 ET');
   for (const [key, w] of Object.entries((result && result.windows) || {})) {
     divergenceRow(key, w, {
-      missing: v => `faltan sesiones (${v.sessions}/${v.required})`,
+      missing: v => sinDato(v) || `faltan sesiones (${v.sessions}/${v.required})`,
       weak: v => !v.sustained,
       weakHint: 'Observaci\u00f3n puntual, no divergencia sostenida',
       hint: v => v.method === 'pendiente' ? 'Por pendiente de regresi\u00f3n sobre la ventana' : 'Por cambio entre extremos (ventana muy corta para regresi\u00f3n)',
@@ -822,8 +840,8 @@ function renderDivergences(result) {
   const sub = $('divergence-sub');
   if (sub) {
     const parts = [];
-    if (intraday.available) parts.push(`intrad\u00eda ${String(intraday.summary || 'sin_divergencia').replace(/_/g, ' ')}`);
-    if (result && result.available) parts.push(`sesiones ${String(result.summary || 'sin_divergencia').replace(/_/g, ' ')}`);
+    if (intraday.available) parts.push(`intrad\u00eda ${String(intraday.summary || 'sin dato').replace(/_/g, ' ')}`);
+    if (result && result.available) parts.push(`sesiones ${String(result.summary || 'sin dato').replace(/_/g, ' ')}`);
     sub.textContent = parts.length ? parts.join(' \u00b7 ') : 'sin historia suficiente';
   }
 }

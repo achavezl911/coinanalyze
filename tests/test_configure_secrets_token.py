@@ -203,19 +203,20 @@ def _falla(b, averia):
 
 
 def test_el_guion_entero_muerto_en_cualquier_paso_de_una_escritura(b):
-    """La primera clave que se reescribe (con todas se hace igual), cortada en cada paso: el fichero de entorno, entero, y los
+    """La clave que se rota (con todas se hace igual; las que no cambian ya no se reescriben, OPE1-N1), cortada en cada paso: el fichero de entorno, entero, y los
     demas secretos en su sitio; el temporal no lo lee nadie mas y la siguiente corrida lo quita."""
     b.vivo.unlink()  # sin nginx: es otra parte
-    b.guion()
+    nueva = API_KEY[::-1] + "2"
+    b.guion(clave=nueva)
     ini = b.pasos.index(next(x for x in b.pasos if x.startswith("grep ") and "API_KEY" in x))
     fin = next(k for k, x in enumerate(b.pasos) if x.startswith("mv ")) + 2
     antes, nuevo, restos = f'API_KEY="{API_KEY}"\nAPI_INTERNAL_TOKEN="{b.token}"\nPG_PASSWORD="{PG}"\n', b.env.parent / ".coinalyze.env.secretos", 0
     for senal in ("KILL", "TERM@"):
         for corte in range(ini + 1, fin + 1):
             b.env.write_text(antes)
-            b.guion(rc=None, corte=corte, senal=senal, cuando="despues")
+            b.guion(rc=None, corte=corte, senal=senal, cuando="despues", clave=nueva)
             assert b.rc, corte
-            assert b.env.read_text().startswith(antes[:-1]) and b.env.stat().st_mode & 0o7777 == 0o640
+            assert b.env.read_text().startswith((antes[:-1], antes[:-1].replace(API_KEY, nueva))) and b.env.stat().st_mode & 0o7777 == 0o640
             assert senal == "KILL" or not nuevo.exists(), b.pasos[-1]
             restos += nuevo.exists()
             assert not nuevo.exists() or nuevo.stat().st_mode & 0o137 == 0
@@ -245,6 +246,8 @@ class Parada:
 
     def __init__(self, b, *args):
         self.b, self.llego, self.via = b, b.tmp / "llego", b.tmp / "via libre"
+        if not args:  # se rota la clave: con ENTER a todo ya no hay nada que escribir (OPE1-N1)
+            b.env.write_text(b.env.read_text().replace(API_KEY, "la de antes"))
         for x in (self.llego, self.via):
             x.unlink(missing_ok=True)
         para = b.tmp / "para"
@@ -271,7 +274,7 @@ def _corre(b, *args, delante="", espera=10):
             (b.tmp / f"guion{plazo}.sh").write_text(texto.replace("flock -w 10 9 ", f"flock -w {plazo} 9 "))
     p = subprocess.Popen(["bash", b.tmp / f"guion{espera}.sh", *args], cwd=b.tmp, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          start_new_session=True, env={"PATH": delante + b.ordenes, "CORTE": "0"})
-    p.stdin.write(b"\n" * 13)
+    p.stdin.write(API_KEY.encode() + b"\n" * 13)
     p.stdin.close()
     return p
 

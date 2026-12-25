@@ -43,6 +43,7 @@ TRI_MINUTOS = 30
 # CAP-4 · minutos de un dia en que las dos capturas dicen 60 s y no suman lo mismo. En la muestra del 2026-12-07 al 14, con esta regla,
 # ningun dia pasa de 2 por venue y activo; en produccion hubo 6 de BTC el 2026-12-21 y 16 el 22.
 CAP_DIF, CAP_MINUTOS_DIA = Decimal("0.01"), 3
+FALSO_MIN = Decimal("0.99")  # CAP-6: del volumen de la vela de Binance. En 42.802 minutos por moneda (11-24 a 12-24) lo pasan todos menos los falsos
 VENTANA = timedelta(hours=int(os.environ.get("K108_HORAS", "6")))
 VENTANA_CINTA = timedelta(hours=1)
 COBERTURA_MIN = Decimal("0.90")
@@ -188,6 +189,13 @@ def no_cuadran(pares: dict[tuple[str, str, int], tuple[Decimal, ...]]) -> dict[t
     return malos
 
 
+def minutos_falsos(oido: list[tuple[str, int, Decimal]], velas: dict[tuple[str, int], Decimal]) -> tuple[list[tuple[str, int, Decimal]], int]:
+    """CAP-6 · ([(activo, minuto, parte)], cuantos no tienen vela) de los `oido` (activo, minuto, volumen en la moneda) que dicen 60 s y no
+    llegan a FALSO_MIN del volumen de su vela. No se redondea: una vela sin volumen no acusa a nadie."""
+    malos = [(a, t, x / velas[a, t]) for a, t, x in oido if (a, t) in velas and x < FALSO_MIN * velas[a, t]]
+    return malos, sum((a, t) not in velas for a, t, _ in oido)
+
+
 def ajenos_sql(desde: str, hasta: str) -> str:
     """LR8-B: los minutos repuestos cuya cuenta de operaciones es de otra fuente (el historico de OKX trae cada ejecucion suelta), por la
     marca que deja scripts/orderflow_repone.py en data_gap. Su volumen vale; su cuenta no se suma ni se compara con la cinta."""
@@ -268,7 +276,15 @@ def compara_footprint(servido: dict, rec: dict, desde: datetime, marco_min: int)
                "minutos_completos": sum(1 for s, _ in cob if s == 60), "segundos": sum(s for s, _ in cob)}
         if any(vela.get("cobertura", {}).get(k2) != v2 for k2, v2 in mia.items()):
             malos.append(f"vela {vela['ts']}: cobertura servida {vela.get('cobertura')} != recalculada {mia}")
-    return malos
+    # y al reves (CTL1 F6): lo recalculado que la ruta no sirvio. Recorrer solo lo servido daba por bueno servir cero velas
+    servidas = set()
+    for vela in servido.get("velas") or []:
+        try:
+            servidas.add(int(datetime.fromisoformat(str(vela.get("ts")).replace("Z", "+00:00")).timestamp()))
+        except ValueError:
+            pass  # ya dicho arriba
+    return malos + [f"vela {_iso(datetime.fromtimestamp(k, UTC))}: con celdas en los minutos y sin vela servida"
+                    for k, niv in sorted(rec["velas"].items()) if niv and k not in servidas]
 
 
 def compara_perfil(servido: dict, rec: dict) -> list[str]:
@@ -304,8 +320,9 @@ def compara_perfil(servido: dict, rec: dict) -> list[str]:
 # sigma con Decimal a 60 cifras por OTRA formula (dos pasadas: sum q_n (p_n - vwap)^2 / Q, con p_n = u_n / q_n), y el
 # TPO con su propio «toca», su propio paso y sus propias letras.
 LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv"
-PLANTILLAS = {"dia": ("00:00", "24:00"), "asia": ("00:00", "08:00"), "europa": ("07:00", "16:00"),
-              "eeuu": ("13:30", "20:00")}
+# PAN-3: a que hora y con que reloj abre cada sesion sale de la tabla del servidor; donde empieza cada una se cuenta aqui
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from app.orderflow_lectura import SESIONES as PLANTILLAS  # noqa: E402
 
 
 def _dt(iso: str) -> datetime:
@@ -322,12 +339,12 @@ def plantilla_cruzada(fin: datetime) -> str:
 
 
 def sesiones_aqui(plantilla: str, a: datetime, b: datetime) -> list[tuple[datetime, datetime]]:
-    i, f = PLANTILLAS.get(plantilla, tuple(plantilla.split("-")))
+    i, f, zona = PLANTILLAS.get(plantilla) or (*plantilla.split("-"), UTC)
     ini = int(i[:2]) * 60 + int(i[3:])
     largo = (int(f[:2]) * 60 + int(f[3:]) - ini) % 1440 or 1440
     out, dia = [], datetime(a.year, a.month, a.day, tzinfo=UTC) - timedelta(days=2)
     while dia <= b:
-        s = dia + timedelta(minutes=ini)
+        s = (dia.replace(tzinfo=zona) + timedelta(minutes=ini)).astimezone(UTC)
         if s < b and s + timedelta(minutes=largo) > a:
             out.append((s, s + timedelta(minutes=largo)))
         dia += timedelta(days=1)
@@ -796,6 +813,24 @@ def juzga() -> int:
         if not malos:
             info.append(f"(a) CAP-4: {len(dia)} minutos de 60 s en las dos capturas en 24 h y ninguno se separa mas de {CAP_DIF * 100:.0f}%")
 
+    def contra_la_vela() -> None:
+        """CAP-6: el minuto que dice 60 s y esta cortado en las DOS capturas (12-15 12:33Z) no lo ve minutos_del_dia: lo ve la vela de la bolsa."""
+        dia = _ts(fin - timedelta(hours=24))
+        oido = [(a, int(t), Decimal(x)) for a, t, x in sql(db, f"""SELECT m.symbol, extract(epoch FROM m.ts)::bigint, m.compra_base + m.venta_base
+                 FROM orderflow_minuto m JOIN orderflow_cobertura c ON c.symbol=m.symbol AND c.ts=m.ts AND c.venue=m.venue AND c.segundos=60 AND c.definitivo
+                WHERE m.venue='binance_usdm' AND m.ts >= '{dia}' AND m.ts < '{f_}'""")]
+        velas = {(a, int(t)): Decimal(x) for a, t, x in sql(agg, f"""SELECT left(symbol, 3), extract(epoch FROM ts)::bigint, volume FROM ohlcv
+                WHERE interval='1min' AND symbol IN ('BTCUSDT_PERP.A','ETHUSDT_PERP.A','SOLUSDT_PERP.A') AND ts >= '{dia}' AND ts < '{f_}'""")}
+        malos, sin = minutos_falsos(oido, velas)
+        if len(oido) == sin:
+            nomed.append("(a) CAP-6: ningun minuto de binance_usdm sumado, de 60 s y con vela en 24 h")
+            return
+        info.append(f"(a) CAP-6: {len(oido) - sin} minutos de 60 s de binance_usdm contra el volumen de su vela en 24 h; {sin} sin vela, sin juzgar")
+        if malos:
+            rojos.append(f"(a) CAP-6: {len(malos)} minutos de binance_usdm dicen 60 s y no llegan al {FALSO_MIN * 100:.0f}% del volumen de su vela: "
+                         + ", ".join(f"{a} {_iso(datetime.fromtimestamp(t, UTC))} {p * 100:.1f}%" for a, t, p in sorted(malos, key=lambda z: z[2])[:6])
+                         + ". Se reponen con coin-op repone-cinta")
+
     def triangula() -> None:
         difs: dict[str, list[Decimal]] = {v: [] for v in TRIANGULO}
         for v, _sym, _t, b, s, pb, ps in dos_capturas(w):
@@ -984,10 +1019,6 @@ def juzga() -> int:
                 raise Canal(f"/api/orderflow/footprint 1h {activo} no tiene la forma de un footprint")
             rec = recalcula(db, activo, desde_h, hasta_h, paso, 60, "base")
             malos = compara_footprint(fp, rec, desde_h, 60)
-            servidas = {int(datetime.fromisoformat(str(v.get("ts")).replace("Z", "+00:00")).timestamp())
-                        for v in fp["velas"]}
-            malos += [f"vela {_iso(datetime.fromtimestamp(k, UTC))}: con celdas en los minutos y sin vela servida"
-                      for k, niv in sorted(rec["velas"].items()) if niv and k not in servidas]
             if malos:
                 rojos.append(f"(d) {activo} horas {_iso(desde_h)}-{_iso(hasta_h)} paso {texto(paso)}: {malos[0]}"
                              + (f" (y {len(malos) - 1} mas)" if len(malos) > 1 else ""))
@@ -1088,7 +1119,7 @@ def juzga() -> int:
         info.append("(f) concordancia del tick con el agresor: " + "; ".join(
             f"{v} {', '.join(x)}" for v, x in sorted(juzgados.items())))
 
-    for letra, brazo in (("a", triangula), ("a", minutos_del_dia), ("b", consistencia), ("c", cubre), ("d", servido), ("d", horas), ("d", perfiles),
+    for letra, brazo in (("a", triangula), ("a", minutos_del_dia), ("a", contra_la_vela), ("b", consistencia), ("c", cubre), ("d", servido), ("d", horas), ("d", perfiles),
                          ("d", indicadores), ("e", retiene), ("f", agresor)):
         try:
             brazo()

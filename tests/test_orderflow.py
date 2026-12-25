@@ -28,6 +28,7 @@ from types import SimpleNamespace
 
 import asyncpg
 import pytest
+from base_barrido import detalle
 from fastapi import HTTPException
 
 import app.api as api
@@ -825,9 +826,8 @@ async def test_los_indicadores_dicen_hueco_pendiente_y_el_cero_certificado(conn,
                        "($1,$2,'5min',55.5,44.5,1.2472)", _m(0), s)
     await conn.executemany("INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES ($1,$2,'5min',$3,$4)",
                            [(_m(5), s, 100.5, 0.0), (_m(20), s, 0.0, 7.25)])
-    barrido = {"source_start_ts": int(_m(5).timestamp()), "source_cutoff_ts": int(_m(25).timestamp())}
     await conn.execute("INSERT INTO pipeline_heartbeat(service,updated_at,status,detail) VALUES "
-                       "('ingest:liquidations_history', now(), 'ok', $1)", json.dumps(barrido))
+                       "('ingest:liquidations_history', now(), $1, $2)", *detalle(_m(5), _m(25)))
     await conn.executemany(
         """INSERT INTO liquidations_realtime(ts,symbol,exchange,side,notional_usd,price,qty,event_id)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8)""",

@@ -6,13 +6,14 @@ import asyncio
 import csv
 import json
 import statistics
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
 import asyncpg
 
 from app.config import get_settings
+from app.signal_replay import SCALP_SIGNAL_LOGIC_VERSION, regla_vigente
 
 HORIZONS = {"1h": "1 hour", "4h": "4 hours", "1d": "1 day"}
 SamplingMode = Literal["raw", "episode", "non_overlap"]
@@ -41,7 +42,7 @@ def stats(values: list[float]) -> dict[str, float | int | None]:
 
 def signal_side(row: dict[str, Any]) -> str:
     state = str(row.get("state") or "")
-    if state == "No Trade":
+    if state in ("No Trade", "Sin datos suficientes"):  # el segundo dice que no hay lado (OJO6-13), como en rutas/scalp.py
         return "neutral"
     return "long" if float(row.get("long_score") or 0) >= float(row.get("short_score") or 0) else "short"
 
@@ -125,6 +126,39 @@ async def fetch_rows(conn: asyncpg.Connection, days: int) -> list[dict[str, Any]
     return [dict(row) for row in rows]
 
 
+async def solo_regla_vigente(
+    conn: asyncpg.Connection, rows: list[dict[str, Any]], days: int
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Las filas de la regla en vigor y lo que se sabe de ella (OJO6-09).
+
+    scalp_signal_snapshot NO guarda con que version de la regla se escribio cada fila. La fecha del cambio sale de
+    signal_observation, que si la guarda y la escribe el mismo colector: se corta en la primera observacion de la vigente
+    posterior a la ultima de otra. Si ahi no consta el cambio no se corta nada, y se dice.
+    """
+    hasta: datetime = await conn.fetchval("SELECT now() + interval '1 second'")
+    corte: dict[str, datetime | None] = {}
+    simbolos: dict[str, dict[str, Any]] = {}
+    for symbol in sorted({str(row["symbol"]) for row in rows}):
+        regla = await regla_vigente(conn, symbol, hasta - timedelta(days=days, seconds=1), hasta)
+        propias = [row for row in rows if row["symbol"] == symbol]
+        if regla.primera is None:
+            nota = "no consta en signal_observation: estas filas pueden ser de reglas distintas"
+        elif regla.ultima_de_otra is None:
+            nota = "una sola regla en la ventana, segun signal_observation"
+        else:
+            corte[symbol] = regla.seguida_desde
+            nota = f"cortado en el cambio: la ultima observacion de otra regla es del {regla.ultima_de_otra.isoformat()}"
+        fuera = sum(1 for row in propias if symbol in corte and (corte[symbol] is None or row["ts"] < corte[symbol]))
+        simbolos[symbol] = {"desde": regla.seguida_desde, "filas_fuera": fuera, "nota": nota}
+    dentro = [row for row in rows if row["symbol"] not in corte
+              or (corte[row["symbol"]] is not None and row["ts"] >= corte[row["symbol"]])]
+    return dentro, {
+        "logic_version": SCALP_SIGNAL_LOGIC_VERSION,
+        "aviso": "scalp_signal_snapshot no guarda la version de la regla: el cambio se fecha con signal_observation",
+        "symbols": simbolos,
+    }
+
+
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     buckets: dict[str, dict[str, list[float]]] = {}
     for row in rows:
@@ -164,7 +198,7 @@ async def main() -> None:
     effective_days = min(requested_days, settings.HARD_DATA_RETENTION_DAYS)
     conn = await asyncpg.connect(settings.pg_dsn)
     try:
-        raw_rows = await fetch_rows(conn, effective_days)
+        raw_rows, regla = await solo_regla_vigente(conn, await fetch_rows(conn, effective_days), effective_days)
     finally:
         await conn.close()
     rows = select_samples(raw_rows, args.mode, args.non_overlap_minutes)
@@ -172,6 +206,7 @@ async def main() -> None:
         "requested_days": requested_days,
         "effective_days": effective_days,
         "ohlcv_retention_days": settings.HARD_DATA_RETENTION_DAYS,
+        "signal_rule": regla,
         "sampling_mode": args.mode,
         "non_overlap_minutes": args.non_overlap_minutes if args.mode == "non_overlap" else None,
         "raw_rows": len(raw_rows),
@@ -190,6 +225,9 @@ async def main() -> None:
                         group["symbol"], group["state"], group["confidence"], group["side"], horizon,
                         values["n"], values["hit_rate"], values["avg"], values["median"], values["p25"], values["p75"],
                     ])
+    print(f"{regla['aviso']}. Regla en vigor: {regla['logic_version']}")
+    for symbol, datos in regla["symbols"].items():
+        print(f"  {symbol}: {datos['nota']}; {datos['filas_fuera']} filas fuera")
     print(f"Wrote {args.output}")
 
 

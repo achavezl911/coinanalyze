@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `positioning` · `app/rutas/contexto.py:123` (cuerpo hasta la 127) · decorador en la linea 122.
+Handler `positioning` · `app/rutas/contexto.py:125` (cuerpo hasta la 129) · decorador en la linea 124.
 
 ## Parametros de entrada
 
@@ -15,27 +15,28 @@ Handler `positioning` · `app/rutas/contexto.py:123` (cuerpo hasta la 127) · de
 
 ## Campos que publica
 
-17 campos derivados. La procedencia dice de donde sale cada uno.
+18 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `age_seconds` | literal en app/scalp_logic.py:5910 |
-| `limitations` | literal en app/scalp_logic.py:5911 |
-| `long_pct` | literal en app/scalp_logic.py:5896 |
-| `median_sample` | literal en app/scalp_logic.py:5904 |
-| `percentile_sample` | literal en app/scalp_logic.py:5905 |
-| `ratio` | literal en app/scalp_logic.py:5898 |
-| `ratio_24h_ago` | literal en app/scalp_logic.py:5899 |
-| `ratio_change_24h` | literal en app/scalp_logic.py:5901 |
-| `reason` | literal en app/scalp_logic.py:5873 |
-| `sample_count` | literal en app/scalp_logic.py:5906 |
-| `sample_days` | literal en app/scalp_logic.py:5907 |
-| `sample_is_full_month` | literal en app/scalp_logic.py:5908 |
-| `short_pct` | literal en app/scalp_logic.py:5897 |
-| `status` | literal en app/scalp_logic.py:5894 |
-| `symbol` | literal en app/scalp_logic.py:5893 |
-| `ts` | literal en app/scalp_logic.py:5909 |
-| `unit` | literal en app/scalp_logic.py:5895 |
+| `age_seconds` | literal en app/scalp_logic.py:5501 |
+| `limitations` | literal en app/scalp_logic.py:5502 |
+| `long_pct` | literal en app/scalp_logic.py:5486 |
+| `median_sample` | literal en app/scalp_logic.py:5495 |
+| `percentile_sample` | literal en app/scalp_logic.py:5496 |
+| `ratio` | literal en app/scalp_logic.py:5488 |
+| `ratio_24h_ago` | literal en app/scalp_logic.py:5489 |
+| `ratio_24h_ago_ts` | literal en app/scalp_logic.py:5490 |
+| `ratio_change_24h` | literal en app/scalp_logic.py:5492 |
+| `reason` | literal en app/scalp_logic.py:5463 |
+| `sample_count` | literal en app/scalp_logic.py:5497 |
+| `sample_days` | literal en app/scalp_logic.py:5498 |
+| `sample_is_full_month` | literal en app/scalp_logic.py:5499 |
+| `short_pct` | literal en app/scalp_logic.py:5487 |
+| `status` | literal en app/scalp_logic.py:5484 |
+| `symbol` | literal en app/scalp_logic.py:5483 |
+| `ts` | literal en app/scalp_logic.py:5500 |
+| `unit` | literal en app/scalp_logic.py:5485 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -63,12 +64,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5836`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5425`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -84,7 +85,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -95,7 +96,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:222` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:485` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:530` | — |
 
 **La llama el panel: es superficie de producto.**
 
@@ -117,6 +118,7 @@ en el fichero de la capa declarada y puede corregirla con cita.
 Claves temporales entre los campos que publica:
 
 - `age_seconds`
+- `ratio_24h_ago_ts`
 - `ts`
 
 ## Capa DECLARADA
@@ -136,7 +138,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.positioning_context` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.contexto.positioning` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 

@@ -234,7 +234,7 @@ planta_pagina libro/libro-mapa.js 's/escalaCortes(m\.columnas, j0, j1, /escalaCo
 juzga_plantado rango_de_otra_ventana F "el mapa no pinta lo servido: (la escala declara|columna .* nivel .*color [0-9-]+ y el percentil)" $m "los cortes de toda la historia y no de lo visible"
 planta_pagina libro/libro-mapa.js 's/!s\.n\[k - s\.lo\]) return soloColor ? MAPA_COLOR\.desconocido : \[MAPA_COLOR\.desconocido, null\];/!s.n[k - s.lo]) return soloColor ? MAPA_LUT_COMPRA[40] : [MAPA_LUT_COMPRA[40], null];/' 1; m=$?
 juzga_plantado ausente_con_color F "el mapa no pinta lo servido: .*tenia que ser \(26, 26, 26\) \(DESCONOCIDO\)" $m "lo desconocido con un color de la paleta"
-planta_pagina libro/libro-app.js 's/^  const hDesde = isoZ(Math\.floor(Date\.parse(w\.desde) \/ 60000) \* 60000);$/  const hDesde = isoZ(Math.floor(Date.parse(w.desde) \/ 60000) * 60000 + 10000);/' 1; m=$?
+planta_pagina libro/libro-app.js 's/^  const hDesde = isoZ(Math\.max(Math\.floor(Date\.parse(w\.desde) \/ 60000) \* 60000, /  const hDesde = isoZ(Math.max(Math.floor(Date.parse(w.desde) \/ 60000) * 60000 + 10000, /' 1; m=$?
 juzga_plantado footprint_fuera_de_vela P "pide el footprint fuera del contrato de la ruta: desde=.* y le responde 422" $m "el footprint con desde al borde de 10 s (el 422 de produccion)"
 planta_pagina libro/libro-app.js 's/^const HONDA_EN_VIVO = true;$/const HONDA_EN_VIVO = false;/' 1; m=$?
 juzga_plantado vivo_sin_honda F "la capa honda del vivo no es la servida .*\(vivo\) declara honda \[\] y la regla da \[" $m "la capa honda solo en la historia"

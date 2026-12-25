@@ -57,12 +57,17 @@ def test_va_todo_menos_lo_excluido_y_el_manifiesto_lo_nombra_todo(banco, tmp_pat
     assert {n.replace("\\\\", "\\") for n in manifiesto} == ficheros - {"MANIFEST.sha256"}
     o, e = "rootfs/opt/coinalyze", "rootfs/etc"
     assert ficheros == {
-        "RESTORE.txt", "MANIFEST.sha256", "metadata/versions.txt", *(f"database/coinalyze.dump.{i:06d}" for i in (1, 2, 3, 4)),
+        "RESTORE.txt", "MANIFEST.sha256", "metadata/versions.txt", "metadata/piezas.txt", "metadata/habilitadas.txt",  # OPE1-N4
+        *(f"database/coinalyze.dump.{i:06d}" for i in (1, 2, 3, 4)),
         f"{o}/releases/aaaa/app/uno.py", f"{o}/releases/aaaa/app/ñandú con espacio.txt", f"{o}/releases/aaaa/vacio",
         f"{o}/justo.bin", f"{o}/grande.bin", f"{o}/otro-nombre.py", "rootfs/opt/coinalyze-ai-bridge/puente.py",
         f"{e}/coinalyze/coinalyze.env", f"{e}/coinalyze-ai-bridge/puente.env", f"{e}/nginx/sites-available/coinalyze",
         f"{e}/systemd/system/coinalyze-api.service", f"{e}/systemd/system/coinalyze-raro\\x2duno.service",
-        f"{e}/systemd/system/coinalyze-backup.service.d/10-current.conf", "rootfs/var/lib/coinalyze-ai-bridge/state.db"}
+        f"{e}/systemd/system/coinalyze-backup.service.d/10-current.conf", "rootfs/var/lib/coinalyze-ai-bridge/state.db",
+        # CER-2: las piezas de la maquina
+        f"{e}/postgresql/17/main/pg_hba.conf", f"{e}/sudoers.d/coinalyze", f"{e}/systemd/system/nginx.service.d/10-restart.conf",
+        f"{e}/systemd/system/postgresql@17-main.service.d/10-restart.conf", "rootfs/var/lib/coinalyze/deployment.json",
+        "rootfs/var/lib/coinalyze/repone-cinta/L1/minutos.tsv"}
     for n in ficheros:
         if n.startswith("rootfs/") and "state.db" not in n:
             suyo = banco.raiz / n.removeprefix("rootfs/")
@@ -201,7 +206,7 @@ def test_un_fichero_grande_que_encoge_mientras_se_copia_no_se_publica(banco):
 def test_k01b_saca_el_mismo_volcado_de_las_dos_formas(banco, tmp_path, forma):
     enc = _uno(banco) if forma == "nueva" else banco.viejo(VIEJO, tmp_path / "volcado")
     k01b = (cb.RAIZ / "harness/checks/K01b-respaldo-cifrado.sh").read_text()
-    ini = k01b.index('    mkdir "$SP/database"\n')
+    ini = k01b.index('    mkdir "$SP/database" "$SP/piezas"\n')
     saca = k01b[ini:k01b.index("\n    }\n", ini) + 7]
     (tmp_path / "sp").mkdir()
     env = {**os.environ, "SP": str(tmp_path / "sp"), "enc": str(enc),

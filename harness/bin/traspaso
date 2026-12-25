@@ -13,6 +13,18 @@ set -u
 B=/srv/coinanalyze/harness
 R=${REPO:-/srv/coinanalyze/repo}
 
+# Un apartado nunca sale vacio. `grep .. | head || echo "(nada)"` no lo decia NUNCA: el rc de una tuberia es el del
+# ultimo, y head y cut salen 0 sin leer una linea (FIN1-N3). Se guarda el texto y se mira el texto.
+dice() {  # texto  que_decir_si_esta_vacio
+  if [ -n "$1" ]; then printf '%s\n' "$1"; else echo "$2"; fi
+}
+de_la_cola() {  # texto  cuantas  que_decir_si_no_hay_ninguna: sin COLA.md no se sabe, que no es «nada»
+  if [ ! -r "$B/COLA.md" ]; then echo "(NO SE SABE: no puedo leer $B/COLA.md)"; return; fi
+  dice "$(printf '%s' "$1" | cut -c1-95 | head -"$2")" "$3"
+  n=$(printf '%s\n' "$1" | wc -l)
+  [ "$n" -le "$2" ] || echo "(y $((n - $2)) mas en $B/COLA.md)"
+}
+
 cat <<'CAB'
 === TRASPASO COINALYZE ===
 
@@ -35,19 +47,20 @@ CAB
 
 echo
 echo "--- CHECKS (la unica metrica) ---"
-"$B/bin/verify" 2>&1 | tail -14
+dice "$("$B/bin/verify" 2>&1 | tail -14)" "(verify no dijo nada)"
 
 echo
 echo "--- COLA ---"
-grep -E '^K[0-9]+[a-z]?[ ]' "$B/COLA.md" 2>/dev/null | cut -c1-95 | head -60
+de_la_cola "$(grep -E '^K[0-9]+[a-z]?[ ]' "$B/COLA.md" 2>/dev/null)" 60 "(ningun check en la cola)"
 
 echo
 echo "--- ARREGLADO (ultimas 8 lineas de CAMBIOS.md) ---"
-tail -8 /srv/coinanalyze/CAMBIOS.md 2>/dev/null || echo "(vacio)"
+if [ -r /srv/coinanalyze/CAMBIOS.md ]; then dice "$(tail -8 /srv/coinanalyze/CAMBIOS.md)" "(vacio)"
+else echo "(NO SE SABE: no puedo leer /srv/coinanalyze/CAMBIOS.md)"; fi
 
 echo
 echo "--- PRs ABIERTOS ---"
-(cd "$R" 2>/dev/null && gh pr list --limit 5 2>/dev/null) || echo "(gh no respondio)"
+if X=$(cd "$R" 2>/dev/null && gh pr list --limit 5 2>/dev/null); then dice "$X" "(ninguno)"; else echo "(gh no respondio)"; fi
 
 echo
 echo "--- ULTIMOS COMMITS ---"
@@ -61,12 +74,11 @@ grep -E '^(CHECK|RAMA|BLOQUEO|SIGUIENTE|ACTUALIZADO)' "$B/ESTADO.md" 2>/dev/null
 
 echo
 echo "--- CI ---"
-(cd "$R" 2>/dev/null && gh run list --limit 3 2>/dev/null) || echo "(gh no respondio)"
+if X=$(cd "$R" 2>/dev/null && gh run list --limit 3 2>/dev/null); then dice "$X" "(ninguna corrida)"; else echo "(gh no respondio)"; fi
 
 echo
 echo "--- ESPERANDO A ALEJANDRO ---"
-grep -nE 'PUERTA [12]' "$B/COLA.md" 2>/dev/null | cut -c1-95 | head -5 \
-  || echo "(nada pendiente)"
+de_la_cola "$(grep -nE 'PUERTA [12]' "$B/COLA.md" 2>/dev/null)" 5 "(nada pendiente)"
 
 echo
 echo "=== FIN DEL TRASPASO ==="

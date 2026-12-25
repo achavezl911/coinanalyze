@@ -93,7 +93,7 @@ async def _insert_observation(
     actionable: bool,
     is_periodic: bool = True,
     is_transition: bool = False,
-    logic_version: str = "scalp-summary-v2",
+    logic_version: str = "scalp-summary-v3",
     confidence: str = "media",
     decision_status: str = "evaluable",
     regime_label: str | None = "test-regime",

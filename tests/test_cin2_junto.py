@@ -77,9 +77,9 @@ def _crudo(que: str, bolsa: str, forma: str) -> str:
     """Un mensaje del canal de operaciones de ETH, de +2 s, que no se puede leer."""
     ms = (M + 2) * 1000
     if bolsa == "binance":
-        d = {"e": "trade", "p": "100", "q": "1", "T": ms, "m": True}
+        d = {"e": "aggTrade", "p": "100", "q": "1", "T": ms, "m": True}
         d = {"nulo": None, "sin_s": d, "vacio": {}, "lista": [1]}[forma]
-        return json.dumps({"stream": f"ethusdt@{'aggTrade' if que == 'spot' else 'trade'}", "data": d})
+        return json.dumps({"stream": "ethusdt@aggTrade", "data": d})
     m = {"topic": "publicTrade.ETHUSDT", "ts": ms, "data": None}
     if forma == "sin_s":
         m["data"] = [{"p": "100", "v": "1", "T": ms, "S": "Buy"}]

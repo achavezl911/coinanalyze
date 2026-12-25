@@ -22,7 +22,7 @@ function lecturaTasaBase(tasaBase) {
   }
   // Detras del motivo la ruta anade con que version y cuantas filas se midio; eso lo dice origenTasaBase.
   const motivo = codigo === 'sin_dato'
-    ? String(tasaBase.lectura || '').replace(/^sin dato:\s*/, '').replace(/ · resultado version .*$/, '') : '';
+    ? String(tasaBase.lectura || '').replace(/^sin dato:\s*/, '').replace(/ · (?:regla|resultado version) .*$/, '') : '';
   return `Sin dato${motivo ? ` (${motivo})` : ''}: esta cifra no dice si hay ventaja.`;
 }
 // SIN DATO NO ES ESPERAR (L37-P). «ESPERAR» afirma que se midio todo lo que decide y no hay ventaja; si una
@@ -92,6 +92,54 @@ function origenTasaBase(tasaBase) {
   const una = Number(fuera[1]) === 1;
   return `, medido desde el precio medio de Binance; ${number(fuera[1], 0)} ${una ? 'minuto' : 'minutos'} sin precio válido ${una ? 'queda' : 'quedan'} fuera`;
 }
+// OJO6-09: con que regla de la señal se midio y desde cuando rige, copiado de `lectura`. Una sola: la que hoy se escribe.
+function reglaTasaBase(tasaBase) {
+  const regla = / · regla ([\w-]+) desde el (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC( o antes)?(?: · |$)/.exec(String(tasaBase.lectura || ''));
+  return regla ? ` de la regla ${regla[1]} (en vigor desde el ${regla[2]} UTC${regla[3] || ''})` : '';
+}
+// PAN-1 · EL LADO DE LA TARJETA DECIDE EL LADO DEL NIVEL. Un LONG deja de valer si el precio pierde el ultimo minimo de
+// su estructura; un SHORT, si sube por encima del ultimo maximo. Aqui decia «al perder» para los dos. Un nivel que el
+// precio ya paso no es una salida: se dice que la tesis esta rota. Y solo da salida la estructura que va con la tarjeta:
+// el nivel de una alcista no invalida un SHORT. `precio` es el de ahora; `marco.close`, el ultimo cierre que uso la ruta.
+function salidaLargo(lado, marco, precio) {
+  const nombre = String(marco.timeframe || '3d').toUpperCase();
+  if (lado === 'WAIT') return 'Sin lado: no hay tesis que invalidar';
+  if (!marco.state) return `Sin dato: la estructura ${nombre} no está medida`;
+  if (marco.state === 'mixed') return `Estructura ${nombre} mixta: no da nivel de salida`;
+  const largo = lado === 'LONG';
+  if (marco.state !== (largo ? 'HH_HL' : 'LH_LL')) return `La estructura ${nombre} es ${largo ? 'bajista' : 'alcista'}: no da nivel de salida para un ${lado}`;
+  const nivel = asNumber(marco.choch_level) ?? asNumber(marco.invalidation_level);
+  if (nivel === null) return `Sin dato: la estructura ${nombre} llega sin nivel`;
+  const ahora = asNumber(precio);
+  for (const [quien, valor] of [['el precio', ahora], ['el último cierre', asNumber(marco.close)]]) {
+    if (valor !== null && (largo ? valor < nivel : valor > nivel)) {
+      return `Tesis ya rota: ${quien}, ${number(valor, 2)}, está por ${largo ? 'debajo' : 'encima'} de ${number(nivel, 2)} (estructura ${nombre})`;
+    }
+  }
+  return `Tesis inválida si el precio ${largo ? 'pierde' : 'sube por encima de'} ${number(nivel, 2)} (estructura ${nombre}${ahora === null ? '; precio actual sin dato' : ''})`;
+}
+// Lo que confirma: romper el ultimo maximo de la estructura si es LONG, el ultimo minimo si es SHORT, vaya ella adonde vaya.
+function disparadorLargo(lado, marco) {
+  const nombre = String(marco.timeframe || '3d').toUpperCase();
+  const nivel = asNumber(((lado === 'LONG' ? marco.last_swing_high : marco.last_swing_low) || {}).price);
+  if (nivel === null) return `Sin dato: la estructura ${nombre} no tiene ${lado === 'LONG' ? 'máximo' : 'mínimo'} que romper`;
+  return `Cierre ${nombre} ${lado === 'LONG' ? 'sobre' : 'bajo'} ${number(nivel, 2)} (pivotes de structure_detail)`;
+}
+// EL UMBRAL LO DICE LA RUTA, en la nota del score, con la constante que decide. Aqui estaba escrito a mano (±30) y el
+// codigo tomaba lado desde ±15. Si la nota no lo trae, no se escribe ninguna cifra.
+function umbralSwing(swing) {
+  const dicho = /SHORT por debajo de -(\d+(?:\.\d+)?)/.exec(String(swing.note || ''));
+  return dicho ? `Score swing fuera de ±${dicho[1]}` : 'Score swing fuera de su zona neutral (umbral sin dato)';
+}
+// EL ESTADO 3D DEPENDE DE EN QUE SESION EMPIEZAN SUS BARRAS, y eso puede cambiar el lado de esta tarjeta. La ruta sirve uno
+// de los tres repartos y dice que sale en los otros; si no coinciden, la tarjeta lo dice. El primero es el que cuenta.
+function reparto3d(estructura) {
+  const dicho = /Reparto de 3d [^:]*: ([^.]+)\./.exec(String((estructura || {}).closed_bar_rule || ''));
+  const partes = dicho ? [...dicho[1].matchAll(/(HH_HL|LH_LL|mixed|sin dato) (\d+) de (\d+)/g)] : [];
+  if (partes.length < 2) return '';
+  const nombre = { HH_HL: 'alcista', LH_LL: 'bajista', mixed: 'mixta', 'sin dato': 'sin dato' };
+  return ` La estructura 3D cambia según la sesión en que empiecen sus barras: ${partes.map(p => `${nombre[p[1]]} en ${p[2]} de ${p[3]}`).join(', ')}. Aquí cuenta como ${nombre[partes[0][1]]}.`;
+}
 function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidence, externalMacro = {}) {
   const body = $('decision-horizons');
   if (!body) return;
@@ -152,7 +200,7 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
         // del mismo bloque leen el MISMO tramo de mercado: no son dos muestras de tiempo, y
         // publicarlos como si lo fueran doblaba la muestra en la unica cifra cuyo proposito
         // es ser honesta sobre el tamaño de muestra. Encontrado por el operador el 09-06.
-        `sobre ${number(tasaBase.observaciones, 0)} observaciones en ${number(tasaBase.n_efectiva, 0)} bloques distintos de ${number(tasaBase.horizonte_min, 0)} min, ${number(tasaBase.dias_de_arco, 1)} días de arco${origenTasaBase(tasaBase)}.`,
+        `sobre ${number(tasaBase.observaciones, 0)} observaciones${reglaTasaBase(tasaBase)} en ${number(tasaBase.n_efectiva, 0)} bloques distintos de ${number(tasaBase.horizonte_min, 0)} min, ${number(tasaBase.dias_de_arco, 1)} días de arco${origenTasaBase(tasaBase)}.`,
         // LA FRASE CAMBIO EL 2026-09-06 Y LO QUE CAMBIO ES LA LECTURA, NO LA MEDIDA.
         // Decia: «El coste de entrada es del orden de la ventaja: es un problema de ejecución,
         // no de acierto.» La primera mitad sigue medida y sigue aquí. La segunda no se
@@ -186,9 +234,9 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
       ? ((barriers.long_case || {}).breakout || (barriers.long_case || {}).rejection)
       : 'Score long o short ≥60, book fresco y cierre 15m fuera de la zona disputada';
   const shortInvalidation = shortSide === 'SHORT' && barriers.nearest_resistance
-    ? `Cancelar short sobre ${money(barriers.nearest_resistance.high, 2)}`
+    ? `Cancelar short sobre ${nivel(barriers.nearest_resistance.high)}`
     : shortSide === 'LONG' && barriers.nearest_support
-      ? `Cancelar long bajo ${money(barriers.nearest_support.low, 2)}`
+      ? `Cancelar long bajo ${nivel(barriers.nearest_support.low)}`
       : 'No entrar sin nivel técnico de salida';
 
   const mediumSignal = ['LONG', 'SHORT'].includes(cvd.signal) ? cvd.signal : 'WAIT';
@@ -205,9 +253,9 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
   if (qualityOk && ['alto', 'elevado'].includes(eventRisk.level)) mediumAction = 'ESPERAR EVENTO';
   else if (qualityOk && externalAlignment.state === 'conflicto' && mediumSignal !== 'WAIT') mediumAction = `VIGILAR ${mediumSignal} · TÁCTICO`;
   const mediumTrigger = mediumSignal === 'LONG'
-    ? `Cierre sobre ${money(refs.confirm_above, 2)} con 4h/8h/1d alcistas`
+    ? `Cierre sobre ${nivel(refs.confirm_above)} con 4h/8h/1d alcistas`
     : mediumSignal === 'SHORT'
-      ? `Cierre bajo ${money(refs.confirm_below, 2)} con 4h/8h/1d bajistas`
+      ? `Cierre bajo ${nivel(refs.confirm_below)} con 4h/8h/1d bajistas`
       : 'Separación CVD/precio ≥30 puntos y estructura 4h/8h/1d alineada';
 
   const longSide = ['LONG', 'SHORT'].includes(swing.bias) ? swing.bias : 'WAIT';
@@ -226,18 +274,13 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
   // «Tendencia multi-timeframe» de #estructura, que usa otra profundidad y otra k. Sin
   // decirlo, el operador ve «Mixta» allí y un nivel 3D aquí y no tiene cómo saber que no
   // se contradicen: son dos cálculos.
-  const longTrigger = longSide === 'LONG'
-    ? `Cierre 3D sobre ${money(longFrame.bos_level, 2)} (pivotes de structure_detail)`
-    : longSide === 'SHORT'
-      ? `Cierre 3D bajo ${money(longFrame.bos_level, 2)} (pivotes de structure_detail)`
-      : 'Score swing fuera de ±30 y estructura diaria confirmada';
-  const longInvalidation = longFrame.invalidation_level != null
-    ? `Tesis inválida al perder ${money(longFrame.invalidation_level, 2)} en 3D (pivotes de structure_detail)`
-    : 'Sin nivel estructural: no construir posición';
+  const longTrigger = longSide === 'WAIT' ? `${umbralSwing(swing)} y estructura diaria confirmada` : disparadorLargo(longSide, longFrame);
+  const longInvalidation = salidaLargo(longSide, longFrame, barriers.current_price);
   const analogSummary = memory.analog_summary || {};
   let longThesis = longSide === 'WAIT'
     ? 'La evidencia de fondo está equilibrada.'
     : `El balance de evidencia favorece ${longSide}; la memoria de 2 años clasifica el entorno como ${memory.phase || 'aún sin datos'}.`;
+  longThesis += reparto3d(structureDetail);
   if (externalAlignment.reading) longThesis += ` ${externalAlignment.reading}`;
 
   // Los datos degradados y el evento a la vista son medidas y deciden solos, falte lo que falte.
@@ -392,7 +435,9 @@ async function refreshOverview(forceContext = false) {
   if (wyckoffButton) wyckoffButton.disabled = !state.wyckoff.available;
   renderHealth(health);
   renderDataConfidence(confidence);
-  setConnection({ salud: health.status === 'ok' ? 'ok' : 'bad' });
+  const llego = !(state.errors || {})['/api/healthz'];
+  if (llego) state.saludAt = Date.now();
+  setConnection({ salud: health.status === 'ok' ? 'ok' : 'bad', ...(llego ? { muda: null } : {}) });
 }
 
 async function loadSection(id, force = false) {
@@ -426,7 +471,7 @@ async function loadSection(id, force = false) {
       pedirSobre(q).then(() => delSobre('absorption', [])),
     ]);
     if (symbol !== state.symbol) return;
-    renderFlowCharts(cvd, null, filasDe(whale));  // el sobre entero: el pie lee sus `tramos`
+    renderFlowCharts(cvd, null, whale);  // el sobre entero: el pie lee sus `tramos`
     renderDailyBars(daily);
     renderDeltaMatrix(delta);
     renderAbsorption(absorption);

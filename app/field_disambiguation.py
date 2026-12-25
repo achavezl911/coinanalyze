@@ -18,7 +18,7 @@ persiste y se puntua a diario, y cambiar su calculo romperia esa serie-. Lo unic
 anade es lo que el sobre DICE de si mismo.
 
 LOS HORIZONTES NO SE COPIAN AQUI: llegan por argumento desde las mismas tuplas que usan
-los calculos (`_ALERT_HORIZONS`, `_TREND_TF`, `_MS_LAYER_HORIZONS`, `_INTRADAY_WINDOWS`,
+los calculos (`_ALERT_HORIZONS`, `_TREND_TF`, `_MS_LAYER_HORIZONS`, `INTRADAY_WINDOWS`,
 `_DIVERGENCE_WINDOWS` y `_PF_HORIZONS`). Una lista copiada a mano se queda vieja en cuanto
 alguien anada un marco, y entonces el glosario mentiria con mas autoridad que el silencio
 de hoy.
@@ -56,13 +56,13 @@ P_DV_SESION = "divergences.windows.<h>.divergence"
 
 _PIVOTES_K2 = (
     "estado de estructura por PIVOTES de precio (k=2: un pivote necesita 2 barras a cada "
-    "lado). Intradia sobre 120 barras remuestreadas del marco; diario sobre hasta 400 "
-    "sesiones de daily_session_agg"
+    "lado). Intradia sobre 120 barras remuestreadas del marco; 1d, 3d y 9d sobre barras de 1, 3 y 9 "
+    "sesiones seguidas con su maximo y su minimo, hasta 400 sesiones de daily_session_agg"
 )
 _PIVOTES_TREND = (
     "estado de estructura por PIVOTES de precio con OTRA parametrizacion: intradia k=2 "
-    "sobre 60 barras (la mitad de profundidad que structure_detail) y diario k=1 sobre "
-    "hasta 60 sesiones. Por eso puede decir 'mixed' donde structure_detail dice 'LH_LL'"
+    "sobre 60 barras (la mitad de profundidad que structure_detail) y diario k=1 sobre barras de 1 y 3 "
+    "sesiones, hasta 60 sesiones. Por eso puede decir 'mixed' donde structure_detail dice 'LH_LL'"
 )
 _OTRO_TRAMO = "SI discrepa: se mide sobre un TRAMO de marcos (1m-15m, 30m-4h, 1d-7d), no sobre uno"
 _ES_DIVERGENCIA = "SI discrepa: es precio CONTRA CVD spot en su ventana, no una lectura de tendencia"
@@ -106,7 +106,11 @@ def build(
             "structure_detail.horizons.<h> es la fuente de los NIVELES -bos_level, "
             "choch_level, invalidation_level- y de los pivotes que los sostienen. El panel "
             "dibuja esos niveles y la Mesa escribe con ellos su disparador y su "
-            "invalidacion. Los demas bloques publican lecturas, no niveles."
+            "invalidacion. Los demas bloques publican lecturas, no niveles. wall_up_pct y "
+            "wall_down_pct -en scalp y en orderbook- tampoco son un nivel ni un muro: son la "
+            "distancia del precio medio a la orden mas grande de los DIEZ PRIMEROS niveles de "
+            "ese lado, y van YA EN PORCENTAJE: 0.0003 es el 0.0003 %, no el 0.03 %. Casi "
+            "siempre esta pegada al precio."
         ),
         "publishers": [
             {
@@ -259,8 +263,8 @@ def build(
                     "sube. NO es una lectura de tendencia; es la contradiccion entre dos "
                     "series. 'sin_divergencia' es el valor POR DEFECTO y el caso normal, no "
                     "una rareza: medido el 2026-09-19 sobre 4 sobres, 18 de los 21 valores "
-                    "presentes. Y una ventana sin barras suficientes no escribe este campo: "
-                    "trae available=false en su lugar"
+                    "presentes. Y en una ventana sin las dos patas enteras va null, con "
+                    "available=false y el porque en reason"
                 ),
                 "values": ["alcista", "bajista", "sin_divergencia", None],
                 "may_disagree_with": {
@@ -318,7 +322,9 @@ def build(
                 "measures": (
                     "PROSA libre sobre el impacto de precio por millon de USD en esa "
                     "ventana. Mismo nombre que passive_flow...reading y para los mismos "
-                    "marcos, y no es lo mismo ni tiene vocabulario cerrado"
+                    "marcos, y no es lo mismo ni tiene vocabulario cerrado. null si la ventana "
+                    "no esta entera o si el neto es casi nada de lo negociado: context.status "
+                    "dice cual, y el cociente de esa ventana no se interpreta"
                 ),
                 "values": None,
             },
@@ -408,14 +414,14 @@ def build(
                 "measures": (
                     "resumen de las ventanas SOSTENIDAS de este bloque. Lleva DOS cuentas "
                     "-cuantas confirman y cuantas se evaluaron-, al contrario que el de "
-                    "intraday, que lleva una"
+                    "intraday, que lleva una. null si no se pudo leer ninguna"
                 ),
-                "values": ["sin_divergencia", "mixta", "<alcista|bajista>_en_N_de_M_ventanas"],
+                "values": ["sin_divergencia", "mixta", "<alcista|bajista>_en_N_de_M_ventanas", None],
             },
             {
                 "path": "divergences.intraday.summary",
-                "measures": "resumen de las ventanas intradia frescas de este bloque",
-                "values": ["sin_divergencia", "mixta", "<alcista|bajista>_en_N_ventanas"],
+                "measures": "resumen de las ventanas intradia frescas de este bloque; null si no se pudo leer ninguna",
+                "values": ["sin_divergencia", "mixta", "<alcista|bajista>_en_N_ventanas", None],
             },
             {
                 "path": "market_memory_2y.historical_tilt",

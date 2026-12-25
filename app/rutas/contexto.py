@@ -3,6 +3,7 @@ respuesta; la logica, en sus modulos de app/. app/api.py las monta con include_r
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from datetime import UTC, datetime, timedelta
@@ -41,7 +42,6 @@ from app.scalp_logic import (
     cross_asset,
     cvd_matrix,
     data_quality,
-    delta_matrix,
     funding_context,
     hypothesis_evidence,
     liquidation_map,
@@ -66,6 +66,8 @@ from app.scalp_logic import (
 )
 from app.setups import DIRECTIONS, SETUP_LABELS, build_setup_context
 from app.signal_outcomes import outcome_rows_sql
+from app.signal_replay import con_la_regla_vigente, regla_vigente
+from app.ventana_corta import matriz
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -163,7 +165,7 @@ async def desk_state(
     async with request.app.state.pool.acquire() as conn:
         as_of = await resolve_matrix_as_of(conn)
         trend = await trend_matrix(conn, selected, as_of)
-        matrix = await delta_matrix(conn, selected, PROFILE_WINDOWS, as_of)
+        matrix = await matriz(conn, selected, PROFILE_WINDOWS, as_of)
         ctx = await scalp_context(conn, selected, as_of)
         quality = await data_quality(conn, selected)
         barriers = await price_barriers(conn, selected)
@@ -394,8 +396,13 @@ async def data_confidence(request: Request, symbol: str | None = None) -> dict[s
 # Y EL ALCANCE VIAJA COMO CAMPO, NO COMO NOTA AL PIE. Una tasa base medida en 26.7 dias que
 # resultan estar en el percentil 95.8 de dos anos de historia **tiene que decir que lo es**,
 # o es un dato que miente (P0). Por eso `alcance` es un objeto del payload y no una frase.
-_BASE_RATE_CACHE: dict[str, tuple[float, dict]] = {}
-BASE_RATE_TTL_S = 300
+# CERT1-N1 (CAP-10): BASE_RATE_SQL lee signal_outcome entera y en 140 pasaba de los 20 s que tiene una peticion (SOL, dos veces el
+# 2026-12-24). La cuenta vigila_tasa_base una vez por hora y la peticion sirve la ultima, con su hora.
+_BASE_RATE_CACHE: dict[str, dict[str, Any]] = {}  # simbolo -> la ultima cuenta que acabo
+_BASE_RATE_FALLO: dict[str, str] = {}  # simbolo -> por que no acabo la ultima, si no acabo
+BASE_RATE_TTL_S = 3600
+BASE_RATE_REINTENTO_S = 300
+BASE_RATE_PLAZO_S = 120
 BASE_RATE_DIAS = 30
 BASE_RATE_HORIZONTE_MIN = 60
 
@@ -409,7 +416,13 @@ BASE_RATE_HORIZONTE_MIN = 60
 # guardadas con la 1, asi que el dia del cambio no se vacia la tarjeta. `reference_price` es aqui el precio de PARTIDA
 # del resultado (el punto medio), no signal_observation.reference_price, que es el ultimo cruce de cualquiera de los
 # dos mercados. Las tres ultimas columnas dicen con cuantas filas se midio y de donde salen.
+#
+# Y UNA SOLA REGLA DE LA SEÑAL (OJO6-09), la que hoy se escribe: el filtro lo pone con_la_regla_vigente al ejecutar, y si la
+# ventana empieza con otra regla se publica recortada (`ventana_pedida_desde`), que es lo que K95 vuelve a medir.
 BASE_RATE_OUTCOME_VERSION = 2
+# Con menos bloques que estos la tarjeta dice «pocos casos» y cuantos, y no «hay» ni «no hay» ventaja. Es el mismo minimo con
+# el que los estudios de la señal juzgan un grupo (signal_walk_forward.DEFAULT_MIN_GROUP_N); no decide ninguna operacion.
+BASE_RATE_MIN_BLOQUES = 30
 BASE_RATE_SQL = """
 WITH r AS (
   SELECT s.direction, s.actionable, o.entry_reference_price AS reference_price,
@@ -545,6 +558,9 @@ FROM v CROSS JOIN actual a
 # accionable Y su `direction` es LA MISMA. Las tres condiciones: un minuto accionable del lado
 # contrario no es la misma señal.
 #
+# UN MINUTO SIN FILA NO ES UNA SEÑAL MUERTA (OJO6-10): nadie miro. Esa pareja sale tambien del denominador, y por eso el cruce
+# es JOIN y no LEFT JOIN. Con el LEFT JOIN, cada reinicio del colector la daba por acabada.
+#
 # NO CAMBIA NINGUNA CIFRA DE LA TASA BASE. Es un campo mas, y lo que cambia es la frase.
 SUPERVIVENCIA_SQL = """
 WITH o AS (
@@ -557,7 +573,7 @@ WITH o AS (
 s AS (SELECT mi, direction FROM o WHERE actionable IS TRUE AND direction IN ('long','short'))
 SELECT COUNT(*) AS senales,
        COUNT(*) FILTER (WHERE f.actionable IS TRUE AND f.direction = s.direction) AS siguen_vivas
-FROM s LEFT JOIN o f ON f.mi = s.mi + 1
+FROM s JOIN o f ON f.mi = s.mi + 1
 """
 
 
@@ -614,20 +630,20 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     `t_neta` viaja al lado a proposito y es el CONTROL de la lectura: sin el, un cero podria
     ser «no hay efecto» o «no hay muestra», y son cosas distintas.
 
-    Cache de 5 min, mismo patron y mismo motivo que `scalp_persistence`: 30 dias de tasa base
-    no se mueven en los 15 s del refresco del panel, y sin cache esta agregacion correria
-    sobre ~1.3 M filas en cada peticion. El `as_of` es el del CALCULO, no el de la peticion.
-    """
-    ahora = time.monotonic()
-    hit = _BASE_RATE_CACHE.get(symbol)
-    if hit and ahora - hit[0] < BASE_RATE_TTL_S:
-        return hit[1]
+    Es LA CUENTA, y no la llama ninguna peticion: la corre vigila_tasa_base una vez por hora y la ruta sirve lo ultimo que
+    salio (tasa_base_servida). El `as_of` es el del CALCULO, no el de la peticion.
 
+    SOLO LA REGLA EN VIGOR (OJO6-09), que va nombrada y con su fecha en `lectura`, o en `motivo` cuando no hay bastantes
+    bloques: entonces `available` es false y se dice «pocos casos» con cuantos.
+    """
     hasta = datetime.now(UTC)
     desde = hasta - timedelta(days=BASE_RATE_DIAS)
+    regla = await regla_vigente(conn, symbol, desde, hasta)
+    if regla.desde is not None and not regla.cubre_la_ventana:
+        desde = regla.desde
     fila = await conn.fetchrow(
-        BASE_RATE_SQL.replace("{resultados}", outcome_rows_sql(BASE_RATE_OUTCOME_VERSION)),
-        symbol, desde, hasta, BASE_RATE_HORIZONTE_MIN,
+        con_la_regla_vigente(BASE_RATE_SQL).replace("{resultados}", outcome_rows_sql(BASE_RATE_OUTCOME_VERSION)),
+        symbol, desde, hasta, BASE_RATE_HORIZONTE_MIN, timeout=BASE_RATE_PLAZO_S,
     )
     base: dict[str, Any] = {
         "dias_pedidos": BASE_RATE_DIAS,
@@ -638,13 +654,14 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     }
     # CERO BLOQUES NO ES UNA VENTAJA DE CERO: es que no se pudo medir. Es la misma regla de
     # tres estados que sostiene el arnes, aplicada a un payload.
-    if fila is None or not fila["bloques"]:
-        base.update({
-            "available": False,
-            "motivo": "sin bloques con señal y base a la vez en la ventana"
-                      + (f" ({_version_de_la_tasa_base(fila)})" if fila is not None else ""),
-        })
-        _BASE_RATE_CACHE[symbol] = (ahora, base)
+    bloques = 0 if fila is None else int(fila["bloques"])
+    pocos = (
+        f"pocos casos: {bloques} bloques de {BASE_RATE_HORIZONTE_MIN} min con señal y base a la vez y hacen falta "
+        f"{BASE_RATE_MIN_BLOQUES} · {regla.texto()}"
+        + (f" · {_version_de_la_tasa_base(fila)}" if fila is not None else "")
+    ) if bloques < BASE_RATE_MIN_BLOQUES else None
+    if not bloques:
+        base.update({"available": False, "motivo": pocos})
         return base
 
     arco_desde = fila["arco_desde"]
@@ -689,10 +706,10 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         "supervivencia_1min_pct": None,
         "supervivencia_n": 0,
         "supervivencia_definicion": (
-            "el minuto siguiente es periodico, accionable y con la MISMA direccion"
+            "el minuto siguiente es periodico, accionable y con la MISMA direccion; si no se escribio, no cuenta"
         ),
     }
-    fs = await conn.fetchrow(SUPERVIVENCIA_SQL, symbol, desde, hasta)
+    fs = await conn.fetchrow(con_la_regla_vigente(SUPERVIVENCIA_SQL), symbol, desde, hasta, timeout=BASE_RATE_PLAZO_S)
     if fs is not None and fs["senales"]:
         supervivencia["supervivencia_n"] = int(fs["senales"])
         supervivencia["supervivencia_1min_pct"] = round(
@@ -721,12 +738,48 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         **supervivencia,
         # LA FRASE DE LA TARJETA SE COMPONE AQUI y no en el panel, para que el texto y la
         # cifra no puedan separarse: si alguien cambia el umbral, cambia la frase con el.
-        "lectura": f"{LECTURAS_TASA_BASE[lectura_codigo]} · {_version_de_la_tasa_base(fila)}",
+        "lectura": f"{LECTURAS_TASA_BASE[lectura_codigo]} · {regla.texto()} · {_version_de_la_tasa_base(fila)}",
         "lectura_codigo": lectura_codigo,
         "alcance": alcance,
     })
-    _BASE_RATE_CACHE[symbol] = (ahora, base)
+    if pocos:  # las cifras se quedan para quien audite; la tarjeta no las pinta, porque no estan disponibles
+        base.update({"available": False, "motivo": pocos, "lectura": pocos, "lectura_codigo": "pocos_casos"})
     return base
+
+
+async def calcula_tasa_base(pool: asyncpg.Pool, symbol: str) -> bool:
+    """Una cuenta de la tasa base, con su propio plazo. Si no acaba, queda la anterior con su hora y por que no hay otra."""
+    try:
+        async with pool.acquire() as conn, conn.transaction():
+            await conn.execute(f"SET LOCAL statement_timeout = '{BASE_RATE_PLAZO_S}s'")
+            _BASE_RATE_CACHE[symbol] = await signal_base_rate(conn, symbol)
+    except Exception as exc:  # noqa: BLE001 - se apunta y se reintenta: la tarea no puede morir por una cuenta
+        LOGGER.warning("signal_base_rate_failed symbol=%s error=%s", symbol, type(exc).__name__)
+        _BASE_RATE_FALLO[symbol] = type(exc).__name__
+        return False
+    _BASE_RATE_FALLO.pop(symbol, None)
+    return True
+
+
+async def vigila_tasa_base(pool: asyncpg.Pool) -> None:
+    """La tasa base de cada simbolo, uno detras de otro, al arrancar y cada hora; la que falla, a los BASE_RATE_REINTENTO_S."""
+    toca = {s: 0.0 for s in SUPPORTED_SYMBOLS if s in SETTINGS.SYMBOLS}
+    while toca:
+        for simbolo, cuando in toca.items():
+            if time.monotonic() >= cuando:
+                acabo = await calcula_tasa_base(pool, simbolo)
+                toca[simbolo] = time.monotonic() + (BASE_RATE_TTL_S if acabo else BASE_RATE_REINTENTO_S)
+        await asyncio.sleep(max(0.0, min(toca.values()) - time.monotonic()))
+
+
+def tasa_base_servida(symbol: str) -> dict[str, Any]:
+    """La ultima cuenta que acabo, con su hora en el texto que la tarjeta ya pinta. Sin ninguna, por que no la hay."""
+    base, fallo = _BASE_RATE_CACHE.get(symbol), _BASE_RATE_FALLO.get(symbol)
+    if base is None:
+        return {"available": False, "motivo": f"sin dato: la consulta fallo ({fallo})" if fallo
+                else "sin dato: la tasa base se calcula una vez por hora y la primera cuenta desde el arranque aun no ha acabado"}
+    hora = f" · calculado el {base['as_of'][:16].replace('T', ' ')} UTC" + (f"; la ultima cuenta fallo ({fallo})" if fallo else "")
+    return {**base, **{k: base[k] + hora for k in ("lectura", "motivo") if k in base}}
 
 
 @router.get("/api/dashboard/state")
@@ -740,16 +793,6 @@ async def dashboard_state(request: Request, symbol: str) -> dict[str, Any]:
         barriers = await price_barriers(conn, selected)
         memory = await market_memory(conn, selected)
         persistencia = await scalp_persistence(conn, selected)
-        # EN SU PROPIO TRY: si la tasa base falla en la base, ese bloque dice «sin dato» y el
-        # resto del estado se sirve (Z4-12 tumbaba la respuesta entera). La salida de fallo se
-        # prepara ANTES y el except solo le pone el motivo: el generador de ARQUITECTURA se queda
-        # con una asignacion por nombre, y si el except reasignaba, la ficha veia la del fallo.
-        tasa_base: dict[str, Any] = {"available": False}
-        try:
-            tasa_base = await signal_base_rate(conn, selected)
-        except asyncpg.PostgresError as exc:
-            LOGGER.warning("signal_base_rate_failed symbol=%s error=%s", selected, type(exc).__name__)
-            tasa_base["motivo"] = f"sin dato: la consulta fallo ({type(exc).__name__})"
         if snap:
             daily_result = await daily_data(conn, selected, 730)
             await enmascara_para_leer(conn, selected, daily_result["rows"], lectura_90=cvd_sesiones_de_la_cota)
@@ -761,8 +804,8 @@ async def dashboard_state(request: Request, symbol: str) -> dict[str, Any]:
         "scalp": compute_scalp_summary(ctx),
         # el rotulo de la tarjeta de corto, MEDIDO. Ver scalp_persistence().
         "scalp_persistence": persistencia,
-        # la tasa base de la señal CON SU ALCANCE. Ver signal_base_rate().
-        "signal_base_rate": tasa_base,
+        # la tasa base de la señal CON SU ALCANCE, de la ultima cuenta: si fallo, ese bloque lo dice y el resto se sirve (Z4-12).
+        "signal_base_rate": tasa_base_servida(selected),
         "setup": setup_result,
         "cvd_swing": cvd_swing,
         "barriers": barriers,

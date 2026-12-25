@@ -29,11 +29,34 @@ def _carga(tmp_path, monkeypatch, dsn: str = "", **env):
     spec = importlib.util.spec_from_file_location(f"k109_{uuid.uuid4().hex[:6]}", CHECKS / "K109-footprint.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
+    if RELOJ:
+        de_verdad = m.sql
+        monkeypatch.setattr(m, "sql", lambda q: de_verdad(q.replace("now()", f"'{RELOJ:%Y-%m-%dT%H:%M:%SZ}'::timestamptz")))
     return m
 
 
+RELOJ: datetime | None = None  # la hora que creen que es la prueba y la base; None, la de verdad
+
+
+@pytest.fixture(params=[None, "19:24", "19:40", "19:59", "20:00"])
+def reloj(request, monkeypatch):
+    """La prueba, ahora y a esas horas de ayer. De 19:24 a 20:00Z lo de «hace 20 h» acaba al filo de la medianoche, y estas pruebas
+    caian cada dia a esa hora: el corte se quedaba fuera del dia del TPO, y el check de verdad tampoco lo encontraba. (A las 19:20, 20:01,
+    20:05, 23:35 y 00:00 tambien pasan: no se repiten aqui porque son dos minutos y medio de suite.)"""
+    if request.param:
+        ayer = datetime.now(UTC) - timedelta(days=1)
+        monkeypatch.setitem(globals(), "RELOJ", ayer.replace(hour=int(request.param[:2]), minute=int(request.param[3:]), second=0, microsecond=0))
+
+
 def _hace(**k) -> datetime:
-    return datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(**k)
+    return (RELOJ or datetime.now(UTC)).replace(second=0, microsecond=0) - timedelta(**k)
+
+
+def _hace_20_h() -> datetime:
+    """Donde vuelve el corte. A las 00:00 en punto no: el corte entero es de un dia y su minuto corto del siguiente, y ninguna vista de un
+    solo dia trae los dos."""
+    t = _hace(hours=20)
+    return t - timedelta(hours=1) if f"{t:%H%M}" == "0000" else t
 
 
 async def _planta(con, *cortes: tuple[datetime, int], corto: int = 12, usd: int = 5, venues=None, dias: int = 3) -> None:
@@ -75,9 +98,9 @@ async def _cuenta(con, m, vista: str) -> dict:
             "cortos": sum(f["segundos"] < 60 for f in filas), "usd": usd or 0, "hasta": h}
 
 
-async def test_con_un_corte_de_dos_horas_salen_las_nueve_y_cada_una_trae_lo_suyo(tmp_path, monkeypatch):
+async def test_con_un_corte_de_dos_horas_salen_las_nueve_y_cada_una_trae_lo_suyo(tmp_path, monkeypatch, reloj):
     async with esquema(*TABLAS) as (con, dsn):
-        await _planta(con, (_hace(hours=20), 126))
+        await _planta(con, (_hace_20_h(), 126))
         m, nomed, info = _carga(tmp_path, monkeypatch, dsn), [], []
         vistas = m.vistas_de_la_base(nomed, info)
         assert not nomed and len(vistas) == len(m.MOLDES) == len(m.VISTAS_BANCO) == 9, nomed
@@ -108,36 +131,44 @@ async def test_una_vista_sin_hueco_se_rechaza(tmp_path, monkeypatch):
         assert m.que_le_falta("BTC", "perp", "1m", []) == []
 
 
-async def test_sin_ningun_corte_todas_son_no_medido_con_su_motivo(tmp_path, monkeypatch):
+async def test_sin_ningun_corte_se_miran_igual_y_los_brazos_sin_sujeto_son_sin_ocasion(tmp_path, monkeypatch):
+    """CER-2: antes no se miraba ninguna. Ahora las nueve, de lo mas reciente ya acabado, y el hueco nunca sale aprobado."""
     async with esquema(*TABLAS) as (con, dsn):
         await _planta(con)
-        m, nomed = _carga(tmp_path, monkeypatch, dsn), []
-        assert m.vistas_de_la_base(nomed, []) == []
-    assert len(nomed) == 9 and all("SIN VISTA" in x and "sin hueco no hay que juzgar" in x for x in nomed), nomed
-
-
-async def test_un_corte_de_tres_minutos_da_para_1m_y_no_para_5m(tmp_path, monkeypatch):
-    async with esquema(*TABLAS) as (con, dsn):
-        # A las 23:33 no: la sesion del dia siguiente ya no trae ese corte, y la vista del TPO por dia se quedaba sin el (una hora al dia).
-        h = 21 if _hace(hours=20).hour == 23 else 20
-        await _planta(con, (_hace(hours=h).replace(minute=33), 3))
-        m, nomed = _carga(tmp_path, monkeypatch, dsn), []
-        vistas = m.vistas_de_la_base(nomed, [])
+        m, nomed, info = _carga(tmp_path, monkeypatch, dsn), [], []
+        vistas = m.vistas_de_la_base(nomed, info)
+        assert len(vistas) == 9
         for vista in vistas:
-            assert (await _cuenta(con, m, vista))["huecos"] == 3, vista
-    assert {m.lee_vista(v)["marco"] for v in vistas} == {"1m"} and len(vistas) == 5
-    assert len(nomed) == 4 and all("le falta una vela de" in x and "entera sin fila" in x for x in nomed), nomed
+            c = await _cuenta(con, m, vista)
+            assert c["usd"] > 0 and not c["huecos"] and not c["cortos"] and _hace(hours=6) < c["hasta"] <= _hace(minutes=29), (vista, c)
+    assert [x.split(":")[0] for x in nomed] == ["(vista) SIN OCASION las velas", "(vista) SIN OCASION el TPO"], nomed
+    assert all("una vela entera sin cobertura" in x and "menos de 60 s" in x for x in nomed)
+    assert all("SIN JUZGAR en ella" in x for x in info) and len(info) == 9
 
 
-async def test_el_ultimo_minuto_corto_y_el_usd_tambien_se_exigen(tmp_path, monkeypatch):
+async def test_un_corte_de_tres_minutos_da_para_1m_y_no_para_5m(tmp_path, monkeypatch, reloj):
+    async with esquema(*TABLAS) as (con, dsn):
+        await _planta(con, (_hace(hours=20).replace(minute=33), 3))
+        m, nomed, info = _carga(tmp_path, monkeypatch, dsn), [], []
+        vistas = m.vistas_de_la_base(nomed, info)
+        for vista in vistas:  # CER-2: las de 5 y 15 min se miran sin su hueco, que ya juzgan las de 1 min
+            c = await _cuenta(con, m, vista)
+            assert c["huecos"] == (3 if m.lee_vista(vista)["marco"] == "1m" else 0) and c["cortos"] and c["usd"] > 0, (vista, c)
+    assert len(vistas) == 9 and not nomed, nomed
+    sin = [x for x in info if "SIN JUZGAR en ella: una vela de" in x]
+    assert len(sin) == 4 and not [x for x in sin if " 1m " in x.split("]")[0]], sin
+
+
+async def test_el_ultimo_minuto_corto_y_el_usd_tambien_se_exigen(tmp_path, monkeypatch, reloj):
     async with esquema(*TABLAS) as (con, dsn):
         await _planta(con, (_hace(hours=20), 126), corto=60)
         m, nomed = _carga(tmp_path, monkeypatch, dsn), []
-        assert m.vistas_de_la_base(nomed, []) == [] and all("un minuto de menos de 60 s" in x for x in nomed)
+        assert len(m.vistas_de_la_base(nomed, [])) == 9 and len(nomed) == 2, nomed
+        assert all("SIN OCASION" in x and x.endswith("trae un minuto de menos de 60 s") for x in nomed), nomed
     async with esquema(*TABLAS) as (con, dsn):
         await _planta(con, (_hace(hours=20), 126), usd=0)
         m, nomed = _carga(tmp_path, monkeypatch, dsn), []
-        assert m.vistas_de_la_base(nomed, []) == [] and all("le falta USD" in x for x in nomed)
+        assert m.vistas_de_la_base(nomed, []) == [] and len(nomed) == 9 and all("SIN VISTA" in x and "USD" in x for x in nomed)
 
 
 async def test_se_toma_el_corte_mas_reciente_que_sirve(tmp_path, monkeypatch):
@@ -158,7 +189,9 @@ async def test_que_calle_un_solo_venue_no_es_un_hueco(tmp_path, monkeypatch):
     async with esquema(*TABLAS) as (con, dsn):
         await _planta(con, (_hace(hours=20), 126), venues=["okx_swap", "okx_spot"])
         m, nomed = _carga(tmp_path, monkeypatch, dsn), []
-        assert m.vistas_de_la_base(nomed, []) == [] and len(nomed) == 9
+        for vista in m.vistas_de_la_base(nomed, []):
+            assert not (await _cuenta(con, m, vista))["huecos"], vista
+        assert len(nomed) == 2 and all("una vela entera sin cobertura" in x for x in nomed), nomed
 
 
 def _k102(tmp_path) -> None:
@@ -183,7 +216,7 @@ def _sonda(m, tmp_path, monkeypatch) -> list[str]:
     return vistas
 
 
-async def test_el_check_entero_en_produccion_mira_las_calculadas_y_sin_ellas_es_no_medido(tmp_path, monkeypatch, capsys):
+async def test_el_check_entero_en_produccion_mira_las_calculadas_y_sin_ellas_es_no_medido(tmp_path, monkeypatch, capsys, reloj):
     import asyncio
     async with esquema(*TABLAS) as (con, dsn):
         await _planta(con, (_hace(hours=20), 126))
@@ -191,7 +224,19 @@ async def test_el_check_entero_en_produccion_mira_las_calculadas_y_sin_ellas_es_
         miradas = _sonda(m, tmp_path, monkeypatch)
         assert await asyncio.to_thread(m.juzga) == 0 and len(miradas) == 9
         assert not [v for v in miradas if "2026-10-17" in v], "mira las fijas, sin celdas en 140 desde el 2026-11-16"
-        await con.execute("DELETE FROM orderflow_cobertura")
+        for t in TABLAS:
+            await con.execute(f"DELETE FROM {t}")
+        await _planta(con)  # CER-2: sin ningun corte se miran las nueve, y ni asi es VERDE
+        capsys.readouterr()
+        miradas.clear()
+        assert await asyncio.to_thread(m.juzga) == 2 and len(miradas) == 9
+        assert capsys.readouterr().out.startswith("SIN OCASION: K109 · las velas: ninguna vista")
+        monkeypatch.setattr(m, "juzga_vista", lambda _v, _w, rojos, *_: rojos.append("(F) mal"))
+        assert await asyncio.to_thread(m.juzga) == 1, "un rojo no lo tapa la falta de ocasion"
+        monkeypatch.setattr(m, "juzga_vista", lambda _v, _w, _r, nomed, _i: nomed.append("(P) la sonda no pudo"))
+        capsys.readouterr()
+        assert await asyncio.to_thread(m.juzga) == 2 and capsys.readouterr().out.startswith("NO MEDIDO: K109 · ")
+        await con.execute("DELETE FROM orderflow_celda")
         capsys.readouterr()
         miradas.clear()
         assert await asyncio.to_thread(m.juzga) == 2 and not miradas

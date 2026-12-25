@@ -67,9 +67,16 @@ function vigilaDirecto() {
   // Abierta y muda: puede ser una conexion cortada de la que el navegador no se entera. Se cambia por otra.
   if (state.source && state.source.readyState === 1 && segundosDesde(d.senalAt) > DIRECTO_MUDO_S) reintentaDirecto();
 }
+// Y si el sondeo ha dejado de traer noticias: un refresco cada 15 s y 35 s de plazo son 50 sin que nada vaya mal.
+const SONDEO_MUDO_S = 60;
+function vigilaSondeo() {
+  if (segundosDesde(state.saludAt) > SONDEO_MUDO_S) setConnection({ muda: state.saludAt });
+}
 function arrancaDirecto() {
+  state.saludAt = Date.now();
   connectStream();
   setInterval(vigilaDirecto, 1000);
+  setInterval(vigilaSondeo, 1000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     vigilaDirecto();
@@ -82,7 +89,7 @@ function pintaDirecto(payload) {
   const row = (payload.rows || []).find(item => item.symbol === asset);
   const scalp = (payload.scalp || []).find(item => item.symbol === full);
   const book = (payload.books || []).find(item => item.symbol === full);
-  if (row && row.last_px) { $('live-price').textContent = `Px ${money(row.last_px, 2)}`; }
+  if (row && row.last_px) { $('live-price').textContent = `Px ${nivel(row.last_px)}`; }
   if (scalp) {
     $('live-delta').textContent = `Fut Δ5s ${money(scalp.fut_delta_5s)}`;
     $('live-delta').className = `live-pill ${signClass(scalp.fut_delta_5s)}`;
@@ -239,6 +246,8 @@ function presetAnalyzer(barriers, wyckoff) {
 }
 async function boot() {
   try {
+    const zona = zonaDelNavegador();
+    $('zona-horaria').textContent = `Horas de tu navegador, ${zona}${zona === 'UTC' ? '' : ', salvo donde dice UTC'}.`;
     initCharts();
     initSectionNav();
     const zoneForm = $('zone-form');

@@ -38,34 +38,36 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 
 ## Funciones que la componen
 
-11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
-- `app.scalp_logic.range_validate` — `app/scalp_logic.py:1629`
+- `app.scalp_logic.range_validate` — `app/scalp_logic.py:1571`
 
-<details><summary>Alcanzables de forma indirecta (8)</summary>
+<details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation.number` — `app/interpretation.py:12`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.interpretation.number` — `app/interpretation.py:14`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:146`
 - `app.zones._atr_abs` — `app/zones.py:546`
 - `app.zones._edge_episodes` — `app/zones.py:526`
 - `app.zones._ols_slope` — `app/zones.py:498`
+- `app.zones._precio` — `app/zones.py:562`
 - `app.zones._rotations` — `app/zones.py:510`
-- `app.zones.range_validate_read` — `app/zones.py:562`
+- `app.zones.range_validate_read` — `app/zones.py:569`
 
 </details>
 
@@ -83,7 +85,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 | 422 | low must be below high | `app/rutas/estructura.py:324` | el propio handler |
 | 422 | range spans more than 3x; narrow it | `app/rutas/estructura.py:326` | el propio handler |
 | 422 | start_date and end_date must come together | `app/rutas/estructura.py:328` | el propio handler |
@@ -142,6 +144,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.zones._atr_abs` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._edge_episodes` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._ols_slope` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
+| `app.zones._precio` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._rotations` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones.range_validate_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |

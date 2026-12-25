@@ -259,7 +259,19 @@ def oi_price_reading(
             "reading": "sin OI o sin movimiento de precio: no hay lectura conjunta",
             "caveat": "No se infiere nada de un solo lado del cuadrante.",
         }
-    if estado == FLAT or signo_precio == 0:
+    if signo_precio == 0 and estado != FLAT:  # MOT-1: el OI si se movio; decir «no se movio» o «sin expansion» era falso
+        expande = estado in _OI_EXPANDING
+        return {
+            "quadrant": "precio_plano",
+            "oi_state": estado,
+            "price_direction": signo_precio,
+            "supports": None,
+            "new_positioning": expande,
+            "reading": f"el OI {'sube' if expande else 'baja'} y el precio no se movio: "
+            f"{'entran' if expande else 'salen'} posiciones, sin lado",
+            "caveat": "Sin movimiento de precio no se sabe de que lado son.",
+        }
+    if estado == FLAT:
         return {
             "quadrant": "sin_expansion",
             "oi_state": estado,
@@ -367,7 +379,7 @@ def _beyond(price: float | None, level: float | None, signo: int) -> bool | None
 
 
 def _eval_ruptura(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
-    """Ruptura. CRITICOS: la barrera, el cierre al otro lado, la ACEPTACION y no volver
+    """Ruptura. CRITICOS: la barrera, el precio al otro lado, la ACEPTACION y no volver
     dentro. Sin aceptacion medida no hay ruptura confirmada: "precio por encima de la
     resistencia + delta positivo" describe un toque, no una ruptura sostenida."""
     price = ctx.get("price")
@@ -382,12 +394,12 @@ def _eval_ruptura(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
             nivel=CRITICAL,
         ),
         _req(
-            "cierre mas alla de la barrera",
+            "precio mas alla de la barrera",  # decia «cierre», y es el ultimo precio: el cierre lo cuenta la aceptacion
             NO_EVALUABLE if mas_alla is None else (CUMPLE if mas_alla else PENDIENTE),
             (
                 "sin precio o sin frontera de ruptura"
                 if mas_alla is None
-                else f"precio {price} respecto de frontera {level}"
+                else f"ultimo precio {price}, no un cierre de vela, respecto de frontera {level}"
             ),
             nivel=CRITICAL,
         ),
@@ -399,7 +411,8 @@ def _eval_ruptura(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
         _req(
             "volumen de empuje",
             NO_EVALUABLE if multiplo is None else (CUMPLE if multiplo >= VOLUME_PUSH_MULTIPLE else NO_CUMPLE),
-            "sin baseline de volumen"
+            ("sin baseline de volumen" if ctx.get("volume_baseline") is None  # TAB1-N18: con mediana, lo que falta es lo de ahora
+             else "sin volumen medido de los ultimos 15 min")
             if multiplo is None
             else f"{multiplo:.2f}x la mediana de 15 m (minimo {VOLUME_PUSH_MULTIPLE:g}x)",
             nivel=CONFIRMATION,
@@ -460,6 +473,10 @@ def _eval_rechazo(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
     haya cierres aceptados fuera. Sin el retorno medido, "el precio tocó y hay flujo
     contrario" describe una reaccion, no un rechazo consumado.
     """
+    from app.scalp_logic import (
+        _ABSORPTION_DIRECTION,  # aqui dentro: scalp_logic importa este modulo
+    )
+
     price, level = ctx.get("price"), ctx.get("barrier_level")
     tocado = ctx.get("touched_level")
     fuera = _beyond(price, level, -signo) if signo else None
@@ -490,14 +507,16 @@ def _eval_rechazo(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
         # se espera delta vendedor, o sea del mismo signo que la direccion de la tesis.
         _flow_check("flujo contrario al nivel", ctx.get("fut_delta"), signo, "delta futuros", CONFIRMATION),
     ]
+    # La absorcion tiene LADO, y es el del nucleo de la señal (OJO6-05): la de ventas sostiene al largo y la de compras, al corto.
     absorcion = ctx.get("absorption")
+    lado = _ABSORPTION_DIRECTION.get(str(absorcion))
     reqs.append(
         _req(
             "absorcion en el nivel",
             NO_EVALUABLE
             if absorcion in (None, "", "No evaluable", "Sin datos")
-            else (CUMPLE if "Absorción" in str(absorcion) else NO_CUMPLE),
-            str(absorcion or "sin lectura"),
+            else (CUMPLE if lado is not None and lado == signo else NO_CUMPLE),
+            f"{absorcion}: sostiene el lado contrario" if lado is not None and lado == -signo else str(absorcion or "sin lectura"),
             nivel=SECONDARY,
         )
     )
@@ -688,7 +707,7 @@ def _structure_event(horizon: dict[str, Any]) -> tuple[str | None, str | None]:
         return (close > nivel) - (close < nivel) if close and nivel else 0
 
     bos = lado(horizon.get("bos_level"))
-    inval = lado(horizon.get("invalidation_level"))
+    inval = lado(horizon.get("choch_level"))  # el mismo numero: `invalidation_level` calla en cuanto el cierre lo cruza
     if estado == "HH_HL":
         if bos > 0:
             return "BOS", "alcista"
@@ -966,17 +985,22 @@ def _returned_inside(
 
 
 def _retest_done(
-    bars: list[dict[str, Any]], signo: int, boundary: float | None, bsign: int, atr: float | None,
+    bars: list[dict[str, Any]], apertura: int | None, boundary: float | None, bsign: int, atr: float | None,
     zone: dict[str, Any], *, tf: str | None, source: str | None, as_of: str | None,
 ) -> dict[str, Any]:
-    """Retest (SECONDARY): ruptura previa -> vuelta al nivel dentro de tolerancia -> reaccion."""
+    """Retest (SECONDARY): ruptura previa -> vuelta al nivel dentro de tolerancia -> reaccion.
+
+    Se busca desde la vela que abre el EPISODIO (`_apertura`), como `_returned_inside`: el de una ruptura anterior del mismo
+    nivel no es el de la que se juzga (OJO6-04).
+    """
     if boundary is None or bsign == 0 or not bars:
         return _obs(None, OBS_PENDING, timeframe=tf, source=source, as_of=as_of,
                     retest_status="pending", coverage="sin frontera o sin velas")
-    idx = next((i for i, b in enumerate(bars) if (b["close"] - boundary) * bsign > 0), None)
+    idx = None if apertura is None else next(
+        (i for i in range(apertura, len(bars)) if (bars[i]["close"] - boundary) * bsign > 0), None)
     if idx is None:
         return _obs(None, OBS_PENDING, timeframe=tf, source=source, as_of=as_of,
-                    retest_status="none", coverage="sin ruptura previa")
+                    retest_status="none", coverage="sin ruptura en el episodio que se juzga")
     tol, tol_src = _tolerance(atr, zone, boundary, RETEST_ATR_MULT)
     if tol is None:
         return _obs(None, OBS_UNAVAILABLE, timeframe=tf, source=source, as_of=as_of,
@@ -1178,6 +1202,7 @@ def setup_observables(
     bars = _norm_bars(bundle)
 
     boundary, bsign = _breakout_frontier(setup, signo, zone)
+    apertura = _apertura(setup, signo, zone, bars)
     return {
         "zone_low": zone.get("low"),
         "zone_high": zone.get("high"),
@@ -1186,10 +1211,10 @@ def setup_observables(
         "bars_closed_beyond": _bars_closed_beyond(
             bars, boundary, bsign, bar_seconds=bar_seconds, tf=tf, source=source, as_of=as_of),
         "returned_inside": _returned_inside(
-            bars, setup, signo, boundary, bsign, zone, _apertura(setup, signo, zone, bars),
+            bars, setup, signo, boundary, bsign, zone, apertura,
             tf=tf, source=source, as_of=as_of),
         "retest_done": _retest_done(
-            bars, signo, boundary, bsign, atr, zone, tf=tf, source=source, as_of=as_of),
+            bars, apertura, boundary, bsign, atr, zone, tf=tf, source=source, as_of=as_of),
         "pullback_pct": _pullback(
             bars, signo, pivots, atr, tf=tf, source=source, as_of=as_of),
         "level_defended": _level_defended(
@@ -1242,7 +1267,7 @@ def build_setup_context(
     else:
         zona = resistencia if direction == "long" else (soporte if direction == "short" else {})
     boundary, _ = _breakout_frontier(setup, signo, zona) if zona else (None, 0)
-    # `barrier_level` es el CENTRO para el chequeo blando de "cierre mas alla" de la ruptura; en
+    # `barrier_level` es el CENTRO para el chequeo blando de "precio mas alla" de la ruptura; en
     # el rechazo es la frontera de aceptacion, la que lo invalida (dz4 N2). La frontera de
     # ruptura real es `breakout_boundary`, publicada aparte (spec 1.1).
     nivel = boundary if setup == "rechazo" else zona.get("center")
@@ -1275,12 +1300,18 @@ def build_setup_context(
         else contexto_bias
     )
 
+    # «% desde el toque» es desde el CIERRE de la vela que toco (OJO6-03): antes era el movimiento de los ultimos 3 minutos con
+    # ese rotulo. Sin la medida de 3 minutos no hay precio vivo que comparar, y sin toque no hay de donde medir: None.
+    precio, reaccion = barriers.get("current_price"), None
+    if setup == "rechazo" and apertura is not None and precio and scalp.get("price_move_3m_pct") is not None:
+        reaccion = (precio / bars[apertura]["close"] - 1) * 100
+
     liq_medida = scalp.get("liquidations_measured") is True
     long_liq, short_liq = scalp.get("long_liq_5m"), scalp.get("short_liq_5m")
     presion = barriers.get("live_pressure") or {}
 
     return {
-        "price": barriers.get("current_price"),
+        "price": precio,
         "barrier_level": nivel,
         "barrier_side": (
             "resistencia" if zona is resistencia else "soporte" if zona is soporte
@@ -1294,13 +1325,14 @@ def build_setup_context(
             else activa is not None
         ),
         "volume_multiple": presion.get("volume_multiple_15m"),
+        "volume_baseline": presion.get("normal_volume_15m_usd"),
         "spot_delta": scalp.get("spot_delta_3m"),
         "fut_delta": scalp.get("fut_delta_3m"),
         "oi_chg_pct": scalp.get("oi_chg_15m_pct"),
         "oi_price_pct": scalp.get("price_move_15m_pct"),  # el precio de la ventana del OI (Z-03)
         "book_bid_share": scalp.get("imbalance_l5"),
         "absorption": scalp.get("absorption"),
-        "reaction_pct": scalp.get("price_move_3m_pct"),
+        "reaction_pct": reaccion,
         "vwap_dist_pct": scalp.get("vwap_dist_pct"),
         "prior_trend": tendencia_previa,
         "structure_event": evento,

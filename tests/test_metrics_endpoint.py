@@ -250,7 +250,8 @@ def test_trend_matrix_oi_window_matches_the_timeframe() -> None:
     source = (ROOT / "app" / "scalp_logic.py").read_text(encoding="utf-8")
     start = source.index("async def trend_matrix")
     body = source[start:source.index("def compute_swing_score", start)]
-    assert "daily[-n_back - 1][\"oi_close\"]" in body
+    # REV-1: la sesion de n dias antes por su fecha, y no la de n filas mas atras
+    assert 'por_dia.get(daily[-1]["session_date"] - timedelta(days=n_back))' in body and 'monedas(antes["oi_close"]' in body
     assert 'ds[0]["oi_close"]' not in body
 
 

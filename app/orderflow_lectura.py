@@ -10,13 +10,14 @@ from __future__ import annotations
 import contextlib
 import json
 import math
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from typing import Any
 
 from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
 from app.cutoffs import tramo_certificado
+from app.metrics import barrido_de_liquidaciones
 from app.orderflow import (
     ACTIVOS,
     AJENOS,
@@ -26,6 +27,8 @@ from app.orderflow import (
     VENUES_SPOT,
     carga_config,
 )
+from app.orderflow_juicio import CUADRE_TAMANO_SQL
+from app.sesiones_plaza import SESIONES, en_utc
 
 MARCOS = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
 ORIGEN = datetime(2000, 1, 1, tzinfo=UTC)  # date_bin: las velas empiezan en minutos UTC multiplos del marco
@@ -569,14 +572,39 @@ async def grandes(conn: Any, *, symbol: str, desde: str | None, hasta: str | Non
             "operaciones": [{**_operacion(f), "umbral_usd": texto(f["umbral_usd"])} for f in filas[:limit]]}
 
 
+async def _completos_desde(conn: Any, activo: str, a: datetime) -> datetime:
+    """CAP-9 · desde cuando se guardan los minutos completos: la poda del colector los tira a los ORDERFLOW_CELL_RETENTION_DAYS y deja los
+    cortos. Va cada hora: si en la ventana queda alguno mas viejo, desde el."""
+    corte = _ahora() - timedelta(days=get_settings().ORDERFLOW_CELL_RETENTION_DAYS)
+    corte += (ORIGEN - corte) % timedelta(minutes=1)
+    if a >= corte:
+        return corte
+    viejo = await conn.fetchval("SELECT min(ts) FROM orderflow_cobertura WHERE symbol = $1 AND segundos = 60 AND ts >= $2 AND ts < $3",
+                                activo, a, corte)
+    return viejo or corte
+
+
+async def _nacio(conn: Any, activo: str, vs: list[str]) -> dict[str, datetime]:
+    """CAP-10 · el primer minuto de cada serie: de antes no se esperaba ninguno. Un hueco suyo anterior tambien prueba que ya se seguia. La
+    que no tiene ni una cosa ni la otra no sale."""
+    return {f["venue"]: f["ts"] for f in await conn.fetch(
+        """SELECT venue, min(ts) AS ts FROM (
+                  SELECT v.venue, (SELECT min(ts) FROM orderflow_cobertura WHERE symbol = $1 AND venue = v.venue) AS ts
+                    FROM unnest($2::text[]) AS v(venue)
+                   UNION ALL
+                  SELECT exchange, start_ts FROM data_gap WHERE feed = 'orderflow' AND symbol = $1 AND exchange = ANY($2::text[])) x
+            WHERE ts IS NOT NULL GROUP BY venue""", activo, vs)}
+
+
 async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
                     venues: str | None) -> dict[str, Any]:
     activo = activo_de(symbol)
     a, b = instante(desde, "desde"), instante(hasta, "hasta")
     ventana(a, b, RANGO_MAXIMO)
     vs = venues_de(venues)
-    esperados = int((b - a) // timedelta(minutes=1))
     async with _instantanea(conn):
+        guarda, nacio = await _completos_desde(conn, activo, a), await _nacio(conn, activo, vs)
+        completos_desde = {v: max(guarda, nacio.get(v, guarda)) for v in vs}
         filas = {f["venue"]: f for f in await conn.fetch(
             """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
                       sum(segundos)::bigint AS segundos, sum(operaciones)::bigint AS operaciones,
@@ -604,7 +632,7 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
     for venue in vs:
         f = filas.get(venue)
         por_venue.append({
-            "venue": venue, "minutos_esperados": esperados,
+            "venue": venue, "minutos_esperados": max(0, int((b - max(a, completos_desde[venue])) // timedelta(minutes=1))),
             **{k: int(f[k]) - (menos.get(venue, 0) if k == "operaciones" else 0) if f else 0 for k in (
                 "filas", "completos", "segundos", "operaciones", "tardias", "fuera", "reconexiones")},
             "huecos_declarados": huecos.get(venue, [])[:TOPE_HUECOS],
@@ -614,7 +642,7 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
                    "declarados en data_gap; un minuto incompleto se declara y no se rellena"
                    + _sin_ajenos(ajenos, "van completos, y de sus operaciones solo se cuentan las que se oyeron en vivo"),
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "tope_huecos": TOPE_HUECOS,
-            "venues": por_venue}
+            "completos_desde": iso(min(completos_desde.values())), "venues": por_venue}
 
 
 async def referencia(conn: Any) -> dict[str, Any]:
@@ -646,12 +674,11 @@ async def referencia(conn: Any) -> dict[str, Any]:
 # bandas. Solo se ANADE: nada de lo de OF-1/OF-2 cambia. POC y value area son poc_de() y value_area() de arriba,
 # tambien en el TPO (sobre {nivel: numero de TPO}).
 # =====================================================================================================================
-SESIONES = {"dia": ("00:00", "24:00"), "asia": ("00:00", "08:00"), "europa": ("07:00", "16:00"),
-            "eeuu": ("13:30", "20:00")}
 REGLA_SESION = (
-    "Una sesion es una ventana diaria de HH:MM a HH:MM UTC (dia 00:00-24:00, asia 00:00-08:00, europa 07:00-16:00, "
-    "eeuu 13:30-20:00, o una propia). Si su fin no es posterior a su inicio, CRUZA la medianoche y es UNA sola, de un "
-    "dia al siguiente. Cada sesion que toca la ventana pedida se calcula ENTERA desde su inicio y se corta en hasta: "
+    "Una sesion es una ventana diaria de HH:MM a HH:MM: dia 00:00-24:00 UTC, asia 00:00-08:00 UTC, europa 08:00-17:00 de Londres, "
+    "eeuu 09:30-16:00 de Nueva York, o una propia en UTC. Las de Londres y Nueva York llevan el cambio de hora de su fecha; inicio y "
+    "fin van aqui en UTC, los de la ultima que empieza antes de hasta. Si su fin no es posterior a su inicio, CRUZA la medianoche y es "
+    "UNA sola, de un dia al siguiente. Cada sesion que toca la ventana pedida se calcula ENTERA desde su inicio y se corta en hasta: "
     "una ventana del pasado se repite igual y una sesion viva crece. La cobertura cuenta los minutos-venue de "
     "[inicio, corte), con corte = el menor de su fin, hasta y el ultimo minuto que cerro hace 90 s; en_curso: el "
     "corte queda antes de su fin."
@@ -703,9 +730,9 @@ def _minuto(hhmm: str) -> int:
 
 
 def sesion_de(valor: str | None) -> dict[str, Any]:
-    """La plantilla: {nombre, inicio, fin, minutos, cruza_medianoche}, y su minuto del dia de inicio en `_ini`."""
+    """La plantilla: {nombre, inicio, fin, minutos, cruza_medianoche}, y en `_ini` y `_zona` su minuto del dia de inicio y en que reloj."""
     nombre = valor or "dia"
-    partes = SESIONES.get(nombre) or tuple(nombre.split("-"))
+    *partes, zona = SESIONES.get(nombre) or (*nombre.split("-"), UTC)
     if len(partes) != 2:
         raise Peticion(f"sesion tiene que ser {', '.join(SESIONES)} o HH:MM-HH:MM (UTC)")
     ini, fin = _minuto(partes[0]), _minuto(partes[1])
@@ -713,18 +740,21 @@ def sesion_de(valor: str | None) -> dict[str, Any]:
         raise Peticion("sesion: no puede empezar a las 24:00")
     minutos = (fin - ini) % 1440 or 1440
     return {"nombre": nombre, "inicio": partes[0], "fin": partes[1], "minutos": minutos,
-            "cruza_medianoche": ini + minutos > 1440, "regla": REGLA_SESION, "_ini": ini}
+            "cruza_medianoche": ini + minutos > 1440, "regla": REGLA_SESION, "_ini": ini, "_zona": zona}
+
+
+def _sesion_del(ses: dict[str, Any], dia: date) -> tuple[datetime, datetime]:
+    """La sesion [inicio, fin) que empieza ese dia de su reloj, en UTC."""
+    return en_utc(dia, ses["_ini"], ses["minutos"], ses["_zona"])
 
 
 def instancias(ses: dict[str, Any], a: datetime, b: datetime) -> list[tuple[datetime, datetime]]:
     """Las sesiones [inicio, fin) que tocan [a, b), en orden. Una que cruza la medianoche es UNA."""
-    s = datetime(a.year, a.month, a.day, tzinfo=UTC) + timedelta(days=-1, minutes=ses["_ini"])
-    out = []
-    while s < b:
-        e = s + timedelta(minutes=ses["minutos"])
-        if e > a:
-            out.append((s, e))
-        s += timedelta(days=1)
+    dia, out = a.astimezone(ses["_zona"]).date() - timedelta(days=1), []
+    while (s := _sesion_del(ses, dia))[0] < b:
+        if s[1] > a:
+            out.append(s)
+        dia += timedelta(days=1)
     return out
 
 
@@ -732,28 +762,39 @@ def _cerrado(ahora: datetime) -> datetime:
     return (ahora - CIERRE).replace(second=0, microsecond=0)
 
 
+def _siete_dias(zona: Any, a: datetime, b: datetime) -> timedelta:
+    """El tope, en dias del reloj de la sesion: la semana en que se atrasa la hora, siete sesiones ocupan una hora mas."""
+    return RANGO_SESIONES + max(a.astimezone(zona).utcoffset() - b.astimezone(zona).utcoffset(), timedelta(0))
+
+
 async def _ventana_de_sesiones(conn: Any, symbol: str, desde: str | None, hasta: str | None, sesion: str | None,
                                venues: str | None, minutos: int = 1) -> tuple:
     activo = activo_de(symbol)
     a, b = instante(desde, "desde"), instante(hasta, "hasta")
-    ventana(a, b, RANGO_SESIONES, minutos)
+    zona = SESIONES.get(sesion or "dia", ("", "", UTC))[2]
+    ventana(a, b, _siete_dias(zona, a, b), minutos)
     ses, vs = sesion_de(sesion), venues_de(venues)
     inst = instancias(ses, a, b)
-    if inst and b - inst[0][0] > RANGO_SESIONES:
+    if inst and b - inst[0][0] > _siete_dias(zona, inst[0][0], b):
         raise Peticion(f"la primera sesion que toca la ventana empieza el {iso(inst[0][0])} y de ahi a hasta pasa de "
                        f"{RANGO_SESIONES.days} dias: {POR_QUE_SESIONES}")
-    base = (await pasos(conn))[activo]
-    origen = ORIGEN + timedelta(minutes=ses["_ini"])
-    return activo, a, b, ses, vs, inst, base, origen, timedelta(minutes=ses["minutos"])
+    if zona is not UTC:  # las horas que se dicen, las de la ultima que empieza antes de hasta
+        dia = b.astimezone(zona).date()
+        ini, fin = next(x for k in range(3) if (x := _sesion_del(ses, dia - timedelta(days=k)))[0] < b)
+        ses.update(inicio=f"{ini:%H:%M}", fin=f"{fin:%H:%M}")
+    return activo, a, b, ses, vs, inst, (await pasos(conn))[activo], [s for s, _ in inst], [e for _, e in inst]
 
 
 def _sesion_publica(ses: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in ses.items() if not k.startswith("_")}
 
 
-EN_SESION = "AND ts < date_bin(interval '1 day', ts, $5::timestamptz) + $6::interval"
+# $5 y $6: los inicios y los fines de las sesiones de la ventana, en orden (instancias). La de un minuto es la ultima que empezo en o antes
+# de el; antes de la primera no hay (NULL) y el minuto no entra.
+INICIO_SESION = "($5::timestamptz[])[width_bucket(ts, $5::timestamptz[])]"
+EN_SESION = "AND ts < ($6::timestamptz[])[width_bucket(ts, $5::timestamptz[])]"
 SESIONES_SQL = f"""
-SELECT date_bin(interval '1 day', ts, $5::timestamptz) AS s, floor(nivel / $7) * $7 AS n,
+SELECT {INICIO_SESION} AS s, floor(nivel / $7) * $7 AS n,
        sum(compra_base) AS cb, sum(venta_base) AS vb, sum(compra_usd) AS cu, sum(venta_usd) AS vu,
        sum(compras)::bigint AS nc, sum(ventas)::bigint AS nv
   FROM orderflow_celda
@@ -762,7 +803,7 @@ SELECT date_bin(interval '1 day', ts, $5::timestamptz) AS s, floor(nivel / $7) *
  LIMIT {{tope}}
 """
 COBERTURA_PERIODO_SQL = f"""
-SELECT date_bin(interval '{{minutos}} minutes', ts, $5::timestamptz) AS s, count(*) AS filas,
+SELECT date_bin(interval '{{minutos}} minutes', ts, {INICIO_SESION}) AS s, count(*) AS filas,
        count(*) FILTER (WHERE segundos = 60) AS completos, coalesce(sum(segundos), 0)::bigint AS segundos,
        coalesce(bool_and(definitivo), false) AS definitiva
   FROM orderflow_cobertura
@@ -770,13 +811,13 @@ SELECT date_bin(interval '{{minutos}} minutes', ts, $5::timestamptz) AS s, count
  GROUP BY 1
 """
 TPO_SQL = f"""
-SELECT date_bin(interval '{PERIODO_TPO} minutes', ts, $5::timestamptz) AS p, min(nivel) AS lo, max(nivel) AS hi
+SELECT date_bin(interval '{PERIODO_TPO} minutes', ts, {INICIO_SESION}) AS p, min(nivel) AS lo, max(nivel) AS hi
   FROM orderflow_celda
  WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4 {EN_SESION}
  GROUP BY 1 ORDER BY 1
 """
 VWAP_SQL = f"""
-SELECT date_bin(interval '1 day', ts, $5::timestamptz) AS s,
+SELECT {INICIO_SESION} AS s,
        date_bin(interval '{{minutos}} minutes', ts, '{ORIGEN.isoformat()}'::timestamptz) AS v, nivel,
        sum(compra_usd) + sum(venta_usd) AS u, sum(compra_base) + sum(venta_base) AS q
   FROM orderflow_celda
@@ -785,13 +826,13 @@ SELECT date_bin(interval '1 day', ts, $5::timestamptz) AS s,
 """
 
 
-async def _coberturas(conn: Any, activo: str, vs: list[str], inst: list, hasta: datetime, origen: datetime,
-                      duracion: timedelta, minutos: int) -> dict[datetime, Any]:
+async def _coberturas(conn: Any, activo: str, vs: list[str], inst: list, hasta: datetime, inicios: list[datetime],
+                      fines: list[datetime], minutos: int) -> dict[datetime, Any]:
     """{inicio del periodo: fila de cobertura} de los minutos en sesion de [primer inicio, hasta)."""
     if not inst or hasta <= inst[0][0]:
         return {}
     return {f["s"]: f for f in await conn.fetch(COBERTURA_PERIODO_SQL.format(minutos=minutos), activo, vs,
-                                                inst[0][0], hasta, origen, duracion)}
+                                                inst[0][0], hasta, inicios, fines)}
 
 
 def _suma_coberturas(filas: list[Any]) -> dict[str, Any] | None:
@@ -817,21 +858,21 @@ def _perfil(niveles: dict[Decimal, list]) -> dict[str, Any]:
 
 async def sesiones(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, sesion: str | None,
                    paso: str | None, venues: str | None, unidad: str | None) -> dict[str, Any]:
-    activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
+    activo, a, b, ses, vs, inst, base, inicios, fines = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues)
     p, u = paso_de(paso, base), unidad_de(unidad)
     cerrado = _cerrado(datetime.now(UTC))  # antes de la foto: ningun minuto se da por cerrado despues de ella
     async with _instantanea(conn):
-        filas = await conn.fetch(SESIONES_SQL.format(tope=TOPE_NIVELES + 1), activo, vs, inst[0][0], b, origen, dur,
+        filas = await conn.fetch(SESIONES_SQL.format(tope=TOPE_NIVELES + 1), activo, vs, inst[0][0], b, inicios, fines,
                                  p) if inst else []
         if len(filas) > TOPE_NIVELES:
             raise Peticion(f"mas de {TOPE_NIVELES} niveles entre todas las sesiones: pide un paso mayor o menos "
                            "sesiones")
-        ajenos = [x for x in await _ajenos(conn, activo, vs, inst[0][0], b) if (x["ts"] - origen) % timedelta(days=1) < dur] if inst else []
+        ajenos = [x for x in await _ajenos(conn, activo, vs, inst[0][0], b) if any(i <= x["ts"] < f for i, f in inst)] if inst else []
         menos = {(f["vela"], f["n"]): f["ajenas"] for f in await conn.fetch(
-            AJENAS_SQL.format(vela="date_bin(interval '1 day', ts, $5::timestamptz)", paso="$7", ademas=EN_SESION), activo, vs, inst[0][0],
-            b, origen, dur, p)} if ajenos else {}
-        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
+            AJENAS_SQL.format(vela=INICIO_SESION, paso="$7", ademas=EN_SESION), activo, vs, inst[0][0],
+            b, inicios, fines, p)} if ajenos else {}
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), inicios, fines, 1440)
     c, v = ("cb", "vb") if u == "base" else ("cu", "vu")
     por_sesion: dict[datetime, dict[Decimal, list]] = {}
     for f in filas:
@@ -861,12 +902,12 @@ async def sesiones(conn: Any, *, symbol: str, desde: str | None, hasta: str | No
 
 async def tpo(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, sesion: str | None,
               paso: str | None, venues: str | None) -> dict[str, Any]:
-    activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
+    activo, a, b, ses, vs, inst, base, inicios, fines = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues)
     cerrado = _cerrado(datetime.now(UTC))
     async with _instantanea(conn):
-        filas = await conn.fetch(TPO_SQL, activo, vs, inst[0][0], b, origen, dur) if inst else []
-        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, PERIODO_TPO)
+        filas = await conn.fetch(TPO_SQL, activo, vs, inst[0][0], b, inicios, fines) if inst else []
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), inicios, fines, PERIODO_TPO)
     auto = None
     if paso in (None, "auto"):
         p, mediana = paso_automatico([(f["lo"], f["hi"]) for f in filas], base)
@@ -942,7 +983,7 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
     if marco not in MARCOS:
         raise Peticion(f"marco tiene que ser uno de {', '.join(MARCOS)}")
     minutos = MARCOS[marco]
-    activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
+    activo, a, b, ses, vs, inst, base, inicios, fines = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues, minutos)
     n_velas = (b - a) // timedelta(minutes=minutos)
     if n_velas > TOPE_VELAS:
@@ -951,9 +992,9 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
     ahora = _ahora()
     cerrado = _cerrado(ahora)
     async with _instantanea(conn):
-        filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, origen,
-                                 dur) if inst else []
-        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
+        filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, inicios,
+                                 fines) if inst else []
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), inicios, fines, 1440)
     por_sesion: dict[datetime, list] = {}
     for f in filas:
         por_sesion.setdefault(f["s"], []).append(f)
@@ -1039,7 +1080,8 @@ REGLA_CORTE = (
 REGLA_LIQ = (
     "Coinalyze no publica los cubos de 5 min SIN liquidaciones (medido en 140 el 2026-10-18: 120 de 288 cubos de BTC en "
     "24 h tienen fila, y ninguna con los dos ceros). Un cubo sin fila es un CERO solo si lo cubre el ultimo barrido de la "
-    "ingesta (latido ingest:liquidations_history con estado ok, de source_start_ts a 5 min antes de source_cutoff_ts: los "
+    "ingesta (latido ingest:liquidations_history con estado ok y ese activo entre los pedidos y los respondidos, de "
+    "source_start_ts a 5 min antes de source_cutoff_ts: los "
     "ultimos 5 min pueden no haber llegado aun); fuera, no se sabe: pendiente si acaba de cerrar, y si no, falta."
 )
 FUENTE_SUELTAS = "liquidaciones sueltas · binance y bybit perpetuos (colector propio: cada liquidacion)"
@@ -1114,9 +1156,10 @@ def _decimal(x: Any) -> Decimal:
 
 
 async def _barrido_liquidaciones(conn: Any) -> dict[str, Any]:
-    """Lo que certifica el ultimo barrido de liquidaciones de la ingesta: [desde, hasta) y su estado."""
+    """El ultimo barrido de liquidaciones de la ingesta: [desde, hasta), su estado y los simbolos de los que certifica el
+    silencio (metrics.barrido_de_liquidaciones). Quien lo usa pasa antes por barrido_del_simbolo."""
     fila = await conn.fetchrow(
-        "SELECT status, detail FROM pipeline_heartbeat WHERE service = 'ingest:liquidations_history'")
+        "SELECT updated_at, status, detail FROM pipeline_heartbeat WHERE service = 'ingest:liquidations_history'")
     if not fila:
         return {"estado": "sin_latido", "desde": None, "hasta": None}
     try:
@@ -1125,7 +1168,16 @@ async def _barrido_liquidaciones(conn: Any) -> dict[str, Any]:
         b = datetime.fromtimestamp(int(d["source_cutoff_ts"]), UTC)
     except (ValueError, KeyError, TypeError):
         return {"estado": f"{fila['status']} (sin ventana legible)", "desde": None, "hasta": None}
-    return {"estado": fila["status"], "desde": a, "hasta": b}
+    leido = barrido_de_liquidaciones(fila)
+    return {"estado": fila["status"], "desde": a, "hasta": b, "simbolos": leido[1] if leido else frozenset()}
+
+
+def barrido_del_simbolo(barrido: dict[str, Any], simbolo: str) -> dict[str, Any]:
+    """El barrido, visto por un simbolo: uno que acabo ok sin pedirlo, sin respuesta suya o sin decir de quien es no prueba
+    nada de el, y sale sin ventana (REV-2: con un barrido de solo ETH, BTC servia ceros)."""
+    if barrido["estado"] != "ok" or simbolo in barrido.get("simbolos", (simbolo,)):
+        return barrido
+    return {"estado": f"ok (no certifica {simbolo})", "desde": None, "hasta": None}
 
 
 def _cubo(inicio: datetime, cubo: timedelta, por_ts: dict, columnas: dict, como: str, barrido: dict,
@@ -1177,7 +1229,7 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
     ahora = _ahora()
     simbolo = COINALYZE[activo]
     async with _instantanea(conn):
-        barrido = await _barrido_liquidaciones(conn)
+        barrido = barrido_del_simbolo(await _barrido_liquidaciones(conn), simbolo)
         series = {}
         for clave, tabla, columnas, fuente, unidad, como in SERIES_5M:
             lista = ", ".join(f"{c} AS {n}" for n, c in columnas.items())
@@ -1197,13 +1249,14 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
             sueltas = await conn.fetch(
                 SUELTAS_SQL, simbolo, borde, b, TOPE_SUELTAS + 1, activo, VENUE_CINTA_LIQ["binance"],
                 VENUE_CINTA_LIQ["bybit"], VENTANA_EJECUCION)
-        huecos = await conn.fetch(
-            """SELECT exchange, start_ts, end_ts, status,
+        huecos = await conn.fetch(  # el tope, de cada bolsa: con uno para las dos, una escondia los huecos de la otra (REV-2)
+            """SELECT exchange, start_ts, end_ts, status, turno,
                       CASE WHEN recovery_metadata->>'method' IN ('liquidaciones_sucesos_perdidos', 'liquidaciones_perdidas_sin_importe')
                            THEN resolution_reason
-                           ELSE evidence_type END AS evidence_type FROM data_gap
-                WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
-                ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
+                           ELSE evidence_type END AS evidence_type
+                 FROM (SELECT *, row_number() OVER (PARTITION BY exchange ORDER BY start_ts, end_ts, id) AS turno FROM data_gap
+                        WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2) g
+                WHERE turno <= $4 ORDER BY start_ts, exchange, turno""", simbolo, a, b, TOPE_HUECOS + 1)
     eventos = sueltas[-TOPE_SUELTAS:]
     cortadas = any(f["avg_price"] is None and f["ts"] + VENTANA_EJECUCION >= b for f in eventos)
     return {
@@ -1221,7 +1274,8 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
             "regla_ejecucion": REGLA_EJECUCION + (REGLA_EJECUCION_CORTE if cortadas else ""),
             "eventos": [_evento(f) for f in eventos],
             "huecos": [{"exchange": f["exchange"], "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]),
-                        "evidencia": f["evidence_type"], "estado": f["status"]} for f in huecos[:TOPE_HUECOS]],
+                        "evidencia": f["evidence_type"], "estado": f["status"]} for f in huecos if f["turno"] <= TOPE_HUECOS],
+            **({"huecos_truncados": True} if any(f["turno"] > TOPE_HUECOS for f in huecos) else {}),
             "cascada": {"n": CASCADA_N, "s": CASCADA_S, "regla": REGLA_CASCADA},
         },
     }
@@ -1311,14 +1365,18 @@ REGLA_PCT = ("pct_volumen: USD de las ordenes del lado / USD de TODA la cinta de
              "lados) x 100, a 4 decimales; null si la ventana no tiene volumen")
 REGLA_ESCALON = ("escalon k: 2^(k/2) <= usd < 2^((k+1)/2); borde_usd = 2^(k/2) a 2 decimales (el U de orderflow_umbral "
                  "lo redondea al dolar). pct_volumen: USD del escalon / USD de su venue y lado x 100, a 4 decimales")
-UMBRALES_SQL = """
-SELECT u.* FROM unnest($2::text[]) AS t(tipo), unnest($3::text[]) AS n(nivel),
-       LATERAL umbral_vigente($1, t.tipo, n.nivel, $4) u
-"""
+# REV-3: los U que rigieron en algun momento de [$4, $5), con el tramo en que lo hicieron: `desde` y `hasta` son los de
+# umbral_vigente, no los nominales. El semanal rige desde que se calculo (`creada`, minutos despues del lunes 00:00Z) y
+# hasta entonces sigue el anterior; el de arranque, desde su `desde`. Quien los filtraba por su vigencia nominal daba por
+# umbral del lunes a las 00:02 uno que aun no existia.
 UMBRALES_RANGO_SQL = """
-SELECT * FROM orderflow_umbral
- WHERE symbol = $1 AND tipo = ANY($2::text[]) AND nivel = 'grande' AND desde < $4 AND (hasta IS NULL OR hasta > $3)
- ORDER BY tipo, desde
+WITH u AS (
+SELECT *, CASE WHEN origen = 'arranque' THEN desde ELSE greatest(desde, creada) END AS rige
+  FROM orderflow_umbral WHERE symbol = $1 AND tipo = ANY($2::text[]) AND nivel = ANY($3::text[]))
+SELECT u.tipo, u.nivel, u.usd, u.escalon, u.rige AS desde, s.rige AS hasta, u.origen, u.dias, u.calibrada
+  FROM u LEFT JOIN u s ON s.tipo = u.tipo AND s.nivel = u.nivel AND s.desde = u.hasta
+ WHERE u.rige < $5 AND (s.rige IS NULL OR (s.rige > $4 AND s.rige > u.rige))
+ ORDER BY u.tipo, u.nivel, u.desde
 """
 # La ventana de m minutos son las ordenes con milisegundo en (hasta - m, hasta], como `ordenes`. La cinta se lee desde
 # el borde de 60 min ENTERO (ts >= hasta - 60 min) para que el milisegundo del borde salga completo y el WHERE de fuera
@@ -1381,12 +1439,13 @@ SELECT date_bin(interval '1 hour', o.ts, timestamptz '2000-01-01 00:00:00+00') A
 MARCAS_ORDEN_SQL = """
 SELECT min(ts) FILTER (WHERE NOT perdida) AS primera,
        max(ts) FILTER (WHERE NOT perdida AND ts <= $2::timestamptz - interval '1 hour') AS ultima,
-       (SELECT max(d) FROM (SELECT min(desde) AS d FROM orderflow_umbral WHERE symbol = $1 AND nivel = 'grande'
+       (SELECT max(d) FROM (SELECT min(CASE WHEN origen = 'arranque' THEN desde ELSE greatest(desde, creada) END) AS d
+                              FROM orderflow_umbral WHERE symbol = $1 AND nivel = 'grande'
                              GROUP BY tipo) x) AS umbral_desde
   FROM orderflow_orden_hecha WHERE symbol = $1
 """
 HORAS_ORDEN_SQL = """
-SELECT h.ts AS hora, d.perdida
+SELECT h.ts AS hora, d.perdida, d.falta
   FROM generate_series($2::timestamptz, $3::timestamptz - interval '1 hour', interval '1 hour') AS h(ts)
   LEFT JOIN orderflow_orden_hecha d ON d.symbol = $1 AND d.ts = h.ts
  ORDER BY 1
@@ -1410,8 +1469,8 @@ SELECT d::date AS dia, h.perdida
 
 
 def _umbral_json(f: Any, corte: datetime | None = None) -> dict[str, Any]:
-    """Una fila de orderflow_umbral. Con `corte` (las lecturas de una ventana pedida), su fin no pasa de el: la base lo
-    escribe al llegar el U siguiente, y en el corte no se sabia. El que rige en el corte acaba en el corte."""
+    """Una fila de UMBRALES_RANGO_SQL: el U y el tramo en que rigio. Con `corte` (las lecturas de una ventana pedida), su fin
+    no pasa de el: en el corte no se sabia cual venia detras. El que rige en el corte acaba en el corte."""
     fin = f["hasta"] if corte is None else min(f["hasta"] or corte, corte)
     return {"usd": texto(f["usd"]), "escalon": f["escalon"], "desde": iso(f["desde"]),
             "hasta": iso(fin) if fin else None, "origen": f["origen"], "dias": f["dias"],
@@ -1424,8 +1483,39 @@ def _estado_umbrales(filas: list[Any]) -> str:
     return CALIBRADA if all(f["calibrada"] for f in filas) else SIN_CALIBRAR
 
 
+def _miles(x: Decimal) -> str:
+    return f"{x:,.0f}".replace(",", ".")
+
+
+def _varios_umbrales(usados: list[Any]) -> str:
+    """CAP-10 · detras de la regla: que U cambio dentro de lo que se sirve, cuando y a cuanto. Vacio si no cambio ninguno."""
+    por: dict[tuple[str, str], list[Any]] = {}
+    for f in usados:
+        por.setdefault((f["tipo"], f["nivel"]), []).append(f)
+    cambios = [f"{t} {n.replace('_', ' ')}: {_miles(x['usd'])} USD hasta el {y['desde'].astimezone(UTC):%Y-%m-%d %H:%M} UTC y "
+               f"{_miles(y['usd'])} desde entonces"
+               for (t, n), filas in por.items() for x, y in zip(filas, filas[1:], strict=False) if x["usd"] != y["usd"]]
+    return (". El umbral cambio dentro de este rango (" + "; ".join(cambios) + "): lo de antes y lo de despues no se compara ni "
+            "se suma como una sola medida") if cambios else ""
+
+
+CORTO_MIN = Decimal("0.005")  # los dias enteros de la muestra (2026-12-11 y 12) se quedan hasta un 0,4 % por debajo
+
+
+def _dias_cortos(cuadre: list[Any], sumados: list[date]) -> str:
+    """CAP-10 · detras de la fuente: los dias sumados cuyo histograma no tiene lo que orderflow_minuto."""
+    por: dict[date, list[str]] = {}
+    for f in cuadre:
+        if f["dia"] in sumados and f["minuto"] - f["histograma"] >= CORTO_MIN * f["minuto"] > 0:
+            falta = _redondea((f["minuto"] - f["histograma"]) * 100 / f["minuto"], Decimal("0.1")).replace(".", ",")
+            por.setdefault(f["dia"], []).append(f"{falta} % de {'spot' if f['spot'] else 'perp'}")
+    return (". Dias cortos: " + "; ".join(f"al {d.isoformat()} le falta el {' y el '.join(x)}" for d, x in sorted(por.items()))
+            + " de los USD de orderflow_minuto: lo que se repuso de un hueco esta en los minutos y no en la cinta") if por else ""
+
+
 async def _vigentes(conn: Any, activo: str, momento: datetime) -> dict[tuple[str, str], Any]:
-    filas = await conn.fetch(UMBRALES_SQL, activo, list(TIPOS), list(NIVELES_U), momento)
+    filas = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), list(NIVELES_U), momento,
+                             momento + timedelta(microseconds=1))
     return {(f["tipo"], f["nivel"]): f for f in filas}
 
 
@@ -1450,8 +1540,8 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
     ms = timedelta(milliseconds=1)
     async with _instantanea(conn):
         u = await _vigentes(conn, activo, b)
-        usados = await conn.fetch(UMBRALES_CAPA_SQL, activo, list(TIPOS), b - timedelta(minutes=max(VENTANAS_AHORA)) + ms,
-                                  b + ms)
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), list(NIVELES_U),
+                                  b - timedelta(minutes=max(VENTANAS_AHORA)) + ms, b + ms)
         filas = await conn.fetch(AHORA_SQL, activo, b, list(VENUES_SPOT_CANON), list(VENTANAS_AHORA))
         ultimo = await conn.fetchval(ULTIMO_CINTA_SQL, activo, b)
     u_desde: dict[tuple[str, str], datetime] = {}
@@ -1461,14 +1551,18 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
     ventanas = []
     for m in VENTANAS_AHORA:
         bloque: dict[str, Any] = {"minutos": m, "desde": iso(b - timedelta(minutes=m)), "hasta": iso(b)}
+        sin_cinta = ultimo is None or ultimo <= b - timedelta(minutes=m)  # CAP-9: BTC, ETH y SOL no pasan un minuto sin operar
         for t in TIPOS:
             vol = {lado: por[m, t, c]["vol"] if (m, t, c) in por else Decimal(0) for lado, c in LADOS}
             total = vol["compra"] + vol["venta"]
-            de_tipo: dict[str, Any] = {"volumen_usd": {**{lado: texto(v) for lado, v in vol.items()},
-                                                       "total": texto(total)}}
+            de_tipo: dict[str, Any] = {"volumen_usd": {k: None if sin_cinta else texto(v) for k, v in {**vol, "total": total}.items()}}
             for nivel, cn, cu in (("grande", "ng", "ug"), ("muy_grande", "nmg", "umg")):
                 if (t, nivel) not in u:
                     de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "no hay U vigente para este tipo y nivel"}
+                    continue
+                if sin_cinta:
+                    de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "la cinta no tiene ni una operacion en la ventana: no se estaba "
+                                                                       "escuchando, y no saber no es 0"}
                     continue
                 if u_desde[t, nivel] > b - timedelta(minutes=m) + ms:  # sin U no se sabe si una orden es grande: no es 0
                     de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "la ventana empieza antes del primer U de este tipo "
@@ -1482,11 +1576,11 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
             bloque[t] = de_tipo
         ventanas.append(bloque)
     return {"que": "ordenes grandes de la cinta en los ultimos 1, 3, 5, 15 y 60 min, por tipo y lado",
-            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_pct": REGLA_PCT, "fuente": FUENTE_CINTA,
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE + _varios_umbrales(usados), "regla_pct": REGLA_PCT, "fuente": FUENTE_CINTA,
             "symbol": activo, "hasta": iso(b), "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "ventana": "ordenes con milisegundo en (hasta - minutos, hasta]",
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
-            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
+            "estado": {"conteos": HECHO if ultimo and ultimo > b - timedelta(minutes=min(VENTANAS_AHORA)) else FALTA_DATO, "umbral": _estado_umbrales(usados)},
             "umbrales": {t: {n: _umbral_json(u[t, n]) if (t, n) in u else None for n in NIVELES_U} for t in TIPOS},
             "ventanas": ventanas}
 
@@ -1494,6 +1588,18 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
 def _huecos(horas: list[Any]) -> list[dict[str, str]]:
     return [{"hora": iso(f["hora"]), "motivo": "perdida" if f["perdida"] else "sin marca"}
             for f in horas if f["perdida"] is not False]
+
+
+REGLA_A_MEDIAS = ("horas que se suman y a las que les faltan las ordenes de una parte de sus minutos, repuestos cuando aun no las traian: "
+                  "falta_pct es esa parte del volumen de la hora, y sus conteos son de lo demas. sin_medir: horas sumadas a las que nadie se lo "
+                  "ha mirado; no quiere decir que esten enteras")
+
+
+def _a_medias(horas: list[tuple[datetime, bool | None, Decimal | None]]) -> dict[str, Any]:
+    """CAB-2 (CAP6-N11): (hora, perdida, falta) de las marcas de la ventana. Solo cuentan las que se suman."""
+    sumadas = [(h, falta) for h, perdida, falta in horas if perdida is False]
+    return {"regla": REGLA_A_MEDIAS, "sin_medir": sum(falta is None for _, falta in sumadas),
+            "horas": [{"hora": iso(h), "falta_pct": _redondea(falta * 100, PCT)} for h, falta in sumadas if falta is not None]}
 
 
 def _lados_zona() -> dict[str, Any]:
@@ -1522,9 +1628,9 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             falta.append({"desde": iso(a), "hasta": iso(fin), "estado": FALTA_DATO,
                           "por_que": POR_QUE_SIN_ORDEN})
         c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
-        huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
+        horas_ = await conn.fetch(HORAS_ORDEN_SQL, activo, c, b) if dato_desde and c < b else []
         filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
-        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), ["grande"], a, b)
     niveles: dict[Decimal, dict[str, Any]] = {}
     for f in filas:
         if f["n"] not in niveles:
@@ -1539,10 +1645,11 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     ultima = marcas["ultima"]  # SLCR-N3: aunque sea de antes de la ventana, su edad se dice (y crece); la hora, solo la de dentro
     return {"que": "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado",
             "regla_desglose": REGLA_DESGLOSE,
-            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE + _varios_umbrales(usados), "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "paso": texto(p), "paso_base": texto(base),
             "precio": "precio_medio de la orden (usd / base)",
-            "dato_desde": iso(dato_desde) if dato_desde else None, "falta_dato": falta, "horas_sin_dato": huecos,
+            "dato_desde": iso(dato_desde) if dato_desde else None, "falta_dato": falta, "horas_sin_dato": _huecos(horas_),
+            "horas_a_medias": _a_medias([tuple(f) for f in horas_]),
             "ultima_hora": iso(ultima) if ultima and ultima >= a else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": [{"tipo": f["tipo"], **_umbral_json(f, b)} for f in usados], "tope_niveles": TOPE_NIVELES,
@@ -1560,6 +1667,7 @@ async def tamanos(conn: Any, *, symbol: str, dias: int) -> dict[str, Any]:
         marcas = await conn.fetch(DIAS_TAMANO_SQL, activo, a, hoy)
         sumados = [f["dia"] for f in marcas if f["perdida"] is False]
         filas = await conn.fetch(TAMANOS_SQL, activo, a, hoy)
+        cuadre = await conn.fetch(CUADRE_TAMANO_SQL, activo, a, hoy, list(VENUES_SPOT_CANON))
         u = await _vigentes(conn, activo, ahora)
     vol: dict[tuple[str, bool], Decimal] = {}
     for f in filas:
@@ -1576,7 +1684,7 @@ async def tamanos(conn: Any, *, symbol: str, dias: int) -> dict[str, Any]:
     ultimo = max(sumados, default=None)
     fin = datetime(ultimo.year, ultimo.month, ultimo.day, tzinfo=UTC) + timedelta(days=1) if ultimo else None
     return {"que": "la matriz de tamanos de orden M por venue, lado y escalon", "definicion": DEFINICION_ORDEN,
-            "regla": REGLA_ESCALON, "fuente": FUENTE_TAMANO, "symbol": activo, "dias": dias,
+            "regla": REGLA_ESCALON, "fuente": FUENTE_TAMANO + _dias_cortos(cuadre, sumados), "symbol": activo, "dias": dias,
             "desde": a.isoformat(), "hasta": hoy.isoformat(), "dias_sumados": len(sumados),
             "dias_sin_dato": [{"dia": f["dia"].isoformat(), "motivo": "perdido" if f["perdida"] else "sin marca"}
                               for f in marcas if f["perdida"] is not False],
@@ -1599,7 +1707,7 @@ async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
         marcas = await conn.fetch(HORAS_ORDEN_SQL, activo, a, b)
         filas = await conn.fetch(SPOT_SQL, activo, a, b)
         por = {(f["hora"], f["venue"], f["compra"]): f for f in filas}
-        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], a, b)
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], ["grande"], a, b)
         n_dias = await conn.fetchval(DIAS_ORDEN_SQL, activo)
     tabla = []
     for m in marcas:
@@ -1613,9 +1721,10 @@ async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
     return {"que": "ordenes grandes de spot por hora cerrada y venue, compra y venta", "definicion": DEFINICION_ORDEN,
             "regla": REGLA_GRANDE + ". Una hora sale solo si tiene marca: sin marca va en horas_sin_dato y no se "
                      "rellena con ceros; un 0 en una hora con marca es que la cinta de ese venue no tuvo ninguna "
-                     "(un venue caido tambien da 0: eso lo dice /api/orderflow/cobertura)",
+                     "(un venue caido tambien da 0: eso lo dice /api/orderflow/cobertura)" + _varios_umbrales(usados),
             "fuente": FUENTE_ORDEN, "symbol": activo, "horas": horas, "desde": iso(a), "hasta": iso(b),
             "venues": list(VENUES_SPOT_CANON), "horas_sin_dato": _huecos(marcas),
+            "horas_a_medias": _a_medias([tuple(f) for f in marcas]),
             "ultima_hora": iso(ultima) if ultima else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": [_umbral_json(f) for f in usados],
@@ -1639,10 +1748,10 @@ REGLA_CAPA = (REGLA_GRANDE + ". Por (vela, nivel): vela = date_bin(marco) del mi
 FUENTE_CAPA = (FUENTE_ORDEN + ". Las horas sin marca dentro de la cinta (desde su primera hora entera) salen de "
                "agrupar la cinta igual, hasta ahora - margen_s; " + FUENTE_CINTA)
 SIN_U = "antes del primer U de orderflow_umbral"
-PERDIDA = "hora perdida: caduco en la cinta sin sumarse a orderflow_orden"
+PERDIDA = "hora perdida: la cinta no llego a dar todas sus ordenes a orderflow_orden"
 FUERA = "hora sin marca en orderflow_orden_hecha y fuera de la cinta"
 EN_CURSO = "despues de ahora - margen_s: la cinta aun puede recibir operaciones de ese tramo"
-MARCAS_CAPA_SQL = "SELECT ts, perdida FROM orderflow_orden_hecha WHERE symbol = $1 AND ts >= $2 AND ts < $3"
+MARCAS_CAPA_SQL = "SELECT ts, perdida, falta FROM orderflow_orden_hecha WHERE symbol = $1 AND ts >= $2 AND ts < $3"
 # La primera hora ENTERA de la cinta del activo, como PRIMERA_ORDEN de app/orderflow.py.
 CINTA_DESDE_SQL = f"""
 SELECT date_bin(interval '1 hour', min(ts) - interval '1 microsecond', '{ORIGEN.isoformat()}'::timestamptz)
@@ -1650,12 +1759,7 @@ SELECT date_bin(interval '1 hour', min(ts) - interval '1 microsecond', '{ORIGEN.
   FROM orderflow_cinta WHERE symbol = $1
 """
 ULTIMO_CAPA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts < $3"
-UMBRALES_CAPA_SQL = """
-SELECT * FROM orderflow_umbral
- WHERE symbol = $1 AND tipo = ANY($2::text[]) AND desde < $4 AND (hasta IS NULL OR hasta > $3)
- ORDER BY tipo, nivel, desde
-"""
-# $3 el tipo de cada venue de $2; $4 el menor U grande del rango (la cinta solo pasa los grupos que pueden llegar);
+# $3 el tipo de cada venue de $2; $4 el menor U grande que rigio en el rango (la cinta solo pasa los grupos que pueden llegar);
 # $5 el paso. El agrupado de la cinta es el de SUMA_ORDEN_SQL: mismo milisegundo, mismo precio_medio. El tipo se pone
 # DESPUES del HAVING (a los pocos grupos que pasan): un join por fila costaba ~10 % del agrupado (P de PR-3b).
 CAPA_SQL = """
@@ -1741,10 +1845,11 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
         p, auto, _, _ = await _paso_resuelto(conn, activo, vs, a, b, minutos, paso, p, base)
         await conn.execute(f"SET LOCAL work_mem = '{TRABAJO_HORAS}'")  # el agrupado de la cinta, en memoria
         marcas_activo = await conn.fetchrow(MARCAS_ORDEN_SQL, activo, b)
-        marcas = {f["ts"]: f["perdida"] for f in await conn.fetch(MARCAS_CAPA_SQL, activo, a - (a - ORIGEN) % HORA, b)}
+        marcadas = await conn.fetch(MARCAS_CAPA_SQL, activo, a - (a - ORIGEN) % HORA, b)
+        marcas = {f["ts"]: f["perdida"] for f in marcadas}
         cinta_desde = await conn.fetchval(CINTA_DESDE_SQL, activo)
         trozos = _fuentes(a, b, marcas, cinta_desde, cerrado, marcas_activo["umbral_desde"])
-        usados = await conn.fetch(UMBRALES_CAPA_SQL, activo, sorted(set(tipos)), a, b)
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, sorted(set(tipos)), list(NIVELES_U), a, b)
         suelo = min((f["usd"] for f in usados if f["nivel"] == "grande"), default=None)
         args: list[Any] = [activo, vs, tipos, suelo, p]
         de_orden = _condicion_ts([t for t in trozos if t[2] == "orden"], args)
@@ -1784,13 +1889,14 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     return {**_cabecera("capa de ordenes grandes del footprint: por vela y nivel, n y USD de ordenes grandes compra y "
                         "venta y cuantas son muy grandes", activo, p, base, vs, None, a, b),
             "marco": marco, "velas_alineadas": "date_bin sobre UTC: cada vela empieza en un multiplo del marco",
-            "definicion": DEFINICION_ORDEN, "regla": REGLA_CAPA, "fuente": FUENTE_CAPA,
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_CAPA + _varios_umbrales(usados), "fuente": FUENTE_CAPA,
             **({"paso_auto": auto} if auto else {}),
             "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "dato_desde": iso(dato_desde) if dato_desde else None,
             "fuentes": [{"desde": iso(x), "hasta": iso(y), "fuente": fuente[f]} for x, y, f in con_dato],
             "tramos_sin_dato": [{"desde": iso(x), "hasta": iso(y), "estado": FALTA_DATO, "motivo": f}
                                 for x, y, f in sin_dato],
+            "horas_a_medias": _a_medias(sorted(tuple(f) for f in marcadas if f["ts"] + HORA <= min(b, cerrado))),  # la que acaba tras el corte no se sabia
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": [{"tipo": f["tipo"], "nivel": f["nivel"], **_umbral_json(f, b)} for f in usados],

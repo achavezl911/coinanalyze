@@ -9,8 +9,11 @@ se le nombran, en ese orden. Lo que una prueba cambia con `cambia` sale tal cual
 import importlib.machinery
 import importlib.util
 import json
+import subprocess
 import sys
+import tempfile
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +29,32 @@ def _carga():
 
 
 p72 = _carga()
+CONTROLES = tuple(sorted(f.stem for f in (ROOT / "harness/checks").glob("K*.sh")))  # los de verdad: una noche entera los trae todos
+_REPO = tempfile.TemporaryDirectory(prefix="puerta72-repo-")
+
+
+def _git(*orden: str, entra: str = "") -> str:
+    fijo = {f"GIT_{q}_{x}": y for q in ("AUTHOR", "COMMITTER") for x, y in (("NAME", "x"), ("EMAIL", "x@x"), ("DATE", "1790000000 +0000"))}
+    return subprocess.run(["git", "-C", _REPO.name, *orden], input=entra, capture_output=True, text=True, check=True, env=fijo | {
+        "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", "HOME": _REPO.name}).stdout.strip()
+
+
+@lru_cache
+def repo_de_mentira() -> Path:
+    """El clon donde puerta72 mira que controles tenia cada release."""
+    _git("init", "-q")
+    return Path(_REPO.name)
+
+
+@lru_cache
+def commit_con(nombres: tuple[str, ...]) -> str:
+    """Un release cuyo harness/checks trae esos K*.sh, su .py de al lado y un control .bash, que no son checks."""
+    repo_de_mentira()
+    hoja = _git("hash-object", "-w", "--stdin")
+    arbol = _git("mktree", entra="".join(f"100755 blob {hoja}\t{n}\n" for n in [*(f"{c}.sh" for c in nombres), "K00-de-al-lado.py", "K00-control.bash"]))
+    for carpeta in ("checks", "harness"):
+        arbol = _git("mktree", entra=f"040000 tree {arbol}\t{carpeta}\n")
+    return _git("commit-tree", arbol, "-m", "x")
 
 
 def ep(texto: str) -> int:
@@ -158,9 +187,10 @@ class Banco:
         self.diaria = [{"symbol": s, "dia": f"2026-12-{d}", "medida": True} for s in p72.VELA for d in range(23, 29)]
         self.serie = [(t + 2, SANO) for t in range(A, B, 60)]
         self.fuera = [(B - 86400, "OK", "subida")]
-        self.noches = {f"2026-12-{d}": [("K01a-espejo", "VERDE"), ("K05-latidos", "VERDE")] for d in (26, 27, 28)}
+        self.noches = {f"2026-12-{d}": [(c, "VERDE") for c in CONTROLES] for d in (26, 27, 28)}
+        self.release: dict[str, tuple[str, ...]] = {}  # noche -> los K*.sh del release que la escribio; por omision, los del arbol
         self.rc_noche = dict.fromkeys(self.noches, "0")
-        self.lista = "# check<TAB>tarea<TAB>hasta<TAB>razon\n"
+        self.lista = self.nomed = "# check<TAB>tarea<TAB>hasta<TAB>razon\n"
         self.cambia: dict[str, object] = {}  # nombre.out -> f(texto) justo antes de correr
 
     # -- lo que se estropea --
@@ -239,11 +269,11 @@ class Banco:
             {"t": None, "venue": v, "symbol": a, "n": 0 if (v, a) in self.sin_cinta else total // 27} for v, a in TODAS if self.ops]
 
     def _tabla(self, fecha: str) -> str:
-        filas = self.noches[fecha]
+        filas, head = self.noches[fecha], commit_con(tuple(self.release.get(fecha, CONTROLES)))
         n = [sum(e == x for _, e in filas) for x in ("VERDE", "ROJO", "NOMED")]
         return "\n".join([
             f"# verify-noche fecha={fecha} inicio={fecha}T06:20:04Z fin={fecha}T06:41:30Z duracion_s=1286 rc={self.rc_noche[fecha]} "
-            "espera_s=0 ocupado=no carga1=0.51/2.10 arbol=main@2ca0fb8b head=2ca0fb8b head_fecha=2026-12-22T01:00:00+00:00 ayer=ok rc=1",
+            "espera_s=0 ocupado=no carga1=0.51/2.10 arbol=main@2ca0fb8b " + f"head={head} head_fecha=2026-12-22T01:00:00+00:00 ayer=ok rc=1",
             *(f"{c}\t{e}\t3\t{e}: lo que dijo" for c, e in filas), f"# resumen {n[0]} {n[1]} {n[2]}"]) + "\n"
 
     def escribe(self) -> None:
@@ -283,10 +313,12 @@ class Banco:
         for fecha in self.noches:
             (self.estado / f"noche/verify-{fecha}.tsv").write_text(self._tabla(fecha), encoding="utf-8")
         (self.tmp / "lista.tsv").write_text(self.lista, encoding="utf-8")
+        (self.tmp / "nomed.tsv").write_text(self.nomed, encoding="utf-8")
 
     def args(self, *extra: str) -> list[str]:
         return ["--hasta", datetime.fromtimestamp(self.b, UTC).isoformat(), "--estado", str(self.estado), "--noche-root",
-                str(self.tmp / "sin-constancia"), "--lista", str(self.tmp / "lista.tsv"), *extra]
+                str(self.tmp / "sin-constancia"), "--lista", str(self.tmp / "lista.tsv"), "--nomed", str(self.tmp / "nomed.tsv"),
+                "--repo", str(repo_de_mentira()), *extra]
 
     def entorno(self) -> dict[str, str]:
         return {"PUERTA72_PROD": str(self.tmp / "prod"), "PUERTA72_PRODSQL": str(self.tmp / "prodsql")}

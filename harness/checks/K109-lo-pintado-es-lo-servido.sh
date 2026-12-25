@@ -6,7 +6,8 @@
 # CDP en un Chromium sin cabeza, como K106. No se lo cree a pies juntillas: cada numero que el contrato dice pintado
 # tiene que estar en el registro de fillText del lienzo, que la sonda intercepta antes de que cargue la pagina.
 # Nueve vistas y cinco brazos, cualquiera lo pone ROJO. En PRODUCCION las vistas se CALCULAN de la base sobre los ultimos
-# cortes, y cada una trae su hueco, su minuto corto y su USD: la que no exista es NO MEDIDO con lo que le falta. En el
+# cortes, y cada una trae su hueco, su minuto corto y su USD. CER-2: si ninguna lo trae todo se mira la que menos le falta y
+# se dice que no juzga; un brazo que no trae ninguna vista es SIN OCASION. En el
 # banco (K109_BASE) son fijas, porque sus celdas estan congeladas:
 #   (P) la pagina pinta su vista, sin excepciones, y pide el footprint de SU hash
 #   (V) pide los venues de UNA familia, la de su hash: dos familias sumadas es ROJO
@@ -15,7 +16,7 @@
 #   (F) lo pintado == lo servido: cada nivel en su fila, sus numeros, el color del delta, el POC, la value area, el
 #       resumen y el ESTADO de cada vela (abierta, hueco, incompleta con cuantos le faltan, vacia, completa)
 #   (D) los desequilibrios pintados == los de la regla de la campana (diagonal x3, minimo la media por nivel, apilado 3)
-# Salida: 0 VERDE · 1 ROJO · 2 NO MEDIDO (sin la pagina: «FALTA DESPLEGAR»; sin Chromium; sin una vista con su hueco).
+# Salida: 0 VERDE · 1 ROJO · 2 NO MEDIDO (sin la pagina: «FALTA DESPLEGAR»; sin Chromium; ninguna vista con su hueco: «SIN OCASION»).
 #
 #   por omision                       PRODUCCION: la pagina por https con el netrc, las celdas por bin/prodsql
 #   K109_BASE=<url> K109_DB=<dsn>     el ARBOL servido ahi (K109-banco.py) y la base de sus celdas

@@ -7,6 +7,7 @@ import logging
 import math
 import signal
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -40,8 +41,17 @@ from app.db import (
     mark_feed_shard_degraded,
     mark_feed_shard_error,
     monitor_service_lock,
+    piezas_enteras,
 )
-from app.escucha import Callados, Escucha, Totales, mensajes
+from app.escucha import (
+    APERTURAS_OPERACIONES,
+    APERTURAS_OTRAS,
+    Callados,
+    Escucha,
+    Reintento,
+    Totales,
+    mensajes,
+)
 from app.guardian import Guardian, base_contesta
 from app.libro_local import BookStats, BookStore, LibrosTarde, now_ms
 from app.logging_setup import configure_logging
@@ -84,6 +94,11 @@ BINANCE_BOOK_STALE_TOTAL = 0
 BINANCE_BOOK_RECONNECT_TOTAL = 0
 WS_RECONNECT_INITIAL_SECONDS = 5.0
 WS_RECONNECT_MAX_SECONDS = 60.0
+# CAP-5 · la conexion de las operaciones de Binance sin un solo mensaje en esto se corta. Medido en la muestra del 2026-12-14: lo mas que
+# callan las tres monedas a la vez en una hora de cinta es 1,1 s, y en 12 h no hay 5 s sin ninguna operacion. Una que conecta y no
+# entrega nada -la trampa del 10-17: aggTrade por /stream- se ve asi en medio minuto, y no pasa por silencio del mercado. Solo cuenta mientras
+# el libro, que va por la otra conexion, siga llegando (_libro_quieto).
+BINANCE_CALLADA_S = 30.0
 
 class BookResyncRequired(RuntimeError):
     pass
@@ -281,9 +296,8 @@ class TradeStore:
         ``grace`` es el colchon que se le da a un minuto ya cerrado para que lleguen sus
         operaciones tardias; con el valor por defecto un bucket no sale de aqui hasta
         M+185 s. Al apagar se llama con grace=0 para llevarse los minutos CERRADOS que
-        aun estan en RAM, que estan completos y solo les faltaba esperar. El minuto en
-        curso no sale nunca: sigue estando a medias y escribirlo lo convertiria de
-        ausencia declarable en cifra silenciosamente incompleta.
+        aun estan en RAM, que estan completos y solo les faltaba esperar; con grace=-60, tambien
+        el que esta en curso (CAP-7).
         """
         cutoff = time.time() - grace
         async with self.lock:
@@ -327,10 +341,13 @@ LAST_TRADE_EVENT = {  # de cuando es la ultima que se leyo, y no cuando se leyo 
     for exchange in ("binance", "bybit")
 }
 LAST_FLUSH = {"trades": 0.0, "books": 0.0, "liquidations": 0.0, "signals": 0.0, "ledger": 0.0, "outcomes": 0.0}
+LIQ_BUFFER: list[tuple[datetime, str, str, str, float, float, float, str, float | None]] = []  # lo que flush_liquidations tiene a medias
 LIQ_DROPPED = 0
 LIQ_FEED_CONNECTED = {"binance": False, "bybit": False}
 LIQ_LOSS_PENDING: dict[str, datetime] = {}
 LIQ_GAP_PENDING: set[tuple[str, str, datetime]] = set()
+LIQ_ILEGIBLES: set[tuple[str, str, datetime]] = set()  # CAP-9: de los pendientes, los que no fueron por la cola: al segundo, uno por moneda
+LIQ_PARADA_S, LIQ_LOTE = 10.0, 1000  # CAP-9: lo que la parada intenta escribir las liquidaciones antes de declararlas, y cuantas por transaccion
 # H-03/P12. El latido de liquidaciones es market_feed_health_shard.updated_at y significa «hasta aqui el
 # feed estaba sano, o su silencio ya esta declarado»: lo pisan la conexion buena (y cada vuelta de monitor()
 # mientras siga conectada), el cierre de una conexion que estaba buena y, tras declarar [latido, ahora),
@@ -347,7 +364,8 @@ LIQ_HEALTH_LOCK = asyncio.Lock()
 # Fase 2 PR 1 (C2): el websocket que trae las liquidaciones de cada venue, para cerrarlo si el canal esta mudo (el
 # bucle reconecta solo). Cada 10 min: la hora recien cerrada se juzga en cuanto la ingesta certifica su agregado.
 LIQ_WS: dict[str, Any] = {}
-# La conexion de operaciones y libro de Binance y, por moneda y canal, cuando trajo algo por ultima vez (corta_binance_mudo).
+# Las dos conexiones de futuros de Binance, «operaciones» y «libro» (CAP-5), y, por moneda y conexion, cuando trajo algo por ultima vez
+# (corta_binance_mudo).
 BINANCE_WS: dict[str, Any] = {}
 BINANCE_OIDO: dict[tuple[str, str], float] = {}
 LIBROS_TARDE = LibrosTarde()  # L73-T: las fotos de Binance fuera de plazo
@@ -509,15 +527,7 @@ async def persist_liquidation_health_snapshot(
                 data_loss=True,
                 ownership=ownership,
             )
-            pending_gaps = sorted(
-                (item for item in LIQ_GAP_PENDING if item[1] == exchange),
-                key=lambda item: (item[2], item[0]),
-            )
-            for symbol, gap_exchange, event_at in pending_gaps:
-                await persist_liquidation_event_loss(
-                    conn, symbol, gap_exchange, event_at, ownership=ownership,
-                )
-                LIQ_GAP_PENDING.discard((symbol, gap_exchange, event_at))
+        await _declara_perdidas(conn, exchange, ownership)
         if connected:
             await _write_liquidation_health(
                 conn, exchange, "ok", "subscription active", ownership=ownership,
@@ -530,28 +540,24 @@ async def persist_liquidation_health_snapshot(
             LIQ_LOSS_PENDING.pop(exchange, None)
 
 
+async def _declara_perdidas(conn: asyncpg.Connection, exchange: str, ownership: ServiceOwnership | None) -> None:
+    for item in sorted((x for x in LIQ_GAP_PENDING if x[1] == exchange), key=lambda x: (x[2], x[0])):
+        ilegible = ("source_failure", "liquidation heard and not stored: unreadable, or read too late to be admitted", timedelta(seconds=1))
+        await persist_liquidation_event_loss(conn, *item, *(ilegible if item in LIQ_ILEGIBLES else ()), ownership=ownership)
+        LIQ_GAP_PENDING.discard(item)
+        LIQ_ILEGIBLES.discard(item)
+
+
 async def persist_liquidation_event_loss(
-    conn: asyncpg.Connection,
-    symbol: str,
-    exchange: str,
-    event_at: datetime,
-    *,
+    conn: asyncpg.Connection, symbol: str, exchange: str, event_at: datetime, evidencia: str = "queue_full",
+    motivo: str = "liquidation event dropped because the persistence queue was full", dura: timedelta = timedelta(microseconds=1), *,
     ownership: ServiceOwnership | None = None,
 ) -> int:
     """Fence the collector generation in the transaction that records event loss."""
     async with fenced_transaction(conn, ownership):
         return await record_event_stream_loss(
-            conn,
-            feed="liquidations",
-            exchange=exchange,
-            market="perpetual",
-            symbol=symbol,
-            start=event_at,
-            end=event_at + timedelta(microseconds=1),
-            evidence_type="queue_full",
-            detection_reason="liquidation event dropped because the persistence queue was full",
-            detection_source="scalp_collector.safe_liq_put",
-        )
+            conn, feed="liquidations", exchange=exchange, market="perpetual", symbol=symbol, start=event_at, end=event_at + dura,
+            evidence_type=evidencia, detection_reason=motivo, detection_source="scalp_collector.safe_liq_put")
 
 
 async def reset_liquidation_feed_health(
@@ -689,7 +695,7 @@ async def drenar_minutos(
     ownership: ServiceOwnership | None = None,
     fin: float | None = None,
 ) -> int:
-    """Vacia a la base los minutos YA CERRADOS antes de que muera el proceso.
+    """Vacia a la base los minutos que quedan en memoria antes de que muera el proceso.
 
     Sin esto, apagar el colector cuesta TRES minutos de futures_trades_agg en todos los
     simbolos y todos los exchanges a la vez: un bucket no es elegible hasta M+185 s
@@ -697,11 +703,10 @@ async def drenar_minutos(
     systemd manda SIGTERM. Medido el 2026-08-25 en 140: 19 despliegues, 33 minutos
     ausentes en 14 rachas, una por despliegue.
 
-    Se llevan solo los minutos CERRADOS. El que estaba en curso al recibir la senal se
-    queda fuera a proposito: esta a medias, y escribirlo lo pasaria de ausencia -que se
-    ve y se puede declarar- a cifra silenciosamente incompleta.
+    CAP-7: tambien el que estaba en curso al recibir la senal, con los segundos que se oyeron, que la fila dice.
+    Sin fila solo quedaba si nadie arrancaba dentro de ese minuto; como en ws_collector.drain_closed_minutes.
     """
-    pendientes = await TRADE_STORE.minute_snapshot(grace=0.0)
+    pendientes = await TRADE_STORE.minute_snapshot(grace=-60.0)
     callados = await TRADE_STORE.callados("minute", pendientes)
     if not pendientes:
         return 0
@@ -727,7 +732,8 @@ async def _write_trade_rows(
     El WHERE del conflicto es la regla «una fila guardada no encoge». Dentro de un proceso cada revision suma, asi que
     una nueva siempre es mayor y entra. Tras un reinicio la memoria vuelve vacia: si llega una operacion de una ventana
     que escribio el proceso anterior, el trozo es menor y la fila se queda como estaba, con SU covered_seconds. En los
-    minutos cuenta tambien covered_seconds: el proceso que no escucho el minuto trae 0 y no pisa al que lo escucho.
+    minutos cuenta tambien covered_seconds: el proceso que no escucho el minuto trae 0 y no pisa al que lo escucho, y entre dos que
+    oyeron cada uno un trozo queda el que oyo mas segundos (CAP-7, como spot_trades_agg.MINUTO_SQL).
     """
     if realtime:
         records = [
@@ -776,10 +782,11 @@ async def _write_trade_rows(
               large_sell_usd=EXCLUDED.large_sell_usd,
               trade_count=EXCLUDED.trade_count,
               covered_seconds=EXCLUDED.covered_seconds
-            WHERE {table}.trade_count <= EXCLUDED.trade_count
-              AND {table}.buy_vol_usd <= EXCLUDED.buy_vol_usd
-              AND {table}.sell_vol_usd <= EXCLUDED.sell_vol_usd
-              AND COALESCE({table}.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
+            WHERE COALESCE({table}.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
+              AND ({table}.covered_seconds < EXCLUDED.covered_seconds
+                OR ({table}.trade_count <= EXCLUDED.trade_count
+                  AND {table}.buy_vol_usd <= EXCLUDED.buy_vol_usd
+                  AND {table}.sell_vol_usd <= EXCLUDED.sell_vol_usd))
             """,
             records,
         )
@@ -880,7 +887,7 @@ def minutos_enteros() -> minuto_entero.Rehace:
     """CAP-4 · los minutos de futures_trades_agg que se dejaron cortos y orderflow oyo enteros (app/minuto_entero.py)."""
     return minuto_entero.Rehace(
         minuto_entero.FUTUROS, {symbol: WS_SYMBOL_MAP[symbol] for symbol in ACTIVE_SYMBOLS}, LARGE_TRADE_THRESHOLD.__getitem__,
-        _minutos_sin_escribir, _write_enteros, _combina_enteros, lambda symbol, exchange, minuto: ESCUCHA[exchange].faltaron(symbol, minuto),
+        _minutos_sin_escribir, _write_enteros, _combina_enteros,
     )
 
 
@@ -1033,7 +1040,7 @@ async def flush_liquidations(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
 ) -> None:
-    buffer: list[tuple[datetime, str, str, str, float, float, float, str, float | None]] = []
+    buffer = LIQ_BUFFER  # del modulo, y no de la tarea: si la parada la corta a medias, drenar_liquidaciones lo tiene (CAP-9)
     while True:
         try:
             item = await asyncio.wait_for(LIQ_QUEUE.get(), timeout=2.0)
@@ -1060,20 +1067,84 @@ async def flush_liquidations(
             await asyncio.sleep(2)
 
 
+async def drenar_liquidaciones(pool: asyncpg.Pool, ownership: ServiceOwnership | None = None) -> int:
+    """CAP-9 · lo ultimo de la parada, junto a drenar_minutos: las liquidaciones oidas y sin escribir. Repetir una que ya entro no la dobla
+    (ON CONFLICT). Lo que la base no acepte en LIQ_PARADA_S se declara, de la primera a la ultima de cada moneda; si tampoco acepta eso,
+    solo queda en el log, y el arranque siguiente lo cubre si el ultimo latido tiene mas de LIQ_OUTAGE_TOPE."""
+    filas = [*LIQ_BUFFER, *(LIQ_QUEUE.get_nowait() for _ in range(LIQ_QUEUE.qsize()))]
+    LIQ_BUFFER.clear()
+    plazo, hechas = time.monotonic() + LIQ_PARADA_S, 0
+    while hechas < len(filas) and (queda := plazo - time.monotonic()) > 0:
+        try:
+            async with asyncio.timeout(queda), pool.acquire() as conn, fenced_transaction(conn, ownership):
+                await LR.inserta(conn, filas[hechas:hechas + LIQ_LOTE])
+            hechas += LIQ_LOTE
+        except ServiceOwnershipLost:
+            raise
+        except Exception:
+            LOGGER.exception("scalp_drain_liquidations_failed pending=%d", len(filas) - hechas)
+            await asyncio.sleep(0.2)
+    tramos: dict[tuple[str, str], list[datetime]] = {}
+    for ts, symbol, exchange, *_ in filas[hechas:]:
+        tramos.setdefault((symbol, exchange), []).append(ts)
+    if tramos:
+        LOGGER.error("liquidation_stop_lost n=%d de %s a %s", len(filas) - hechas, *(f(f(t) for t in tramos.values()) for f in (min, max)))
+    if tramos or LIQ_GAP_PENDING:
+        async with pool.acquire() as conn, fenced_transaction(conn, ownership):  # tambien las que monitor() no llego a declarar
+            for (symbol, exchange), ts in tramos.items():
+                await persist_liquidation_event_loss(
+                    conn, symbol, exchange, min(ts), "collector_outage", "liquidations heard and not written when the collector stopped: "
+                    "the database did not accept them in time", max(ts) - min(ts) + timedelta(microseconds=1), ownership=ownership)
+            for exchange in LIQ_FEED_CONNECTED:
+                await _declara_perdidas(conn, exchange, ownership)
+    return min(hechas, len(filas))
+
+
 async def binance_loop() -> None:
+    """Las operaciones de los futuros de Binance, y nada mas, por su conexion (CAP-5).
+
+    Con el libro y las ejecuciones de una en una (@trade) por la misma, la bolsa la cortaba en las rafagas (1006) y se perdian de 8 a 15 s de lo
+    mas movido: 10 veces el 2026-12-24 entre las 14:50Z y las 16:08Z. Por que cortaba no esta probado (CAP5-N4): la conexion va comprimida, y
+    asi en la peor rafaga eran unos 60 KB/s. aggTrade trae el mismo volumen en la tercera parte de los mensajes y es lo que cuentan orderflow y
+    Bybit: una operacion es una orden que se cruza a un precio.
+    SOLO por /market/stream: por /stream conecta y no entrega aggTrade (medido el 2026-10-17)."""
+    def corta() -> None:
+        ESCUCHA["binance"].corte()
+        mark_exchange_disconnected("binance")
+
+    corta()  # hasta la primera operacion no se ha oido nada
+    await _binance_ws("operaciones", BINANCE_MARKET_STREAM_BASE, ("aggTrade",), ESCUCHA["binance"], corta, APERTURAS_OPERACIONES,
+                      BINANCE_CALLADA_S, _libro_quieto)
+
+
+def _libro_quieto() -> bool:
+    """¿Tampoco el libro trae nada? Entonces esta parada la bolsa -un mantenimiento, un paron de su motor- y no el canal de operaciones: cortarlo
+    quitaba al minuto unos segundos que si se oyeron, y a la vuelta podia no haber conexion. Queda el plazo de corta_binance_mudo. Tambien si
+    el libro esta cortado: no prueba nada, y el latido ya lo dice."""
+    return time.monotonic() - max((t for (_, de), t in BINANCE_OIDO.items() if de == "libro"), default=-math.inf) > BINANCE_CALLADA_S / 2
+
+
+async def binance_libro_loop() -> None:
+    """El libro de los futuros de Binance, por la suya: ni cortado ni tarde toca las operaciones."""
+    # forceOrder queda suscrito aqui A PROPOSITO aunque binance_market_loop() ya
+    # lo cubre en el endpoint /market: si el legacy vuelve a emitir no perdemos
+    # liquidaciones, y si emiten los dos el INSERT deduplica por (exchange,event_id).
+    # Su Escucha no cuenta segundos de nadie: es la que dice en el corte cuanto llevaba callada.
+    await _binance_ws("libro", BINANCE_STREAM_BASE, ("depth10@100ms", "forceOrder"), Escucha("binance"), LIBROS_TARDE.corte, APERTURAS_OTRAS)
+
+
+async def _binance_ws(
+    conexion: str, base: str, canales: tuple[str, ...], escucha: Escucha, corta: Callable[[], None], aperturas: int,
+    callada: float | None = None, parada: Callable[[], bool] | None = None,
+) -> None:
+    """Una de las dos conexiones de futuros de Binance, siempre abierta. `corta`: lo que deja de valer cuando se corta."""
     global BINANCE_BOOK_RECONNECT_TOTAL
-    pairs = [FUTURES_PAIR_MAP[s].lower() for s in ACTIVE_SYMBOLS]
-    streams: list[str] = []
-    for pair in pairs:
-        # forceOrder queda suscrito aqui A PROPOSITO aunque binance_market_loop() ya
-        # lo cubre en el endpoint /market: si el legacy vuelve a emitir no perdemos
-        # liquidaciones, y si emiten los dos el INSERT deduplica por (exchange,event_id).
-        streams.extend([f"{pair}@trade", f"{pair}@depth10@100ms", f"{pair}@forceOrder"])
-    url = BINANCE_STREAM_BASE + "/".join(streams)
-    backoff = WS_RECONNECT_INITIAL_SECONDS
-    ESCUCHA["binance"].corte()  # hasta la primera operacion no se ha oido nada
+    streams = [f"{FUTURES_PAIR_MAP[s].lower()}@{canal}" for s in ACTIVE_SYMBOLS for canal in canales]
+    url = base + "/".join(streams)
+    reintento = Reintento(WS_RECONNECT_INITIAL_SECONDS, WS_RECONNECT_MAX_SECONDS, aperturas)
     while True:
         started = time.monotonic()
+        reintento.abre()
         try:
             # open_timeout=30 y no el default de 10 s de websockets. Desde el 2026-09-02 13Z el
             # laboratorio pierde el 35-50 % de los handshakes hacia AWS ap-northeast-1 y el
@@ -1084,42 +1155,41 @@ async def binance_loop() -> None:
             async with websockets.connect(
                 url, open_timeout=30, ping_interval=20, ping_timeout=None, max_size=2_000_000
             ) as ws:
-                LOGGER.info("binance_futures_connected streams=%d", len(streams))
-                BINANCE_WS["ws"] = ws
-                BINANCE_OIDO.update({(s, canal): time.monotonic() for s in ACTIVE_SYMBOLS for canal in ("operaciones", "libro")})
-                async for raw in mensajes(ws):
-                    ESCUCHA["binance"].mensaje()
+                LOGGER.info("binance_futures_connected streams=%d conexion=%s", len(streams), conexion)
+                BINANCE_WS[conexion] = ws
+                reintento.conecta()
+                BINANCE_OIDO.update({(s, conexion): time.monotonic() for s in ACTIVE_SYMBOLS})
+                async for raw in mensajes(ws, callada, parada):
+                    escucha.mensaje()
                     if time.monotonic() - started > SETTINGS.BINANCE_BOOK_FORCE_RECONNECT_SECONDS:
-                        BINANCE_BOOK_RECONNECT_TOTAL += 1
-                        await BOOK_STORE.drop_exchange("binance")
-                        raise BookResyncRequired("scheduled Binance book reconnect/resync")
-                    backoff = WS_RECONNECT_INITIAL_SECONDS
+                        BINANCE_BOOK_RECONNECT_TOTAL += conexion == "libro"  # la cifra servida es la del libro
+                        raise BookResyncRequired("scheduled Binance reconnect")
+                    reintento.llega()
                     await handle_binance(json.loads(raw))
-                LOGGER.warning("binance_futures_disconnected error=- code=%s retry=%.1fs", ESCUCHA["binance"].cierre(ws=ws), backoff)
+                LOGGER.warning("binance_futures_disconnected error=- code=%s retry=%.1fs conexion=%s",
+                               escucha.cierre(ws=ws), reintento.espera(), conexion)
         except asyncio.CancelledError:
-            LIBROS_TARDE.corte()
-            ESCUCHA["binance"].corte()
+            corta()
             raise
         except BookResyncRequired as exc:
-            LOGGER.warning("binance_futures_resync reason=%s code=%s retry=%.1fs", exc, ESCUCHA["binance"].cierre(exc), backoff)
+            LOGGER.warning("binance_futures_resync reason=%s code=%s retry=%.1fs conexion=%s",
+                           exc, escucha.cierre(exc), reintento.espera(), conexion)
         except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
             # Sin el codigo no se puede saber si nos cerro Binance -1008 policy, 1013 try
             # again- o si se cayo la red -1006 sin trama de cierre-, y una prediccion sobre
             # cinco ConnectionClosedError quedo INMEDIBLE por eso. Lo dice Escucha.cierre, con
             # quien cerro y lo que llevaba callado (LR10-S).
             LOGGER.warning(
-                "binance_futures_disconnected error=%s code=%s retry=%.1fs",
-                type(exc).__name__, ESCUCHA["binance"].cierre(exc), backoff,
+                "binance_futures_disconnected error=%s code=%s retry=%.1fs conexion=%s",
+                type(exc).__name__, escucha.cierre(exc), reintento.espera(), conexion,
             )
         except Exception:
-            LOGGER.exception("binance_futures_ws_error retry=%.1fs", backoff)
-        BINANCE_WS.clear()
-        LIBROS_TARDE.corte()
-        await BOOK_STORE.drop_exchange("binance")
-        ESCUCHA["binance"].corte()
-        mark_exchange_disconnected("binance")
-        await asyncio.sleep(backoff)
-        backoff = min(backoff * 2, WS_RECONNECT_MAX_SECONDS)
+            LOGGER.exception("binance_futures_ws_error retry=%.1fs conexion=%s", reintento.espera(), conexion)
+        BINANCE_WS.pop(conexion, None)
+        corta()
+        if conexion == "libro":
+            await BOOK_STORE.drop_exchange("binance")
+        await asyncio.sleep(reintento.espera())
 
 
 async def handle_binance(message: dict[str, Any]) -> None:
@@ -1130,18 +1200,18 @@ async def handle_binance(message: dict[str, Any]) -> None:
     symbol = PAIR_SYMBOL_MAP.get(pair)
     if not symbol or symbol not in ACTIVE_SYMBOL_SET:
         return
-    if event_type in {"aggTrade", "trade"}:
+    if event_type == "aggTrade":
         BINANCE_OIDO[(symbol, "operaciones")] = time.monotonic()
         parsed = valid_trade(data.get("p"), data.get("q"), data.get("T") or data.get("E"))
         if parsed is None:  # tambien las que no son de mercado gastan su numero, y de esas no falta nada (CIN2-N4)
-            ESCUCHA["binance"].numera(symbol, data.get("t"), data.get("T") or data.get("E"), oido.sin_volumen(data.get("p"), data.get("q")))
+            ESCUCHA["binance"].numera(symbol, data.get("a"), data.get("T") or data.get("E"), oido.sin_volumen(data.get("p"), data.get("q")))
             ESCUCHA["binance"].tira(symbol, data.get("p"), data.get("q"), data.get("T") or data.get("E"))
             return
         price, qty, event_ms = parsed
         # Binance m=True means buyer is maker, so taker aggressor is sell.
         is_buy = not bool(data.get("m"))
         await TRADE_STORE.add(symbol, "binance", event_ms, price, qty, is_buy)
-        ESCUCHA["binance"].oye(symbol, event_ms, data.get("t", ""))
+        ESCUCHA["binance"].oye(symbol, event_ms, data.get("a", ""))
         LAST_TRADE_EVENT[clave] = oido.reloj_de(event_ms, LAST_TRADE_EVENT[clave := (symbol, "binance")])
     elif "depth" in stream:
         global BINANCE_BOOK_STALE_TOTAL
@@ -1159,12 +1229,11 @@ async def handle_binance(message: dict[str, Any]) -> None:
         lag_s = (reception_ms - ts_ms) / 1000
         if ts_ms > 0 and lag_s > SETTINGS.BINANCE_BOOK_MAX_EVENT_LAG_SECONDS:
             # L73-T: tarde. depth10 es una foto entera y la siguiente la sustituye: no hay nada que volver a pedir. Esta moneda se queda
-            # sin libro hasta su primera foto dentro del plazo, y la conexion sigue: por ella vienen tambien las operaciones, y cortarla
-            # tiraba las que quedaban en el socket (151 veces en siete dias).
+            # sin libro hasta su primera foto dentro del plazo, y la conexion sigue: por ella vienen tambien los de las otras.
             BINANCE_BOOK_STALE_TOTAL += LIBROS_TARDE.tarde(symbol, lag_s)
             await BOOK_STORE.drop(symbol, "binance")
             return
-        if ts_ms <= 0 or lag_s < 0:
+        if (hora := oido.hora_del_libro(ts_ms, reception_ms)) is None:
             BINANCE_BOOK_STALE_TOTAL += 1
             LOGGER.warning(
                 "binance_orderbook_invalid_event_time symbol=%s lag_seconds=%.3f",
@@ -1175,13 +1244,14 @@ async def handle_binance(message: dict[str, Any]) -> None:
             raise BookResyncRequired(
                 f"invalid Binance orderbook event time for {symbol}"
             )
-        await BOOK_STORE.set_snapshot(symbol, "binance", bids, asks, ts_ms)
+        await BOOK_STORE.set_snapshot(symbol, "binance", bids, asks, hora)
         if LIBROS_TARDE.ratos:
             LIBROS_TARDE.a_tiempo(symbol)
     elif event_type == "forceOrder":
         order = data.get("o") or {}
         parsed = valid_trade(order.get("p") or order.get("ap"), order.get("q"), order.get("T") or data.get("E"))
         if parsed is None:
+            liq_ilegible(symbol, "binance", order.get("p") or order.get("ap"), order.get("q"), order.get("T") or data.get("E"))
             return
         price, qty, event_ms = parsed
         order_side = str(order.get("S", "")).upper()
@@ -1195,7 +1265,7 @@ async def handle_binance(message: dict[str, Any]) -> None:
         avg_price = precio_ejecutado(order.get("ap"))
         await safe_liq_put((datetime.fromtimestamp(event_ms / 1000, UTC), symbol, "binance", side, price * qty, price, qty, event_id,
                             avg_price))
-    elif stream.endswith("@trade"):  # por el canal de operaciones y sin decir que lo es: no es silencio de esa moneda (COMB1)
+    elif stream.endswith("@aggTrade"):  # por el canal de operaciones y sin decir que lo es: no es silencio de esa moneda (COMB1)
         ESCUCHA["binance"].tira(symbol, data.get("p"), data.get("q"), data.get("T") or data.get("E"))
 
 
@@ -1204,11 +1274,12 @@ async def binance_market_loop(
     ownership: ServiceOwnership | None = None,
 ) -> None:
     """Liquidaciones Binance. Las URLs legacy se decomisaron el 2026-04-23: forceOrder
-    solo emite en el endpoint /market nuevo; trade/depth siguen en la conexion legacy."""
+    solo emite en el endpoint /market nuevo; el libro sigue en la conexion legacy."""
     pairs = [FUTURES_PAIR_MAP[s].lower() for s in ACTIVE_SYMBOLS]
     url = BINANCE_MARKET_STREAM_BASE + "/".join(f"{p}@forceOrder" for p in pairs)
-    backoff = WS_RECONNECT_INITIAL_SECONDS
+    reintento = Reintento(WS_RECONNECT_INITIAL_SECONDS, WS_RECONNECT_MAX_SECONDS, APERTURAS_OTRAS)
     while True:
+        reintento.abre()
         try:
             async with websockets.connect(url, ping_interval=20, ping_timeout=None, max_size=2_000_000) as ws:
                 LIQ_WS["binance"] = ws
@@ -1222,7 +1293,7 @@ async def binance_market_loop(
                 )
                 LOGGER.info("binance_market_connected streams=%d", len(pairs))
                 async for raw in mensajes(ws):
-                    backoff = WS_RECONNECT_INITIAL_SECONDS
+                    reintento.llega()
                     await handle_binance(json.loads(raw))
         except asyncio.CancelledError:
             LIQ_FEED_CONNECTED["binance"] = False
@@ -1237,9 +1308,9 @@ async def binance_market_loop(
         except ServiceOwnershipLost:
             raise
         except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
-            LOGGER.warning("binance_market_disconnected error=%s retry=%.1fs", type(exc).__name__, backoff)
+            LOGGER.warning("binance_market_disconnected error=%s retry=%.1fs", type(exc).__name__, reintento.espera())
         except Exception:
-            LOGGER.exception("binance_market_ws_error retry=%.1fs", backoff)
+            LOGGER.exception("binance_market_ws_error retry=%.1fs", reintento.espera())
         LIQ_WS.pop("binance", None)
         LIQ_FEED_CONNECTED["binance"] = False
         await persist_liquidation_feed_state(
@@ -1249,8 +1320,7 @@ async def binance_market_loop(
             "forceOrder connection closed",
             ownership=ownership,
         )
-        await asyncio.sleep(backoff)
-        backoff = min(backoff * 2, WS_RECONNECT_MAX_SECONDS)
+        await asyncio.sleep(reintento.espera())
 
 
 async def bybit_loop(
@@ -1261,9 +1331,10 @@ async def bybit_loop(
     args = []
     for pair in pairs:
         args.extend([f"publicTrade.{pair}", f"orderbook.50.{pair}", f"allLiquidation.{pair}"])
-    backoff = WS_RECONNECT_INITIAL_SECONDS
+    reintento = Reintento(WS_RECONNECT_INITIAL_SECONDS, WS_RECONNECT_MAX_SECONDS)
     ESCUCHA["bybit"].corte()  # hasta la primera operacion no se ha oido nada
     while True:
+        reintento.abre()
         try:
             async with websockets.connect(BYBIT_LINEAR_WS, ping_interval=20, ping_timeout=None, max_size=2_000_000) as ws:
                 LIQ_WS["bybit"] = ws
@@ -1271,7 +1342,7 @@ async def bybit_loop(
                 LOGGER.info("bybit_linear_connected topics=%d", len(args))
                 async for raw in mensajes(ws):
                     ESCUCHA["bybit"].mensaje()
-                    backoff = WS_RECONNECT_INITIAL_SECONDS
+                    reintento.llega()
                     message = json.loads(raw)
                     if message.get("op") == "subscribe":
                         if message.get("success") is True:
@@ -1294,7 +1365,7 @@ async def bybit_loop(
                             )
                         continue
                     await handle_bybit(message)
-                LOGGER.warning("bybit_linear_disconnected error=- code=%s retry=%.1fs", ESCUCHA["bybit"].cierre(ws=ws), backoff)
+                LOGGER.warning("bybit_linear_disconnected error=- code=%s retry=%.1fs", ESCUCHA["bybit"].cierre(ws=ws), reintento.espera())
         except asyncio.CancelledError:
             ESCUCHA["bybit"].corte()
             LIQ_FEED_CONNECTED["bybit"] = False
@@ -1309,13 +1380,13 @@ async def bybit_loop(
         except ServiceOwnershipLost:
             raise
         except BookResyncRequired as exc:
-            LOGGER.warning("bybit_linear_resync reason=%s code=%s retry=%.1fs", exc, ESCUCHA["bybit"].cierre(exc), backoff)
+            LOGGER.warning("bybit_linear_resync reason=%s code=%s retry=%.1fs", exc, ESCUCHA["bybit"].cierre(exc), reintento.espera())
         except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
             LOGGER.warning(
-                "bybit_linear_disconnected error=%s code=%s retry=%.1fs", type(exc).__name__, ESCUCHA["bybit"].cierre(exc), backoff
+                "bybit_linear_disconnected error=%s code=%s retry=%.1fs", type(exc).__name__, ESCUCHA["bybit"].cierre(exc), reintento.espera()
             )
         except Exception:
-            LOGGER.exception("bybit_linear_ws_error retry=%.1fs", backoff)
+            LOGGER.exception("bybit_linear_ws_error retry=%.1fs", reintento.espera())
         LIQ_WS.pop("bybit", None)
         LIQ_FEED_CONNECTED["bybit"] = False
         await persist_liquidation_feed_state(
@@ -1328,8 +1399,7 @@ async def bybit_loop(
         await BOOK_STORE.drop_exchange("bybit")
         ESCUCHA["bybit"].corte()
         mark_exchange_disconnected("bybit")
-        await asyncio.sleep(backoff)
-        backoff = min(backoff * 2, WS_RECONNECT_MAX_SECONDS)
+        await asyncio.sleep(reintento.espera())
 
 
 def parse_sequence(value: object) -> int | None:
@@ -1388,7 +1458,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
             raise BookResyncRequired(
                 f"invalid Bybit orderbook event timestamp for {symbol}"
             ) from None
-        if ts_ms <= 0 or ts_ms > reception_ms:
+        if (hora := oido.hora_del_libro(ts_ms, reception_ms)) is None:
             await BOOK_STORE.drop_exchange("bybit")
             raise BookResyncRequired(
                 f"invalid Bybit orderbook event time for {symbol}"
@@ -1406,7 +1476,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
                 "bybit",
                 bids,
                 asks,
-                ts_ms,
+                hora,
                 update_id=update_id,
                 cross_seq=cross_seq,
             )
@@ -1416,7 +1486,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
                 "bybit",
                 bids,
                 asks,
-                ts_ms,
+                hora,
                 update_id=update_id,
                 cross_seq=cross_seq,
             ):
@@ -1432,6 +1502,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
         for liq in liqs:
             parsed = valid_trade(liq.get("p"), liq.get("v") or liq.get("qty"), liq.get("T") or message.get("ts"))
             if parsed is None:
+                liq_ilegible(symbol, "bybit", liq.get("p"), liq.get("v") or liq.get("qty"), liq.get("T") or message.get("ts"))
                 continue
             price, qty, event_ms = parsed
             side = bybit_liquidated_position_side(liq.get("S"))
@@ -1441,6 +1512,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
                     symbol,
                     liq.get("S"),
                 )
+                liq_ilegible(symbol, "bybit", price, qty, event_ms)
                 continue
             raw_side = str(liq.get("S", "")).upper()
             event_id = str(liq.get("id") or f"{symbol}:{event_ms}:{raw_side}:{price}:{qty}")
@@ -1450,6 +1522,21 @@ async def handle_bybit(message: dict[str, Any]) -> None:
             # avg_price NULL: la pagina busca la ejecucion en la cinta de bybit_linear.
             await safe_liq_put((datetime.fromtimestamp(event_ms / 1000, UTC), symbol, "bybit", side, price * qty, price, qty, event_id,
                                 None))
+
+
+def liq_ilegible(symbol: str, exchange: str, precio: object, cantidad: object, ts_ms: object) -> None:
+    """CAP-9 · una liquidacion que llego y no se guarda. Su segundo se declara; con una fecha que no se cree (como en Escucha.tira), el de
+    ahora. A precio o cantidad 0 no falta nada."""
+    if oido.sin_volumen(precio, cantidad):
+        return
+    try:
+        hora = int(ts_ms) // 1000  # type: ignore[call-overload]
+    except (TypeError, ValueError, OverflowError):
+        hora = 0
+    item = (symbol, exchange, datetime.fromtimestamp(hora if abs(hora - time.time()) < oido.PODA_SEGUNDOS else int(time.time()), UTC))
+    LIQ_GAP_PENDING.add(item)
+    LIQ_ILEGIBLES.add(item)
+    LOGGER.warning("liquidation_unreadable symbol=%s exchange=%s price=%r qty=%r ts=%r", symbol, exchange, precio, cantidad, ts_ms)
 
 
 async def safe_liq_put(item: tuple[datetime, str, str, str, float, float, float, str, float | None]) -> None:
@@ -1617,25 +1704,21 @@ async def monitor(
         book_lags = await BOOK_STORE.symbol_exchange_lags()
         expected = set(LAST_TRADE_EVENT)
         rt_buckets, minute_buckets = await TRADE_STORE.size()
-        detail = ";".join([
-            ",".join(
-                f"trade_{exchange}_{symbol.split('USDT')[0]}:{lag}s"
-                for (symbol, exchange), lag in sorted(feed_lags.items())
-            ),
-            ",".join(f"flush_{k}:{v}s" for k, v in flush_lags.items()),
-            ",".join(
-                f"book_{exchange}_{symbol.split('USDT')[0]}:{lag}s"
-                for (symbol, exchange), lag in sorted(book_lags.items())
-            ),
-            f"liq_queue:{LIQ_QUEUE.qsize()}",
+        # Los contadores que publica /metrics, delante de los retrasos: con las tres monedas no cabe todo (FIN1-N5).
+        piezas = [
+            f"symbols={','.join(ACTIVE_SYMBOLS) or 'none'}",
             f"liq_dropped:{LIQ_DROPPED}",
-            f"trade_buckets_rt:{rt_buckets}",
-            f"trade_buckets_minute:{minute_buckets}",
             f"trade_dropped_buckets:{TRADESTORE_DROPPED_BUCKETS}",
             f"trade_dropped_trades:{TRADESTORE_DROPPED_TRADES}",
             f"binance_book_stale:{BINANCE_BOOK_STALE_TOTAL}",
             f"binance_reconnects:{BINANCE_BOOK_RECONNECT_TOTAL}",
-        ])[:500]
+            f"trade_buckets_rt:{rt_buckets}",
+            f"trade_buckets_minute:{minute_buckets}",
+            f"liq_queue:{LIQ_QUEUE.qsize()}",
+            *(f"flush_{k}:{v}s" for k, v in flush_lags.items()),
+            *(f"trade_{exchange}_{symbol.split('USDT')[0]}:{lag}s" for (symbol, exchange), lag in sorted(feed_lags.items())),
+            *(f"book_{exchange}_{symbol.split('USDT')[0]}:{lag}s" for (symbol, exchange), lag in sorted(book_lags.items())),
+        ]
         feed_ok = all_expected_fresh(feed_lags, expected, 90)
         outcomes_ok = (
             not owns_global_cleanup(SETTINGS.COLLECTOR_SHARD_INDEX)
@@ -1660,7 +1743,7 @@ async def monitor(
             or (feed_ok and flush_ok and queue_ok and book_ok and store_ok)
             else "degraded"
         )
-        detalle = f"{atrasada + ';' if atrasada else ''}symbols={','.join(ACTIVE_SYMBOLS) or 'none'};{detail}"[:500]
+        detalle = piezas_enteras([atrasada, *piezas] if atrasada else piezas)
         try:
             async with pool.acquire() as conn:
                 # Certificacion atrasada: «degraded» solo la fila de ESTE proceso (scalp:0/1), que ven healthz, el vigia y K05. La
@@ -1690,20 +1773,22 @@ async def monitor(
 
 
 async def corta_binance_mudo() -> bool:
-    """Cierra la conexion de futuros de Binance si uno de sus canales lleva BINANCE_MUDO_S callado; su bucle reconecta solo.
+    """Cierra la conexion de futuros de Binance en la que una moneda lleva BINANCE_MUDO_S callada; su bucle reconecta solo. La otra sigue.
 
     El plazo del pong solo ve una conexion muerta. Con ella viva, las operaciones o el libro de una moneda podian callar, y lo curaba de
     paso el corte de cada hora. Lo normal son cientos de mensajes por minuto en cada uno."""
-    ws = BINANCE_WS.get("ws")
-    callados = sorted(f"{s}:{canal}" for (s, canal), t in BINANCE_OIDO.items() if time.monotonic() - t > BINANCE_MUDO_S)
-    if ws is None or not callados:
-        return False
-    LOGGER.warning("binance_futures_canal_mudo canales=%s", ",".join(callados))
-    try:
-        await asyncio.wait_for(ws.close(), timeout=15)
-    except Exception:
-        LOGGER.exception("binance_futures_canal_mudo_no_cierra")
-    return True
+    cortada = False
+    for conexion, ws in list(BINANCE_WS.items()):
+        callados = sorted(f"{s}:{de}" for (s, de), t in BINANCE_OIDO.items() if de == conexion and time.monotonic() - t > BINANCE_MUDO_S)
+        if not callados:
+            continue
+        LOGGER.warning("binance_futures_canal_mudo canales=%s", ",".join(callados))
+        cortada = True
+        try:
+            await asyncio.wait_for(ws.close(), timeout=15)
+        except Exception:
+            LOGGER.exception("binance_futures_canal_mudo_no_cierra")
+    return cortada
 
 
 async def vigila_canal_mudo(
@@ -1853,6 +1938,7 @@ async def _corre(guardia: Guardian) -> None:
         tasks.extend(
             (
                 asyncio.create_task(binance_loop()),
+                asyncio.create_task(binance_libro_loop()),
                 asyncio.create_task(binance_market_loop(pool, service_lock)),
                 asyncio.create_task(bybit_loop(pool, service_lock)),
                 asyncio.create_task(flush_trades(pool, service_lock, guardia)),
@@ -1897,10 +1983,11 @@ async def _corre(guardia: Guardian) -> None:
             await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), timeout=10)
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await trabajo
-        try:
-            await drenar_minutos(pool, service_lock, fin=parando)
-        except Exception:
-            LOGGER.exception("scalp_drain_failed")
+        # A la vez, cada uno con su conexion: una tabla bloqueada no deja al otro sin tiempo (PARADA_S, 25 de los 30 s de systemd).
+        for r in await asyncio.gather(drenar_minutos(pool, service_lock, fin=parando), drenar_liquidaciones(pool, service_lock),
+                                      return_exceptions=True):
+            if isinstance(r, BaseException):
+                LOGGER.error("scalp_drain_failed", exc_info=r)
         await pool.close()
         await service_lock.close()
 

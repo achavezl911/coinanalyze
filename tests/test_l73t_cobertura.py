@@ -43,6 +43,9 @@ class Conn:
     async def executemany(self, _sql, filas):
         self.fotos += filas
 
+    async def fetchval(self, _sql, *_a):  # CAP-9: que transaccion es; aqui todas confirman
+        return None
+
     async def execute(self, sql, *a):
         if "INSERT INTO libro_cobertura" in sql:
             for ts, venue, activo, *resto in zip(*a, strict=True):
@@ -219,6 +222,8 @@ async def test_repetido_y_desordenado():
         for a in ("BTC", "ETH", "SOL"):
             for _ in range(2 if a == "ETH" else 1):
                 m.llega(a, M - 5 + i / 2 - (3600 if a == "SOL" and i == 40 else 0), M - 5 + i / 2, "delta" if i else "snapshot")
+    for lib in m.libros.values():
+        m.alm.n_fotos[lib.venue, lib.activo, M] = 12  # CAP-10: aqui no corre el fotografo, y sin fotos no hay 60 s
     await lb.vuelca(m.conn, None, m.alm, list(m.libros.values()), M + 62.5, m.inicio, m.salud)
     assert (m.dice("BTC"), m.dice("ETH")) == (60, 60) and 58 <= m.dice("SOL") <= 59
 

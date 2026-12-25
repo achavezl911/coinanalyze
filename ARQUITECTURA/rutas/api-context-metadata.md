@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `context_metadata_endpoint` · `app/rutas/contexto.py:305` (cuerpo hasta la 308) · decorador en la linea 304.
+Handler `context_metadata_endpoint` · `app/rutas/contexto.py:307` (cuerpo hasta la 310) · decorador en la linea 306.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `context_metadata_endpoint` · `app/rutas/contexto.py:305` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `calc_version` | literal en app/scalp_logic.py:3971 |
-| `feeds` | literal en app/scalp_logic.py:3973 |
-| `generated_at` | literal en app/scalp_logic.py:3972 |
-| `note` | literal en app/scalp_logic.py:3975 |
-| `symbol` | literal en app/scalp_logic.py:3970 |
-| `venues_note` | literal en app/scalp_logic.py:3974 |
+| `calc_version` | literal en app/scalp_logic.py:3638 |
+| `feeds` | literal en app/scalp_logic.py:3640 |
+| `generated_at` | literal en app/scalp_logic.py:3639 |
+| `note` | literal en app/scalp_logic.py:3642 |
+| `symbol` | literal en app/scalp_logic.py:3637 |
+| `venues_note` | literal en app/scalp_logic.py:3641 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -41,8 +41,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.context_metadata` — `app/scalp_logic.py:3946`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.context_metadata` — `app/scalp_logic.py:3614`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
 
@@ -56,7 +56,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -66,9 +66,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | — | `tests/test_range_validate.py:170` |
+| **tests** | — | `tests/test_range_validate.py:170`, `tests/test_rutas_marcadas.py:143` |
 
-**Nadie la llama.** Sus 1 rastros son todos MENCION -comentario,
+**Nadie la llama.** Sus 2 rastros son todos MENCION -comentario,
 docstring o documento-. Es la forma del patron que en esta casa se ha repetido
 nueve veces: algo de lo que se habla y nadie ejecuta. **Merece una mirada.**
 

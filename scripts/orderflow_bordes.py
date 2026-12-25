@@ -151,13 +151,30 @@ def _caben(ops: Iterable[OF.Op], filas: list, paso: Decimal, minuto: datetime, c
     return n, 59
 
 
+SALTA = timedelta(minutes=10)     # volver a abrir el fichero y llegar hasta el minuto cuesta menos que interpretar esto
+
+
+def _por_tramos(grupo: list[datetime]) -> Iterator[list[datetime]]:
+    """CER-1 · los minutos de un dia, juntos solo si entre uno y el siguiente hay SALTA o menos. De un fichero con indice (DiasUsdm._ops) lo de
+    en medio se salta sin entenderlo; leido seguido, de dos minutos sueltos se interpretaba todo el dia. Medido con el de ETH del
+    2026-12-19 (1,07 millones de operaciones) y seis minutos sueltos: 32,7 s de procesador antes y 6,5 asi, con lo mismo leido."""
+    a = 0
+    for i in range(1, len(grupo)):
+        if grupo[i] - grupo[i - 1] > SALTA:
+            yield grupo[a:i]
+            a = i
+    yield grupo[a:]
+
+
 def _de_la_fuente(red: Any, dias: R.DiasUsdm, venue: str, activo: str, minutos: list[datetime], paso: Decimal,
                   ahora: datetime, fichero: bool = False) -> Iterator[tuple[datetime, R.Acum, list[OF.Op]]]:
     """Los minutos pedidos, con sus operaciones en orden. De un fichero diario se lee cada dia una vez; de una API, minuto a minuto.
     `fichero`: del fichero diario, aunque la API de su venue tambien los tenga."""
     api = not fichero and venue not in R.URL_BYBIT and venue not in R.SIN_CUENTA and (venue != "binance_usdm" or minutos[0] >= ahora - R.API_USDM)
     quiere = set(minutos)
-    for grupo in [[m] for m in minutos] if api else R._por_dias(minutos, venue):
+    # El de Bybit no tiene indice, y cada lectura lo vuelve a bajar: ese dia, de una vez
+    grupos = [[m] for m in minutos] if api else R._por_dias(minutos, venue)
+    for grupo in grupos if api or venue in R.URL_BYBIT else (t for g in grupos for t in _por_tramos(g)):
         suyas: dict[int, list[OF.Op]] = {int(m.timestamp()): [] for m in grupo}
 
         def anota(ops: Iterable[OF.Op | R.Nota], suyas: dict[int, list[OF.Op]] = suyas) -> Iterator[OF.Op | R.Nota]:
@@ -615,7 +632,9 @@ def main() -> int:
     ap.add_argument("--todo", action="store_true", help="todos los minutos de 60 s de --desde/--hasta, contra el fichero de su dia")
     ap.add_argument("--venue", action="append", choices=sorted(OF.VENUES_CELDA), help="uno o varios; por defecto los nueve")
     ap.add_argument("--escribe", action="store_true")
+    R.TR.argumento(ap)
     args = ap.parse_args()
+    R.TR.instala(args.techo)
     try:
         with R.una_orden(R.de_la_orden(args), "bordes-cinta"):
             return _corre(ap, args)

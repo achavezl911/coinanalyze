@@ -192,7 +192,8 @@ async def test_prueba_7_el_cierre_califica_en_filas_nuevas_sin_update_y_el_infor
     assert (m["acierto_opus"], m["acierto_decide"], m["r"], m["auditor"]) == (True, False, 0.2, "APROBADO")
     assert textos[-1].startswith("CORRECCION BTCUSDT LARGO: -5.00 -> +4.00 USD") and \
         "MEDICION: OPUS A FAVOR -> ACIERTO · DECIDE EN CONTRA -> FALLO · AUDITOR al abrir APROBADO · R +0.20" in textos[-1]
-    assert not [s for s in espia.sql if re.search(r"\bUPDATE\b|\bDELETE\b", s, re.I)]
+    # BOT-1: el latido (bot_estado, una fila que se reescribe) sale nada mas decir la CERRADA; las evaluaciones, solo anadir
+    assert not [s for s in espia.sql if re.search(r"\bUPDATE\b|\bDELETE\b", s, re.I) and not s.startswith("INSERT INTO bot_estado ")]
     with pytest.raises(asyncpg.PostgresError):  # y la tabla no lo admitiria: es solo anadir
         await base.execute("UPDATE bot_evaluacion SET acierto = true WHERE posicion = $1", i)
 

@@ -434,6 +434,7 @@ async def test_al_arrancar_se_declara_lo_que_nadie_escucho(conn):
     lib.carga({D("103"): D(1)}, {D("103.01"): D(1)}, 1, 0, 0)
     lib.valida(M - 10.0)
     alm = lb.Almacen(M)
+    alm.n_fotos["deribit_perp", "SOL", M] = 12  # CAP-10: aqui no corre el fotografo, y sin fotos no hay 60 s
     await lb.vuelca(_Pool(conn), None, alm, [lib], M + 63.0, M, {**SALUD, "reconexiones": {}})
     assert await lb.declara_parada_anterior(_Pool(conn), None, M + 600.0) == 1
     g = await conn.fetchrow("SELECT * FROM data_gap WHERE feed = 'libro' AND start_ts = $1", lb._ts(M + 60))

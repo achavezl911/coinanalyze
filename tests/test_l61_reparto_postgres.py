@@ -406,8 +406,8 @@ def test_dos_segundos_de_desfase_no_mueven_ni_el_dueno_ni_el_hueco(con_base, mon
 
 
 def test_el_cambio_a_mitad_de_minuto_deja_una_fila_con_sus_segundos_y_el_hueco(con_base, monkeypatch):  # noqa: F811
-    """El viejo para en el segundo 20 del minuto M; el nuevo arranca en el 35. M lo escribe solo el nuevo y dice 25 s;
-    M-1, solo el viejo. Un volcado tardio del viejo no entra."""
+    """El viejo para en el segundo 20 del minuto M; el nuevo arranca en el 35. M lo escriben los dos (CAP-7) y queda el del nuevo,
+    que oyo mas: 25 s; M-1, solo el viejo. Un volcado tardio del viejo no entra."""
     reloj = {"t": 0.0}
     monkeypatch.setattr(ws, "time", SimpleNamespace(time=lambda: reloj["t"], monotonic=lambda: reloj["t"]))
     monkeypatch.setattr(ws, "ESCUCHA", {})
@@ -433,7 +433,8 @@ def test_el_cambio_a_mitad_de_minuto_deja_una_fila_con_sus_segundos_y_el_hueco(c
         reloj["t"] = t + 20
         with pytest.raises(RuntimeError, match="still active"):
             await acquire_service_lock(b.cfg, "ws", I2, 2)
-        assert await ws.drain_closed_minutes(b.pool, viejo, fin=t + 20) == 1
+        assert await ws.drain_closed_minutes(b.pool, viejo, fin=t + 20) == 2
+        assert await filas(b) == [(m - 60 * S, 100.0, 60), (m, 7.0, 20)]
         await viejo.close()
 
         nuevo = await _toma(b, I2, 2)
@@ -445,7 +446,8 @@ def test_el_cambio_a_mitad_de_minuto_deja_una_fila_con_sus_segundos_y_el_hueco(c
         esperado = [(m - 60 * S, 100.0, 60), (m, 11.0, 25)]
         assert await filas(b) == esperado
 
-        monkeypatch.setattr(ws, "STORE", uno)  # el viejo aun tiene M en memoria y lo intenta
+        await opera(uno, t + 10, 900.0)  # el viejo tiene otra vez algo de M en memoria y lo intenta
+        reloj["t"] = t + 60
         with pytest.raises(ServiceOwnershipLost):
             await ws.drain_closed_minutes(b.pool, viejo)
         assert await filas(b) == esperado
@@ -594,7 +596,7 @@ def test_el_colector_arranca_tras_otro_reparto_y_declara_o_no(con_base, monkeypa
             monkeypatch.setattr(sc, "SETTINGS", cfg)
             oidos = {(BTC, "binance"): 0.0, (BTC, "bybit"): 0.0}
             monkeypatch.setattr(sc, "LAST_TRADE_EVENT", oidos)
-            for bucle in ("binance_loop", "binance_market_loop", "bybit_loop", "persist_scalp_signals"):
+            for bucle in ("binance_loop", "binance_libro_loop", "binance_market_loop", "bybit_loop", "persist_scalp_signals"):
                 monkeypatch.setattr(sc, bucle, calla)
             tarea = asyncio.create_task(sc._corre(guardia))
 

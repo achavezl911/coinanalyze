@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1339 |
-| `available` | literal en app/interpretation.py:1336 |
-| `current_price` | literal en app/interpretation.py:1337 |
-| `decision` | literal en app/interpretation.py:1338 |
-| `intraday_source_interval` | literal en app/scalp_logic.py:1472 |
-| `live_pressure` | literal en app/interpretation.py:1342 |
-| `long_case` | literal en app/interpretation.py:1359 |
-| `method` | literal en app/interpretation.py:1373 |
-| `nearest_resistance` | literal en app/interpretation.py:1341 |
-| `nearest_support` | literal en app/interpretation.py:1340 |
-| `reason` | literal en app/interpretation.py:1224 |
-| `short_case` | literal en app/interpretation.py:1366 |
-| `symbol` | literal en app/scalp_logic.py:1471 |
-| `warning` | literal en app/interpretation.py:1395 |
-| `warnings` | literal en app/interpretation.py:1386 |
+| `active_zone` | literal en app/interpretation.py:1465 |
+| `available` | literal en app/interpretation.py:1462 |
+| `current_price` | literal en app/interpretation.py:1463 |
+| `decision` | literal en app/interpretation.py:1464 |
+| `intraday_source_interval` | literal en app/scalp_logic.py:1418 |
+| `live_pressure` | literal en app/interpretation.py:1468 |
+| `long_case` | literal en app/interpretation.py:1489 |
+| `method` | literal en app/interpretation.py:1503 |
+| `nearest_resistance` | literal en app/interpretation.py:1467 |
+| `nearest_support` | literal en app/interpretation.py:1466 |
+| `reason` | literal en app/interpretation.py:1349 |
+| `short_case` | literal en app/interpretation.py:1496 |
+| `symbol` | literal en app/scalp_logic.py:1417 |
+| `warning` | literal en app/interpretation.py:1528 |
+| `warnings` | literal en app/interpretation.py:1516 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -43,61 +43,72 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1288`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:399`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:602`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1764`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:831`
-  - la llena `app.scalp_collector._write_enteros` (INSERT) — `app/scalp_collector.py:860`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1849`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:838`
+  - la llena `app.scalp_collector._write_enteros` (INSERT) — `app/scalp_collector.py:867`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:911`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:975`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:918`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:982`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
-  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:105`
-  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:119`
-  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:126`
-  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:128`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:131`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:46`
-  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:46`
-  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:82`
+  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:109`
+  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:123`
+  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:130`
+  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:132`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:135`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:22`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:50`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:50`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:86`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
+- `baseline`
 - `r`
+- `recent`
+- `tramo`
 
 ## Funciones que la componen
 
-10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1353`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1357`
 
-<details><summary>Alcanzables de forma indirecta (8)</summary>
+<details><summary>Alcanzables de forma indirecta (15)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
-- `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1276`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
+- `app.edad.es_actual` — `app/edad.py:18`
+- `app.edad.vela_actual` — `app/edad.py:22`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1139`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1234`
+- `app.interpretation._por_rechazo` — `app/interpretation.py:1332`
+- `app.interpretation.number` — `app/interpretation.py:14`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1339`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:49`
+- `app.presion.presion_viva` — `app/presion.py:34`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1280`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -113,7 +124,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -159,14 +170,21 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.edad.es_actual` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-edad.md) |
+| `app.edad.vela_actual` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-edad.md) |
+| `app.metrics.segundos_cubiertos_sql` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation._barrier_candidates` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._barrier_zones` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._por_rechazo` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.price_barrier_read` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |
+| `app.presion.presion_viva` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-presion.md) |
 | `app.scalp_logic.price_barriers` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.price_barriers_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 

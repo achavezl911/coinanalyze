@@ -82,7 +82,7 @@
       <span id="live-error" class="live-pill" title="Último endpoint que falló">Sin errores</span>
       <!-- LA EDAD, UNA. Las tarjetas FOTO comparten el instante del sobre y lo publican aquí
            una sola vez, en vez de que cada una resuelva y enseñe el suyo. -->
-      <span id="foto-edad" class="live-pill" title="Edad de /api/ai/context: una sola para todas las tarjetas FOTO">Foto —</span>
+      <span id="foto-edad" class="live-pill" title="Edad del dato más viejo de /api/ai/context: una sola para todas las tarjetas FOTO">Foto —</span>
     </div>
 
     <div class="topbar-actions tb-actions">
@@ -268,7 +268,7 @@
             <p class="panel-note" id="heat-funding-note"></p>
           </article>
           <article class="panel heat-panel">
-            <header><h3>Cambio de interés abierto por día</h3><span id="heat-oi-sub">—</span></header>
+            <header><h3>Cambio de interés abierto por día (monedas)</h3><span id="heat-oi-sub">—</span></header>
             <div id="heat-oi" class="heatmap"></div>
             <p class="panel-note" id="heat-oi-note"></p>
           </article>
@@ -307,7 +307,8 @@
 
           <article class="panel matrix-panel trend-panel">
             <header><h3>Tendencia multi-timeframe</h3><span id="trend-sub">15m → 3D</span></header>
-            <div class="table-scroll"><table><thead><tr><th>Marco</th><th>Estructura (de esta matriz)</th><th>Flujo</th><th>OI</th><th>Momentum</th><th>Sesgo (de esta matriz)</th></tr></thead><tbody id="trend-body"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th>Marco</th><th>Estructura (de esta matriz)</th><th>Flujo</th><th>OI (monedas)</th><th>Momentum</th><th>Sesgo (de esta matriz)</th></tr></thead><tbody id="trend-body"></tbody></table></div>
+            <p class="source-note">OI: Binance. Hasta 8h acaba en la última barra de 5 min cerrada, hasta 10 min antes que el flujo y el momentum; 1d y 3d, en la última sesión cerrada.</p>
             <!-- C4 · LA COLUMNA «ESTRUCTURA» DE AQUÍ NO ES LA QUE DIBUJA LOS NIVELES, y la
                  diferencia es medible: el 2026-09-18 a las 23:42Z, en 1d de BTC, esta
                  matriz decía «Mixta» y structure_detail —la que pone BOS/CHoCH/Invalid en
@@ -438,7 +439,9 @@
               <div><h3>Matriz de delta</h3><span>15s → 8h · cada pata por separado</span></div>
               <label class="diff-toggle"><input type="checkbox" id="show-diff"> Ver diferencia (auditoría)</label>
             </header>
-            <div class="table-scroll"><table><thead><tr><th>Horizonte</th><th>Cobertura</th><th>Δ spot</th><th>Δ futuros</th><th>Δ/vol spot</th><th>Δ/vol fut</th><th>Cuadrante</th><th>Vol. fut</th><th>ΔOI (5m+)</th><th class="diff-col" hidden>Diferencia</th></tr></thead><tbody id="delta-matrix"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th>Horizonte</th><th>Cobertura</th><th>Δ spot</th><th>Δ futuros</th><th>Δ/vol spot</th><th>Δ/vol fut</th><th>Cuadrante</th><th>Vol. fut</th><th>ΔOI monedas (5m+)</th><th class="diff-col" hidden>Diferencia</th></tr></thead><tbody id="delta-matrix"></tbody></table></div>
+            <p class="source-note">ΔOI: Binance, en monedas. Acaba en la última barra de 5 min cerrada: hasta 10 min antes que los deltas de su fila.</p>
+            <p class="source-note" id="delta-fin-note"></p>
             <p class="source-note" id="delta-diff-note" hidden>La diferencia resta dos mercados de escala distinta (el perp mueve ~10× el spot). No lleva color direccional y se publica solo para auditoría.</p>
           </article>
 
@@ -576,7 +579,7 @@
         <article class="panel replay-panel">
           <header><div><h3>Veredictos registrados</h3><span>Y el retorno realizado después</span></div></header>
           <div class="table-scroll"><table><thead><tr><th>Sesión</th><th>Sesgo</th><th>Score</th><th>Convicción</th><th>Régimen</th><th>Ret. 7s</th><th>Ret. 14s</th></tr></thead><tbody id="replay-body"></tbody></table></div>
-          <small class="tfprofile-foot">Historial de veredictos ya emitidos. No es una promesa de rentabilidad ni un backtest.</small>
+          <small class="tfprofile-foot">Historial de veredictos ya emitidos. No es una promesa de rentabilidad ni un backtest. El régimen mide el cambio del interés abierto en dólares, incluye el precio; el resto de la página lo mide en monedas.</small>
         </article>
 
         <!-- LA CAPA DE AUDITORIA. No anade superficie de señal: esta medido que la señal no
@@ -626,7 +629,7 @@
               <span class="warning">Lectura contextual</span>
             </header>
             <div id="daily-chart" class="chart chart-daily"></div>
-            <div class="table-scroll"><table><thead><tr><th>Sesión</th><th>Precio</th><th>Agresión ejecutada</th><th>Respuesta del precio</th><th>CVD spot</th><th>CVD futuros</th><th>Acum. spot</th><th>ΔOI</th><th>Funding</th></tr></thead><tbody id="daily-body"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th>Sesión</th><th>Precio</th><th>Agresión ejecutada</th><th>Respuesta del precio</th><th>CVD spot</th><th>CVD futuros</th><th>Acum. spot</th><th>ΔOI (monedas)</th><th>Funding</th></tr></thead><tbody id="daily-body"></tbody></table></div>
             <p class="source-note" id="daily-gaps"></p>
             <p class="source-note" id="daily-sources"></p>
           </article>
@@ -712,7 +715,7 @@
         <div class="context-grid">
           <article class="panel matrix-panel book-panel">
             <header><h3>Order book</h3><span>bid share = bid/(bid+ask), 0-1</span></header>
-            <div class="table-scroll"><table><thead><tr><th>Venue</th><th>Spread</th><th title="bid/(bid+ask) del mejor nivel. 0.5 = equilibrio, &gt;0.5 mas bid">L1 bid share</th><th title="bid/(bid+ask) sumando 5 niveles">L5 bid share</th><th title="bid/(bid+ask) sumando 10 niveles. En el venue combinado la profundidad se suma pero el spread es el del venue mas estrecho">L10 bid share</th><th>Muro arriba</th><th>Muro abajo</th></tr></thead><tbody id="orderbook-body"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th>Venue</th><th>Spread</th><th title="bid/(bid+ask) del mejor nivel. 0.5 = equilibrio, &gt;0.5 mas bid">L1 bid share</th><th title="bid/(bid+ask) sumando 5 niveles">L5 bid share</th><th title="bid/(bid+ask) sumando 10 niveles. En el venue combinado la profundidad se suma pero el spread es el del venue mas estrecho">L10 bid share</th><th title="Distancia del precio medio al mayor de los diez primeros niveles de venta. Lo que haya más lejos no se mide aquí">Mayor de 10 niveles, arriba</th><th title="Distancia del precio medio al mayor de los diez primeros niveles de compra. Lo que haya más lejos no se mide aquí">Mayor de 10 niveles, abajo</th></tr></thead><tbody id="orderbook-body"></tbody></table></div>
             <p class="source-note" id="orderbook-note"></p>
           </article>
 
@@ -748,6 +751,6 @@
     </main>
   </div>
 
-  <footer>Datos analíticos de mercado. No ejecuta órdenes ni administra cuentas de trading.</footer>
+  <footer>Datos analíticos de mercado. No ejecuta órdenes ni administra cuentas de trading. <span id="zona-horaria"></span></footer>
 </body>
 </html>

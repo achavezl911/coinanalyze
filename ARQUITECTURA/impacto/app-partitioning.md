@@ -188,7 +188,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 12 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 13 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## ensure_temporal_partitions
 
@@ -219,7 +219,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.scalp_collector.drenar_liquidaciones`, `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`

@@ -79,16 +79,18 @@ def test_managed_table_set_is_exactly_the_partitioned_tables() -> None:
 
 
 def test_the_live_function_bodies_manage_the_same_tables_as_python() -> None:
-    # La copia de la migracion incrustada redefine las funciones con CINCO tablas; la que
-    # queda viva es la ULTIMA de sql/schema.sql. Si esa no lista lo mismo que Python, las
-    # tablas nuevas no tienen particion manana.
+    # UNA definicion de cada funcion en sql/schema.sql (FIN1-N1): con dos, un esquema cortado entre ellas deja
+    # viva la primera. Si no lista lo mismo que Python, las tablas nuevas no tienen particion manana.
+    import re
     from pathlib import Path
 
     schema = (Path(__file__).resolve().parents[1] / "sql/schema.sql").read_text(encoding="utf-8")
     for funcion in ("ensure_temporal_partitions", "drop_expired_temporal_partitions"):
-        ultima = schema[schema.rindex(f"CREATE OR REPLACE FUNCTION {funcion}("):]
-        cuerpo = ultima[: ultima.index("$$;", ultima.index("AS $$"))]
-        assert {t for t in PARTITIONED_TEMPORAL_TABLES if f"'{t}'" in cuerpo} == PARTITIONED_TEMPORAL_TABLES
+        assert schema.count(f"FUNCTION {funcion}(\n") == 1
+        unica = schema[schema.index(f"CREATE OR REPLACE FUNCTION {funcion}("):]
+        cuerpo = unica[: unica.index("$$;", unica.index("AS $$"))]
+        lista = re.findall(r"'(\w+)'", re.search(r"ARRAY\[(.*?)\]", cuerpo.replace("ARRAY ARRAY", "ARRAY"), re.S)[1])
+        assert len(lista) == len(set(lista)) and set(lista) == PARTITIONED_TEMPORAL_TABLES
 
 
 @pytest.mark.asyncio

@@ -15,7 +15,11 @@
 # Si al juntar dos ramas este fichero choca, se dejan las lineas de las dos; el orden da igual.
 # Tras cada merge el operador las pasa a la foto y vacia la lista: python tests/duenos_hechos.py --asienta
 # ---- lineas declaradas, debajo de esta ----
+funcion app.scalp_collector.drenar_liquidaciones escribe liquidations_realtime # CAP9-N2: las pendientes, al parar
+funcion app.scalp_collector.persist_liquidation_health_snapshot ya no llama a app.scalp_collector.persist_liquidation_event_loss # CAP9-N2: por _declara_perdidas
+funcion app.libro.declara_cortos escribe libro_cobertura # CAP9-N4: el minuto ya escrito al que vuelve el reloj deja de decir 60 s
 funcion app.daily_agg.asienta escribe ohlcv # L39P-N3: la cerrada que el proveedor no dio, con nuestros minutos
+funcion app.datos.ohlcv.pon_rehechas escribe ohlcv # REV4-N3: la cerrada a medias, con nuestros minutos aunque traiga menos volumen
 funcion app.datos.ohlcv.quita escribe ohlcv # L39P-N3: la que se quedo a medias y no se puede rehacer
 funcion app.datos.ohlcv.repone escribe ohlcv # VEL-1: la vela del fichero de la bolsa, o al deshacer la de antes
 funcion app.datos.long_short_ratio.quita escribe long_short_ratio # VEL-1: al deshacer, la fila que puso el lote
@@ -81,6 +85,7 @@ funcion app.orderflow.repone_podado escribe orderflow_minuto_hecha
 funcion app.datos.data_gap.recorta_hueco escribe data_gap # CAP-2: el hueco corriente que pasa a decir su salto
 funcion app.orderflow_cobertura.dice_salto escribe data_gap # CAP-2: quien lo recorta y lo vuelve a declarar
 funcion app.scalp_collector._write_enteros escribe futures_trades_agg # CAP-4: el minuto corto, rehecho con lo que oyo orderflow
+funcion app.scalp_logic.data_quality.ok pasa a app.scalp_logic.data_quality.estado # PAN-4: juzga el latido con la regla de healthz
 funcion app.ws_collector._combina_enteros escribe spot_trades_agg # CAP-4: la combinada de un minuto rehecho
 funcion app.ws_collector._pone_enteros escribe spot_trades_agg # CAP-4: el minuto corto, rehecho con lo que oyo orderflow
 funcion app.scalp_logic._evento_hasta retirada
@@ -88,3 +93,37 @@ funcion app.scalp_logic._gap_and_baseline retirada
 funcion app.scalp_logic._gap_threshold_seconds retirada
 funcion app.scalp_logic._gap_too_large retirada
 ruta /api/structure ya no lee futures_trades_realtime
+funcion app.scalp_logic._dsr retirada # PAN-1: un cierre de cada n no es una barra; lo hace app.direccion.barras_de_sesiones
+funcion app.scalp_logic.compute_swing_score.stb retirada # PAN-1: el voto de la estructura lo da app.direccion.voto_estructura
+ruta /api/scalp/delta-matrix lee futures_trades_realtime # PAN3-N8: hasta donde han llegado los dos mercados
+ruta /api/scalp/delta-matrix lee spot_trades_realtime # PAN3-N8: hasta donde han llegado los dos mercados
+funcion app.orderflow.cambia_marca_orden escribe orderflow_orden_hecha # CAP-6: la hora repuesta sin sus ordenes, por perdida, y su deshacer
+ruta /api/scalp/delta-matrix lee ohlcv # PAN-2: el precio de cada barra, para el cambio del OI en monedas
+funcion app.datos.data_gap.apunta_intento_fichero escribe data_gap  # CER-1: el fichero diario tampoco trajo lo archivado
+funcion app.delta_profile.value_area pasa a app.medidas_precio.value_area  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._atr pasa a app.medidas_precio.atr  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._oi_quadrant pasa a app.medidas_precio.cuadrante_oi  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._profile pasa a app.medidas_precio.perfil  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._realized_vol pasa a app.medidas_precio.vol_realizada  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._tr_series pasa a app.medidas_precio.rangos_verdaderos  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
+funcion app.scalp_logic._closes_1min retirada  # MOT-1: volatility_context lee las velas cerradas con su hora
+funcion app.scalp_logic._profile.center retirada  # MOT-1: el centro de cada cubo se calcula al hacer las filas
+funcion app.scalp_logic._contiguous_measured_suffix retirada  # REV-1: el momentum va contra la sesion de su fecha
+funcion app.scalp_logic._intraday_divergences pasa a app.divergencias.intraday_divergences  # REV-1: sale de scalp_logic, que no puede crecer (K132)
+funcion app.scalp_logic._return_stdev_pct pasa a app.divergencias.return_stdev_pct  # REV-1
+funcion app.scalp_logic._slope_pct pasa a app.divergencias.slope_pct  # REV-1
+# TAB-1: un solo giro por meseta para las dos estructuras (app/giros.py), y la tabla de liquidaciones mira si el canal se escucho
+funcion app.scalp_logic._pivot_structure pasa a app.giros.patron
+funcion app.scalp_logic._swings pasa a app.giros.giros
+ruta /api/scalp/liquidations lee market_feed_health
+funcion app.orderflow._particion_hora pasa a app.orderflow_poda._particion_hora  # K132: app/orderflow.py, bajo 2.000
+funcion app.ingest._declara_liquidaciones escribe data_gap  # ING-1: declara el tramo de liquidaciones que el proveedor no trajo
+funcion app.datos.data_gap.adjunta_prueba escribe data_gap  # CAB-2 (N1): que contesto la bolsa, en lo archivado con --certifica
+funcion app.datos.data_gap.declara_libro_parado escribe data_gap  # CAB-2 (N6): el libro que se guardo como bueno estando parado
+funcion app.libro.rebaja_parados escribe libro_cobertura  # CAB-2 (N6): sus segundos bajan
+funcion app.libro.devuelve_cobertura escribe libro_cobertura  # CAB-2 (N6): al deshacer
+# CAB-1: los perfiles piden la matriz con el corte de las ventanas cortas (app/ventana_corta.py), que mira el ultimo cubo de 5 s de cada mercado
+ruta /api/profile lee futures_trades_realtime
+ruta /api/profile lee spot_trades_realtime
+ruta /api/dashboard/state ya no lee signal_execution_snapshot  # CERT1-N1: la tasa base la cuenta vigila_tasa_base cada hora
+ruta /api/dashboard/state ya no lee signal_outcome  # CERT1-N1: lo mismo

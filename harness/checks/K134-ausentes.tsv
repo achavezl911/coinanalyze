@@ -1,34 +1,30 @@
 # K134 · sitios de app/ y sql/ donde un valor que falta pasa a 0. Congelada el 2026-12-22: solo encoge, salvo un 0 que es verdad.
-# fichero<TAB>funcion<TAB>expresion normalizada<TAB>veces<TAB>«0 es verdad» o «por revisar»<TAB>razon. Sin numeros de linea.
-# «0 es verdad»: una cuenta o una suma de lo que hay. «por revisar»: lo ausente puede votar, sumar o verse como 0.
+# fichero<TAB>funcion<TAB>expresion normalizada<TAB>veces<TAB>juicio<TAB>razon. Sin numeros de linea. El juicio es uno de tres:
+# «0 es verdad»: ahi lo que falta es un 0. «no puede faltar»: algo lo impide, y la prueba citada cae si se quita. «falso»: hallazgo abierto.
 # Los sitios con su linea: python3 harness/checks/K134-ausentes.py --halla
-app/ai_context.py	build_operator_read	confidence.get('quality_score') or 0	1	por revisar	calidad ausente se sirve como 0
+app/ai_context.py	build_operator_read	confidence.get('quality_score') or 0	1	no puede faltar	data_confidence_row lo calcula siempre y es entero: test_aus1_no_puede_faltar.py::test_la_calidad_del_dato_siempre_lleva_su_puntuacion
 app/ai_context.py	data_confidence_row	item.get('book_venues_live') or 0	1	0 es verdad	cuenta
 app/ai_context.py	data_confidence_row	item.get('futures_venues_live') or 0	1	0 es verdad	cuenta
 app/ai_context.py	data_confidence_row	item.get('spot_venues_live') or 0	1	0 es verdad	cuenta
-app/ai_context.py	local_alerts	as_float(summary.get('long_score')) or 0	1	por revisar	puntuacion ausente = 0: elige LONG o SHORT
-app/ai_context.py	local_alerts	as_float(summary.get('short_score')) or 0	1	por revisar	puntuacion ausente = 0: elige LONG o SHORT
-app/ai_context.py	palabra_de_la_decision	as_float(coverage) or 0	1	por revisar	cobertura que no es numero se escribe 0
+app/ai_context.py	local_alerts	as_float(summary.get('long_score')) or 0	1	no puede faltar	solo se llega con confianza media o alta, y con ella hay las dos: test_aus1_no_puede_faltar.py::test_con_confianza_media_o_alta_las_dos_puntuaciones_estan_siempre
+app/ai_context.py	local_alerts	as_float(summary.get('short_score')) or 0	1	no puede faltar	solo se llega con confianza media o alta, y con ella hay las dos: test_aus1_no_puede_faltar.py::test_con_confianza_media_o_alta_las_dos_puntuaciones_estan_siempre
+app/ai_context.py	palabra_de_la_decision	as_float(coverage) or 0	1	no puede faltar	el resumen da siempre un numero, y sin el se escribe N/D: test_aus1_no_puede_faltar.py::test_la_cobertura_de_la_evidencia_es_siempre_un_numero_y_sin_ella_se_escribe_nd
 app/ai_context.py	quality_score	confidence.get('book_venues_live') or 0	1	0 es verdad	cuenta
 app/ai_context.py	quality_score	confidence.get('futures_venues_live') or 0	1	0 es verdad	cuenta
 app/ai_context.py	quality_score	confidence.get('spot_venues_live') or 0	1	0 es verdad	cuenta
-app/bot/calc.py	liquidacion	t.get('mmDeduction') or 0	1	por revisar	tramo sin mmDeduction: mueve el precio de liquidacion
+app/bot/calc.py	liquidacion	t.get('mmDeduction') or 0	1	0 es verdad	solo en el primer tramo, que no tiene nada que descontar; en otro es un ValueError (AUS1-N1): test_aus1_deduccion.py::test_en_el_primer_tramo_la_deduccion_vacia_es_cero_y_el_borde_es_del_primero
 app/bot/calidad.py	_texto_coste	c.get('con_coste', 0)	1	0 es verdad	la clave solo viene si falta algun importe: sin ella, no falta ninguno (L9-C)
 app/bot/calidad.py	_texto_coste	c.get('sin_coste', 0)	2	0 es verdad	la clave solo viene si falta algun importe: sin ella, no falta ninguno (L9-C)
 app/bot/calidad.py	_texto_operaciones	o.get('sin_pnl', 0)	1	0 es verdad	la clave solo viene si falta algun importe: sin ella, no falta ninguno (L9-C)
 app/bot/calidad.py	resumen	falsas.get(d, 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('BARRIDO', 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('CASCADA', 0)	1	0 es verdad	cuenta
-app/bot/historial.py	_en	_t(f, *claves) or 0	1	por revisar	fila sin hora no se cuenta y no se dice
-app/bot/llm.py	coste	usage.get(k) or 0	1	por revisar	uso ausente = coste 0
+app/bot/estructura.py	rafagas	0.0 if minimo and lb[k] is None else float(lb[k])	1	0 es verdad	en un minimo, el lado del que no se oyo nada no suma
+app/bot/llm.py	coste	usage.get(k) or 0	1	0 es verdad	solo las dos claves de cache, que faltan si no la hubo; sin la entrada o la salida va el peor caso (AUS1-N3): test_aus1_llamada.py::test_con_la_entrada_y_la_salida_el_coste_es_el_de_siempre_y_sin_cache_es_que_no_la_hubo
 app/bot/llm.py	llama	u.get('cache_creation_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
 app/bot/llm.py	llama	u.get('cache_read_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
-app/bot/llm.py	llama	u.get('input_tokens') or 0	1	por revisar	uso ausente = 0 tokens; las de cache si pueden faltar
-app/bot/llm.py	llama	u.get('output_tokens') or 0	1	por revisar	uso ausente = 0 tokens; las de cache si pueden faltar
 app/bot/seguimiento.py	_por_bloque	out.get(int(b), 0.0)	1	0 es verdad	acumulador
 app/bot/seguimiento.py	por_senal	n.get(s, 0)	1	0 es verdad	cuenta
-app/bot/seguimiento.py	senales	_por_bloque(d['cont']).get(b, 0.0)	1	por revisar	bloque sin dato = delta 0; no llega al umbral
-app/bot/seguimiento.py	senales	_por_bloque(d['perp']).get(b, 0.0)	1	por revisar	bloque sin dato = delta 0; no llega al umbral
 app/bot/servicio.py	Bot.clave_aviso	self.rearme_stop.get(self._pos_stop(p), 0)	1	0 es verdad	cuenta de veces
 app/bot/servicio.py	Bot.evalua_una	self.intentos.get(i, 0)	1	0 es verdad	cuenta de veces
 app/bot/servicio.py	Bot.gastado_hoy	coalesce(sum(coste_usd), 0)	1	0 es verdad	suma de las llamadas que hay
@@ -37,13 +33,20 @@ app/bot/servicio.py	Bot.opus	self.sin_registrar.get(hoy, 0.0)	1	0 es verdad	suma
 app/bot/servicio.py	Bot.rearma_stop	self.rearme_stop.get(k, 0)	1	0 es verdad	cuenta de veces
 app/bot/servicio.py	Bot.salud	coalesce(sum(coste_usd), 0)	1	0 es verdad	suma de las llamadas que hay
 app/bot/servicio.py	Bot.tic_bybit	self.proxima_eval.get(i, 0)	1	0 es verdad	nunca evaluada: le toca ya
-app/bot/vidas.py	Libro.desde	x[1].get('visto') or 0	1	por revisar	lectura sin hora se ordena la primera
-app/bot/vidas.py	_suma	f['q'] or 0	1	por revisar	fila sin cantidad suma 0
+app/bot/sombra.py	Sombra.tic_candidata.flujo	f[c.columna] if f is not None else 0.0	1	0 es verdad	minuto con dato y sin fila de ese flujo: no hubo
+app/bot/vidas.py	Libro._filas_de	bisect.bisect_right(horas, k['vacia']) if k['vacia'] is not None else 0	1	0 es verdad	indice: desde el principio
+app/bot/vidas.py	Libro._vidas.entre	bisect.bisect_right(h, a) if a is not None else 0	1	0 es verdad	indice: desde el principio
+app/bot/vidas.py	Libro.desde	x[1].get('visto') or 0	1	no puede faltar	es bot_evaluacion.ts, NOT NULL: test_aus1_no_puede_faltar.py::test_la_columna_no_admite_que_falte_el_dato
+app/bot/vidas.py	_suma	f['q'] or 0	1	no puede faltar	Libro.fila descarta la fila sin cantidad: test_aus1_no_puede_faltar.py::test_una_fila_sin_cantidad_sin_hora_o_sin_entrada_no_entra_en_el_libro
 app/bot/vigia.py	_ojos	m.get('api_fallos') or 0	1	0 es verdad	cuenta
-app/breakout.py	breakout_read	_atr(subject_bars, index) or 0.0	1	por revisar	sin ATR no hay intentos recientes y no se dice
+app/breakout.py	breakout_read	_atr(subject_bars, index) or 0.0	1	no puede faltar	antes pide 42 velas, y ohlcv no guarda una sin maximo, minimo o cierre: test_aus1_no_puede_faltar.py::test_con_las_velas_que_pide_la_ruptura_siempre_hay_atr
 app/carry.py	matriz_de_carry	d.get('funding_5m_samples') or 0	1	0 es verdad	cuenta
 app/carry.py	matriz_de_carry	d.get('oi_5m_samples') or 0	1	0 es verdad	cuenta
-app/daily_agg.py	_store_baseline	row['mad'] or 0.0	1	por revisar	MAD ausente se guarda como 0
+app/daily_agg.py	_consulta_flujo	coalesce(sum(seg), 0)	1	0 es verdad	suma de segundos escuchados
+app/daily_agg.py	_consulta_sesion	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y el minuto sale de orderflow o cuenta como no oido
+app/daily_agg.py	_consulta_sesion	coalesce(sum(seg), 0)	2	0 es verdad	suma de segundos escuchados
+app/daily_agg.py	_flujo_de_futuros	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y el minuto sale de orderflow o cuenta como no oido
+app/daily_agg.py	_store_baseline	row['mad'] or 0.0	1	no puede faltar	solo se guarda con 30 razones no nulas, y con ellas hay MAD: test_aus1_no_puede_faltar.py::test_solo_se_guarda_una_vara_con_30_muestras_y_entonces_tiene_su_mad
 app/daily_agg.py	compute_session	coalesce(daily_session_agg.cvd_fut_2v_minutes, 0)	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	coalesce(daily_session_agg.funding_5m_samples, 0)	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	coalesce(daily_session_agg.futures_ohlcv_minutes, 0)	1	0 es verdad	cuenta
@@ -52,6 +55,8 @@ app/daily_agg.py	compute_session	coalesce(daily_session_agg.spot_2v_minutes, 0)	
 app/daily_agg.py	compute_session	row['funding_5m_samples'] or 0	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	row['fut_2v_minutes'] or 0	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	row['fut_2v_seconds'] or 0	1	0 es verdad	suma de segundos escuchados
+app/daily_agg.py	compute_session	row['inst_minutes'] or 0	1	0 es verdad	cuenta
+app/daily_agg.py	compute_session	row['inst_seconds'] or 0	1	0 es verdad	suma de segundos escuchados
 app/daily_agg.py	compute_session	row['long_liq'] or 0.0	1	0 es verdad	suma con la cobertura ya acreditada
 app/daily_agg.py	compute_session	row['oi_5m_samples'] or 0	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	row['samples'] or 0	1	0 es verdad	cuenta
@@ -59,41 +64,51 @@ app/daily_agg.py	compute_session	row['short_liq'] or 0.0	1	0 es verdad	suma con 
 app/daily_agg.py	compute_session	row['spot_2v_minutes'] or 0	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	row['spot_2v_seconds'] or 0	1	0 es verdad	suma de segundos escuchados
 app/daily_agg.py	materialize_daily_verdict_outcomes	inserted or 0	1	0 es verdad	cuenta
+app/data_gaps.py	<modulo>	coalesce((recovery_metadata -> 'fichero_publico' ->> 'intentos')::int, 0)	1	0 es verdad	cuenta de veces: sin apuntar ninguna, ninguna (CER-1)
+app/datos/data_gap.py	<modulo>	coalesce((recovery_metadata -> 'fichero_publico' ->> 'intentos')::int, 0)	1	0 es verdad	cuenta de veces: sin apuntar ninguna, ninguna (CER-1)
 app/datos/spot_trades_agg.py	<modulo>	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/datos/spot_trades_agg.py	<modulo>	coalesce(spot_trades_agg.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
-app/delta_profile.py	profile_read	bar.get('buy_volume') or 0.0	1	por revisar	compra ausente = todo venta; hoy la columna es NOT NULL
+app/delta_profile.py	profile_read	bar.get('buy_volume') or 0.0	1	no puede faltar	ohlcv.buy_volume es NOT NULL y finita: test_aus1_no_puede_faltar.py::test_el_perfil_de_delta_lee_la_compra_de_la_columna_que_no_puede_faltar
 app/delta_profile.py	profile_read	delta_by_bucket.get(index, 0.0)	3	0 es verdad	acumulador
 app/delta_profile.py	profile_read	volume_by_bucket.get(index, 0.0)	1	0 es verdad	acumulador
-app/diario/ciego.py	_corre	reg.get('coste_usd') or 0.0	1	por revisar	coste desconocido = 0 contra el tope de gasto
-app/diario/ciego.py	gastado	json.load(f).get('coste_usd') or 0.0	1	por revisar	coste desconocido = 0 contra el tope de gasto
+app/derivados.py	Colector._declara	0.0 if s.contado is None else min(rato, self.paso_s)	1	0 es verdad	ninguna lectura fallo: nada es de su motivo
+app/diario/fuentes.py	aviso	if r['filtro'] and (med[i] is None or rng[i] < med[i]): return 0	1	0 es verdad	0 es «sin aviso»: sin mediana el filtro no se pasa
 app/diario/marcador.py	calcula	rechazos.get(f, 0)	1	0 es verdad	cuenta
-app/diario/velas.py	filas_a_velas	r.get('coverage_pct') or 0	1	por revisar	cobertura ausente = 0: descarta la vela
-app/entradas/motor.py	decidir	desl_entrada or 0.0	1	por revisar	spread o deslizamiento ausente = coste 0
-app/entradas/motor.py	decidir	spread or 0.0	1	por revisar	spread o deslizamiento ausente = coste 0
-app/entradas/resolutor.py	resolver	banda_e or 0.0	1	por revisar	banda ausente = precio sin deslizamiento
-app/entradas/resolutor.py	resolver	libro.get('spread_bps') or 0.0	1	por revisar	base o spread ausente = tolerancia 0 al tocar
-app/entradas/resolutor.py	resolver	mids.get('base_bps') or 0.0	1	por revisar	base o spread ausente = tolerancia 0 al tocar
-app/entradas/resolutor.py	resolver.contra	banda or 0.0	1	por revisar	banda ausente = precio sin deslizamiento
+app/diario/velas.py	filas_a_velas	r.get('coverage_pct') or 0	1	0 es verdad	sin cobertura la vela no entra, como con cobertura 0: test_aus1_no_puede_faltar.py::test_una_vela_sin_cobertura_no_entra
+app/entradas/motor.py	_f2	if v is None: seguidos = 0	1	0 es verdad	cuenta de cierres seguidos: una vela que falta la corta
+app/entradas/motor.py	decidir	desl_entrada or 0.0	1	falso	AUS1-N8: el deslizamiento no medido entra como 0 en la banda pesimista que se guarda: test_aus1_abiertos.py::test_sin_deslizamiento_medido_no_hay_banda_pesimista
+app/entradas/motor.py	decidir	spread or 0.0	1	0 es verdad	solo en BACKTEST, y no_medido lo nombra; fuera de el no hay plan: test_aus1_abiertos.py::test_el_spread_ausente_solo_vale_0_en_el_backtest_y_va_dicho
+app/entradas/resolutor.py	resolver	banda_e or 0.0	1	falso	AUS1-N10: el precio de entrada sin banda se sirve como el del nivel: test_aus1_abiertos.py::test_sin_la_banda_no_hay_precio_de_entrada_ni_de_salida
+app/entradas/resolutor.py	resolver	libro.get('spread_bps') or 0.0	1	falso	AUS1-N9: sin el spread la tolerancia es 0 y un roce pasa por cruce: test_aus1_abiertos.py::test_sin_la_base_o_el_spread_no_se_puede_decir_que_cruzo_t1
+app/entradas/resolutor.py	resolver	mids.get('base_bps') or 0.0	1	falso	AUS1-N9: sin la base la tolerancia es 0 y un roce pasa por cruce: test_aus1_abiertos.py::test_sin_la_base_o_el_spread_no_se_puede_decir_que_cruzo_t1
+app/entradas/resolutor.py	resolver.contra	banda or 0.0	1	falso	AUS1-N10: el precio de salida sin banda se sirve como el del nivel: test_aus1_abiertos.py::test_sin_la_banda_no_hay_precio_de_entrada_ni_de_salida
 app/entradas/ruta.py	construir	c.get('no_evaluables', 0)	1	0 es verdad	cuenta
 app/entradas/ruta.py	construir	c.get('resueltos', 0)	1	0 es verdad	cuenta
 app/entradas/ruta.py	construir	c.get('sin_entrada', 0)	1	0 es verdad	cuenta
+app/entradas/vista.py	_fraccion	round(n, max(2, -math.floor(math.log10(abs(n))))) if n else 0.0	1	0 es verdad	es cero de verdad; el que falta ya salio como None
 app/entradas/vista.py	componer	c.get('no_evaluables', 0)	1	0 es verdad	cuenta
+app/external_macro.py	_direction	if value is None or abs(value) < threshold: return 0	1	0 es verdad	rama que no se usa: su unico llamador no le pasa None
+app/impacto.py	ventana	row['mins'] or 0	1	0 es verdad	cuenta de minutos: sin filas son cero minutos
 app/ingest.py	ingest_metrics_cycle	counts.get(clave, 0)	1	0 es verdad	cuenta de filas
 app/ingest.py	rollup_ohlcv_5m	count or 0	1	0 es verdad	cuenta
 app/ingest.py	source_response_buckets	ilegibles.get(symbol, 0)	2	0 es verdad	cuenta: filas sin marca legible de ese simbolo en la respuesta
 app/ingest.py	upsert_ohlcv	rechazadas.get(symbol, 0)	1	0 es verdad	cuenta de filas
-app/ingest.py	upsert_ohlcv	row.get('btx', 0)	1	por revisar	la fuente no trae la cuenta y se guarda 0
-app/ingest.py	upsert_ohlcv	row.get('tx', 0)	1	por revisar	la fuente no trae la cuenta y se guarda 0
-app/interpretation.py	price_barrier_read	daily_atr or 0	1	por revisar	sin ATR diario la tolerancia es solo el 0,35 %
-app/libro.py	binance	lib.seq or 0	1	por revisar	sin secuencia se compara contra 0
-app/libro.py	bybit	lib.seq or 0	1	por revisar	sin secuencia se compara contra 0
+app/ingest.py	upsert_ohlcv	row.get('btx', 0)	1	falso	AUS1-N11: sin la cuenta de compras el btr sale 0 y vota en el veredicto diario: test_aus1_abiertos.py::test_una_vela_con_volumen_y_sin_sus_operaciones_no_se_guarda_con_cero
+app/ingest.py	upsert_ohlcv	row.get('tx', 0)	1	falso	AUS1-N11: sin las cuentas se guardan 0 operaciones con volumen: test_aus1_abiertos.py::test_una_vela_con_volumen_y_sin_sus_operaciones_no_se_guarda_con_cero
+app/interpretation.py	price_barrier_read	daily_atr or 0	1	0 es verdad	max() con el minimo declarado del 0,35 %: sin ATR manda el minimo, y se avisa (AUS1-N7): test_aus1_atr_diario.py::test_sin_atr_diario_la_tolerancia_es_la_minima_y_se_dice
+app/libro.py	binance	lib.seq or 0	1	no puede faltar	solo se compara un libro valido, que ya tiene secuencia: test_aus1_no_puede_faltar.py::test_binance_solo_compara_la_secuencia_de_un_libro_que_vale
+app/libro.py	bybit	lib.seq or 0	1	no puede faltar	solo se compara un libro valido, que ya tiene secuencia: test_aus1_no_puede_faltar.py::test_bybit_solo_compara_la_secuencia_de_un_libro_que_vale
 app/libro.py	escribe_minuto	alm.n_fotos.get((lib.venue, lib.activo, minuto), 0)	1	0 es verdad	cuenta
 app/libro.py	escribe_minuto	lib.resyncs.get(minuto, 0)	1	0 es verdad	cuenta
 app/libro.py	escribe_minuto	lib.saltos.get(minuto, 0)	1	0 es verdad	cuenta
 app/libro.py	escribe_minuto	salud['reconexiones'].get((lib.venue, minuto), 0)	1	0 es verdad	cuenta
+app/libro.py	recoge_reposicion	alm.n_fotos.get((lib.venue, lib.activo, minuto), 0)	1	0 es verdad	cuenta
 app/libro_lectura.py	_niveles_mapa	celda[clave] or 0	1	0 es verdad	acumulador
 app/libro_lectura.py	reagrega	suma.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/liq_canal_mudo.py	<modulo>	coalesce(e.n, 0)	2	0 es verdad	cuenta
+app/metrics.py	cobertura_para_leer	0 if (hay := enteras[n][cuenta]) is None else esperados - hay	1	0 es verdad	cuenta los minutos que se sabe que faltan; los declarados se suman aparte y la lectura dice de cuantas sesiones no hay cuenta (AUS1-N6): test_aus1_cuenta_de_minutos.py::test_una_sesion_sin_cuenta_de_minutos_se_dice_en_la_lectura
+app/metrics.py	compute_snapshot	if data.get('long_liq') is None and data.get('short_liq') is None: data['long_liq'] = 0.0	1	0 es verdad	la ventana se escucho entera y no hubo ninguna
+app/metrics.py	compute_snapshot	if data.get('long_liq') is None and data.get('short_liq') is None: data['short_liq'] = 0.0	1	0 es verdad	la ventana se escucho entera y no hubo ninguna
 app/metrics.py	segundos_cubiertos_sql	coalesce(sum(least(coalesce({columna}, 0), 60)) {donde}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)
 app/metrics.py	segundos_cubiertos_sql	coalesce({columna}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)
 app/minuto_entero.py	_oido_en_futuros	coalesce(sum(buy_vol_usd), 0)	2	0 es verdad	lo que se oyo, sin filas nada: solo se compara con orderflow, y las grandes son una cota por abajo
@@ -112,6 +127,10 @@ app/minuto_entero.py	busca	coalesce(a.sell_vol_usd, 0)	1	0 es verdad	sin fila no
 app/minuto_entero.py	busca	coalesce(o.compra, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
 app/minuto_entero.py	busca	coalesce(o.n, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
 app/minuto_entero.py	busca	coalesce(o.venta, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
+app/minuto_entero.py	oido_sql	coalesce(t.compra_usd, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
+app/minuto_entero.py	oido_sql	coalesce(t.compras + t.ventas, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
+app/minuto_entero.py	oido_sql	coalesce(t.venta_usd, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
+app/minuto_entero.py	suma_de_sesion	coalesce(o.seg, 0)	1	0 es verdad	sin la hora sumada, orderflow no prueba ni un segundo
 app/orderflow.py	<modulo>	coalesce(g.cu, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nc, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nv, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
@@ -130,6 +149,7 @@ app/orderflow_cobertura.py	estado	salud.get('cinta_vencida', 0)	1	0 es verdad	cu
 app/orderflow_cobertura.py	estado	salud.get('escrito', 0.0)	1	0 es verdad	nunca escrito: el reloj empieza en 0
 app/orderflow_cobertura.py	sobran	por.get(m, 0)	1	0 es verdad	cuenta: un minuto sin operaciones suyas en la pasada suma 0
 app/orderflow_cobertura.py	Lectura._desde	self.retro.get(venue, 0)	1	0 es verdad	lo que ha retrocedido el reloj desde que se abrio la conexion de ahora: solo se apunta si retrocede, y al cerrarla se borra
+app/orderflow_juicio.py	<modulo>	coalesce(h.usd, 0)	1	0 es verdad	lo que suma el histograma de ese dia: sin una fila, nada; solo se compara con orderflow_minuto
 app/orderflow_juicio.py	<modulo>	coalesce((select c.usd from celdas c where c.venue = v.venue), 0)	1	0 es verdad	juicio del dia (L3b): suma de lo que hay; un venue sin celdas no movio nada en ellas y juzga_dia toma el mayor de celdas y cinta
 app/orderflow_juicio.py	<modulo>	coalesce(o.segundos, 0)	2	0 es verdad	juicio del dia (L3b): un minuto sin fila de cobertura definitiva se perdio entero, 0 s oidos
 app/orderflow_juicio.py	<modulo>	coalesce(sum((60 - coalesce(o.segundos, 0)) * w.usd), 0)	1	0 es verdad	suma de lo que hay: sin velas la da sin_vela, y un dia sin ninguna vela no se juzga (FALTA_TAMANO_SQL)
@@ -147,39 +167,47 @@ app/orderflow_lectura.py	sesiones	menos.get((f['s'], f['n']), 0)	1	0 es verdad	c
 app/orderflow_lectura.py	tamanos	vol.get((f['venue'], f['compra']), Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	q_n.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	u_n.get(n, Decimal(0))	1	0 es verdad	acumulador
+app/presion.py	presion_viva	f['buckets'] or 0	1	0 es verdad	cuenta
+app/rango.py	_ventana	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra
 app/rango.py	_ventana	d.get('n_fund') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_spot') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
+app/rango.py	_ventana	f('oidos') or 0.0	1	0 es verdad	segundos oidos: sin filas no se oyo ninguno, y no hay cifra
+app/rutas/contexto.py	signal_base_rate	0 if fila is None else int(fila['bloques'])	1	0 es verdad	cuenta de bloques: sin fila no hay ninguno, y la tarjeta dice «pocos casos»
 app/rutas/scalp.py	orden_con_sentido	as_float(valor) or 0	1	0 es verdad	guarda del 422: un coste que no se da no es negativo; no llega a ninguna cifra
+app/rutas/series.py	cvd_divergence	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
-app/scalp_logic.py	_conditional_outcome	_pct_rank(values, v) or 0.0	1	por revisar	rango ausente = percentil 0
+app/scalp_collector.py	aviso_certificacion	if aviso is None: CERTIFICACION_DICHA['en'] = 0.0	1	0 es verdad	marca de reloj que se vuelve a poner a cero
+app/scalp_logic.py	_conditional_outcome	_pct_rank(values, v) or 0.0	1	no puede faltar	solo valores que estan y con 20 o mas: test_aus1_no_puede_faltar.py::test_el_percentil_de_cada_valor_de_la_serie_existe
+app/scalp_logic.py	_coverage_status	int(bars) if bars is not None else 0	1	0 es verdad	cuenta: sin barras es «none»
 app/scalp_logic.py	_cvd_src	r['f:n_{lab}'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_coverage_reason	item.get('agg_minutes') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_coverage_reason	item.get('agg_minutes_expected') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_coverage_reason	item.get('agg_minutes_full') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_coverage_reason	item.get('agg_minutes_unknown') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_flow_coverage_reason	item.get('source_rows') or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	_flow_windows	as_float(item.get('end_gap_seconds')) or 0.0	1	por revisar	hueco que no es numero = 0 s
+app/scalp_logic.py	_flow_windows	as_float(item.get('end_gap_seconds')) or 0.0	1	no puede faltar	solo se redondea si no es None; sin filas el hueco es None: test_aus1_no_puede_faltar.py::test_sin_filas_el_hueco_del_final_es_sin_dato_y_no_cero_segundos
+app/scalp_logic.py	_flow_windows	case when c0.agg_hi is null then 0::bigint else greatest(0, floor(extract(epoch from c0.agg_hi - (date_bin('1 minute', c0.window_start - interval '1 microsecond', timestamptz '2000-01-01 00:00:00+00') + interval '1 minute')) / 60)::bigint + 1) end	1	0 es verdad	cuenta de los minutos que ese origen debe tener: sin ninguno, 0
 app/scalp_logic.py	_flow_windows	coalesce(ac.agg_covered_seconds, 0)	1	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	coalesce(sum(p.agg_full), 0)	1	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	coalesce(sum(p.agg_minutes), 0)	1	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	coalesce(sum(p.agg_unknown), 0)	1	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	coalesce(sum(p.rows), 0)	4	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	item.get('source_rows') or 0	1	0 es verdad	suma de lo que hay: cobertura
-app/scalp_logic.py	_intraday_divergences	as_float(r['delta']) or 0.0	1	por revisar	minuto sin delta suma 0 al CVD
-app/scalp_logic.py	_realtime_flow	as_float(item.get('end_gap_seconds')) or 0.0	1	por revisar	hueco que no es numero = 0 s
+app/scalp_logic.py	_realtime_flow	as_float(item.get('end_gap_seconds')) or 0.0	1	no puede faltar	solo se redondea si no es None; sin filas el hueco es None: test_aus1_no_puede_faltar.py::test_sin_filas_el_hueco_del_final_es_sin_dato_y_no_cero_segundos
 app/scalp_logic.py	_realtime_flow	item.get('source_rows') or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	baseline_band	baseline.get('mad') or 0.0	1	por revisar	MAD ausente = 0; acaba en robust_z None
-app/scalp_logic.py	classify_absorption	price_move_pct or 0.0	1	por revisar	sin movimiento = plano = absorcion; hoy los dos que llaman lo miran antes
-app/scalp_logic.py	compute_scalp_summary	as_float(ctx.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
+app/scalp_logic.py	baseline_band	baseline.get('mad') or 0.0	1	no puede faltar	metric_baseline.mad es NOT NULL y finita, y con 0 no hay z: test_aus1_no_puede_faltar.py::test_la_columna_no_admite_que_falte_el_dato y test_aus1_no_puede_faltar.py::test_sin_mad_no_hay_z_robusta
+app/scalp_logic.py	classify_absorption	price_move_pct or 0.0	1	no puede faltar	los dos que llaman miran antes que haya movimiento: test_aus1_no_puede_faltar.py::test_sin_precio_de_salida_no_se_clasifica_la_absorcion
+app/scalp_logic.py	compute_scalp_summary	as_float(ctx.get('now_ms')) or 0.0	1	no puede faltar	lo pone la propia consulta con el corte: test_aus1_no_puede_faltar.py::test_el_reloj_lo_pone_la_consulta_y_sin_patas_no_hay_edad
 app/scalp_logic.py	compute_scalp_summary	ctx.get('oi_window_samples') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	compute_scalp_summary	fut_buckets_3m or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	compute_swing_score	(1 if cp >= 80 else -1 if cp <= 20 else 0) if cp is not None else 0	1	0 es verdad	no vota, y su estado dice unavailable
 app/scalp_logic.py	compute_swing_score	c['contribution'] or 0	1	0 es verdad	solo el orden de la lista: la componente sin medir va la ultima y se sirve null
 app/scalp_logic.py	cross_asset	round((pct := ((rs_now / rs_then - 1) * 100)), 3) or round(pct, 12) or 0.0	1	0 es verdad	quita el signo de -0.0; pct ya es un numero
-app/scalp_logic.py	execution_assessment	d or 0	1	por revisar	guarda de la division: sin distancia acaba en None
+app/scalp_logic.py	execution_assessment	d or 0	1	0 es verdad	guarda de la division: sin distancia el coste es None y el veredicto SIN EVALUAR: test_aus1_no_puede_faltar.py::test_sin_distancia_al_objetivo_no_hay_coste_sobre_el_objetivo
 app/scalp_logic.py	execution_assessment	pata.get('levels_available') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	execution_assessment	pata.get('levels_discarded') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	feed_quality	fila['muestras'] or 0	1	0 es verdad	cuenta
@@ -189,23 +217,24 @@ app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'short' then 
 app/scalp_logic.py	liquidation_map	as_float(r['long_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['short_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['total']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
-app/scalp_logic.py	market_impact	row['mins'] or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	market_structure	as_float(liq_hist['long_liq']) or 0	2	por revisar	lado ausente = 0 al comparar; canal caido no se dice
-app/scalp_logic.py	market_structure	as_float(liq_hist['short_liq']) or 0	2	por revisar	lado ausente = 0 al comparar; canal caido no se dice
-app/scalp_logic.py	market_structure	as_float(liq_rt['long_liq']) or 0	2	por revisar	lado ausente = 0 al comparar; canal caido no se dice
-app/scalp_logic.py	market_structure	as_float(liq_rt['short_liq']) or 0	2	por revisar	lado ausente = 0 al comparar; canal caido no se dice
+app/scalp_logic.py	market_structure	as_float(liq_hist['long_liq']) or 0	2	no puede faltar	la suma por lado es un numero (columna NOT NULL); solo falta sin ninguna fila, y entonces no se vota: test_aus1_no_puede_faltar.py::test_un_lado_sin_liquidaciones_es_cero_y_sin_ninguna_no_se_vota
+app/scalp_logic.py	market_structure	as_float(liq_hist['short_liq']) or 0	2	no puede faltar	la suma por lado es un numero (columna NOT NULL); solo falta sin ninguna fila, y entonces no se vota: test_aus1_no_puede_faltar.py::test_un_lado_sin_liquidaciones_es_cero_y_sin_ninguna_no_se_vota
+app/scalp_logic.py	market_structure	as_float(liq_rt['long_liq']) or 0	2	no puede faltar	la suma por lado es un numero (columna NOT NULL); solo falta sin ninguna fila, y entonces no se vota: test_aus1_no_puede_faltar.py::test_un_lado_sin_liquidaciones_es_cero_y_sin_ninguna_no_se_vota
+app/scalp_logic.py	market_structure	as_float(liq_rt['short_liq']) or 0	2	no puede faltar	la suma por lado es un numero (columna NOT NULL); solo falta sin ninguna fila, y entonces no se vota: test_aus1_no_puede_faltar.py::test_un_lado_sin_liquidaciones_es_cero_y_sin_ninguna_no_se_vota
 app/scalp_logic.py	positioning_context	row['sample_count'] or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	positioning_context	sample_days or 0	1	por revisar	dias ausentes = 0
-app/scalp_logic.py	price_barriers	flow['buckets'] or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	positioning_context	sample_days or 0	1	no puede faltar	solo se mira con percentil, que pide 288 filas: test_aus1_no_puede_faltar.py::test_con_percentil_siempre_hay_dias_de_muestra
 app/scalp_logic.py	reference_levels.hl	r['n'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	scalp_absorption	item.get('buckets') or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	scalp_basis	as_float(item.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
+app/scalp_logic.py	scalp_basis	as_float(item.get('now_ms')) or 0.0	1	no puede faltar	lo pone la propia consulta; sin ninguna pata no hay fila ni hora que comparar: test_aus1_no_puede_faltar.py::test_el_reloj_lo_pone_la_consulta_y_sin_patas_no_hay_edad
 app/scalp_logic.py	spot_perp_flow	counts.get(confirm['state'], 0)	1	0 es verdad	cuenta
-app/scalp_logic.py	volume_profile	as_float(r['volume']) or 0.0	2	por revisar	volumen ausente pesa 0; hoy la columna es NOT NULL
-app/setups.py	build_setup_context	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
-app/setups.py	setup_observables	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
-app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'long_liq_5m')::float8, 0.0)	3	por revisar	lado ausente = 0: vota el otro
-app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'short_liq_5m')::float8, 0.0)	3	por revisar	lado ausente = 0: vota el otro
+app/scalp_logic.py	volume_profile	as_float(r['volume']) or 0.0	2	no puede faltar	ohlcv.volume es NOT NULL y finita: test_aus1_no_puede_faltar.py::test_la_columna_no_admite_que_falte_el_dato
+app/scalp_logic.py	scalp_liquidations	coalesce(sum(case when side = 'long' then notional_usd end), 0)	1	0 es verdad	lo oido en la ventana, sin ningun evento 0; si no se escucho entera, liq_escucha.ventana lo deja en null (TAB-1)
+app/scalp_logic.py	scalp_liquidations	coalesce(sum(case when side = 'short' then notional_usd end), 0)	1	0 es verdad	lo oido en la ventana, sin ningun evento 0; si no se escucho entera, liq_escucha.ventana lo deja en null (TAB-1)
+app/setups.py	build_setup_context	DIRECTIONS.get(direction, {}).get('sign', 0)	1	no puede faltar	la ruta rechaza con 422 una direccion que no existe: test_aus1_no_puede_faltar.py::test_las_dos_rutas_que_montan_el_contexto_rechazan_una_direccion_que_no_existe
+app/setups.py	setup_observables	DIRECTIONS.get(direction, {}).get('sign', 0)	1	no puede faltar	solo la llama build_setup_context, con la direccion ya validada: test_aus1_no_puede_faltar.py::test_la_direccion_llega_siempre_validada
+app/signal_attribution.py	_component_values_sql	case when(b.evidence ->> 'oi_chg_15m_pct') is null or(b.evidence ->> 'price_move_15m_pct') is null then null when coalesce((b.evidence ->> 'oi_contributes_direction')::boolean, false) and(b.evidence ->> 'oi_directional_support') is not null then {_clamp("\n (b.evidence->>'oi_directional_support')::float8\n * LEAST(\n 1.0::float8,\n ABS((b.evidence->>'oi_chg_15m_pct')::float8) / 0.5\n )\n ")} else 0.0::float8 end	1	0 es verdad	medidos los dos y el interes abierto no empuja: voto neutral medido
+app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'long_liq_5m')::float8, 0.0)	3	no puede faltar	liquidations_measured cierto lleva siempre los dos lados con numero; sin el no se vota: test_aus1_no_puede_faltar.py::test_con_las_liquidaciones_medidas_la_evidencia_guarda_los_dos_lados
+app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'short_liq_5m')::float8, 0.0)	3	no puede faltar	liquidations_measured cierto lleva siempre los dos lados con numero; sin el no se vota: test_aus1_no_puede_faltar.py::test_con_las_liquidaciones_medidas_la_evidencia_guarda_los_dos_lados
 app/signal_attribution.py	_decorate_rows	row.get('component_measured_evaluated_n') or 0	1	0 es verdad	cuenta
 app/signal_attribution.py	_decorate_rows	row.get('decision_component_measured_n') or 0	1	0 es verdad	cuenta
 app/signal_attribution.py	_decorate_rows	row.get('opposes_decision_n') or 0	1	0 es verdad	cuenta
@@ -227,8 +256,9 @@ app/signal_execution.py	build_execution_cost_report	corpus.get('execution_covere
 app/signal_execution.py	build_execution_cost_report	outcome_summary.pop('computed_outcome_rows', 0) or 0	1	0 es verdad	cuenta
 app/signal_execution.py	build_execution_cost_report	outcome_summary.get('requested_outcome_rows') or 0	1	0 es verdad	cuenta
 app/signal_execution.py	execution_snapshot_record	row.get('levels') or 0	1	0 es verdad	cuenta
-app/signal_outcomes.py	outside_cutoff_excess	counters.get('knowledge_eligible_outcome_rows') or 0	1	por revisar	cuenta ausente = 0: cualquier fila fuera pasa del limite
-app/signal_outcomes.py	outside_cutoff_excess	counters.get('outside_cutoff_outcome_rows') or 0	1	por revisar	cuenta ausente = 0 fuera de corte: no avisa
+app/signal_ledger.py	persist_signal_observations	if row is None: return 0	1	0 es verdad	cuenta de filas escritas
+app/signal_outcomes.py	outside_cutoff_excess	counters.get('knowledge_eligible_outcome_rows') or 0	1	no puede faltar	_integrity_counters trae siempre la clave con su cuenta: test_aus1_no_puede_faltar.py::test_la_cuenta_de_integridad_trae_siempre_todas_sus_claves
+app/signal_outcomes.py	outside_cutoff_excess	counters.get('outside_cutoff_outcome_rows') or 0	1	no puede faltar	_integrity_counters trae siempre la clave con su cuenta: test_aus1_no_puede_faltar.py::test_la_cuenta_de_integridad_trae_siempre_todas_sus_claves
 app/signal_regime.py	_decorate_component_rows	row.get('baseline_standalone_directional_n') or 0	1	0 es verdad	cuenta
 app/signal_regime.py	_decorate_component_rows	row.get('opposes_decision_n') or 0	1	0 es verdad	cuenta
 app/signal_regime.py	_decorate_component_rows	row.get('standalone_directional_n') or 0	1	0 es verdad	cuenta
@@ -238,23 +268,32 @@ app/signal_regime.py	_decorate_signal_rows	row.get('baseline_actionable_evaluate
 app/signal_regime.py	_fetch_alignment_strength_rows	row.get('regime_alignment_strength_n') or 0	1	0 es verdad	cuenta
 app/signal_regime.py	build_signal_regime_report	corpus.get('compatible_periodic_observations') or 0	1	0 es verdad	cuenta
 app/signal_regime.py	build_signal_regime_report	outcome_summary.pop('computed_outcome_rows', 0) or 0	1	0 es verdad	cuenta
+app/signal_visibility.py	_arranque_observaciones	0 if vieja is None else int(vieja) + 1	1	0 es verdad	cursor: desde el principio
+app/signal_visibility.py	_arranque_observaciones	if ultimo is None: return 0	1	0 es verdad	cursor: desde el principio
+app/signal_visibility.py	_arranque_salidas	if ultimo is None: return 0	1	0 es verdad	cursor: desde el principio
+app/signal_visibility.py	_arranque_salidas	if vieja is None: return 0	1	0 es verdad	cursor: desde el principio
 app/signal_regime.py	build_signal_regime_report	outcome_summary.get('requested_outcome_rows') or 0	1	0 es verdad	cuenta
-app/signal_walk_forward.py	_execution_integrity_blocked	summary.get(field) or 0	1	por revisar	cuenta ausente = 0 anomalias: no bloquea
-app/signal_walk_forward.py	_fold_state_summary	summary.get('pending_outcome_rows') or 0	1	por revisar	cuenta ausente = 0 pendientes: no espera
+app/signal_walk_forward.py	_execution_integrity_blocked	summary.get(field) or 0	1	no puede faltar	seis COUNT(*) con ese nombre en las dos consultas: test_aus1_no_puede_faltar.py::test_la_integridad_de_la_ejecucion_cuenta_tambien_sin_filas
+app/signal_walk_forward.py	_fold_state_summary	summary.get('pending_outcome_rows') or 0	1	no puede faltar	_integrity_counters trae siempre la clave con su cuenta: test_aus1_no_puede_faltar.py::test_la_cuenta_de_integridad_trae_siempre_todas_sus_claves
 app/signal_walk_forward.py	_fold_state_summary	test_integrity.get('periodic_observations') or 0	1	0 es verdad	cuenta
-app/signal_walk_forward.py	_nonoverlap_slot	row.get('horizon_minutes') or 0	1	por revisar	horizonte ausente = 0; acaba en None
-app/signal_walk_forward.py	_options_from_spec	spec.get('spec_version', 0)	1	por revisar	sin version = 0; cae en el rechazo
-app/signal_walk_forward.py	_period_integrity_blocked	summary.get('directional_metric_anomalies') or 0	1	por revisar	cuenta ausente = 0 anomalias: no bloquea
-app/signal_walk_forward.py	_period_integrity_blocked	summary.get('missing_or_wrong_version_outcome_rows') or 0	1	por revisar	cuenta ausente = 0 anomalias: no bloquea
-app/signal_walk_forward.py	_validate_manifest_row	spec.get('manifest_version', 0)	1	por revisar	sin version = 0; cae en el rechazo
-app/signal_walk_forward.py	_validate_manifest_row	spec.get('spec_version', 0)	1	por revisar	sin version = 0; cae en el rechazo
-app/wyckoff.py	_bias_read	event.get('bars_ago') or 0	1	por revisar	evento sin antiguedad = de hoy
+app/signal_walk_forward.py	_nonoverlap_slot	row.get('horizon_minutes') or 0	1	no puede faltar	signal_outcome.horizon_minutes es NOT NULL, y sin el la fila no cuenta: test_aus1_no_puede_faltar.py::test_la_columna_no_admite_que_falte_el_dato y test_aus1_no_puede_faltar.py::test_sin_horizonte_no_hay_hueco_independiente
+app/signal_walk_forward.py	_options_from_spec	spec.get('spec_version', 0)	1	0 es verdad	0 no es una version: se rechaza: test_aus1_no_puede_faltar.py::test_un_manifiesto_sin_version_se_rechaza
+app/signal_walk_forward.py	_period_integrity_blocked	summary.get('directional_metric_anomalies') or 0	1	no puede faltar	_integrity_counters trae siempre la clave con su cuenta: test_aus1_no_puede_faltar.py::test_la_cuenta_de_integridad_trae_siempre_todas_sus_claves
+app/signal_walk_forward.py	_period_integrity_blocked	summary.get('missing_or_wrong_version_outcome_rows') or 0	1	no puede faltar	_integrity_counters trae siempre la clave con su cuenta: test_aus1_no_puede_faltar.py::test_la_cuenta_de_integridad_trae_siempre_todas_sus_claves
+app/signal_walk_forward.py	_validate_manifest_row	spec.get('manifest_version', 0)	1	0 es verdad	0 no es una version: se rechaza: test_aus1_no_puede_faltar.py::test_un_manifiesto_sin_version_se_rechaza
+app/signal_walk_forward.py	_validate_manifest_row	spec.get('spec_version', 0)	1	0 es verdad	0 no es una version: se rechaza: test_aus1_no_puede_faltar.py::test_un_manifiesto_sin_version_se_rechaza
+app/wyckoff.py	_bias_read	event.get('bars_ago') or 0	1	no puede faltar	_events lo pone en cada evento: test_aus1_no_puede_faltar.py::test_cada_evento_de_wyckoff_dice_cuantas_velas_hace
 app/wyckoff.py	_candidate_rank	result.get('passed') or 0	1	0 es verdad	cuenta
-app/wyckoff.py	_phase	event.get('bars_ago') or 0	1	por revisar	evento sin antiguedad = de hoy
+app/wyckoff.py	_phase	event.get('bars_ago') or 0	1	no puede faltar	_events lo pone en cada evento: test_aus1_no_puede_faltar.py::test_cada_evento_de_wyckoff_dice_cuantas_velas_hace
 app/wyckoff.py	detect_latest_range	validation.get('passed') or 0	1	0 es verdad	cuenta
-app/wyckoff.py	wyckoff_auto_read	event.get('bars_ago') or 0	1	por revisar	evento sin antiguedad = de hoy
+app/wyckoff.py	wyckoff_auto_read	event.get('bars_ago') or 0	1	no puede faltar	_events lo pone en cada evento: test_aus1_no_puede_faltar.py::test_cada_evento_de_wyckoff_dice_cuantas_velas_hace
 app/zones.py	_narrative	effort.get('bars') or 0	1	0 es verdad	cuenta
-app/zones.py	_narrative	effort.get('delta_usd') or 0.0	1	por revisar	delta ausente se cuenta como compra
-app/zones.py	zone_character_read	baseline.get('median_abs_cvd_spot') or 0.0	1	por revisar	sin linea base = 0; acaba en None
-app/zones.py	zone_character_read	baseline.get('median_bar_volume_usd') or 0.0	1	por revisar	sin linea base = 0; acaba en None
+app/zones.py	_narrative	effort.get('delta_usd') or 0.0	1	no puede faltar	_effort_result lo devuelve siempre: test_aus1_no_puede_faltar.py::test_el_esfuerzo_trae_siempre_su_delta
+app/zones.py	zone_character_read	baseline.get('median_abs_cvd_spot') or 0.0	1	0 es verdad	guarda «> 0»: sin la mediana el componente va a unavailable y no vota: test_aus1_no_puede_faltar.py::test_sin_las_medianas_de_referencia_no_se_vota_ni_se_compara
+app/zones.py	zone_character_read	baseline.get('median_bar_volume_usd') or 0.0	1	0 es verdad	guarda «> 0»: sin la mediana el componente va a unavailable y no vota: test_aus1_no_puede_faltar.py::test_sin_las_medianas_de_referencia_no_se_vota_ni_se_compara
 app/zones.py	zone_character_read	sessions.get('count') or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	_measured_event_sum	0.0 if value is None else value	1	0 es verdad	ventana medida y sin sucesos
+app/libro.py	_espera_freno	FOTO_FRENADA.get(v.venue, 0.0)	1	0 es verdad	sin freno apuntado no hay que esperar
+app/libro.py	_foto_rest	FOTO_FRENADA.get(v.venue, 0.0)	1	0 es verdad	sin freno apuntado no hay que esperar
+app/libro.py	_frena_foto	FOTO_FRENADA.get(venue, 0.0)	1	0 es verdad	el primer freno; se queda el mas largo
+app/bot/seguimiento.py	<modulo>	coalesce(covered_seconds, 0)	2	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra

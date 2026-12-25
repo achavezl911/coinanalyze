@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `external_macro_endpoint` · `app/rutas/contexto.py:355` (cuerpo hasta la 361) · decorador en la linea 354.
+Handler `external_macro_endpoint` · `app/rutas/contexto.py:357` (cuerpo hasta la 363) · decorador en la linea 356.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `external_macro_endpoint` · `app/rutas/contexto.py:355` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | asignado en app/external_macro.py:1130 |
+| `alignment` | asignado en app/external_macro.py:1186 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -32,62 +32,66 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+- `daily_session_agg` — `sql/schema.sql:1237`, 38 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1288`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:399`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:602`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:641`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:141`
   - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:148`
-  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:158`
-  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:183`
-  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:211`
-  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:233`
-  - la llena `app.datos.data_gap.archiva_sin_eventos` (UPDATE) — `app/datos/data_gap.py:241`
-  - la llena `app.datos.data_gap.archiva_sucesos_perdidos` (UPDATE) — `app/datos/data_gap.py:252`
-  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:262`
-  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:271`
-  - la llena `app.datos.data_gap.trozo` (INSERT) — `app/datos/data_gap.py:281`
-  - la llena `app.datos.data_gap.parte` (UPDATE) — `app/datos/data_gap.py:292`
+  - la llena `app.datos.data_gap.apunta_intento_fichero` (UPDATE) — `app/datos/data_gap.py:159`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:170`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:203`
+  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:232`
+  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:254`
+  - la llena `app.datos.data_gap.archiva_sin_eventos` (UPDATE) — `app/datos/data_gap.py:262`
+  - la llena `app.datos.data_gap.archiva_sucesos_perdidos` (UPDATE) — `app/datos/data_gap.py:273`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:283`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:292`
+  - la llena `app.datos.data_gap.trozo` (INSERT) — `app/datos/data_gap.py:302`
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:31`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:338`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:338`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:371`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:371`
+  - la llena `app.datos.data_gap.parte` (UPDATE) — `app/datos/data_gap.py:313`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:359`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:359`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:392`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:392`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:43`
-  - la llena `app.datos.data_gap.recorta_hueco` (UPDATE) — `app/datos/data_gap.py:435`
-  - la llena `app.datos.data_gap.tope_a_cobertura` (UPDATE) — `app/datos/data_gap.py:447`
-  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:464`
-  - la llena `app.datos.data_gap.marca_velas` (INSERT) — `app/datos/data_gap.py:478`
-  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:485`
+  - la llena `app.datos.data_gap.recorta_hueco` (UPDATE) — `app/datos/data_gap.py:461`
+  - la llena `app.datos.data_gap.tope_a_cobertura` (UPDATE) — `app/datos/data_gap.py:473`
+  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:491`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:50`
-  - la llena `app.datos.data_gap.junta` (UPDATE) — `app/datos/data_gap.py:523`
-  - la llena `app.datos.data_gap.quita_trozos` (DELETE) — `app/datos/data_gap.py:531`
-  - la llena `app.datos.data_gap.devuelve` (UPDATE) — `app/datos/data_gap.py:538`
-  - la llena `app.datos.data_gap.devuelve_trozo` (INSERT) — `app/datos/data_gap.py:548`
-  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:555`
-  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:565`
-  - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:574`
-  - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:575`
-  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:596`
+  - la llena `app.datos.data_gap.marca_velas` (INSERT) — `app/datos/data_gap.py:505`
+  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:512`
+  - la llena `app.datos.data_gap.junta` (UPDATE) — `app/datos/data_gap.py:550`
+  - la llena `app.datos.data_gap.quita_trozos` (DELETE) — `app/datos/data_gap.py:558`
+  - la llena `app.datos.data_gap.devuelve` (UPDATE) — `app/datos/data_gap.py:565`
+  - la llena `app.datos.data_gap.devuelve_trozo` (INSERT) — `app/datos/data_gap.py:575`
+  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:582`
+  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:592`
+  - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:601`
+  - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:602`
+  - la llena `app.datos.data_gap.declara_libro_parado` (INSERT) — `app/datos/data_gap.py:626`
+  - la llena `app.datos.data_gap.adjunta_prueba` (UPDATE) — `app/datos/data_gap.py:638`
+  - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:645`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `external_macro_observation` — `sql/schema.sql:1434`, 5 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1305`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1326`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1361`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1382`
 - `macro_event` — `sql/schema.sql:1445`, 6 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1316`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1329`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1372`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1385`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
@@ -117,82 +121,107 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-68 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+93 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.external_macro.align_with_internal` — `app/external_macro.py:1107`
-- `app.external_macro.external_macro_context` — `app/external_macro.py:1134`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.swing_score` — `app/scalp_logic.py:6499`
+- `app.external_macro.align_with_internal` — `app/external_macro.py:1163`
+- `app.external_macro.external_macro_context` — `app/external_macro.py:1190`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.swing_score` — `app/scalp_logic.py:6075`
 
-<details><summary>Alcanzables de forma indirecta (64)</summary>
+<details><summary>Alcanzables de forma indirecta (89)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.external_macro._acaban_antes` — `app/external_macro.py:751`
-- `app.external_macro._btc_return_5d` — `app/external_macro.py:784`
-- `app.external_macro._calendario_hasta` — `app/external_macro.py:740`
-- `app.external_macro._direction` — `app/external_macro.py:798`
-- `app.external_macro._metric` — `app/external_macro.py:816`
-- `app.external_macro._pct_change` — `app/external_macro.py:778`
-- `app.external_macro._pillar` — `app/external_macro.py:863`
-- `app.external_macro._state` — `app/external_macro.py:805`
-- `app.external_macro.build_external_macro_context` — `app/external_macro.py:872`
-- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:222`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:265`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:366`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:314`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:254`
-- `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:52`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:323`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:394`
-- `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
-- `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.metrics.optional_finite` — `app/metrics.py:101`
-- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1027`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3208`
-- `app.scalp_logic._beta` — `app/scalp_logic.py:3592`
-- `app.scalp_logic._binned` — `app/scalp_logic.py:3604`
-- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6014`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:998`
-- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1936`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:1008`
-- `app.scalp_logic._dsr` — `app/scalp_logic.py:2450`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2648`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2681`
-- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1926`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4497`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1898`
-- `app.scalp_logic._pearson` — `app/scalp_logic.py:3579`
-- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6166`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3849`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4418`
-- `app.scalp_logic._regime` — `app/scalp_logic.py:1907`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1276`
-- `app.scalp_logic._returns` — `app/scalp_logic.py:3571`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2408`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2394`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3197`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1347`
-- `app.scalp_logic.compute_swing_score` — `app/scalp_logic.py:6339`
-- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3625`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4646`
-- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1976`
-- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6047`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2892`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2458`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6181`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3886`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
+- `app.direccion.barras_de_sesiones` — `app/direccion.py:27`
+- `app.direccion.cierre_de_la_ultima` — `app/direccion.py:73`
+- `app.direccion.esta_rota` — `app/direccion.py:78`
+- `app.direccion.motivo_sin_invalidacion` — `app/direccion.py:119`
+- `app.direccion.por_que_estructura` — `app/direccion.py:102`
+- `app.direccion.quita_la_cruzada` — `app/direccion.py:84`
+- `app.direccion.reparto_por_ancla` — `app/direccion.py:62`
+- `app.direccion.voto_estructura` — `app/direccion.py:92`
+- `app.direccion.voto_funding` — `app/direccion.py:130`
+- `app.external_macro._acaban_antes` — `app/external_macro.py:752`
+- `app.external_macro._btc_return_5d` — `app/external_macro.py:785`
+- `app.external_macro._calendario_hasta` — `app/external_macro.py:741`
+- `app.external_macro._direction` — `app/external_macro.py:844`
+- `app.external_macro._flujo_de` — `app/external_macro.py:832`
+- `app.external_macro._metric` — `app/external_macro.py:862`
+- `app.external_macro._pct_change` — `app/external_macro.py:779`
+- `app.external_macro._pillar` — `app/external_macro.py:909`
+- `app.external_macro._state` — `app/external_macro.py:851`
+- `app.external_macro.build_external_macro_context` — `app/external_macro.py:918`
+- `app.external_macro.es_sesion_de_bolsa` — `app/external_macro.py:828`
+- `app.external_macro.festivos_bolsa` — `app/external_macro.py:804`
+- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:93`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:234`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:277`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:392`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:326`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:266`
+- `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:58`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:345`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:420`
+- `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
+- `app.giros._de_un_lado` — `app/giros.py:23`
+- `app.giros.giros` — `app/giros.py:36`
+- `app.medidas_precio._entera` — `app/medidas_precio.py:53`
+- `app.medidas_precio._inicio` — `app/medidas_precio.py:47`
+- `app.medidas_precio._media` — `app/medidas_precio.py:71`
+- `app.medidas_precio._numero` — `app/medidas_precio.py:40`
+- `app.medidas_precio.atr` — `app/medidas_precio.py:77`
+- `app.medidas_precio.perfil` — `app/medidas_precio.py:158`
+- `app.medidas_precio.rangos_verdaderos` — `app/medidas_precio.py:58`
+- `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.current_nyse_start` — `app/metrics.py:66`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.oi_monedas._finito` — `app/oi_monedas.py:26`
+- `app.oi_monedas.cambio_de_sesion` — `app/oi_monedas.py:51`
+- `app.oi_monedas.cambio_de_ventana` — `app/oi_monedas.py:79`
+- `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
+- `app.oi_monedas.cambio_pct_sql` — `app/oi_monedas.py:69`
+- `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
+- `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
+- `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1030`
+- `app.scalp_logic._beta` — `app/scalp_logic.py:3314`
+- `app.scalp_logic._binned` — `app/scalp_logic.py:3326`
+- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:5610`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1011`
+- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1876`
+- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2201`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2397`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2430`
+- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1868`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4164`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1840`
+- `app.scalp_logic._pearson` — `app/scalp_logic.py:3301`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:5767`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4085`
+- `app.scalp_logic._regime` — `app/scalp_logic.py:1849`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1280`
+- `app.scalp_logic._returns` — `app/scalp_logic.py:3293`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2159`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1351`
+- `app.scalp_logic.compute_swing_score` — `app/scalp_logic.py:5933`
+- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3347`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4296`
+- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1916`
+- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:5646`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2641`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2206`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:5783`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3554`
 
 </details>
 
@@ -209,7 +238,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -221,7 +250,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:209` | `harness/checks/K20-cincoxx.sh:2` |
 | **herramientas** | `tools/dato_sintetico.py:70`, `tools/dato_sintetico.py:71` | `tools/dato_sintetico.py:46` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:319`, `static/js/07-decision-y-ciclos.js:532` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:362`, `static/js/07-decision-y-ciclos.js:577` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:128`, `tests/test_compara_rutas.py:156` _(+5)_ | `tests/test_dashboard_layout.py:130` |
 
 **La llama el panel: es superficie de producto.**
@@ -262,31 +291,31 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.scalp_logic.swing_score` | 2 | **0** | 51 ↑ | **2** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.external_macro._acaban_antes` | 3 | **0** | 35 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
-| `app.external_macro._calendario_hasta` | 3 | **0** | 35 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.scalp_logic.swing_score` | 2 | **0** | 52 ↑ | **2** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.external_macro._acaban_antes` | 3 | **0** | 37 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
+| `app.external_macro._calendario_hasta` | 3 | **0** | 37 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
+| `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._lee` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._por_bolsa` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._principios` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.evento_hasta` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.flujo_ventana.ultimo_cubo` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
-| `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
-| _… y 44 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 69 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

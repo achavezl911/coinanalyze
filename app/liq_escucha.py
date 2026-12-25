@@ -1,4 +1,4 @@
-"""Que parte del canal de liquidaciones en directo se escucho (LR3). Lo usa liquidation_burst (app/scalp_logic.py)."""
+"""Que parte del canal de liquidaciones en directo se escucho (LR3). Lo usan liquidation_burst, scalp_liquidations y liquidation_map."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -15,15 +15,20 @@ LIQ_VENUES = ("binance", "bybit")
 # y el colector declara todo silencio de mas de 90 s (LIQ_OUTAGE_TOPE, app/scalp_collector.py): sin hueco, duro eso o menos.
 LIQ_CORTE_SIN_DECLARAR = timedelta(seconds=90)
 LIQ_VENTANA = timedelta(minutes=5)
-LIQ_VIGENCIA = timedelta(seconds=120)  # la de COLLECTOR_THRESHOLDS["scalp"] (app/scalp_logic.py)
+LIQ_VIGENCIA = timedelta(seconds=120)  # la misma en los tres sitios de app/scalp_logic.py que miran market_feed_health
 # La de app/liq_canal_mudo.py, copiada: importarlo meteria el colector en la web y en el bot. Las ata una prueba.
 FUENTE_CANAL_MUDO = "liq_canal_mudo"
+Silencio = tuple[str, datetime, datetime, bool]  # venue, inicio, fin, y si dura eso COMO MUCHO
 Tramo = tuple[datetime, datetime, set[str], bool]  # inicio, fin, venues sin escuchar, y si dura eso COMO MUCHO
+# Lo que dicen de la tabla de liquidaciones las instrucciones del analisis, data_quality y context_metadata: el mismo texto (TAB-1, F2)
+REGLA = ("En scalp_liquidations.matrix, 0 = la ventana se escucho entera y no hubo ninguna: calma medida. null = no se escucho entera: "
+         "ni 0 ni calma; reason dice cuanto falto y venues, que bolsas si se oyeron. No lo dice el latido de ningun colector: las escucha "
+         "scalp, con su salud aparte.")
 
 
 async def _silencios(
     conn: asyncpg.Connection, symbol: str, desde: datetime, ahora: datetime
-) -> list[tuple[str, datetime, datetime, bool]]:
+) -> list[Silencio]:
     """Lo que el canal en directo NO escucho entre ``desde`` y ``ahora``: (venue, inicio, fin, cota), sin recortar.
 
     ``cota`` dice que ese tramo es lo MAS que pudo durar, no lo que duro: solo se sabe cuando se volvio a oir.
@@ -43,7 +48,7 @@ async def _silencios(
     huecos = await declared_gap_windows(
         conn, feed="liquidations", exchanges=LIQ_VENUES, market="perpetual", symbol=symbol, start=desde, end=ahora
     )
-    silencios: list[tuple[str, datetime, datetime, bool]] = []
+    silencios: list[Silencio] = []
     for h in huecos:
         inicio, fin = datetime.fromisoformat(h["start"]), datetime.fromisoformat(h["end"])
         if FUENTE_CANAL_MUDO in h["detection_sources"] and fin <= ahora:
@@ -70,7 +75,7 @@ async def _silencios(
     return silencios
 
 
-def _une(silencios: list[tuple[str, datetime, datetime, bool]]) -> list[tuple[datetime, datetime, set[str]]]:
+def _une(silencios: list[Silencio]) -> list[tuple[datetime, datetime, set[str]]]:
     """Los silencios de los dos venues fundidos en tramos (inicio, fin, venues): los que se tocan son uno."""
     tramos: list[tuple[datetime, datetime, set[str]]] = []
     for venue, inicio, fin, _ in sorted(silencios, key=lambda s: (s[1], s[2])):
@@ -82,7 +87,7 @@ def _une(silencios: list[tuple[str, datetime, datetime, bool]]) -> list[tuple[da
     return tramos
 
 
-def _lectura(tramos: list[Tramo], eventos: int, total: float) -> str:
+def _lectura(tramos: list[Tramo], eventos: int, total: float, ventana: str = "5 min") -> str:
     """El motivo que se lee: cuanto no se escucho y donde, y que lo oido, si hay algo, es un minimo.
 
     Si algun tramo es una cota, los minutos son lo mas que pudo ser, y se dice «hasta»: un corte de 5 s se leia como 1.5 min.
@@ -96,13 +101,16 @@ def _lectura(tramos: list[Tramo], eventos: int, total: float) -> str:
     texto = f"sin dato: el canal de liquidaciones no se escucho {cuanto} min ({donde})"
     if eventos:
         cuantos = "1 evento" if eventos == 1 else f"{eventos} eventos"
-        texto += f"; lo oido en los ultimos 5 min es un minimo: {total:,.0f} USD en {cuantos}"
+        texto += f"; lo oido en los ultimos {ventana} es un minimo: {total:,.0f} USD en {cuantos}"
     return texto
 
 
 async def sin_oir(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> list[Tramo]:
     """Los tramos de las ultimas 3 h, las de la mediana, en que alguno de los dos venues no se escucho."""
-    silencios = await _silencios(conn, symbol, ahora - timedelta(hours=3), ahora)
+    return _tramos(await _silencios(conn, symbol, ahora - timedelta(hours=3), ahora))
+
+
+def _tramos(silencios: list[Silencio]) -> list[Tramo]:
     # Una cota que cae dentro de un hueco declarado no anade nada: la medida es la del hueco.
     medidos = {(inicio, fin) for inicio, fin, _ in _une([s for s in silencios if not s[3]])}
     return [(inicio, fin, venues, (inicio, fin) not in medidos) for inicio, fin, venues in _une(silencios)]
@@ -125,4 +133,34 @@ def rafaga(cur: Mapping[str, Any], mediana: Any, tramos: list[Tramo]) -> dict[st
         "total": None if sordos else largos + cortos,
         "events": None if sordos and not eventos else eventos,
         "baseline_5m": float(mediana) if escuchado else None,
+    }
+
+
+async def por_ventana(conn: asyncpg.Connection, symbol: str, ahora: datetime, ventanas: Mapping[str, int]) -> dict[str, list[Silencio]]:
+    """Lo que no se escucho de cada ventana (nombre: segundos) que acaba en ``ahora``, recortado a ella."""
+    silencios = await _silencios(conn, symbol, ahora - timedelta(seconds=max(ventanas.values())), ahora)
+    return {nombre: [(venue, max(inicio, desde), min(fin, ahora), cota) for venue, inicio, fin, cota in silencios if fin > desde]
+            for nombre, segundos in ventanas.items() if (desde := ahora - timedelta(seconds=segundos))}
+
+
+async def motivo(conn: asyncpg.Connection, symbol: str, ahora: datetime, segundos: int) -> str | None:
+    """Por que no se escucho entera la ventana que acaba en ``ahora``; None si se escucho. La salud sola no ve el canal mudo."""
+    silencios = (await por_ventana(conn, symbol, ahora, {"": segundos}))[""]
+    return _lectura(_tramos(silencios), 0, 0.0) if silencios else None
+
+
+def ventana(nombre: str, suma: Mapping[str, Any], silencios: list[Silencio]) -> dict[str, Any]:
+    """Una fila de scalp_liquidations: lo sumado si las dos bolsas se escucharon la ventana entera; si no, null y por que."""
+    largos, cortos, eventos = float(suma["long_liq"]), float(suma["short_liq"]), int(suma["events"])
+    sordos = {venue for venue, *_ in silencios}
+    motivo = None if eventos else "calma: se escucho entera y no hubo ninguna"
+    if sordos:
+        legible = nombre.replace("m", " min").replace("h", " h")
+        motivo = _lectura(_tramos(silencios), eventos, largos + cortos, legible)
+    return {
+        "long_liq": None if sordos else largos,
+        "short_liq": None if sordos else cortos,
+        "events": None if sordos else eventos,
+        "venues": [v for v in LIQ_VENUES if v not in sordos],
+        "reason": motivo,
     }

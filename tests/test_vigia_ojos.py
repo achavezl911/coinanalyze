@@ -29,7 +29,7 @@ VIVO = {"ActiveState": "active", "SubState": "running", "Result": "success"}
 # Los helpers aguantan el vigia de main (sin ojos): asi las pruebas caen alli por el sintoma (no avisa, no dice sin juzgar),
 # no por un nombre que falta.
 UNIDADES = ("coinalyze-api", "coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily", "coinalyze-libro",
-            "coinalyze-orderflow", "coinalyze-bot", "postgresql@17-main", "nginx")
+            "coinalyze-orderflow", "coinalyze-derivados", "coinalyze-bot", "postgresql@17-main", "nginx")
 SIN_TOKEN = getattr(vigia, "SIN_TOKEN", "sin API_INTERNAL_TOKEN")
 
 

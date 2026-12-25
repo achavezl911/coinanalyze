@@ -92,7 +92,10 @@ async function cargaVistaIndicadores(mia) {
   if (!MODELO || mia !== CARGA) return;
   window.FLUJO_HITOS.indicadores = false;
   const m = FLUJO_MARCOS[VISTA.marco] * 60000;
-  const w = { desde: MODELO.velas[0].ts, hasta: isoZ(Date.parse(MODELO.velas[MODELO.velas.length - 1].ts) + m) };
+  const fin = Date.parse(MODELO.velas[MODELO.velas.length - 1].ts) + m;
+  // (PAG-1 F14) sin pasar del tope de la ruta (app/orderflow_lectura.py TOPE_VELAS, 1500): el vivo anade velas y no quita
+  // ninguna, y a las 21 h de abierta en 1m los paneles se quedaban en 422. Lo de antes sale rayado (sinPedir)
+  const w = { desde: isoZ(Math.max(Date.parse(MODELO.velas[0].ts), fin - 1500 * m)), hasta: isoZ(fin) };
   await cargaIndicadores(VISTA, w, (s) => {
     apuntar(s);
     apunta(s); // solo llega aqui lo que se aplica (la ultima peticion de cada vista)
@@ -123,6 +126,8 @@ async function cargaArranques(mia) {
   const ses = leeSesion(VISTA.sesion);
   const ini = v0 && ses ? sesionDe(v0.ts, ses) : null;
   if (!VISTA.filas.includes('cvd') || ini === null || ini >= Date.parse(v0.ts)) {
+    await cargaPuntosCvd(mia);
+    if (mia !== CARGA || !MODELO) return;
     LIENZO.pide();
     window.FLUJO_HITOS.arranques = true;
     return;
@@ -138,9 +143,62 @@ async function cargaArranques(mia) {
   MODELO.arranques[ini] = s ? { delta: s.delta, estado: estadoSesion(s).estado, corte: s.corte }
     : { delta: null, estado: sobre.ok ? 'hueco' : 'error', http: sobre.http };
   LIENZO.pide();
+  await cargaPuntosCvd(mia);
+  if (mia !== CARGA || !MODELO) return;
+  LIENZO.pide();
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (mia === CARGA) window.FLUJO_HITOS.arranques = true;
   }));
+}
+
+/* (PAG-1 F2) LO QUE FALTA PARA EL CVD DE UNA SESION QUE NO CAE EN BORDE DE VELA (puntosCvd, flujo-calculo.js): el delta que
+ * el servidor da para la sesion hasta su cierre, o hasta el final de su vela de apertura. En trozos de SESIONES_MAXIMO
+ * sesiones y 7 dias (el tope de la ruta), uno detras de otro. Solo vale la sesion servida con ESE corte. Lo que falla o no
+ * llego se vuelve a pedir desde el latido, como mucho cada PUNTOS_CADA_S; sin el, la vela no lleva cifra. */
+const PUNTOS_CADA_S = 60;
+const PUNTOS = { t: 0, mia: null };
+
+async function cargaPuntosCvd(mia) {
+  const A = MODELO.arranques;
+  const sesion = VISTA.sesion;
+  const ses = leeSesion(sesion);
+  if (!ses || !A || !VISTA.filas.includes('cvd') || PUNTOS.mia === A) return;
+  const sabe = (x) => ((A[x.ini] || {}).puntos || []).some((p) => p.corte === x.corte);
+  const faltan = puntosCvd(MODELO.velas, ses, FLUJO_MARCOS[VISTA.marco], ahora()).filter((x) => !sabe(x));
+  const trozos = [];
+  faltan.forEach((x) => {
+    const u = trozos[trozos.length - 1];
+    if (u && u.length < SESIONES_MAXIMO && x.corte - u[0].ini <= 7 * 86400000) u.push(x);
+    else trozos.push([x]);
+  });
+  PUNTOS.t = reloj();
+  PUNTOS.mia = A;
+  const vale = () => mia === CARGA && MODELO && MODELO.arranques === A && VISTA.sesion === sesion;
+  for (const xs of trozos) {
+    const sobre = await pedirFirme(RUTA_SESIONES, {
+      symbol: VISTA.activo, desde: isoZ(xs[0].ini), hasta: isoZ(xs[xs.length - 1].corte), sesion,
+      paso: String(Number((Number(MODELO.paso_base) * PASO_ARRANQUE).toPrecision(12))),
+      venues: FAMILIAS[VISTA.familia].venues.join(','), unidad: VISTA.unidad }, vale);
+    apuntar(sobre);
+    if (!vale()) break;
+    xs.forEach((x) => {
+      const s = sobre.ok ? (sobre.datos.sesiones || []).find((y) => Date.parse(y.inicio) === x.ini && Date.parse(y.corte) === x.corte) : null;
+      if (!s) return;
+      const st = estadoSesion(s);
+      if (!A[x.ini]) A[x.ini] = { delta: null, estado: 'sin pedir' };
+      A[x.ini].puntos = (A[x.ini].puntos || []).concat({ corte: x.corte, delta: s.delta, estado: st.estado, faltan: st.faltan });
+    });
+    LIENZO.pide();
+  }
+  if (PUNTOS.mia === A) PUNTOS.mia = null;
+}
+
+/* Desde el latido: el arranque que fallo y los puntos que falten (una sesion que acaba de cerrar, o un fallo). */
+function repasaCvd(mia) {
+  if (!MODELO || !VISTA.filas.includes('cvd') || !MODELO.arranques || reloj() - PUNTOS.t < PUNTOS_CADA_S * 1000) return;
+  PUNTOS.t = reloj();
+  if (Object.values(MODELO.arranques).some((a) => a.estado === 'error')) cargaArranques(mia);
+  else cargaPuntosCvd(mia);
 }
 
 /* Lo que el raton o el teclado dejaron en los dos ejes va al hash (sin pedir nada ni volver a cargar). */
@@ -217,8 +275,8 @@ function parametros(e, desde, hasta, paso) {
 }
 
 /* Una vela servida, con lo que la pantalla le calcula: su estado contra el reloj y sus desequilibrios. */
-function prepara(v, paso, asOfMs) {
-  return Object.assign({}, v, estadoVela(v, asOfMs, VISTA.marco), { des: desequilibrios(v.niveles, paso) });
+function prepara(v, paso, asOfMs, antes) {
+  return Object.assign({}, v, estadoVela(v, asOfMs, VISTA.marco, antes && antes.estado === 'abierta' ? antes.faltan : null), { des: desequilibrios(v.niveles, paso) });
 }
 
 function modelo(d) {
@@ -315,7 +373,10 @@ async function late() {
   const mia = CARGA;
   const viva = ventanaViva(VISTA.marco, ahora());
   const abierta = MODELO.velas.find((v) => v.estado === 'abierta');
-  const desde = abierta && Date.parse(abierta.ts) < Date.parse(viva.desde) ? isoZ(Date.parse(abierta.ts)) : viva.desde;
+  // (PAG-1) y desde el final de la ultima que se tiene: la primera ventana la fija el reloj de ESTE ordenador, y si va
+  // atrasado las velas de en medio no se pedian nunca
+  const ultima = MODELO.velas.length ? Date.parse(MODELO.velas[MODELO.velas.length - 1].ts) + FLUJO_MARCOS[VISTA.marco] * 60000 : Infinity;
+  const desde = isoZ(Math.min(abierta ? Date.parse(abierta.ts) : Infinity, ultima, Date.parse(viva.desde)));
   // si la pestana estuvo dormida mas que la historia entera, se vuelve a pedir la vista
   if ((Date.parse(viva.hasta) - Date.parse(desde)) / 60000 / FLUJO_MARCOS[VISTA.marco] > FLUJO_HISTORIA[VISTA.marco]) {
     PIDIENDO = false;
@@ -337,19 +398,20 @@ async function late() {
   const porTs = new Map(MODELO.velas.map((v, i) => [Date.parse(v.ts), i]));
   const antes = MODELO.velas.length; // OF-3: con una vela NUEVA, las capas vivas se vuelven a pedir
   sobre.datos.velas.forEach((v) => {
-    const nueva = prepara(v, MODELO.paso, ULTIMA.asOfMs);
     const t = Date.parse(v.ts);
+    const nueva = prepara(v, MODELO.paso, ULTIMA.asOfMs, MODELO.velas[porTs.get(t)]);
     if (porTs.has(t)) MODELO.velas[porTs.get(t)] = nueva;
     else if (t > Date.parse(MODELO.velas[MODELO.velas.length - 1].ts)) MODELO.velas.push(nueva);
   });
   MODELO.velas.forEach((v, i) => {
-    if (v.estado === 'abierta') MODELO.velas[i] = Object.assign(v, estadoVela(v, ULTIMA.asOfMs, VISTA.marco));
+    if (v.estado === 'abierta') MODELO.velas[i] = Object.assign(v, estadoVela(v, ULTIMA.asOfMs, VISTA.marco, v.faltan));
   });
   LIENZO.actualiza();
   pintaEstado();
   const nueva = MODELO.velas.length > antes;
   if (nueva) refrescaCapas();
   if (nueva || reloj() - IND.pedido >= IND_REFRESCO_S * 1000) cargaVistaIndicadores(mia); // OF-5a, U-05
+  repasaCvd(mia);
 }
 
 function arrancaLatido() {
@@ -447,7 +509,7 @@ function pintaEstado(pidiendo) {
     estadoTPO(pon, titulo);
   } else if (MODELO) {
     const huecos = MODELO.velas.filter((v) => v.estado === 'hueco').length;
-    const inc = MODELO.velas.filter((v) => v.estado === 'incompleta').length;
+    const inc = MODELO.velas.filter((v) => v.estado === 'incompleta' || (v.estado === 'abierta' && v.faltan > 0)).length;
     const fam = FAMILIAS[VISTA.familia];
     pon(el('b', null, VISTA.activo + ' · ' + VISTA.marco + ' · ' + fam.rotulo));
     pon(' · paso ' + MODELO.paso + (MODELO.paso_auto ? ' auto' : ' fijado') + ' · '
@@ -477,10 +539,18 @@ function pintaEstado(pidiendo) {
   grafico.classList.toggle('rancio', rancio || (!!FALLO && !!MODELO));
 }
 
-function rotuloSesion() {
+function rotuloSesion(w) {
   const s = leeSesion(VISTA.sesion);
-  return (s.rotulo === 'propia' ? 'propia' : s.rotulo) + ' ' + s.inicio + '–' + s.fin + 'Z'
+  return s.rotulo + ' ' + horasVentana(Date.parse(w.desde), Date.parse(w.hasta), s)
     + (s.cruza ? ' (cruza la medianoche: es una sola)' : '');
+}
+
+/* Las horas de Europa y EE.UU. en la lista: las de la fecha de la vista (la de hoy, o la de su `hasta`), en UTC. */
+function rotulaSesiones() {
+  const hasta = VISTA.hasta ? Date.parse(VISTA.hasta) : ahora();
+  Array.from(document.getElementById('sel-sesion').options || []).forEach((o) => {
+    if (tiene(SESIONES, o.value)) o.textContent = SESIONES[o.value].rotulo + ' · ' + horasSesion(hasta, leeSesion(o.value));
+  });
 }
 
 function textoCapas() {
@@ -491,7 +561,7 @@ function textoCapas() {
   if (VISTA.capas.includes('dinamico')) partes.push('dinámico (lo visible)');
   if (VISTA.fijo) partes.push('fijo ' + VISTA.fijo[0].slice(5, 16).replace('T', ' ') + '–' + VISTA.fijo[1].slice(5, 16).replace('T', ' ') + 'Z');
   const w = ventanaCapas(ventana(VISTA, ahora()), leeSesion(VISTA.sesion), VISTA.marco);
-  return 'capas · sesión ' + rotuloSesion() + ' · ' + partes.join(' · ')
+  return 'capas · sesión ' + rotuloSesion(w) + ' · ' + partes.join(' · ')
     + (w.recortada && (VISTA.capas.includes('perfil') || VISTA.capas.includes('vwap'))
       ? ' · perfil y VWAP solo de las ' + SESIONES_MAXIMO + ' últimas sesiones (desde ' + w.desde.slice(5, 16).replace('T', ' ')
         + 'Z: el tope de la ruta)' : '');
@@ -507,7 +577,7 @@ function estadoTPO(pon, titulo) {
   if (!MODELO_TPO) return;
   const p = MODELO_TPO.paso_auto;
   pon(el('b', null, VISTA.activo + ' · TPO · ' + FAMILIAS[VISTA.familia].rotulo));
-  pon(' · sesión ' + rotuloSesion() + ' · paso ' + MODELO_TPO.paso + (p ? ' auto' : '') + ' · '
+  pon(' · sesión ' + rotuloSesion(peticionTPO()) + ' · paso ' + MODELO_TPO.paso + (p ? ' auto' : '') + ' · '
     + MODELO_TPO.sesiones.length + ' sesión(es) · '
     + (VISTA.hasta ? 'hasta ' + VISTA.hasta.slice(5, 16).replace('T', ' ') + 'Z' : 'vivo'));
   titulo.push('venues: ' + MODELO_TPO.venues.join(', '));
@@ -570,6 +640,7 @@ function pintaSelectores() {
   const ses = leeSesion(VISTA.sesion);
   const propia = !tiene(SESIONES, VISTA.sesion);
   document.getElementById('sel-sesion').value = propia ? 'propia' : VISTA.sesion;
+  rotulaSesiones();
   document.getElementById('sesion-propia').hidden = !propia;
   document.getElementById('ses-ini').value = ses.inicio;
   document.getElementById('ses-fin').value = ses.fin === '24:00' ? '00:00' : ses.fin;
@@ -885,6 +956,7 @@ function arranca() {
   window.addEventListener('hashchange', aplicaHash);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && LATIDO !== null) late();
+    if (!document.hidden && LATIDO_TPO !== null) lateTPO(); // (PAG-1) el TPO lleva su propio latido, el doble de lento
   });
   // OF-3: el gestor de sesiones (con su hora escrita), las capas, el modo TPO y el lienzo del TPO
   LIENZO_TPO = creaLienzoTPO(document.getElementById('lienzo-tpo'));

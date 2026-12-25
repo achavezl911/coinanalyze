@@ -42,7 +42,7 @@ Un ATR de hace seis horas se parece mucho a uno de ahora.
 ## PROMESA
 
 
-### NADIE LA LLAMA, y esta medido
+### El panel no la usa: solo la nombra una prueba
 
 El recuento esta en [`rutas/api-volatility.md`](../rutas/api-volatility.md) y **no se
 copia aqui**: esta misma frase afirmaba a mano un recuento de rastro nulo en el commit anterior
@@ -50,6 +50,7 @@ mientras `derivada.json` del **mismo commit** listaba una mencion — y la menci
 comentario que explicaba que se habia quitado esta ruta de un fixture. El arreglo quito el
 fixture; la prosa que lo explicaba volvio a meterla.
 
+La unica linea de codigo que la nombra es de `tests/test_rutas_marcadas.py`, que compara su respuesta con la de antes (MOT-1).
 No prueba que este muerta -puede llamarla una IA por su nombre, o algo fuera del repo-,
 pero es la forma exacta del patron que en esta casa se ha repetido nueve veces.
 
@@ -79,4 +80,4 @@ misma familia que `/api/scalp/liquidation-levels`.**
 
 La primera version de estas fichas lo copiaba y envejecio el mismo dia: el andamio escribio "sin consumidor conocido" cuando el detector no veia `RUTA=/api/x` ni `$VAR/api/x`, y al arreglarlo la prosa quedo mintiendo mientras el JSON del mismo commit decia otra cosa. K88 lo caza ahora (brazo 5), y esto quita la causa.
 
-Lo que si aporta esta capa: de lo que hay, **nada es una llamada**. Una ruta de la que solo se habla en comentarios no tiene consumidor: tiene quien la nombra.
+Lo que si aporta esta capa: de lo que hay, **nada es un consumidor**: solo una prueba. Una ruta de la que solo se habla en comentarios no tiene consumidor: tiene quien la nombra.

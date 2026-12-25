@@ -27,6 +27,7 @@
 import importlib.util
 import math
 import random
+import re
 import subprocess
 import sys
 import time
@@ -64,10 +65,8 @@ def _iso(t: float) -> str:
 
 def siembra(dsn: str, hasta: str, fuente: str) -> int:
     K112 = _modulo("k112_banco", "K112-banco.py")
-    ddl = [x.strip() for x in K112.DDL.split(";")]
-    ddl = [x.replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1) + ";\n" for x in ddl
-           if any(x.startswith(f"CREATE TABLE {t} ") for t in TABLAS)]
-    _psql(dsn, "".join(ddl) + K112.DDL_DESPUES)
+    # las que falten: en una base de K112-banco ya estan todas (con su particion), en una de K111-banco ninguna
+    _psql(dsn, re.sub(r"CREATE TABLE (?=\w+_banco )", "CREATE TABLE IF NOT EXISTS ", K112.ddl_banco(TABLAS)) + K112.MONEDAS)
     b = datetime.fromisoformat(hasta.replace("Z", "+00:00"))
     a = b - timedelta(hours=3)
     filas = _psql(dsn, MID[fuente].format(a=a.isoformat(), b=b.isoformat()), "-At", "-F", "|")
@@ -120,10 +119,11 @@ def siembra(dsn: str, hasta: str, fuente: str) -> int:
     cin = "\n".join(f"{_iso(t)}\t{v}\tBTC\t{pr}\t{round(u / pr, 8)}\t{u}\t{'t' if c else 'f'}\t{i}"
                      for t, v, pr, u, c, i in cinta)
     r0 = pos["recuperado"][0]
-    gap = (f"liquidations\tbybit\t{SIMBOLO}\t{_iso(h0)}\t{_iso(h0 + 600)}\tk120\tunrecoverable\n"
-           f"liquidations\tbinance\t{SIMBOLO}\t{_iso(r0)}\t{_iso(r0 + 300)}\tk120\trecovered")
+    comun = "event_stream\tperp\tevent\tdisconnect\tsembrado por K120-banco\tk120"
+    gap = (f"liquidations\tbybit\t{SIMBOLO}\t{_iso(h0)}\t{_iso(h0 + 600)}\tunrecoverable\t{_iso(h0 + 600)}\t\\N\t{comun}\n"
+           f"liquidations\tbinance\t{SIMBOLO}\t{_iso(r0)}\t{_iso(r0 + 300)}\trecovered\t{_iso(r0 + 300)}\t{_iso(r0 + 300)}\t{comun}")
     _psql(dsn, "COPY liquidations_realtime (ts, symbol, exchange, side, notional_usd, price, qty, event_id, avg_price) "
-               f"FROM STDIN;\n{liq}\n\\.\nCOPY data_gap (feed, exchange, symbol, start_ts, end_ts, evidence_type, status) FROM STDIN;\n{gap}\n\\.\n"
+               f"FROM STDIN;\n{liq}\n\\.\nCOPY data_gap (feed, exchange, symbol, start_ts, end_ts, status, resolved_at, recovered_at, feed_class, market, granularity, evidence_type, detection_reason, detection_source) FROM STDIN;\n{gap}\n\\.\n"
                f"COPY orderflow_cinta (ts, venue, symbol, precio, base, usd, compra, id) FROM STDIN;\n{cin}\n\\.\n")
     print(f"siembra {fuente}: {len(ev)} liquidaciones en {len(mids)} minutos ({sum(e[3] >= 10000 for e in ev)} >= 10 k) · "
           + " · ".join(f"{k} {_iso(v[0])}" for k, v in pos.items()))
@@ -133,8 +133,8 @@ def siembra(dsn: str, hasta: str, fuente: str) -> int:
 def acerca(dsn: str, hasta: str) -> int:
     b = datetime.fromisoformat(hasta.replace("Z", "+00:00"))
     dias = max(0, (datetime.now(UTC) - b) // timedelta(days=1) - 1)
-    if dias:
-        _psql(dsn, f"UPDATE libro_foto SET ts = ts + interval '{dias} days', ts_libro = ts_libro + interval '{dias} days';")
+    if dias:  # en horas: «days» en una sesion con hora de verano corre 1 h de mas o de menos al cruzar el cambio (FIN1-N10)
+        _psql(dsn, f"UPDATE libro_foto SET ts = ts + interval '{dias * 24} hours', ts_libro = ts_libro + interval '{dias * 24} hours';")
     print((b + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     return 0
 

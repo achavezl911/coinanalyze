@@ -1,7 +1,7 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
 # puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario, repone-oi, repone-oi-historia,
-# repone-spot, repone-sesiones, repone-velas, bordes-cinta, cinta-diaria, log-bot-calla y repara-cierres.
+# repone-spot, repone-sesiones, repone-velas, hueco-libro, bordes-cinta, cinta-diaria, log-bot-calla, journal-instala y repara-cierres.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
@@ -19,10 +19,14 @@
 # también los que dicen 60 segundos y son cortos, y los que no dicen cuántos segundos cubren.
 # repone-sesiones deja daily_session_agg en una sola definición, desde los ficheros públicos de Binance. Un mes es un
 # lote con copia de cada fila entera, y --deshace las devuelve. Lo que no se puede calcular queda sin dato. Con --recibe
-# toma por la entrada los ficheros ya bajados, y con --sha256 los usa en vez de pedirlos.
+# toma por la entrada los ficheros ya bajados, y con --sha256 los usa en vez de pedirlos. Con --flujo solo vuelve a sumar el
+# flujo de futuros de dos mercados desde orderflow, sin red, y rehace los minutos cortos de futuros de la última semana.
 # repone-velas compara las velas guardadas con los ficheros públicos de la bolsa y pone enteras las que faltan o están
 # mal; no borra ninguna. Un lote es un día o un mes, y --deshace lo devuelve como estaba. --recibe y --sha256, como
-# repone-sesiones, con lo ya leído de esos ficheros; --prueba lee aquí uno y lo compara con el recibido.
+# repone-sesiones, con lo ya leído de esos ficheros; --prueba lee aquí uno y lo compara con el recibido. Con --certifica no pone ninguna:
+# cierra los huecos de velas que la bolsa no tiene, con el fichero que lo dice guardado en la fila, y --deshace los vuelve a abrir.
+# hueco-libro declara el rato en que un libro se guardó como bueno estando parado: lo prueba la hora de su último cambio, que está
+# guardada con cada foto. No toca las fotos, y --deshace lo devuelve.
 # repone-oi solo inserta barras de interés abierto que faltan, y --deshace quita las de su
 # lote que nadie cambió después. repone-oi-historia, lo mismo por lotes de días enteros.
 # repara-cierres solo dice cuentas: ni una cifra, ni una orden, ni un símbolo.
@@ -30,6 +34,8 @@
 # que toma del fichero vivo y no enseña; recarga, nunca reinicia.
 # log-bot-calla le pone al rol del bot un solo ajuste (log_error_verbosity = terse) y --deshace lo deja
 # como estaba. No toca permisos, contraseñas ni otros ajustes, y no reinicia el bot.
+# journal-instala pone el tope del journal del release (3 GB, 60 días) y --deshace deja el fichero que había, o ninguno. Se niega con menos
+# de 20 GB libres. No borra ninguna línea: al bajar el tope las viejas las quita journald.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -269,7 +275,8 @@ reenable() {
 # de su carpeta, que crea systemd para coinalyze (/var/lib/coinalyze es de root) y pasa
 # en STATE_DIRECTORY.
 # --parte no lleva venue ni fechas: busca él las filas que una reposición de antes dejó a medias y las deja en los minutos que
-# faltan. Sin --escribe solo las lista; su copia va a la misma carpeta y se deshace igual.
+# faltan. Sin --escribe solo las lista; su copia va a la misma carpeta y se deshace igual. --ordenes, tampoco: busca las horas
+# repuestas sin sus órdenes grandes y pone en su marca que se perdieron; su copia dice «ordenes» donde las otras dicen el venue.
 # bordes-cinta es lo mismo con otro programa, y acepta --dia, la única forma de escribir en un día que solo se lista.
 # De un --desde/--hasta o un --dia, solo OKX guarda copia de lo que baja (VENUES_CUENTA_AJENA); de una --lista y de --todo, los nueve
 # venues. Va a la misma carpeta y la deshace repone-cinta.
@@ -281,7 +288,7 @@ repone_cinta() {
     local lista=$raiz/var/tmp/lista-cinta/filas.tsv modo=
     shift
     if [[ $# == 0 ]]; then lista_copias "$raiz/var/lib/$carpeta"; return; fi
-    if [[ $verbo == repone-cinta && $1 == --parte ]]; then
+    if [[ $verbo == repone-cinta && ( $1 == --parte || $1 == --ordenes ) ]]; then
         shift
     elif [[ $1 == --recibe ]]; then
         [[ $# == 3 && $2 == --sha256 && $3 =~ ^[0-9a-f]{64}$ ]] || rechaza '--recibe solo admite --sha256 y su valor'
@@ -322,10 +329,10 @@ repone_cinta() {
             echo "$venue: lo que se baje no guarda copia y ningún --deshace lo devuelve; el minuto solo vuelve reponiéndolo (repone-cinta)"
     fi
     unidad=coinop-$verbo-$(date -u +%Y%m%dT%H%M%S%NZ)
-    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+    sistema systemd-run --wait --collect -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 -p Nice=10 \
-        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" "${techo[@]}" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -357,7 +364,7 @@ cinta_diaria() {
 programa_cinta() {
     local unidad rc=0
     unidad=coinop-cinta-diaria-$(date -u +%Y%m%dT%H%M%S%NZ)
-    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+    sistema systemd-run --wait --collect -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         -p 'StateDirectory=coinalyze-cinta coinalyze/repone-cinta' -p StateDirectoryMode=0750 -p PrivateTmp=yes "${@:2}" \
         "$actual/.venv/bin/python" scripts/orderflow_diaria.py "$1" || rc=$?
@@ -390,14 +397,16 @@ repone_dias() {
             regular "$raiz/var/tmp/$verbo/filas.tsv" || rechaza "falta $raiz/var/tmp/$verbo/filas.tsv o no es un fichero regular"
             opciones=("${opciones[@]:0:4}" --ficheros "$raiz/var/tmp/$verbo/filas.tsv" "${opciones[@]:4}")
             shift 2
+        elif [[ $verbo == repone-sesiones && ${1-} == --flujo ]]; then
+            shift
         fi
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
     unidad=coinop-$verbo-$(date -u +%Y%m%dT%H%M%S%NZ)
-    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+    sistema systemd-run --wait --collect -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 \
-        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" "${techo[@]}" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -411,14 +420,14 @@ repone_velas() {
         return
     fi
     if [[ $1 == --deshace ]]; then
-        [[ $2 =~ ^repone-velas-[0-9]{8}T[0-9]{12}Z-(1min|5min|4hour|daily|ratio)-([0-9-]{10})$ ]] && dia "${BASH_REMATCH[2]}" ||
+        [[ $2 =~ ^repone-velas-[0-9]{8}T[0-9]{12}Z-(1min|5min|4hour|daily|ratio|sesiones)-([0-9-]{10})$ ]] && dia "${BASH_REMATCH[2]}" ||
             rechaza 'nombre de lote inválido'
         regular "$raiz/var/lib/$carpeta/$2.json.gz" || rechaza "no hay lote $2"
         opciones=("${@:1:2}")
         shift 2
     elif [[ $1 == --prueba ]]; then
-        [[ $# == 4 && $2 =~ ^[A-Z]{3,20}-aggTrades-[0-9]{4}-[0-9]{2}(-[0-9]{2})?\.zip$ && $3 == --sha256 ]] ||
-            rechaza '--prueba lleva el nombre de un fichero (BTCUSDT-aggTrades-AAAA-MM-DD.zip) y el --sha256 de lo recibido'
+        [[ $# == 4 && $2 =~ ^[A-Z]{3,20}-(aggTrades-[0-9]{4}-[0-9]{2}(-[0-9]{2})?|trades-[0-9]{4}-[0-9]{2}-[0-9]{2})\.zip$ && $3 == --sha256 ]] ||
+            rechaza '--prueba lleva el nombre de un fichero (BTCUSDT-aggTrades-AAAA-MM-DD.zip, o -trades-) y el --sha256 de lo recibido'
         opciones=("${@:1:2}")
         shift 2
     else
@@ -434,13 +443,15 @@ repone_velas() {
         opciones+=(--ficheros "$fichero" --sha256 "$2")
         shift 2
     fi
+    # CAB-2: --certifica no pone velas; cierra, con su prueba, los huecos de las que la bolsa no tiene.
+    if [[ ${1-} == --certifica && ${opciones[5]-} =~ ^(1min|5min)$ ]]; then opciones+=(--certifica); shift; fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
     opciones+=("$@")
     unidad=coinop-repone-velas-$(date -u +%Y%m%dT%H%M%S%NZ)
-    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+    sistema systemd-run --wait --collect -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 -p Nice=10 \
-        "$actual/.venv/bin/python" tools/archivo/repone_velas.py "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" tools/archivo/repone_velas.py "${opciones[@]}" "${techo[@]}" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -451,7 +462,7 @@ dia() {
 
 # $venues es el de repone_cinta; deja en venue y fecha los de la copia.
 es_copia() {
-    [[ $1 =~ ^repone-[0-9]{8}T[0-9]{12}Z-($venues)-([0-9-]{10})\.jsonl\.gz$ ]] || return 1
+    [[ $1 =~ ^repone-[0-9]{8}T[0-9]{12}Z-($venues|ordenes)-([0-9-]{10})\.jsonl\.gz$ ]] || return 1
     venue=${BASH_REMATCH[1]} fecha=${BASH_REMATCH[2]}
     dia "$fecha"
 }
@@ -574,12 +585,37 @@ diario() {
     como_coinalyze "$verbo" "${programa[@]}" "${opciones[@]}"
 }
 
+# CAB-2: el hueco de un libro que se guardó como bueno estando parado. La prueba sale de la base (ts_libro), y va en la fila.
+hueco_libro() {
+    local opciones=("$@") carpeta=coinalyze/hueco-libro unidad rc=0
+    if [[ $1 == --deshace ]]; then
+        [[ $2 =~ ^hueco-libro-[0-9]{8}T[0-9]{12}Z$ ]] || rechaza 'nombre de lote inválido'
+        regular "$raiz/var/lib/$carpeta/$2.json.gz" || rechaza "no hay lote $2"
+        shift 2
+    else
+        [[ $# -ge 8 && $1 == --desde && $3 == --hasta && $5 == --venue && $7 == --activo ]] && momento "$2" && momento "$4" &&
+            [[ $(en_hora "$2") < $(en_hora "$4") ]] ||
+            rechaza 'faltan --desde, --hasta (posterior), --venue o --activo, o una fecha u hora es inválida (AAAA-MM-DD o AAAA-MM-DDTHH, UTC)'
+        [[ $6 =~ ^(binance_spot|binance_usdm|bybit_spot|bybit_linear|okx_spot|okx_swap|coinbase_spot|bitget_usdt|deribit_perp)$ ]] || rechaza 'venue desconocido'
+        [[ $8 =~ ^(BTC|ETH|SOL)$ ]] || rechaza 'el activo es BTC, ETH o SOL'
+        shift 8
+    fi
+    [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
+    unidad=coinop-hueco-libro-$(date -u +%Y%m%dT%H%M%S%NZ)
+    sistema systemd-run --wait --collect -q --unit="$unidad" -p User=coinalyze \
+        -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
+        -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 -p Nice=10 \
+        "$actual/.venv/bin/python" scripts/libro_parado.py "${opciones[@]}" || rc=$?
+    sistema journalctl --no-pager -u "$unidad" || :
+    return "$rc"
+}
+
 # Un programa del release, con el usuario y el entorno del servicio, en una unidad propia; y su diario.
 como_coinalyze() {
     local unidad rc=0
     unidad=coinop-$1-$(date -u +%Y%m%dT%H%M%S%NZ)
     shift
-    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+    sistema systemd-run --wait --collect -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         "$actual/.venv/bin/python" "$@" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
@@ -596,7 +632,7 @@ repara_cierres() {
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
     unidad=coinop-repara-cierres-$(date -u +%Y%m%dT%H%M%S%NZ)
-    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze-ai -p Group=coinalyze-ai \
+    sistema systemd-run --wait --collect -q --unit="$unidad" -p User=coinalyze-ai -p Group=coinalyze-ai \
         -p SupplementaryGroups=coinalyze -p "WorkingDirectory=$actual" \
         -p "EnvironmentFile=$raiz/etc/coinalyze-bot/secretos.env" -p Environment=PYTHONDONTWRITEBYTECODE=1 \
         -p MemoryMax=256M -p CPUQuota=25% -p NoNewPrivileges=true -p PrivateTmp=true -p ProtectSystem=strict \
@@ -1361,7 +1397,8 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
         try:
             quita(NUEVO, VUELTA, COPIAS + "/.tmp")
             copia = apuntes()[-1] if DESHACE else None
-            nombre = copia["copia"] if copia else time.strftime("nginx-%Y%m%dT%H%M%S", time.gmtime()) + f"{time.time_ns() // 1000 % 10**6:06d}Z.conf"
+            us = time.time_ns() // 1000  # un solo instante: con dos, al cambiar de segundo entre ambos la copia nueva quedaba antes que la vieja
+            nombre = copia["copia"] if copia else time.strftime("nginx-%Y%m%dT%H%M%S", time.gmtime(us // 10**6)) + f"{us % 10**6:06d}Z.conf"
             dato = {"copia": nombre, "antes": huella(vivo), "nuevo": huella(nuevo), "hora": hora}
             if not DESHACE:
                 estrena = [f"{COPIAS}/{nombre}", f"{COPIAS}/{nombre[:-5]}.json"]
@@ -1574,7 +1611,72 @@ log_bot() {
     echo 'Las conexiones abiertas siguen como estaban. Para que el bot lo tome: systemctl restart coinalyze-bot'
 }
 
+# CAB-2 · El tope del journal, en un fichero suyo de journald.conf.d. Sin --escribe solo mira. Lo que hubiera con ese nombre se guarda antes;
+# si no había nada, la copia es un fichero que acaba en «.nada». journald solo lee su configuración al arrancar: se reinicia, y no pierde líneas
+# (systemd le guarda los descriptores de los servicios). Si no vuelve, se deja el de antes y se arranca otra vez.
+JOURNAL_LIBRE=$((20 * 1024 * 1024 * 1024))
+journal_instala() {
+    local src=$R/deploy/140/journald/60-coinalyze.conf copias=$raiz/var/lib/coin-op-journal carpeta=$raiz/etc/systemd/journald.conf.d
+    local vivo=$raiz/etc/systemd/journald.conf.d/60-coinalyze.conf modo libre antes='' nuevo
+    case "$#:$*" in
+        0:) modo=mira ;;
+        1:--escribe) modo=escribe ;;
+        1:--deshace) modo=mira-deshace ;;
+        '2:--deshace --escribe') modo=escribe-deshace ;;
+        *) rechaza 'opciones inválidas' ;;
+    esac
+    [[ ! -e $vivo && ! -L $vivo ]] || regular "$vivo" || rechaza "$vivo no es un fichero regular"
+    if [[ $modo == *deshace ]]; then
+        if regular "$copias/antes.conf"; then antes=$copias/antes.conf
+        elif regular "$copias/antes.nada"; then antes=nada
+        else rechaza 'no hay nada que deshacer: journal-instala no ha puesto ninguno'; fi
+        if [[ $antes == nada ]]; then echo "se quitaría $vivo: antes no había ninguno"; else diff -u "$vivo" "$antes" || :; fi
+    else
+        regular "$src" || rechaza 'el release no trae deploy/140/journald/60-coinalyze.conf'
+        if [[ -f $vivo ]] && cmp -s "$src" "$vivo"; then echo 'nada que cambiar: ya está el del release'; return 0; fi
+        libre=$(sistema df --output=avail -B1 "$raiz/var/log" | tail -n 1) && [[ $libre =~ ^\ *[0-9]+$ ]] || rechaza 'no se pudo saber cuánto disco queda'
+        (( libre >= JOURNAL_LIBRE )) || rechaza "quedan $(( libre / 1000000000 )) GB libres en /var/log y hacen falta 20 GiB"
+        diff -u "$([[ -f $vivo ]] && echo "$vivo" || echo /dev/null)" "$src" || :
+    fi
+    if [[ $modo == mira* ]]; then echo 'ensayo: no se ha cambiado nada'; return 0; fi
+    bloquea_despliegue
+    trap '' HUP INT TERM
+    mkdir -m 0700 -p -- "$copias" && mkdir -m 0755 -p -- "$carpeta" || { echo 'No se pudo crear la carpeta' >&2; exit 1; }
+    if [[ $modo == escribe ]] && ! regular "$copias/antes.conf" && ! regular "$copias/antes.nada"; then
+        if [[ -f $vivo ]]; then cp -- "$vivo" "$copias/.nueva" && pon "$copias/.nueva" "$copias/antes.conf"
+        else : > "$copias/.nueva" && pon "$copias/.nueva" "$copias/antes.nada"; fi || { echo 'No se pudo guardar el de antes: no se cambia nada' >&2; exit 1; }
+    fi
+    # El de ahora, por si journald no vuelve. Con punto: journald.conf.d solo lee los que acaban en .conf.
+    if [[ -f $vivo ]]; then cp -p -- "$vivo" "$carpeta/.coinalyze.ahora"; else rm -f -- "$carpeta/.coinalyze.ahora"; fi
+    if [[ $antes == nada ]]; then
+        rm -f -- "$vivo"
+        sync -- "$carpeta"
+    else
+        nuevo=$carpeta/.coinalyze.nuevo
+        cp -- "${antes:-$src}" "$nuevo"
+        chmod 0644 -- "$nuevo"
+        pon "$nuevo" "$vivo"
+    fi
+    if ! sistema systemctl restart systemd-journald || ! sistema systemctl is-active --quiet systemd-journald; then
+        if [[ -f $carpeta/.coinalyze.ahora ]]; then pon "$carpeta/.coinalyze.ahora" "$vivo"; else rm -f -- "$vivo"; fi
+        sistema systemctl restart systemd-journald || :
+        echo 'journald no volvió con el cambio: se ha dejado como estaba' >&2
+        exit 1
+    fi
+    rm -f -- "$carpeta/.coinalyze.ahora"
+    if [[ $modo == escribe-deshace ]]; then rm -f -- "$copias/antes.conf" "$copias/antes.nada"; echo 'hecho: como estaba antes'
+    else echo 'hecho: 3 GB y 60 días'; fi
+    sistema journalctl --disk-usage || :
+}
+
 shopt -s nullglob
+# CER-1: --techo MEGAS, lo último de una orden que baja ficheros: cuántos megas por segundo como mucho. Sin él, 1 (scripts/techo_red.py).
+techo=()
+if [[ $# -ge 4 && ${1-} =~ ^(repone-(cinta|spot|sesiones|velas)|bordes-cinta)$ && ${*: -2:1} == --techo ]]; then
+    [[ ${*: -1} =~ ^(0\.[1-9]|[1-9]|10)$ ]] || rechaza '--techo lleva megas por segundo: de 0.1 a 0.9, o de 1 a 10'
+    techo=(--techo "${*: -1}")
+    set -- "${@:1:$#-2}"
+fi
 case "$#:${1-}" in
     1:estado) estado ;;
     1:pg-conf-instala) instala_conf ;;
@@ -1584,7 +1686,7 @@ case "$#:${1-}" in
     [1-4789]:repone-cinta|[3-9]:bordes-cinta) repone_cinta "$@" ;;
     2:cinta-diaria) cinta_diaria "$2" ;;
     [3-7]:repone-spot|[3-8]:repone-sesiones) repone_dias "$@" ;;
-    [345789]:repone-velas|10:repone-velas) repone_velas "${@:2}" ;;
+    [345789]:repone-velas|1[01]:repone-velas) repone_velas "${@:2}" ;;
     2:pg-conf-retira)
         [[ $2 =~ ^[0-9]{2}-coinalyze-[a-z0-9-]+\.conf$ ]] || rechaza 'nombre inválido'
         bloquea_conf
@@ -1593,8 +1695,10 @@ case "$#:${1-}" in
         sync -- "$conf"
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
+    [3-4]:hueco-libro|9:hueco-libro|10:hueco-libro) hueco_libro "${@:2}" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
     [1-3]:log-bot-calla) log_bot "${@:2}" ;;
+    [1-3]:journal-instala) journal_instala "${@:2}" ;;
     [3-5]:repara-diario|[34]:repone-oi|[3-6]:repone-oi-historia) diario "$@" ;;
     [1-4]:repara-cierres) repara_cierres "${@:2}" ;;
     [123]:nginx-instala) nginx_instala "${@:2}" ;;

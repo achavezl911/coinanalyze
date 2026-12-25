@@ -58,8 +58,10 @@ async def test_una_ventana_en_curso_se_declara_en_curso() -> None:
     ahora = datetime.now(UTC)
     dia0 = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
     for nombre, s in d["sessions_today_utc"].items():
-        fin_h = int(s["window_utc"].split("-")[1].split(":")[0])
-        esperado = ahora < dia0 + timedelta(hours=fin_h)
+        # PAN3-N6: en curso es entre su principio y su final; antes de abrir, no
+        # con sus minutos: Nueva York abre a y media, y de 14:00 a 14:30Z esta prueba pedia «en curso»
+        ini, fin = (dia0 + timedelta(hours=int(x[:2]), minutes=int(x[3:])) for x in s["window_utc"].split("-"))
+        esperado = ini <= ahora < fin
         assert s["en_curso"] is esperado, f"{nombre}: en_curso={s['en_curso']} y deberia ser {esperado}"
 
 

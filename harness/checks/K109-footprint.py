@@ -45,7 +45,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import UTC as ZONA
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import ROUND_FLOOR, Decimal
 
 AQUI = pathlib.Path(__file__).resolve().parent
@@ -84,6 +84,7 @@ MOLDES = [
     {"hash": "#BTC/1m/perp/hasta={h}/sesion={s0}-{s1}/modo=tpo/sesiones=2", "tras": 120},
 ]
 VENTANA_DIAS = 30  # hasta donde se buscan cortes: muy por debajo de los 120 dias que se guardan las celdas
+OCASION = "(vista) SIN OCASION"  # lo que no se juzgo porque no ha ocurrido, no porque algo fallara
 CORTES_MAXIMO = 12  # los mas recientes de cada familia
 REPOSO_S = 1800  # `hasta` acabo hace media hora: nada de lo que se juzga sigue escribiendose
 ANCHO, ALTO = 1920, 1080
@@ -260,10 +261,21 @@ def desequilibrios(niveles: list, s: Decimal, cero_cuenta: bool = False) -> list
     return [tuple(x) for x in out]
 
 
+def perdidos(c: dict, desde: int, minutos: int, as_of: int) -> tuple:
+    """(PAG-1 F7) los minutos-venue ya pasados y no escuchados enteros de un rango en curso, (menor, mayor): su fila se
+    escribe a los 10 s de cerrarse el minuto y a los 30 ya esta; entre medias caben las dos cuentas."""
+    if not c.get("minutos_esperados"):
+        return 0, 0
+    por = c["minutos_esperados"] / minutos
+    menor, mayor = (max(0, round(por * max(0, min(minutos, (as_of - m - desde) // 60)) - (c.get("minutos_completos") or 0)))
+                    for m in (30, 10))
+    return menor, max(menor, mayor)
+
+
 def estado(v: dict, as_of: int, marco: str) -> tuple:
     c = v.get("cobertura") or {}
     if epoch(v["ts"]) + MARCOS[marco] * 60 + CIERRE_S > as_of:
-        return "abierta", None
+        return "abierta", perdidos(c, epoch(v["ts"]), MARCOS[marco], as_of)[0] or None
     if not c.get("minutos_con_fila"):
         return "hueco", c.get("minutos_esperados")
     if not c.get("completa"):
@@ -399,11 +411,16 @@ def juzga_vista(vista: str, vio: dict, rojos: list, nomed: list, info: list) -> 
             f_malos.append(f"vela {r['ts']} pintada y no servida")
             continue
         st, faltan = estado(v, as_of, e["marco"])
+        esp = (v.get("cobertura") or {}).get("minutos_esperados")
+        if st == "abierta":  # en los 20 s que siguen a un borde de minuto manda la cuenta de antes, que aqui no se sabe
+            menor, mayor = perdidos(v.get("cobertura") or {}, epoch(v["ts"]), MARCOS[e["marco"]], as_of)
+            if menor <= (r.get("faltan") or 0) <= mayor:
+                faltan = r.get("faltan")
         if (r["estado"], r.get("faltan")) != (st, faltan):
             f_malos.append(f"vela {r['ts']}: pintada {r['estado']} (faltan {r.get('faltan')}) y su cobertura "
                            f"servida dice {st} (faltan {faltan})")
-        marca = {"abierta": "en curso", "hueco": "hueco", "vacia": "0 ops",
-                 "incompleta": f"faltan {faltan}/{(v.get('cobertura') or {}).get('minutos_esperados')}"}.get(st)
+        marca = {"abierta": "en curso" + (f" · faltan {faltan}/{esp}" if faltan else ""), "hueco": "hueco", "vacia": "0 ops",
+                 "incompleta": f"faltan {faltan}/{esp}"}.get(st)
         if r.get("marca") is not None and r["marca"] != marca:
             f_malos.append(f"vela {r['ts']}: su marca dice «{r['marca']}» y su estado es «{marca}»")
         sn = {D(n["nivel"]): n for n in v["niveles"]}
@@ -477,16 +494,18 @@ def juzga_vista(vista: str, vio: dict, rojos: list, nomed: list, info: list) -> 
 # AQUI, con su propia aritmetica (no se lee nada de static/). Lo servido contra las celdas lo juzga K108 (d).
 RUTAS_OF3 = {"sesiones": "/api" + "/orderflow/sesiones", "vwap": "/api" + "/orderflow/vwap",
              "perfil": "/api" + "/orderflow/perfil", "tpo": "/api" + "/orderflow/tpo"}
-PLANTILLAS = {"dia": ("00:00", "24:00"), "asia": ("00:00", "08:00"), "europa": ("07:00", "16:00"),
-              "eeuu": ("13:30", "20:00")}
+# PAN-3: a que hora y con que reloj abre cada sesion sale de la tabla del servidor; donde empieza cada una se cuenta aqui
+sys.path.insert(0, str(AQUI.parents[1]))
+from app.orderflow_lectura import SESIONES as PLANTILLAS  # noqa: E402
+
 DIA_S, SESIONES_MAXIMO = 86400, 7
 
 
 def inicio_n(hasta: int, nombre: str, n: int) -> int:
     """El inicio (epoch) de la n-esima sesion hacia atras de las que empiezan ANTES de `hasta`."""
-    i = PLANTILLAS.get(nombre, tuple(nombre.split("-")))[0]
-    ini = int(i[:2]) * 3600 + int(i[3:]) * 60
-    return (hasta - 1 - ini) // DIA_S * DIA_S + ini - (n - 1) * DIA_S
+    i, _, zona = PLANTILLAS.get(nombre) or (*nombre.split("-"), ZONA)
+    hoy = datetime.fromtimestamp(hasta, tz=zona).replace(hour=int(i[:2]), minute=int(i[3:]), second=0)
+    return [t for k in range(n + 1) if (t := int((hoy - timedelta(days=k)).timestamp())) < hasta][n - 1]
 
 
 def iso_s(t: int) -> str:
@@ -509,7 +528,8 @@ def estado_rango(sv: dict) -> tuple:
     c = sv.get("cobertura") or {}
     esp = c.get("minutos_esperados")
     if epoch(sv["hasta"]) + CIERRE_S > epoch(sv["as_of"]):
-        return "abierta", True, None, esp
+        desde = epoch(sv["desde"])
+        return "abierta", True, perdidos(c, desde, (epoch(sv["hasta"]) - desde) // 60, epoch(sv["as_of"]))[0] or None, esp
     if not c.get("minutos_con_fila"):
         return "hueco", False, esp, esp
     if not c.get("completa"):
@@ -774,6 +794,8 @@ def candidatas(molde: dict, los_cortes: list, ahora: int) -> list[tuple[str, int
             s0 = b // 3600 * 3600 - 2 * 3600  # la sesion a medida: cuatro horas con la vuelta en medio
             if "{s0}" in molde["hash"]:
                 h = s0 + 4 * 3600
+            elif e.get("modo") == "tpo":  # hasta el final de la sesion que trae la vuelta: pasado, se pinta la siguiente, sin el corte
+                h = min(h, inicio_n(b + 60, e.get("sesion", "dia"), 1) + DIA_S)
             if h > ahora - REPOSO_S:
                 continue
             vista = molde["hash"].format(h=iso_s(h), f0=iso_s(b - 3000), f1=iso_s(b + 600), s0=iso_s(s0)[11:16],
@@ -807,29 +829,36 @@ def que_le_falta(activo: str, familia: str, marco: str, ventanas: list[tuple[int
 
 
 def vistas_de_la_base(nomed: list, info: list) -> list[str]:
-    """Las vistas de produccion: por molde, la mas reciente que trae su hueco, su minuto corto y su USD. Un molde sin
-    ninguna es NO MEDIDO con lo que le falta: mirar una vista sin hueco aprobaria un brazo que no juzgo nada."""
+    """Las vistas de produccion: por molde, la mas reciente que trae su hueco, su minuto corto y su USD; si ninguna lo trae
+    todo, la que menos le falta (CER-2: una vela de 15 min entera sin cobertura no la hay en 30 dias, y por ella no se miraba
+    nada). Lo que a esa le falta se dice, y si en TODAS las de su clase (las velas, el TPO) falta el mismo brazo, ese brazo no
+    lo juzgo nadie: SIN OCASION, nunca VERDE. Sin USD no hay vista."""
     ahora = int(sql("SELECT extract(epoch FROM now())::bigint")[0][0])
     vistas, de_familia = [], {}
+    sin_juzgar: dict[str, set] = {}  # clase -> los brazos que no trae NINGUNA de sus vistas
     for molde in MOLDES:
         e = lee_vista(molde["hash"])
         k = (e["activo"], e["familia"])
         pref = f"[{e['activo']} {'TPO' if e.get('modo') == 'tpo' else e['marco']} {e['familia']}]"
         if k not in de_familia:
             de_familia[k] = cortes(*k, ahora)
-        cands = candidatas(molde, de_familia[k], ahora)
+        # la ultima, sin corte: lo mas reciente ya acabado. Solo se mira si los cortes no dan nada mejor
+        llana = (0, ahora - REPOSO_S - molde["tras"] * 60 - MARCOS[e["marco"]] * 60)
+        cands = candidatas(molde, [*de_familia[k], llana], ahora)
         faltan = que_le_falta(*k, e["marco"], [(a, b) for _, a, b in cands])
-        buena = next((v for (v, _, _), falta in zip(cands, faltan, strict=True) if not falta), None)
-        if buena:
-            vistas.append(buena)
-            info.append(f"(vista) {pref} {buena}")
-        elif cands:
-            v, falta = min(zip((c[0] for c in cands), faltan, strict=True), key=lambda x: len(x[1]))
-            nomed.append(f"(vista) {pref} SIN VISTA: ninguna de las {len(cands)} probadas sobre los cortes de los ultimos "
-                         f"{VENTANA_DIAS} dias lo trae todo; a la mejor le falta {' y '.join(falta)} ({v})")
-        else:
-            nomed.append(f"(vista) {pref} SIN VISTA: la cobertura no tiene ningun corte acabado en los ultimos "
-                         f"{VENTANA_DIAS} dias, y sin hueco no hay que juzgar")
+        buenas = [(len(falta), n) for n, falta in enumerate(faltan) if "USD" not in falta]
+        if not buenas:
+            nomed.append(f"(vista) {pref} SIN VISTA: ninguna de las {len(cands)} probadas de los ultimos {VENTANA_DIAS} dias "
+                         "tiene USD: no hay celdas que pintar")
+            continue
+        n = min(buenas)[1]
+        vistas.append(cands[n][0])
+        info.append(f"(vista) {pref} {cands[n][0]}" + (f" · SIN JUZGAR en ella: {' y '.join(faltan[n])}" if faltan[n] else ""))
+        brazos = {"un minuto de menos de 60 s" if "60 s" in x else "una vela entera sin cobertura" for x in faltan[n]}
+        clase = "el TPO" if e.get("modo") == "tpo" else "las velas"
+        sin_juzgar[clase] = sin_juzgar.get(clase, brazos) & brazos
+    nomed += [f"{OCASION} {clase}: ninguna vista de los ultimos {VENTANA_DIAS} dias trae {' ni '.join(sorted(brazos))}"
+              for clase, brazos in sin_juzgar.items() if brazos]
     return vistas
 
 
@@ -991,6 +1020,8 @@ def juzga() -> int:
     if rojos:
         print(f"ROJO  K109 · lo pintado no es lo servido, o lo servido no es lo de las celdas · {len(rojos)} hallazgo(s)"
               + cola)
+    elif nomed and all(x.startswith(OCASION) for x in nomed):  # todo lo demas se miro y cuadra
+        print(f"SIN OCASION: K109 · {nomed[0].removeprefix(OCASION + ' ')}" + cola)
     elif nomed:
         print(f"NO MEDIDO: K109 · {nomed[0]}" + cola)
     else:

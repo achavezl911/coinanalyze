@@ -11,6 +11,7 @@ mesa y el vigia detras.
 
 from __future__ import annotations
 
+import json
 import os
 import random
 import re
@@ -676,7 +677,9 @@ async def test_tres_horas_sin_liquidaciones_en_el_ciclo_de_metricas(pool, monkey
     tabla, no. Las tres series a la vez: es lo que el ciclo pasa como eventos= al latido."""
     ahora = datetime(2026, 12, 18, 6, 0, 15, tzinfo=UTC)
     if guardado:
-        assert (await pasada(pool, _sin_las_ultimas(vacios, guardado), ahora))[0] == "ok" or guardado > 36
+        # Con uno en el ultimo cubo los otros 35 faltan en medio, a los tres a la vez: se declaran (ING-1), y esa pasada lo dice.
+        primera, detalle = await pasada(pool, _sin_las_ultimas(vacios, guardado), ahora)
+        assert primera == ("degraded" if guardado == 1 or guardado > 36 else "ok"), detalle
     await minuto(pool, Proveedor(), ahora)
     obtenido, detalle = await pasada(pool, _sin_las_ultimas(vacios), ahora)
     assert obtenido == estado, detalle
@@ -685,8 +688,13 @@ async def test_tres_horas_sin_liquidaciones_en_el_ciclo_de_metricas(pool, monkey
         desde = ahora.replace(second=0) - timedelta(minutes=5 * (vacios - bool(guardado)))
         assert alarma(detalle) == "|".join(
             f"liquidations@binance {a} faltan los {vacios - bool(guardado)} ultimos de 888 desde {desde:%m-%d %H:%MZ}" for a in ACTIVOS)
-    # El latido propio de las liquidaciones no cambia: de su ok depende un bloque del diario.
-    assert (await fila(pool, ingest.LIQUIDATION_HISTORY_HEARTBEAT))[0] == "ok"
+    # ING-1: el latido propio decia ok y completo hasta el corte faltando tres horas. Certifica hasta el ultimo cubo que vino, y con 36
+    # deja de estar ok, como el del ciclo.
+    suyo = await fila(pool, ingest.LIQUIDATION_HISTORY_HEARTBEAT)
+    assert suyo[0] == estado and ("missing_tail" in suyo[1]) is (estado == "degraded")
+    vino = 1 if guardado == 1 else 0  # el suelto del ultimo cubo: el certificado es de despues del tramo
+    acaba = ahora.replace(second=0) - (timedelta(0) if vino else timedelta(minutes=5 * (vacios - bool(guardado))))
+    assert json.loads(suyo[1])["source_cutoff_ts"] == acaba.timestamp()
     assert (await healthz(pool, monkeypatch))["status"] == estado
 
 

@@ -16,7 +16,7 @@ from typing import Any
 
 import asyncpg
 
-from app.db import ServiceOwnership  # noqa: F401
+from app.db import ServiceOwnership, fenced_transaction
 
 LOGGER = logging.getLogger("app.orderflow")  # el mismo registrador que antes de salir de app/orderflow.py
 
@@ -205,3 +205,20 @@ SELECT (SELECT coalesce(json_agg(h), '[]') FROM orderflow_hora_hecha h JOIN b US
 
 async def hora_podada(conn: asyncpg.Connection, activo: str, minuto: datetime) -> bool:
     return (await conn.fetch(HORA_PODADA_SQL, activo, minuto))[0][0]
+
+
+async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None, dia: date,
+                          tabla: str = "orderflow_celda_hora") -> None:
+    """La particion diaria de orderflow_celda_hora (u orderflow_minuto u orderflow_orden) para un dia PASADO (el relleno).
+    ensure_temporal_partitions crearia ese dia en todas las tablas gestionadas; aqui solo en esta, bajo su mismo
+    cerrojo y con su mismo nombre."""
+    assert tabla in ("orderflow_celda_hora", "orderflow_minuto", "orderflow_orden")
+    nombre = f"{tabla}_p{dia:%Y%m%d}"
+    if await conn.fetchval("SELECT to_regclass(format('%I.%I', current_schema(), $1::text))", nombre) is not None:
+        return
+    async with fenced_transaction(conn, own):
+        await conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':ensure_temporal_partitions', 0))")
+        await conn.execute(
+            f"CREATE TABLE IF NOT EXISTS {nombre} PARTITION OF {tabla} "
+            f"FOR VALUES FROM ('{dia.isoformat()} 00:00:00+00') TO ('{(dia + timedelta(days=1)).isoformat()} 00:00:00+00')")

@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 import app.api as api
-from app.orderflow import VENUES_CELDA
+from app.orderflow import VENUES_CELDA, VENUES_SPOT
 
 RUTA = "/api/flujo/neto"
 
@@ -154,7 +154,12 @@ async def test_c_vacio_y_constante(flujo):
     assert importes(r["15m"]) == [(None, None, None)] * 3
     assert r["1h"]["spot"]["neto_usd"] is None
     g = r["1h"]["futuros"]
-    assert g["n_previos"] == 5 and g["desvio_z"] is None and g["motivo"] == "desviacion nula"
+    # TAB-1 (F8): con un minuto-venue de los 300 de hoy no hay desvio, y se dice; con todos, la desviacion es la que es: nula.
+    assert g["n_previos"] == 5 and g["desvio_z"] is None and g["motivo"].startswith("el rango actual cubre 1 de 300 minutos-venue")
+    await conn.copy_records_to_table("orderflow_minuto", records=[
+        fila(m, v, 1, 1) for v in VENUES_CELDA if v not in VENUES_SPOT for m in range(1, 61) if (m, v) != (20, FUT)])
+    g = (await lee(cliente, rango="1h"))["1h"]["futuros"]
+    assert (g["n_previos"], g["desvio_z"], g["motivo"]) == (5, None, "desviacion nula")
     for params in ({"rango": "15m,2h"}, {"desde": "sin-fecha"}, {"rango": "1h", "desde": FIN.isoformat()}):
         assert (await cliente.get(RUTA, params={"symbol": "BTC", **params})).status_code == 422
 
@@ -177,6 +182,7 @@ async def test_c3_cobertura_previa(flujo):
     desde = FIN - timedelta(minutes=1000)
     filas = [fila(1, FUT, 6, 0)]
     resto = [(m, v) for m in range(1, 1001) for v in VENUES_CELDA if (m, v) != (1, FUT)]
+    filas.extend(fila(m, v, 1, 1) for m, v in resto)  # TAB-1 (F8): hoy, entero; se le pide el mismo 90 %
     for dia, cantidad, neto in [(1, 27, 99), (2, 8550, 1), (3, 8100, 2), (4, 8099, 88),
                                (5, 9000, 3), (6, 9000, 4), (7, 9000, 5)]:
         filas.append(fila(1, FUT, neto, 0, dia=dia))

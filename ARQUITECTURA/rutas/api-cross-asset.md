@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cross_asset_endpoint` · `app/rutas/contexto.py:312` (cuerpo hasta la 315) · decorador en la linea 311.
+Handler `cross_asset_endpoint` · `app/rutas/contexto.py:314` (cuerpo hasta la 317) · decorador en la linea 313.
 
 ## Parametros de entrada
 
@@ -19,14 +19,14 @@ Handler `cross_asset_endpoint` · `app/rutas/contexto.py:312` (cuerpo hasta la 3
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3659 |
-| `available` | literal en app/scalp_logic.py:3661 |
-| `base` | literal en app/scalp_logic.py:3660 |
-| `beta_vs_base` | literal en app/scalp_logic.py:3663 |
-| `correlation` | literal en app/scalp_logic.py:3662 |
-| `note` | literal en app/scalp_logic.py:3665 |
-| `relative_strength_vs_base_pct` | literal en app/scalp_logic.py:3664 |
-| `symbol` | literal en app/scalp_logic.py:3658 |
+| `as_of` | literal en app/scalp_logic.py:3381 |
+| `available` | literal en app/scalp_logic.py:3383 |
+| `base` | literal en app/scalp_logic.py:3382 |
+| `beta_vs_base` | literal en app/scalp_logic.py:3385 |
+| `correlation` | literal en app/scalp_logic.py:3384 |
+| `note` | literal en app/scalp_logic.py:3387 |
+| `relative_strength_vs_base_pct` | literal en app/scalp_logic.py:3386 |
+| `symbol` | literal en app/scalp_logic.py:3380 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -37,12 +37,13 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -56,20 +57,20 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3625`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3347`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
-- `app.scalp_logic._beta` — `app/scalp_logic.py:3592`
-- `app.scalp_logic._binned` — `app/scalp_logic.py:3604`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
-- `app.scalp_logic._pearson` — `app/scalp_logic.py:3579`
-- `app.scalp_logic._returns` — `app/scalp_logic.py:3571`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
+- `app.scalp_logic._beta` — `app/scalp_logic.py:3314`
+- `app.scalp_logic._binned` — `app/scalp_logic.py:3326`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
+- `app.scalp_logic._pearson` — `app/scalp_logic.py:3301`
+- `app.scalp_logic._returns` — `app/scalp_logic.py:3293`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
 
 </details>
 
@@ -85,7 +86,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -131,11 +132,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic.cross_asset` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._beta` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._binned` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-scalp_logic.md) |

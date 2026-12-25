@@ -39,12 +39,11 @@ import asyncpg
 
 from app.data_gaps import coverage_entry, expected_buckets
 from app.datos.ohlcv import tabla_finales
+from app.medidas_precio import VALUE_AREA_SHARE, value_area
 
 # Nº de cubos objetivo. Con menos el perfil pierde el detalle de los nodos delgados; con más,
 # cada cubo recibe tan pocas velas que el reparto uniforme domina la forma.
 TARGET_BUCKETS = 72
-# Fracción del volumen total que define el área de valor. 70% es la convención del perfil.
-VALUE_AREA_SHARE = 0.70
 # Un cubo es "delgado" por debajo de esta fracción de la mediana: el precio lo atravesó rápido
 # y no hay negocio que defender ahí.
 THIN_NODE_RATIO = 0.30
@@ -88,29 +87,6 @@ def _floor_log10(value: float) -> int:
             value *= 10
             exponent -= 1
     return exponent
-
-
-def value_area(rows: list[dict[str, Any]], poc_index: int) -> tuple[float, float]:
-    """Crece desde el POC hacia el vecino con más volumen hasta cubrir el 70%.
-
-    Es el procedimiento clásico: el área de valor no es simétrica porque el mercado tampoco lo
-    es, y partirla por la mitad inventaría un equilibrio que no existe.
-    """
-    total = sum(row["volume_usd"] for row in rows)
-    if total <= 0:
-        return rows[poc_index]["price"], rows[poc_index]["price"]
-    low_index = high_index = poc_index
-    covered = rows[poc_index]["volume_usd"]
-    while covered < total * VALUE_AREA_SHARE and (low_index > 0 or high_index < len(rows) - 1):
-        below = rows[low_index - 1]["volume_usd"] if low_index > 0 else -1.0
-        above = rows[high_index + 1]["volume_usd"] if high_index < len(rows) - 1 else -1.0
-        if above >= below:
-            high_index += 1
-            covered += rows[high_index]["volume_usd"]
-        else:
-            low_index -= 1
-            covered += rows[low_index]["volume_usd"]
-    return rows[low_index]["price"], rows[high_index]["price"]
 
 
 def profile_read(bars: list[dict[str, Any]], interval: str, price: float | None) -> dict[str, Any]:

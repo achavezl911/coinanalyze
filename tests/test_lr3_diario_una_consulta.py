@@ -1,4 +1,6 @@
-"""LR3 · /api/daily pregunta por los huecos UNA vez (eran nueve) y contesta lo mismo.
+"""LR3 · /api/daily pregunta por los huecos de sus filas UNA vez (eran nueve) y contesta lo mismo.
+
+Desde REV-3 hay otra, para toda la historia: que sesiones no entran en el orden de los percentiles.
 
 La referencia es el camino de antes, escrito aqui con las funciones de la casa: enmascarar feed a feed con
 mask_gapped_series_rows y declarar feed a feed con declared_gap_windows.
@@ -98,7 +100,7 @@ async def test_las_mismas_filas_y_los_mismos_huecos_byte_a_byte(semilla) -> None
             assert cuerpo({**r, "coverage_note": nota}) == cuerpo(esperado)
 
 
-async def test_una_sola_consulta_a_data_gap_y_ninguna_sin_sesiones() -> None:
+async def test_una_consulta_por_las_filas_otra_por_la_historia_y_ninguna_sin_sesiones() -> None:
     async with l35.base() as conn:
         cuenta = Cuenta(conn)
         r = await l35.pide(cuenta, 60)
@@ -108,7 +110,7 @@ async def test_una_sola_consulta_a_data_gap_y_ninguna_sin_sesiones() -> None:
         await l35.hueco(conn, *l35.dentro(l35.ULTIMA))
         r = await l35.pide(cuenta, 60)
         assert r["data_gaps"]["status"] == "declared" and l35.fila(r, l35.ULTIMA)["price_close"] is None
-        assert len(cuenta.vistas) == 1
+        assert len(cuenta.vistas) == 2  # la de las filas servidas y la de los percentiles (REV-3), sea cual sea `days`
 
 
 async def test_repetida_y_con_el_hueco_que_se_cierra_entre_dos_peticiones() -> None:

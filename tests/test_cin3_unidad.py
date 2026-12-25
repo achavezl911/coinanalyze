@@ -44,7 +44,9 @@ def test_la_hora_y_su_tope_no_tocan_ninguna_ventana(prohibida):
     de, a = (datetime.combine(empieza.date(), time.fromisoformat(x)) for x in prohibida)
     a += timedelta(days=a < de)
     assert acaba <= de or a <= empieza
-    assert empieza.time() > time(9, 46)  # la salida mas tardia medida: los futuros de Binance
+    # CER-1: de madrugada, cuando el mercado esta quieto. Los futuros de Binance (salen hasta las 09:46Z) se reponen la noche siguiente: por
+    # eso se miran tres dias cerrados y no uno
+    assert empieza.time() > time(2, 1) and D.DIAS >= 2  # la salida mas tardia de Bybit, contado incluido
     # el fichero mas grande de verdad lleva unos 55 min con esa CPU: el que empiece justo antes del limite acaba antes de que lo maten
     assert timedelta(seconds=D.LIMITE_S, minutes=90) < acaba - empieza
 
@@ -160,7 +162,9 @@ def test_el_despliegue_la_para_y_solo_la_arranca_si_estaba_habilitada(tmp_path, 
     assert para < next(i for i, x in enumerate(lineas) if x.startswith("stop coinalyze-api"))
     (start,) = [x for x in lineas if x.startswith("start coinalyze-recupera.timer")]
     assert (T in start) is arranca
-    assert not [x for x in lineas if x.startswith(("start", "restart", "enable")) and "coinalyze-cinta.service" in x]
+    # CAB-2 (CER1-N14): encendida, y si corria o paso su hora, el despliegue la vuelve a lanzar al acabar; apagada, nunca
+    lanza = [x for x in lineas if x.startswith(("start", "restart", "enable")) and "coinalyze-cinta.service" in x]
+    assert set(lanza) <= ({"start --no-block coinalyze-cinta.service"} if arranca else set()) and len(lanza) <= 1
     assert (f"no se sabe si {T} esta habilitada" in r.stdout + r.stderr) is aviso
 
 

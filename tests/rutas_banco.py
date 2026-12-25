@@ -89,7 +89,7 @@ def _une(a: Any, b: Any) -> Any:
             corta = k.rstrip("?")
             va, vb = a.get(corta, a.get(corta + "?")), b.get(corta, b.get(corta + "?"))
             fija = corta in a and corta in b
-            fuera[corta if fija else corta + "?"] = vb if va is None else va if vb is None else _une(va, vb)
+            fuera[corta if fija or corta == OTRO else corta + "?"] = vb if va is None else va if vb is None else _une(va, vb)
         return fuera
     if isinstance(a, dict) or isinstance(b, dict):  # objeto unas veces y null (o lista vacia) otras
         objeto, hoja = (a, b) if isinstance(a, dict) else (b, a)
@@ -230,6 +230,24 @@ async def _lo_que_falta(c: asyncpg.Connection, t: datetime) -> None:
         await c.execute("INSERT INTO orderflow_tamano_hecha (dia, symbol, filas) VALUES ($1, $2, 12)", dia, ACTIVO)
 
 
+async def _la_regla_de_hoy(dsn: str) -> None:
+    """Las observaciones de tools/dato_sintetico.py llevan su marca por version, y la persistencia solo mide la regla en vigor
+    (SEN-1, OJO6-09): las mismas, tres horas antes y con la version de hoy. Son 36 episodios y piden 30."""
+    from app.signal_replay import SCALP_SIGNAL_LOGIC_VERSION
+
+    c = await asyncpg.connect(dsn)
+    try:
+        cambian = {"observed_at", "observed_minute", "logic_version", "observation_id"}
+        demas = ", ".join(r["attname"] for r in await c.fetch(
+            "SELECT attname FROM pg_attribute WHERE attrelid='signal_observation'::regclass AND attnum>0 AND NOT attisdropped"
+            " AND attgenerated=''") if r["attname"] not in cambian)
+        await c.execute(f"INSERT INTO signal_observation (observed_at, observed_minute, logic_version, {demas})"
+                        f" SELECT observed_at-k*interval '1 hour', observed_minute-k*interval '1 hour', $1, {demas}"
+                        " FROM signal_observation, generate_series(1, 3) k WHERE is_periodic", SCALP_SIGNAL_LOGIC_VERSION)
+    finally:
+        await c.close()
+
+
 async def _prepara(origen: str, nombre: str, reloj: datetime, con_dato: bool) -> str:
     await _copia(origen, cr.urllib.parse.urlsplit(origen).path.lstrip("/"), nombre)
     dsn = _con_base(origen, nombre)
@@ -251,6 +269,7 @@ def sirve(origen: str, reloj: datetime, con_dato: bool, urls: list[str]) -> dict
         dsn = asyncio.run(_prepara(origen, nombre, reloj, con_dato))
         if con_dato:
             cr.sintetico(dsn, reloj.isoformat(), set())
+            asyncio.run(_la_regla_de_hoy(dsn))
         with ThreadPoolExecutor(2) as hilos:  # dos procesos, mitad y mitad
             mitades = hilos.map(lambda us: cr.corre(RAIZ, dsn, reloj.isoformat(), us), (urls[::2], urls[1::2]))
             return {u: r for mitad in mitades for u, r in mitad.items()}
@@ -408,4 +427,6 @@ def escribe(relojes: list[datetime]) -> None:
 if __name__ == "__main__" and sys.argv[1:] == ["--escribe"]:
     import rutas_banco  # el modulo de verdad: el Caso de los ficheros de prueba es el suyo, no el de __main__
 
-    rutas_banco.escribe([rutas_banco.reloj_de(datetime.now(UTC) - timedelta(days=d)) for d in (0, 7, 14, 21)])
+    # Tambien por delante: una cifra que cambia con la fecha (los eventos del calendario que toca, el 2026-12-31) se escribe como
+    # «num» y no como la de hoy, que pondria en rojo cualquier cambio de esa semana.
+    rutas_banco.escribe([rutas_banco.reloj_de(datetime.now(UTC) - timedelta(days=d)) for d in (0, 7, 14, 21, -7, -30)])

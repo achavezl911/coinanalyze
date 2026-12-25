@@ -90,8 +90,9 @@ por activo: BTC ≥5M USD/trade, ETH ≥1M, SOL ≥200k. Intensidad ∈ [-1, +1]
 - "Neutro" o "Sin actividad relevante": las ballenas no están activas o están
   balanceadas. Ausencia de señal (no es alcista ni bajista; es ruido).
 
-**Clave:** con los umbrales actuales casi ningún trade cruza el filtro; la serie diaria
-está vacía en la práctica. Trátalo como no disponible y no como cero ni como confirmación.
+**Clave:** con los umbrales actuales muy pocas operaciones cruzan el filtro. Un cero no dice
+que no hubo manos grandes, y una cifra puede salir de una o dos operaciones. Cuántos minutos
+tuvieron alguna lo dice el veredicto de rango («ballena spot»). No lo uses como confirmación.
 
 ### 5. Funding rate (fr_avg) y divergencia PFR-FR (pfr_fr_div)
 
@@ -111,8 +112,14 @@ adelanto: el mercado de funding "ve" un cambio antes de que se materialice.
 
 ### 6. Open Interest (oi, oi_chg_24h_pct, oi_vol_24h_ratio)
 
-**Qué mide:** el valor total de contratos abiertos (USD). Cuánto dinero apalancado
-está en juego.
+**Qué mide:** el valor en USD de los contratos abiertos. Al ir en USD también se mueve con
+el precio. Cada contrato tiene un largo y un corto: el OI solo no dice de qué lado entra. La
+cabecera es solo de Binance.
+
+**El cambio va en monedas:** el nivel en USD sube y baja con el precio aunque nadie abra ni
+cierre nada. Todo cambio de OI (24 h, 15 min, matrices, cuadrante, tabla diaria, zonas) se
+mide en monedas: solo cuenta posiciones. Si falta el precio de una barra, dice «sin dato» o
+«N/D». Excepción: el régimen de mercado todavía usa el cambio en USD.
 
 **Cómo leerlo — siempre en combinación con precio:**
 - **OI subiendo + precio subiendo**: nuevo dinero entrando largo. Tendencia alcista
@@ -158,7 +165,8 @@ independientes.
 **Qué mide:** un sintetizador [-100, +100] que combina la media de los imbalances CVD
 spot/futuros de 24h (peso 25), whale (30), OI (15), funding (15, invertido) y
 liquidaciones (15). Cada imbalance es `net/gross` dentro del mismo mercado y ventana;
-si falta una pata gross/neteada, el componente CVD no vota. Los pesos no fueron
+si falta una pata gross/neteada, el componente CVD no vota. El OI entra con su cambio de 24 h
+en dólares, incluye el precio: no es la cifra en monedas de la cabecera. Los pesos no fueron
 recalibrados.
 
 **Cómo leerlo:** es un **filtro de contexto**, no una señal de entrada. Te dice en qué
@@ -201,7 +209,7 @@ da:**
 - **La columna Precio % cruzada con CVD spot**: si ves varios días de precio subiendo
   (Precio % positivo) pero spot vendedor, es distribución encubierta de mediano plazo
   — el setup más valioso para anticipar una caída fuerte.
-- **ΔOI por sesión**: distingue distribución con OI subiendo (se abren shorts,
+- **ΔOI por sesión** (en monedas, del cierre de la sesión anterior al de esta): distingue distribución con OI subiendo (se abren shorts,
   bajista activo) de distribución con OI bajando (longs cerrando, desapalancamiento).
 
 ---
@@ -369,10 +377,10 @@ operativas de segundos y minutos. Su objetivo es responder rápido:
 El `regime_score` sigue siendo contexto. Para entrada rápida usa `scalp_score`, delta
 matrix, order book, absorción y liquidaciones inmediatas.
 
-### 11. Delta matrix 15s–15m
+### 11. Delta matrix 15s–1d
 
-**Qué mide:** delta spot y delta de futuros en ventanas rolling: 15s, 30s, 1m, 3m, 5m
-y 15m. El raw delta es notional agresivo neto acumulado en el lookback y
+**Qué mide:** delta spot y delta de futuros en ventanas rolling: 15s, 30s, 1m, 3m, 5m,
+15m y más largas, hasta 1d. El raw delta es notional agresivo neto acumulado en el lookback y
 `diff = spot_delta − fut_delta` conserva esa resta descriptiva. `imbalance = net/gross`
 mide presión agresiva relativa dentro de cada ventana; `net_rate_usd_per_min` mide neto
 agresivo USD por minuto.
@@ -484,6 +492,19 @@ actual contra VWAP.
 - **Precio lejos de VWAP:** evita perseguir; espera pullback o confirmación fuerte.
 - **Absorción sobre VWAP:** posible continuación alcista si el book acompaña.
 - **Absorción bajo VWAP:** posible continuación bajista si el book acompaña.
+
+### 17 bis. Volatilidad, ATR, perfil de volumen y cuadrante (precio × OI)
+
+Una cifra sale de velas seguidas y suficientes, o no sale: «sin dato» y el motivo. Un cero es un cero medido.
+
+- **ATR (14):** media de los 14 últimos rangos; pide 15 barras cerradas, enteras y seguidas hasta ahora.
+- **Volatilidad realizada:** retornos de 1 min de verdad (un hueco no cuenta como un minuto), con el 98 % de los de la
+  ventana: 59 de 60 en 1 h, 1.412 de 1.440 en 24 h, 9.879 de 10.080 en 7 d.
+- **Compresión y expansión:** piden 21 barras de 1 h. Sin ellas no se dice «no se expande»: se dice «sin dato».
+- **Área de valor (VAL–VAH):** el tramo seguido alrededor del POC que reúne el 70 % del volumen del día.
+- **HVN y LVN:** precios con operaciones; ninguno está en las dos listas. Al empezar el día puede haber menos de tres.
+- **Cuadrante:** el precio y el OI se miden en el mismo tramo, y el signo es el de la cifra que se ve: 0,000 % no sube ni
+  baja. Con el precio o el OI planos no se habla de cierres ni de liquidaciones.
 
 ### 18. Scalp score
 

@@ -7,6 +7,7 @@ precio y no vuelva a llamar "acumulación" a una única sesión de compras agres
 """
 from __future__ import annotations
 
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,18 +17,22 @@ import pytest
 from panel_fuentes import FUENTE as PANEL_FUENTE
 
 from app.daily_agg import SESSION_MIN_COVERAGE_RATIO, SESSION_QUERY
+from app.divergencias import slope_pct
 from app.rutas.comun import daily_data
 from app.scalp_logic import (
     _complete_tail_values,
     _conditional_outcome,
-    _contiguous_measured_suffix,
     _forward_returns,
-    _slope_pct,
     divergence_scan,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 JS = PANEL_FUENTE
+
+
+def _dia(i: int) -> date:
+    """La sesion i, con su fecha: las ventanas van por fecha y no por posicion (REV-1)."""
+    return date(2026, 5, 1) + timedelta(days=i)
 HTML = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
 
 
@@ -51,10 +56,10 @@ def test_macro_structure_and_swing_use_spot_not_the_scale_biased_diff() -> None:
     # F3 keeps the macro vote on spot CVD but exact session windows fail closed on gaps.
     assert '_complete_tail_values(daily, "cvd_spot_usd", 7)' in market
     assert '_complete_tail_values(daily, "price_close", 8)' in market
-    assert '_contiguous_measured_suffix(daily, "price_close")' in market
+    assert "barras_de_sesiones(daily, 1)" in market  # PAN-1: barras con su maximo y su minimo, tambien contiguas
     assert "cvd_diff_usd" not in market
     assert '_complete_tail_values(daily, "cvd_spot_usd", n_back)' in trend
-    assert '_contiguous_measured_suffix(ds, "price_close")' in trend
+    assert 'por_dia.get(daily[-1]["session_date"] - timedelta(days=n_back))' in trend  # REV-1: el momentum, contra la sesion de esa fecha
     assert 'sum(as_float(r["cvd_spot_usd"]) or 0' not in trend
     assert '"CVD spot de fondo"' in trend
 
@@ -121,17 +126,17 @@ def test_verdicts_are_persisted_so_the_model_can_be_audited_later() -> None:
     ],
 )
 def test_forward_returns(closes, horizon, expected) -> None:
-    got = _forward_returns(closes, horizon)
+    got = _forward_returns([_dia(i) for i in range(len(closes))], closes, horizon)
     assert len(got) == len(expected)
     for a, b in zip(got, expected, strict=True):
         assert a is None if b is None else a == pytest.approx(b)
 
 
 def test_conditional_outcome_needs_a_real_sample() -> None:
-    assert _conditional_outcome([1.0] * 5, [100.0] * 5, 1.0) == {}
+    assert _conditional_outcome([_dia(i) for i in range(5)], [1.0] * 5, [100.0] * 5, 1.0) == {}
     series = [float(i) for i in range(60)]
     closes = [100.0 + i for i in range(60)]
-    out = _conditional_outcome(series, closes, 59.0)
+    out = _conditional_outcome([_dia(i) for i in range(60)], series, closes, 59.0)
     assert set(out) == {"h7", "h14"}
     for block in out.values():
         assert block["n"] >= 0
@@ -140,9 +145,9 @@ def test_conditional_outcome_needs_a_real_sample() -> None:
 
 
 def test_slope_sign_detects_direction() -> None:
-    assert _slope_pct([1.0, 2.0, 3.0, 4.0, 5.0]) > 0
-    assert _slope_pct([5.0, 4.0, 3.0, 2.0, 1.0]) < 0
-    assert _slope_pct([1.0, 2.0]) is None
+    assert slope_pct([1.0, 2.0, 3.0, 4.0, 5.0]) > 0
+    assert slope_pct([5.0, 4.0, 3.0, 2.0, 1.0]) < 0
+    assert slope_pct([1.0, 2.0]) is None
 
 
 class _DivergenceConnection:
@@ -159,7 +164,7 @@ class _DivergenceConnection:
 async def test_divergence_flags_price_up_with_spot_cvd_down() -> None:
     # 60 sesiones: precio subiendo, CVD spot negativo constante (acumulado cayendo).
     rows = [
-        {"session_date": f"d{i}", "price_close": 100.0 + i, "cvd_spot_usd": -1_000_000.0}
+        {"session_date": _dia(i), "price_close": 100.0 + i, "cvd_spot_usd": -1_000_000.0}
         for i in range(59, -1, -1)
     ]
     result = await divergence_scan(_DivergenceConnection(rows), "BTCUSDT_PERP.A")
@@ -174,7 +179,7 @@ async def test_divergence_flags_price_up_with_spot_cvd_down() -> None:
 @pytest.mark.asyncio
 async def test_short_windows_use_endpoints_and_are_not_counted_as_sustained() -> None:
     rows = [
-        {"session_date": f"d{i}", "price_close": 100.0 + i, "cvd_spot_usd": -1_000_000.0}
+        {"session_date": _dia(i), "price_close": 100.0 + i, "cvd_spot_usd": -1_000_000.0}
         for i in range(59, -1, -1)
     ]
     windows = (await divergence_scan(_DivergenceConnection(rows), "BTCUSDT_PERP.A"))["windows"]
@@ -194,7 +199,7 @@ async def test_short_windows_use_endpoints_and_are_not_counted_as_sustained() ->
 async def test_window_change_is_measured_over_n_sessions_not_n_minus_one() -> None:
     """La ventana de n sesiones compara el cierre actual contra n sesiones atras."""
     rows = [
-        {"session_date": f"d{i}", "price_close": 100.0 * (1.10 ** i), "cvd_spot_usd": 1.0}
+        {"session_date": _dia(i), "price_close": 100.0 * (1.10 ** i), "cvd_spot_usd": 1.0}
         for i in range(9, -1, -1)
     ]
     windows = (await divergence_scan(_DivergenceConnection(rows), "BTCUSDT_PERP.A"))["windows"]
@@ -208,7 +213,7 @@ async def test_window_change_is_measured_over_n_sessions_not_n_minus_one() -> No
 async def test_noise_sized_moves_do_not_flag_a_short_window_divergence() -> None:
     """BTC marcaba 'bajista' en 1d con el precio en +0.0003%: cruzar el cero no basta."""
     rows = [
-        {"session_date": f"d{i}", "price_close": 63056.0 if i == 0 else 63055.8,
+        {"session_date": _dia(i), "price_close": 63056.0 if i == 0 else 63055.8,
          "cvd_spot_usd": -2_800_000.0}
         for i in range(9, -1, -1)
     ]
@@ -231,7 +236,7 @@ class _IntradayConnection:
 def _bar(minute, close, delta, lag=240.0):
     from datetime import UTC, datetime, timedelta
     return {"ts": datetime(2026, 8, 3, tzinfo=UTC) + timedelta(minutes=minute),
-            "close": close, "delta": delta, "lag_seconds": lag}
+            "close": close, "delta": delta, "covered_seconds": 60, "lag_seconds": lag}
 
 
 @pytest.mark.asyncio
@@ -273,9 +278,8 @@ async def test_intraday_reports_unavailable_without_bars() -> None:
 
 
 def test_intraday_uses_the_same_two_venue_spot_universe() -> None:
-    source = (ROOT / "app" / "scalp_logic.py").read_text(encoding="utf-8")
-    start = source.index("async def _intraday_divergences")
-    body = source[start:source.index("async def divergence_scan", start)]
+    source = (ROOT / "app" / "divergencias.py").read_text(encoding="utf-8")
+    body = source[source.index("async def intraday_divergences"):]
     assert "FROM spot_trades_agg" in body
     assert "exchange='combined'" in body
     # Anclado al ultimo minuto con ambas series, no a now().
@@ -516,24 +520,22 @@ async def test_daily_date_limit_applies_to_current_projection_only() -> None:
     assert "session_date <= $3" in selected
     assert "cvd_spot_usd IS NOT NULL" in spot_hist
     assert "cvd_diff_usd IS NOT NULL" in diff_hist
-    assert conn.args == ("BTCUSDT_PERP.A", 60, cutoff)
+    assert conn.args == ("BTCUSDT_PERP.A", 60, cutoff, [], [])  # REV-3: y las sesiones calladas por un hueco
     assert result["temporal_semantics"] == "mutable_current_projection"
     assert result["knowledge_time_replay"] is False
     assert result["quick_read"]["available"] is False
 def test_pr20_v7_daily_tail_helpers_do_not_bridge_missingness() -> None:
     rows = [
-        {"session_date": "d1", "price_close": 101.0, "cvd_spot_usd": 1.0},
-        {"session_date": "d2", "price_close": None, "cvd_spot_usd": None},
-        {"session_date": "d3", "price_close": 103.0, "cvd_spot_usd": 2.0},
-        {"session_date": "d4", "price_close": 104.0, "cvd_spot_usd": 3.0},
+        {"session_date": _dia(1), "price_close": 101.0, "cvd_spot_usd": 1.0},
+        {"session_date": _dia(2), "price_close": None, "cvd_spot_usd": None},
+        {"session_date": _dia(3), "price_close": 103.0, "cvd_spot_usd": 2.0},
+        {"session_date": _dia(4), "price_close": 104.0, "cvd_spot_usd": 3.0},
     ]
     assert _complete_tail_values(rows, "cvd_spot_usd", 3) is None
     assert _complete_tail_values(rows, "cvd_spot_usd", 2) == [2.0, 3.0]
-    suffix = _contiguous_measured_suffix(rows, "price_close")
-    assert [(row["session_date"], value) for row, value in suffix] == [
-        ("d3", 103.0),
-        ("d4", 104.0),
-    ]
+    # REV-1: una sesion ausente tampoco se salta, y una fila en su sitio si vale
+    assert _complete_tail_values([rows[0], rows[2], rows[3]], "cvd_spot_usd", 3) is None
+    assert _complete_tail_values([rows[0] | {"session_date": _dia(2)}, *rows[2:]], "cvd_spot_usd", 3) == [1.0, 2.0, 3.0]
 
 
 def test_pr20_v7_all_daily_structure_consumers_use_contiguous_price_suffixes() -> None:
@@ -542,15 +544,17 @@ def test_pr20_v7_all_daily_structure_consumers_use_contiguous_price_suffixes() -
     detail = source[detail_start:source.index("_CONFIRMATION_TF", detail_start)]
     trend_start = source.index("async def trend_matrix")
     trend = source[trend_start:source.index("async def swing_score", trend_start)]
-    assert '_contiguous_measured_suffix(ds, "price_close")' in detail
-    assert '_contiguous_measured_suffix(ds, "price_close")' in trend
+    # PAN-1: las barras de 1, 3 y 9 sesiones; una sesion que falta o sin medir corta la serie (tests/test_pan1_direccion.py)
+    assert "barras_de_sesiones(rows, unit)" in detail and "price_close" not in detail.split("barras_de_sesiones", 1)[1]
+    assert "barras_de_sesiones(daily, n)" in trend
+    assert 'por_dia.get(daily[-1]["session_date"] - timedelta(days=n_back))' in trend  # REV-1: el momentum, contra la sesion de esa fecha
 
 
 @pytest.mark.asyncio
 async def test_pr20_v7_divergence_fails_closed_on_internal_spot_cvd_gap() -> None:
     rows = [
         {
-            "session_date": f"d{i:02d}",
+            "session_date": _dia(i),
             "price_close": 100.0 + i,
             "cvd_spot_usd": -1_000_000.0,
         }
@@ -571,7 +575,7 @@ async def test_pr20_v7_divergence_fails_closed_on_internal_spot_cvd_gap() -> Non
 async def test_pr20_v7_divergence_fails_closed_on_internal_price_gap() -> None:
     rows = [
         {
-            "session_date": f"d{i:02d}",
+            "session_date": _dia(i),
             "price_close": 100.0 + i,
             "cvd_spot_usd": -1_000_000.0,
         }

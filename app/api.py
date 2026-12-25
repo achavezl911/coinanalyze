@@ -112,13 +112,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await heartbeat(conn, "api")
     asienta = asyncio.create_task(_asienta_resultados(pool))
     marcadas = asyncio.create_task(rutas_marcadas.vigila(pool))  # T20: el uso de las rutas marcadas
+    tasa_base = asyncio.create_task(rutas_contexto.vigila_tasa_base(pool))  # CERT1-N1: la tarjeta, fuera de la peticion
     senales: list[float] = []
     repone = _anota_la_senal(senales)
     try:
         yield
     finally:
         repone()
-        await _para((asienta, marcadas), pool, (senales[0] if senales else time.monotonic()) + PARADA_S)
+        await _para((asienta, marcadas, tasa_base), pool, (senales[0] if senales else time.monotonic()) + PARADA_S)
 
 
 app = FastAPI(

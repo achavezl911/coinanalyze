@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_context_liq_burst` · `app/rutas/operacion.py:152` (cuerpo hasta la 162) · decorador en la linea 151.
+Handler `ai_context_liq_burst` · `app/rutas/operacion.py:153` (cuerpo hasta la 163) · decorador en la linea 152.
 
 ## Parametros de entrada
 
@@ -19,10 +19,10 @@ Handler `ai_context_liq_burst` · `app/rutas/operacion.py:152` (cuerpo hasta la 
 
 | campo | de donde sale |
 |---|---|
-| `generated_at` | literal en app/rutas/operacion.py:162 |
-| `symbols` | literal en app/rutas/operacion.py:162 |
-| `symbols.liq_burst` | literal en app/rutas/operacion.py:161 |
-| `symbols.symbol` | literal en app/rutas/operacion.py:161 |
+| `generated_at` | literal en app/rutas/operacion.py:163 |
+| `symbols` | literal en app/rutas/operacion.py:163 |
+| `symbols.liq_burst` | literal en app/rutas/operacion.py:162 |
+| `symbols.symbol` | literal en app/rutas/operacion.py:162 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -43,25 +43,26 @@ LEE:
 
 ## Funciones que la componen
 
-11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1853`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1795`
 
-<details><summary>Alcanzables de forma indirecta (9)</summary>
+<details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
-- `app.liq_escucha._lectura` — `app/liq_escucha.py:85`
-- `app.liq_escucha._silencios` — `app/liq_escucha.py:24`
-- `app.liq_escucha._une` — `app/liq_escucha.py:73`
-- `app.liq_escucha.rafaga` — `app/liq_escucha.py:111`
-- `app.liq_escucha.sin_oir` — `app/liq_escucha.py:103`
+- `app.liq_escucha._lectura` — `app/liq_escucha.py:90`
+- `app.liq_escucha._silencios` — `app/liq_escucha.py:29`
+- `app.liq_escucha._tramos` — `app/liq_escucha.py:113`
+- `app.liq_escucha._une` — `app/liq_escucha.py:78`
+- `app.liq_escucha.rafaga` — `app/liq_escucha.py:119`
+- `app.liq_escucha.sin_oir` — `app/liq_escucha.py:108`
 
 </details>
 
@@ -85,7 +86,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -134,13 +135,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
-| `app.liq_escucha._lectura` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.liq_escucha._silencios` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.liq_escucha._une` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.data_gaps._validated_window` | 17 | **0** | 37 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.declared_gap_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.liq_escucha._lectura` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._silencios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._tramos` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._une` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha.rafaga` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha.sin_oir` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.scalp_logic.liquidation_burst` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |

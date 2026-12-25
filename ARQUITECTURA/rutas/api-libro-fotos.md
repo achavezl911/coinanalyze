@@ -24,7 +24,7 @@ Handler `libro_fotos` · `app/rutas/libro.py:54` (cuerpo hasta la 76) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:179 |
+| `as_of` | literal en app/rutas/comun.py:181 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -46,16 +46,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:84`
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:168`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
-- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:185`
+- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:87`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:170`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
+- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:187`
 - `app.rutas.libro.cada_para` — `app/rutas/libro.py:35`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.libro_lectura.venues_de` — `app/libro_lectura.py:72`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
+- `app.libro_lectura.venues_de` — `app/libro_lectura.py:73`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:146`
 
 </details>
 
@@ -73,8 +73,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:178` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:162` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:180` | una funcion de su cierre |
 | 422 | — | `app/rutas/libro.py:71` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -87,7 +87,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K114-control.bash:125` | `harness/checks/K110-el-libro.sh:18`, `harness/checks/K111-banco.py:14`, `harness/checks/K111-banco.py:30`, `harness/checks/K111-banco.py:208` _(+4)_ |
 | **herramientas** | `tools/compara_rutas.py:101`, `tools/compara_rutas.py:112` | — |
-| **tests** | `tests/test_compara_rutas.py:812`, `tests/test_k20_barrido.py:60`, `tests/test_l19_libro_cada.py:73`, `tests/test_l19_libro_cada.py:79` _(+1)_ | `tests/test_l19_libro_cada.py:1`, `tests/test_t19_convenio_simbolo.py:8` |
+| **tests** | `tests/test_compara_rutas.py:812`, `tests/test_k20_barrido.py:60`, `tests/test_l19_libro_cada.py:73`, `tests/test_l19_libro_cada.py:79` _(+1)_ | `tests/js/pag1_06.test.js:15`, `tests/test_l19_libro_cada.py:1`, `tests/test_t19_convenio_simbolo.py:8` |
 
 **No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

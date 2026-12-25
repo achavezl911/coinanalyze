@@ -336,7 +336,8 @@ async def test_el_commit_sin_respuesta_de_un_minuto_ya_cerrado_o_incompleto(esqu
     assert await of.vuelca(pool, None, alm, T0 + 191, T0)
     h = await _huecos(c)
     assert [x[:5] for x in h if x[3] == "queue_full"] == [(0, 1, "BTC", "queue_full", "orderflow_tope"), (1, 2, "BTC", "queue_full", "orderflow_sin_cobertura")]
-    assert {x[5] for x in h if x[3] == "queue_full"} == {DUDA.format(1)}
+    # CER-1: el de 60 s tiene cortado el siguiente, y el de 40 s esta corto: de sus celdas no se afirma nada
+    assert {x[5] for x in h if x[3] == "queue_full"} == {DUDA.format(1).removesuffix(of.ENTERAS)}
     rc, texto = k04()
     assert rc == 0, texto
 
@@ -385,7 +386,9 @@ async def test_la_parada_a_mitad_del_commit_tambien_lo_declara(esquema, monkeypa
     assert await of.vuelca(pool, None, alm, T0 + 90, T0, apagando=True)
     assert [f[0] for f in await c.fetch("SELECT id FROM orderflow_cinta ORDER BY id")] == ["a", "b", "c"]
     assert [(x[0], x[1], x[4], x[5]) for x in await _huecos(c) if x[3] == "queue_full"] == [
-        (0, 1, "orderflow_tope", DUDA.format(1)), (1, 2, "orderflow_sin_cobertura", DUDA.format(2))]
+        # CER-1: del minuto 0 no se afirma que sus celdas esten enteras: el de despues es el de la parada, y no se oyo entero
+        (0, 1, "orderflow_tope", DUDA.format(1).removesuffix(of.ENTERAS)),
+        (1, 2, "orderflow_sin_cobertura", DUDA.format(2).removesuffix(of.ENTERAS))]
 
 
 # ------------------------------------------------------------------------------------------- (4) la que llega con su minuto cerrado

@@ -19,23 +19,23 @@ Handler `volume_profile_endpoint` · `app/rutas/estructura.py:219` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3931 |
-| `available` | literal en app/scalp_logic.py:3932 |
-| `note` | literal en app/scalp_logic.py:3942 |
-| `session` | literal en app/scalp_logic.py:3933 |
-| `session.hvn` | literal en app/scalp_logic.py:3881 |
-| `session.lvn` | literal en app/scalp_logic.py:3882 |
-| `session.poc` | literal en app/scalp_logic.py:3878 |
-| `session.vah` | literal en app/scalp_logic.py:3879 |
-| `session.val` | literal en app/scalp_logic.py:3880 |
-| `symbol` | literal en app/scalp_logic.py:3930 |
-| `vwap` | literal en app/scalp_logic.py:3934 |
-| `vwap.bands` | literal en app/scalp_logic.py:3937 |
-| `vwap.distinct_from` | literal en app/scalp_logic.py:3940 |
-| `vwap.market` | literal en app/scalp_logic.py:3938 |
-| `vwap.session_convention` | literal en app/scalp_logic.py:3939 |
-| `vwap.utc_day` | literal en app/scalp_logic.py:3935 |
-| `vwap.weekly` | literal en app/scalp_logic.py:3936 |
+| `as_of` | literal en app/scalp_logic.py:3599 |
+| `available` | literal en app/scalp_logic.py:3600 |
+| `note` | literal en app/scalp_logic.py:3610 |
+| `session` | literal en app/scalp_logic.py:3601 |
+| `session.hvn` | literal en app/medidas_precio.py:179 |
+| `session.lvn` | literal en app/medidas_precio.py:180 |
+| `session.poc` | literal en app/medidas_precio.py:176 |
+| `session.vah` | literal en app/medidas_precio.py:177 |
+| `session.val` | literal en app/medidas_precio.py:178 |
+| `symbol` | literal en app/scalp_logic.py:3598 |
+| `vwap` | literal en app/scalp_logic.py:3602 |
+| `vwap.bands` | literal en app/scalp_logic.py:3605 |
+| `vwap.distinct_from` | literal en app/scalp_logic.py:3608 |
+| `vwap.market` | literal en app/scalp_logic.py:3606 |
+| `vwap.session_convention` | literal en app/scalp_logic.py:3607 |
+| `vwap.utc_day` | literal en app/scalp_logic.py:3603 |
+| `vwap.weekly` | literal en app/scalp_logic.py:3604 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,29 +46,31 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 
 ## Funciones que la componen
 
-6 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+7 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3886`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3554`
 
-<details><summary>Alcanzables de forma indirecta (4)</summary>
+<details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3849`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
+- `app.medidas_precio.perfil` — `app/medidas_precio.py:158`
+- `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
 
 </details>
 
@@ -84,7 +86,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -132,10 +134,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._profile` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.medidas_precio.value_area` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.perfil` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.scalp_logic.volume_profile` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.volume_profile_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 

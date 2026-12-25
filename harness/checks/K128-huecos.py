@@ -19,6 +19,11 @@ MIN_VENUES = 3
 MARGEN = timedelta(minutes=2)
 
 
+class SinOcasion(Exception):
+    """No hay despliegue que juzgar: se midio todo lo que habia y no hay sujeto. Empieza la linea, y el aviso de los checks que
+    llevan noches sin medir (tools/vigia143.py, sin_medir) no lo cuenta."""
+
+
 def lee(canal, consulta):
     mando = os.environ.get(f"K128_{canal.upper()}", BIN / canal)
     # La consulta con la base de 24 horas puede superar el corte de 8000 bytes de prodsql.
@@ -51,6 +56,8 @@ def comprueba():
     doc = json.loads(lee("prod", "cat /var/lib/coinalyze/ultimo-despliegue.json"))
     if not isinstance(doc, dict) or "camino" not in doc:
         raise ValueError("último despliegue sin camino")
+    if doc["camino"] != "parcial" and doc.get("resultado") == "ok":
+        raise SinOcasion(f"el ultimo despliegue (camino={doc['camino']}) lo reinicio todo; hace falta uno que deje vivo a orderflow o a libro")
     if doc["camino"] != "parcial" or doc.get("resultado") != "ok":
         raise ValueError(f"camino={doc['camino']} resultado={doc.get('resultado')}")
     unidades = doc.get("reiniciadas")
@@ -58,12 +65,12 @@ def comprueba():
         raise ValueError("lista de reiniciadas inválida")
     vivos = [feed for feed in FEEDS if f"coinalyze-{feed}" not in unidades]
     if not vivos:
-        raise ValueError("se reiniciaron ambos colectores")
+        raise SinOcasion("el ultimo despliegue reinicio ambos colectores; hace falta uno que deje vivo a orderflow o a libro")
 
     ts = datetime.fromisoformat(doc["ts"])
     ahora = datetime.now(UTC)
     if ts < ahora - timedelta(days=7):
-        raise ValueError("despliegue de hace más de 7 días")
+        raise SinOcasion("el ultimo despliegue es de hace más de 7 días y sus huecos ya no se juzgan")
     desde, hasta = ts - ANTES, ts + timedelta(minutes=30)
     if hasta > ahora:
         raise ValueError(f"ventana abierta hasta {hasta.isoformat()}")
@@ -117,6 +124,9 @@ def comprueba():
 if __name__ == "__main__":
     try:
         raise SystemExit(comprueba())
+    except SinOcasion as error:
+        print(f"SIN OCASION: {error}")
+        raise SystemExit(2) from error
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"SIN JUZGAR: {error}")
         raise SystemExit(2) from error

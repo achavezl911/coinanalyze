@@ -9,6 +9,7 @@ las 16:02, asi que la misma consulta daba otra estructura tres minutos despues.
 
 from __future__ import annotations
 
+import math
 import os
 import random
 from datetime import UTC, datetime, timedelta
@@ -72,8 +73,8 @@ def test_el_empate_no_se_cuela_en_el_porque():
 @pytest.mark.parametrize(("largos", "cortos", "dice", "vota"), [
     (5e4, 0, "se rompen los largos", "bajista"),
     (0, 5e4, "se rompen los cortos", "alcista"),
-    (1.01, 1.0, "se rompen los largos", "bajista"),
-    (1.0, 1.01, "se rompen los cortos", "alcista"),
+    (1.1, 1.0, "se rompen los largos", "bajista"),  # PAN-4: 1.01 contra 1.0 votaba; ahora hace falta un 10 % mas
+    (1.0, 1.1, "se rompen los cortos", "alcista"),
 ])
 def test_un_lado_mayor_sigue_votando(largos, cortos, dice, vota):
     p = _liq(_v(largos, cortos))
@@ -153,7 +154,7 @@ def test_una_sola_muestra_de_oi_no_es_un_interes_abierto_quieto():
 
 def test_un_oi_de_cero_en_un_extremo_no_dice_que_no_hay_filas():
     p = next(p for p in _pruebas({**_v(1e6, 2e6), "oi_pct": None}, {}) if p["prueba"] == "interes_abierto")
-    assert (p["vota"], p["cifra"]) == (None, "N/D") and "el interes abierto de un extremo es 0" in p["no_vota_porque"]
+    assert (p["vota"], p["cifra"]) == (None, "N/D") and "en un extremo el interes abierto es 0 o falta el precio" in p["no_vota_porque"]
 
 
 def test_la_ballena_sin_minutos_de_spot_no_es_un_cero():
@@ -229,13 +230,16 @@ async def _spot(c, ts, compra, vende):
     for exchange in ("binance", "bybit"):
         await c.execute(
             "INSERT INTO spot_trades_agg(ts,symbol,exchange,interval,buy_vol_usd,sell_vol_usd,inst_buy_usd,"
-            "inst_sell_usd,mid_buy_usd,mid_sell_usd,retail_buy_usd,retail_sell_usd,trade_count)"
-            " VALUES($1,'BTC',$2,'1min',$3,$4,$3,$4,0,0,0,0,1)", ts, exchange, compra, vende)
+            "inst_sell_usd,mid_buy_usd,mid_sell_usd,retail_buy_usd,retail_sell_usd,trade_count,covered_seconds)"
+            " VALUES($1,'BTC',$2,'1min',$3,$4,$3,$4,0,0,0,0,1,60)", ts, exchange, compra, vende)
 
 
 async def _oi(c, ts, v):
     await c.execute("INSERT INTO open_interest(ts,symbol,interval,oi_open,oi_high,oi_low,oi_close)"
                     " VALUES($1,$2,'5min',$3,$3,$3,$3)", ts, SIM, v)
+    # PAN-2: el cambio va en monedas y pide el precio de la barra; siempre el mismo, para que el % sea el de antes
+    await c.execute("INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)"
+                    " VALUES($1,$2,'5min',100,100,100,100,1,0.5,1,1) ON CONFLICT DO NOTHING", ts, SIM)
 
 
 async def _fr(c, ts, v):
@@ -279,6 +283,8 @@ def _sin_reloj(r):
 async def test_la_barra_que_acaba_despues_de_hasta_no_cambia_la_respuesta(conn, hasta):
     """La prueba 22 del hallazgo, en tres finales: antes y despues de llegar la de 16:00-16:05."""
     await _siembra(conn, T15, 60)
+    for i in range(60, 64):  # CAB-1: el contado tiene que llegar hasta `hasta`, o no tiene cifra
+        await _spot(conn, T15 + i * M1, 100, 40)
     antes = await estructura_de_rango(conn, SIM, "BTC", T15, hasta)
     assert antes["veredicto"]["estructura"] == "compatible_con_distribucion"
     assert (antes["ventana"]["oi_fin"], antes["ventana"]["muestras_oi"]) == (111, 12)
@@ -343,7 +349,7 @@ async def test_ventanas_al_azar_contra_la_cuenta_a_mano(conn):
         await _fr(conn, ts, fr)
         await _liq5(conn, ts, largos, cortos)
 
-    alineadas = 0
+    alineadas = con_spot = 0
     for n in range(120):
         if n % 2:
             a = T15 + azar.randrange(0, 30) * M5
@@ -362,11 +368,17 @@ async def test_ventanas_al_azar_contra_la_cuenta_a_mano(conn):
         assert v["muestras_oi"] == v["muestras_funding"] == v["muestras_liq"] == len(c)
         assert (v["precio_inicio"], v["precio_fin"]) == ((m[0][0], m[-1][0]) if m else (None, None))
         assert (v["oi_inicio"], v["oi_fin"]) == ((c[0][0], c[-1][0]) if c else (None, None))
-        if m:
+        # CAB-1: con menos del 98 % de los minutos enteros de la ventana, el contado no tiene cifra
+        primero = T15 + math.ceil((a - T15) / M1) * M1
+        caben = max(0, (b - primero) // M1)
+        if not caben or len(m) < 0.98 * caben:
+            assert (v["cvd_spot_usd"], v["ballena_spot_usd"]) == (None, None)
+        else:
+            con_spot += 1
             assert v["cvd_spot_usd"] == pytest.approx(2 * sum(x[1] - x[2] for x in m))
             assert v["ballena_spot_usd"] == pytest.approx(2 * sum(x[1] + x[2] for x in m))
         if c:
             assert v["funding_medio_pct_8h"] == pytest.approx(sum(x[1] for x in c) / len(c), abs=1e-6)
             assert v["liq_largos_usd"] == pytest.approx(sum(x[2] for x in c))
             assert v["liq_cortos_usd"] == pytest.approx(sum(x[3] for x in c))
-    assert alineadas == 60
+    assert alineadas == 60 and con_spot >= 5

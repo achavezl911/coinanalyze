@@ -372,6 +372,8 @@ async def test_un_hueco_que_vuelve_a_faltar_al_lado_se_apunta_solo_el(base, monk
     await ciclo(conn, monkeypatch, Proveedor(salta={(OI, B)}), AHORA)
     await corre(conn, Proveedor(salta={B}), AHORA)
     await conn.execute("DELETE FROM oi_bybit")
+    # OJO3-07: lo guardado cuenta. Para que el de al lado falte de verdad tampoco puede estar en la tabla.
+    await conn.execute("DELETE FROM open_interest WHERE ts=$1", B + P5)
     await ciclo(conn, monkeypatch, Proveedor(salta={(OI, B), (OI, B + P5)}), AHORA)
     filas = await conn.fetch("SELECT start_ts, end_ts, status FROM data_gap WHERE feed='open_interest_5min'"
                              " AND exchange='binance' ORDER BY 1, 2")

@@ -75,8 +75,8 @@ def cinta(semilla: int, desde: int, segundos: int, por_segundo: float = 3.0) -> 
 def _mensajes(via: str, ops: list[Op]) -> str:
     if via.endswith("binance"):
         (o,) = ops
-        return json.dumps({"stream": f"{o.moneda.lower()}usdt@trade", "data": {
-            "e": "trade", "s": f"{o.moneda}USDT", "p": str(o.precio), "q": str(o.cantidad), "T": o.ms, "m": not o.compra}})
+        return json.dumps({"stream": f"{o.moneda.lower()}usdt@aggTrade", "data": {
+            "e": "aggTrade", "s": f"{o.moneda}USDT", "p": str(o.precio), "q": str(o.cantidad), "T": o.ms, "m": not o.compra}})
     par = f"{ops[0].moneda}USDT"
     return json.dumps({"topic": f"publicTrade.{par}", "ts": ops[-1].ms, "data": [
         {"s": par, "p": str(o.precio), "v": str(o.cantidad), "T": o.ms, "S": "Buy" if o.compra else "Sell"} for o in ops]})

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_levels` · `app/rutas/scalp.py:411` (cuerpo hasta la 468) · decorador en la linea 410.
+Handler `liquidation_levels` · `app/rutas/scalp.py:398` (cuerpo hasta la 455) · decorador en la linea 397.
 
 ## Parametros de entrada
 
@@ -22,13 +22,13 @@ Handler `liquidation_levels` · `app/rutas/scalp.py:411` (cuerpo hasta la 468) �
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/scalp.py:464 |
-| `bucket_bps` | literal en app/rutas/scalp.py:463 |
-| `minutes` | literal en app/rutas/scalp.py:462 |
-| `rows` | literal en app/rutas/scalp.py:467 |
-| `symbol` | literal en app/rutas/scalp.py:461 |
-| `window_end` | literal en app/rutas/scalp.py:466 |
-| `window_start` | literal en app/rutas/scalp.py:465 |
+| `as_of` | literal en app/rutas/scalp.py:451 |
+| `bucket_bps` | literal en app/rutas/scalp.py:450 |
+| `minutes` | literal en app/rutas/scalp.py:449 |
+| `rows` | literal en app/rutas/scalp.py:454 |
+| `symbol` | literal en app/rutas/scalp.py:448 |
+| `window_end` | literal en app/rutas/scalp.py:453 |
+| `window_start` | literal en app/rutas/scalp.py:452 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -39,17 +39,18 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:805`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 
 ## Funciones que la componen
 
@@ -58,8 +59,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.records` — `app/rutas/comun.py:38`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (7)</summary>
 
@@ -79,7 +80,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -90,7 +91,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:154`, `harness/checks/K43-foto-unica.sh:215`, `harness/checks/K44-control.bash:113`, `harness/checks/K44-control.bash:393` _(+4)_ | `harness/checks/K44-control.bash:362` |
-| **panel** | `static/js/07-decision-y-ciclos.js:483` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:528` | — |
 | **tests** | `tests/test_v121_hardening.py:36` | — |
 
 **La llama el panel: es superficie de producto.**

@@ -503,7 +503,7 @@ def test_unknown_spec_version_fails_closed() -> None:
 
 
 def test_supported_spec_versions_are_exactly_one_two_and_three() -> None:
-    assert SUPPORTED_WALK_FORWARD_SPEC_VERSIONS == (1, 2, 3, 4)
+    assert SUPPORTED_WALK_FORWARD_SPEC_VERSIONS == (1, 2, 3, 4, 5)  # SEN-1: el 5, el de la senal v3
     assert WALK_FORWARD_SPEC_VERSION == 1
     assert WALK_FORWARD_SPEC_VERSION_V2 == 2
     assert WALK_FORWARD_SPEC_VERSION_V3 == 3

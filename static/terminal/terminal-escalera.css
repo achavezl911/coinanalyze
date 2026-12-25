@@ -315,13 +315,11 @@
   border-top: 1px solid var(--borde);
   color: var(--tx-mudo);
   font-size: 11px;
-  /* (149 r2) una linea de alto fijo, contenida: cambia en cada pinta */
+  /* (149 r2) alto fijo, contenida: cambia en cada pinta. FIN1-N4 · dos lineas: en una el spread se recortaba */
   box-sizing: border-box;
-  height: calc(1.3em + 7px);
+  height: calc(2.6em + 7px);
   line-height: 1.3;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   contain: size layout paint;
 }
 #esc-filas tr.cruz-fila td {

@@ -82,6 +82,11 @@ PY
 ) || { echo "NO MEDIDO: $(printf '%s\n' "$RESULTADOS" | tail -1)"; exit 2; }
 [ "$VERSION" = 2 ] || { echo "NO MEDIDO: la ruta pide la version $VERSION del resultado y la recalculadora de este check solo tiene escrita la regla de la 2"; exit 2; }
 
+# --- LA REGLA DE LA SEÑAL EN VIGOR (SEN1-N12): la ruta mide solo sus filas. Acotar por fecha no basta: tras una vuelta
+# atras, la ventana publicada lleva las filas de la otra regla en medio.
+REGLA=$(sed -n 's/^SCALP_SIGNAL_LOGIC_VERSION = "\([A-Za-z0-9._-]*\)"$/\1/p' "$REPO/app/signal_replay.py" 2>/dev/null | head -1)
+[ -n "$REGLA" ] || { echo "NO MEDIDO: $REPO/app/signal_replay.py no dice que regla de la señal esta en vigor (SCALP_SIGNAL_LOGIC_VERSION)"; exit 2; }
+
 # --- el arco. Se toma del payload si lo hay, y si no del reloj -------------------------
 # TODO=1 NO ES OPCIONAL AQUI, Y ME MORDIO: `bin/api` corta la salida a 8 KB y el payload de
 # /api/dashboard/state pasa de eso. Sin TODO=1 llega un JSON truncado, `json.load` revienta y
@@ -97,13 +102,15 @@ b=d.get('signal_base_rate')
 if not isinstance(b,dict): print('SIN_BLOQUE'); raise SystemExit
 if not b.get('available'): print('NO_DISPONIBLE|'+str(b.get('motivo'))); raise SystemExit
 ver=re.search(r'resultado version (\d+)', str(b.get('lectura')))
+reg=re.search(r' · regla ([\w.-]+) desde el ', str(b.get('lectura')))
 print('|'.join([str(b.get(k)) for k in ('ventana_pedida_desde','ventana_pedida_hasta','horizonte_min',
       'ventaja_bruta_pct','ventaja_neta_pct','coste_entrada_pct','n_efectiva','observaciones','as_of')]
-      + [ver.group(1) if ver else 'ninguna']))
+      + [ver.group(1) if ver else 'ninguna', reg.group(1) if reg else 'ninguna']))
 " 2>/dev/null)
 
 case "$LEIDO" in
   SIN_PAYLOAD) echo "NO MEDIDO: /api/dashboard/state no contesto en 140"; exit 2 ;;
+  NO_DISPONIBLE*) echo "NO MEDIDO: la tarjeta no publica cifra: ${LEIDO#*|}"; exit 2 ;;
 esac
 
 if [ "$LEIDO" = "SIN_BLOQUE" ]; then
@@ -115,12 +122,12 @@ if [ "$LEIDO" = "SIN_BLOQUE" ]; then
   HOR=60
 else
   DESPLEGADO=si
-  IFS='|' read -r A_DESDE A_HASTA HOR P_BRUTA P_NETA P_ENTRADA P_NEF P_OBS CORTE P_VER <<EOF
+  IFS='|' read -r A_DESDE A_HASTA HOR P_BRUTA P_NETA P_ENTRADA P_NEF P_OBS CORTE P_VER P_REGLA <<EOF
 $LEIDO
 EOF
   # EL PAYLOAD DICE CON QUE VERSION MIDIO. Si no es la del arbol, 140 corre todavia el codigo anterior: compararlo
   # enrojeceria por no estar desplegado, que es lo que este check separa desde siempre del fallo.
-  [ "$P_VER" = "$VERSION" ] || DESPLEGADO=anterior
+  { [ "$P_VER" = "$VERSION" ] && [ "$P_REGLA" = "$REGLA" ]; } || DESPLEGADO=anterior
 fi
 
 # EL ESTADO DE EVALUACION SE CONGELA, Y ESTA ES LA MITAD DE ESTE REMATE.
@@ -155,8 +162,10 @@ fi
 CONGELA="AND o.finalized_at <= '$CORTE'::timestamptz"
 
 # --- BRAZO A · la consulta DE LA RUTA, extraida del repo -------------------------------
-SQL_RUTA=$(python3 - "$SQLF" "$A_DESDE" "$A_HASTA" "$HOR" "$CONGELA" "$RESULTADOS" <<'PY'
+SQL_RUTA=$(PYTHONDONTWRITEBYTECODE=1 "$PY" - "$SQLF" "$A_DESDE" "$A_HASTA" "$HOR" "$CONGELA" "$RESULTADOS" "$REPO" <<'PY'
 import sys, pathlib
+sys.path.insert(0, sys.argv[7])
+from app.signal_replay import con_la_regla_vigente  # el filtro de la regla lo pone la ruta al ejecutar: se EJECUTA, no se copia
 t = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 sql = t.split('BASE_RATE_SQL = """')[1].split('"""')[0]
 # el congelado se inyecta JUNTO al filtro de estado, que es donde esta la fuga
@@ -166,7 +175,7 @@ if viejo not in sql:
 sql = sql.replace(viejo, viejo + " " + sys.argv[5], 1)
 if "{resultados}" not in sql:
     sys.exit("K95: BASE_RATE_SQL no lee sus filas de outcome_rows_sql")
-sql = sql.replace("{resultados}", sys.argv[6])
+sql = con_la_regla_vigente(sql).replace("{resultados}", sys.argv[6])
 print(sql.replace("$1", "'BTCUSDT_PERP.A'")
          .replace("$2", f"'{sys.argv[2]}'::timestamptz")
          .replace("$3", f"'{sys.argv[3]}'::timestamptz")
@@ -196,12 +205,12 @@ WITH p AS (
          (EXTRACT(EPOCH FROM o.window_start)/60/$HOR)::bigint AS blk
   FROM signal_outcome o JOIN signal_observation s ON s.observation_id=o.observation_id
   JOIN signal_execution_snapshot b ON b.observation_id=o.observation_id AND $LIBRO
-  WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE AND o.status='evaluated' $CONGELA
+  WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE AND s.logic_version='$REGLA' AND o.status='evaluated' $CONGELA
     AND o.horizon_minutes=$HOR AND o.end_price IS NOT NULL AND o.outcome_version IN (1,2)
     AND s.observed_at >= '$A_DESDE'::timestamptz AND s.observed_at < '$A_HASTA'::timestamptz
 ), nolibro AS (
   SELECT COUNT(*) n FROM signal_outcome o JOIN signal_observation s ON s.observation_id=o.observation_id
-  WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE $CONGELA AND o.horizon_minutes=$HOR
+  WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE AND s.logic_version='$REGLA' $CONGELA AND o.horizon_minutes=$HOR
     AND s.observed_at >= '$A_DESDE'::timestamptz AND s.observed_at < '$A_HASTA'::timestamptz
     AND ((o.outcome_version=1 AND o.status='evaluated') OR (o.outcome_version=2 AND o.status='not_evaluable'))
     AND NOT EXISTS (SELECT 1 FROM signal_execution_snapshot b WHERE b.observation_id=o.observation_id AND $LIBRO)
@@ -295,7 +304,7 @@ BLK=$(TODO=1 "$B/bin/prodsql" "
     SELECT (EXTRACT(EPOCH FROM o.window_start)/60/$HOR)::bigint AS blk
     FROM signal_outcome o JOIN signal_observation s ON s.observation_id=o.observation_id
     JOIN signal_execution_snapshot b ON b.observation_id=o.observation_id AND $LIBRO
-    WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE AND o.status='evaluated' $CONGELA
+    WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE AND s.logic_version='$REGLA' AND o.status='evaluated' $CONGELA
       AND o.horizon_minutes=$HOR AND o.end_price IS NOT NULL AND o.outcome_version IN (1,2)
       AND s.observed_at >= '$A_DESDE'::timestamptz AND s.observed_at < '$A_HASTA'::timestamptz
     GROUP BY 1
@@ -322,7 +331,8 @@ fi
 if [ "$DESPLEGADO" = si ]; then
   echo "la tasa base publicada coincide con signal_outcome sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN), por los DOS caminos: la consulta de la ruta y una escrita aparte, y ademas contra el payload vivo de /api/dashboard/state · $CON_QUE"
 elif [ "$DESPLEGADO" = anterior ]; then
-  echo "la consulta de la ruta y una escrita aparte coinciden sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN) · $CON_QUE. El payload de 140 declara version '$P_VER' y no la $VERSION: falta DESPLEGAR, y por eso el brazo del payload no tiene sujeto todavia (no es un fallo del arreglo)"
+  DICE="version '$P_VER' y no la $VERSION"; [ "$P_VER" = "$VERSION" ] && DICE="la regla '$P_REGLA' y no $REGLA"
+  echo "la consulta de la ruta y una escrita aparte coinciden sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN) · $CON_QUE. El payload de 140 declara $DICE: falta DESPLEGAR, y por eso el brazo del payload no tiene sujeto todavia (no es un fallo del arreglo)"
 else
   echo "la consulta de la ruta y una escrita aparte coinciden sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN) · $CON_QUE. El payload de 140 AUN NO trae signal_base_rate: falta DESPLEGAR, y por eso el brazo del payload no tiene sujeto todavia (no es un fallo del arreglo)"
 fi

@@ -30,16 +30,21 @@ sale de una medida es un peso inventado.
 
 from __future__ import annotations
 
+import math
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
 
-# El tramo «ballena» de spot NO VOTA, y esto no es una omision: esta medido. Ver `whale_no_mide`.
-BALLENA_NO_MEDIBLE = (
-    "el tramo institucional de spot esta a cero en 0 de 20 118 minutos de BTC porque su umbral "
-    "-5 000 000 USD por OPERACION SUELTA, «whale_threshold_usd»- nunca se alcanza en spot. "
-    "No es que no haya manos grandes: es que no se pueden ver con este umbral. NO VOTA."
+from app.metrics import COBERTURA_MINIMA, cobertura_suficiente, segundos_cubiertos_sql
+from app.oi_monedas import cambio_pct, monedas, precio_de_barra_sql
+from app.presion import ESCRITO
+
+# El tramo «ballena» de spot NO VOTA. PAN-4: aqui habia una cifra escrita a mano -«0 de 20 118 minutos», «nunca se
+# alcanza»- y la misma fila ensenaba 14.2 M. Cuantos minutos lo alcanzan lo cuenta la consulta y va en la cifra.
+BALLENA_NO_VOTA = (
+    "solo cuenta operaciones SUELTAS de spot por encima del umbral de su activo, «whale_threshold_usd», que es muy alto "
+    "para spot: un cero no dice que no hubo manos grandes, y lo que pasa sale de muy pocas operaciones. NO VOTA."
 )
 
 
@@ -47,6 +52,34 @@ BALLENA_NO_MEDIBLE = (
 # votantes y el del panel cuentan solo a las que votaron- y el motivo los separa: el de un cero medido empieza por
 # este texto, y la prueba conserva su cifra; la que no se pudo medir lleva «N/D».
 CERO_MEDIDO = "se midio y es cero exacto: "
+
+# UN LADO SE DECLARA SI SOBRESALE (PAN-4). Con 15.6 M de largos y 15.7 M de cortos decia «se rompen los cortos» y votaba
+# alcista por un 0,6 %. La regla: un lado tiene que liquidar al menos 1,1 veces lo del otro, un 10 % mas. Es la menor
+# que se puede defender y no esta calibrada: por debajo, lo que un canal deja de oir unos minutos ya da la vuelta al lado.
+LADO_LIQ_DECIMOS = 11  # once decimos del otro lado; en enteros, para que el borde justo no dependa de la coma flotante
+SPOT_A_MEDIAS = "el spot no se oyo entero en la ventana"
+SIN_LADO = "se midio y ningun lado sobresale: "
+
+
+def _minutos_esperados(v: dict[str, Any]) -> int | None:
+    """Los minutos enteros de la ventana por las dos bolsas de spot: contra eso se lee cuantos hay."""
+    if not v.get("desde") or not v.get("hasta"):
+        return None
+    return 2 * _minutos(*(datetime.fromisoformat(v[k].replace("Z", "+00:00")) for k in ("desde", "hasta")))
+
+
+def _sobre_minutos(v: dict[str, Any]) -> str:
+    esperados = _minutos_esperados(v)
+    if esperados is None:
+        return f'{v["minutos_spot"]} minutos'
+    faltan = max(0, esperados - v["minutos_spot"])
+    return f'{v["minutos_spot"]} de {esperados} minutos de las dos bolsas' + (f", faltan {faltan}" if faltan else "")
+
+
+def _oido(v: dict[str, Any]) -> str:
+    """Cuanto se oyo del contado, cuando no llega a lo que se pide (V-12)."""
+    return (f'de los minutos que se piden se oyeron {getattr(v, "oidos_s", 0.0) / 60:.0f} de {getattr(v, "pedidos_s", 0.0) / 60:.0f}, '
+            f"y hace falta el {COBERTURA_MINIMA:.0%}: lo que falta puede cambiar el lado")
 
 
 def _redondea(x: float, decimales: int) -> float:
@@ -61,7 +94,20 @@ async def _escalar(conn: asyncpg.Connection, sql: str, *args) -> float | None:
     return float(v) if v is not None else None
 
 
-async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime, b: datetime) -> dict[str, Any]:
+class Ventana(dict[str, Any]):
+    """Lo que se sirve de una ventana, y al lado lo que solo necesitan sus pruebas: no es una clave de la respuesta."""
+
+    minutos_ballena: int | None = None
+    oidos_s: float = 0.0  # segundos en que se oyo a las dos bolsas de contado, de los que se piden
+    pedidos_s: float = 0.0
+
+
+def _minutos(a: datetime, b: datetime) -> int:
+    """Los minutos enteros de [a, b)."""
+    return max(0, int(b.timestamp() // 60) - math.ceil(a.timestamp() / 60))
+
+
+async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime, b: datetime) -> Ventana:
     """Las cifras crudas de una ventana. Cada una con su DENOMINADOR: sin el, un cero puede ser
     «no paso nada» o «no habia con que mirar», y esta casa lleva doce vueltas separando eso.
 
@@ -69,7 +115,7 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
     barra de 16:00-16:05 entraba en una consulta hasta las 16:02, y la misma consulta daba otra
     estructura al llegar ese cierre (Z3-22). Los recuentos salen de la misma condicion."""
     fila = await conn.fetchrow(
-        """
+        f"""
         SELECT
           (SELECT count(*) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<=$4) AS velas,
           (SELECT open  FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<=$4 ORDER BY ts LIMIT 1) AS px_ini,
@@ -80,8 +126,15 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
             WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS n_spot,
           (SELECT sum(inst_buy_usd+inst_sell_usd) FROM spot_trades_agg
             WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS ballena,
+          (SELECT count(*) FILTER (WHERE inst_buy_usd+inst_sell_usd > 0) FROM spot_trades_agg
+            WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS n_ballena,
+          (SELECT {segundos_cubiertos_sql('u.oidos')}::float8 FROM (
+             SELECT CASE WHEN count(*)=2 THEN min(COALESCE(covered_seconds,0)) END AS oidos FROM spot_trades_agg
+             WHERE symbol=$2 AND interval='1min' AND exchange IN ('binance','bybit') AND ts>=$3 AND ts<=$4 GROUP BY ts) u) AS oidos,
           (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts LIMIT 1) AS oi_ini,
           (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts DESC LIMIT 1) AS oi_fin,
+          (SELECT {precio_de_barra_sql('oi')} FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' AND oi.ts>=$3 AND oi.ts<=$5 ORDER BY oi.ts LIMIT 1) AS oi_ini_px,
+          (SELECT {precio_de_barra_sql('oi')} FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' AND oi.ts>=$3 AND oi.ts<=$5 ORDER BY oi.ts DESC LIMIT 1) AS oi_fin_px,
           (SELECT count(*) FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS n_oi,
           (SELECT avg(fr_close) FROM funding_rate WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS funding,
           (SELECT count(*) FROM funding_rate WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS n_fund,
@@ -97,17 +150,22 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         return float(v) + 0.0 if v is not None else None  # -0.0 -> 0.0
     px_i, px_f = f("px_ini"), f("px_fin")
     oi_i, oi_f = f("oi_ini"), f("oi_fin")
-    return {
+    # En monedas, sin el precio. Y con dos muestras (REV-1): con una, la primera es la ultima y su 0 % no mide nada.
+    oi_pct = cambio_pct(monedas(oi_i, f("oi_ini_px")), monedas(oi_f, f("oi_fin_px"))) if oi_f and d["n_oi"] > 1 else None
+    # CAP7-N3 · V-12: una fila corta no es un minuto entero. Se piden los minutos que ya se han podido escribir (app/presion.py)
+    oidos, pedidos = f("oidos") or 0.0, 60 * _minutos(a, min(b, datetime.now(UTC) - ESCRITO + timedelta(minutes=1)))
+    oido = cobertura_suficiente(oidos, pedidos)
+    fuera = Ventana({
         "desde": a.isoformat().replace("+00:00", "Z"),
         "hasta": b.isoformat().replace("+00:00", "Z"),
         "horas": round((b - a).total_seconds() / 3600.0, 2),
         "velas_1min": int(d.get("velas") or 0),
         "precio_inicio": px_i, "precio_fin": px_f,
         "precio_pct": None if not (px_i and px_f) else _redondea(100.0 * (px_f / px_i - 1.0), 3),
-        "cvd_spot_usd": f("cvd_spot"), "minutos_spot": int(d.get("n_spot") or 0),
-        "ballena_spot_usd": f("ballena"),
+        "cvd_spot_usd": f("cvd_spot") if oido else None, "minutos_spot": int(d.get("n_spot") or 0),
+        "ballena_spot_usd": f("ballena") if oido else None,
         "oi_inicio": oi_i, "oi_fin": oi_f,
-        "oi_pct": None if not (oi_i and oi_f) else _redondea(100.0 * (oi_f / oi_i - 1.0), 3),
+        "oi_pct": None if oi_pct is None else _redondea(oi_pct, 3),
         "muestras_oi": int(d.get("n_oi") or 0),
         # SIN *100: `fr_close` YA es un porcentaje por periodo de 8 h. Multiplicarlo daba
         # 0.276 % por 8 h = 302 % anual. La casa ya lo tenia bien en scalp_logic.py:3447,
@@ -118,7 +176,10 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         "muestras_funding": int(d.get("n_fund") or 0),
         "liq_largos_usd": f("liq_long"), "liq_cortos_usd": f("liq_short"),
         "muestras_liq": int(d.get("n_liq") or 0),
-    }
+    })
+    fuera.minutos_ballena = int(d["n_ballena"])  # un count(*): siempre viene
+    fuera.oidos_s, fuera.pedidos_s = oidos, pedidos
+    return fuera
 
 
 def _prueba(clave: str, dice: str, lado: str | None, cifra: str, motivo: str = "") -> dict[str, Any]:
@@ -148,14 +209,16 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
     # 2 · CVD DE SPOT, CONTRA SU CONTROL. La leccion del README: no se clasifica por el
     # diferencial, se mira la pata de spot POR SI MISMA. Y el control importa: spot vendiendo no
     # significa lo mismo si el tramo anterior compraba que si tambien vendia.
-    if v["cvd_spot_usd"] is None or v["minutos_spot"] == 0:
+    if v["cvd_spot_usd"] is None and v["minutos_spot"]:
+        out.append(_prueba("cvd_spot", SPOT_A_MEDIAS, None, "N/D", _oido(v)))
+    elif v["cvd_spot_usd"] is None or v["minutos_spot"] == 0:
         out.append(_prueba("cvd_spot", "sin minutos de spot en la ventana", None, "N/D",
                            "spot_trades_agg no tiene filas en el rango"))
     else:
         # Hay giro si los dos tramos tienen lado y es el contrario. Un control de 0, o sin dato, no «vendia».
         antes = c.get("cvd_spot_usd")
         giro = bool(antes) and (antes > 0) != (v["cvd_spot_usd"] > 0)
-        cifra = f'{v["cvd_spot_usd"]/1e6:+.1f} M sobre {v["minutos_spot"]} minutos'
+        cifra = f'{v["cvd_spot_usd"]/1e6:+.1f} M sobre {_sobre_minutos(v)}'
         if c.get("cvd_spot_usd") is not None:
             cifra += f' · control {c["cvd_spot_usd"]/1e6:+.1f} M'
         if v["cvd_spot_usd"] == 0:
@@ -170,27 +233,27 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
 
     # 3 · INTERES ABIERTO. Es la prueba que distingue traspaso de cierre, y por eso su lado no es
     # alcista ni bajista: es «cambia de manos» o «se cierra».
-    if v["oi_pct"] is None:
-        # Un interes abierto de 0 en un extremo no da porcentaje, pero filas SI hay: no se dice lo contrario.
-        out.append(_prueba("interes_abierto",
-                           "sin porcentaje de OI" if v["muestras_oi"] else "sin muestras de OI", None, "N/D",
-                           "hay filas de 5min, pero el interes abierto de un extremo es 0" if v["muestras_oi"]
-                           else "open_interest no tiene filas de 5min en el rango"))
-    elif v["muestras_oi"] == 1:
+    if v["muestras_oi"] == 1:
         # La primera y la ultima son la MISMA fila: su 0 % no es un interes abierto quieto, es una resta sin segundo
         # termino. Antes votaba «el papel cambia de manos» en toda ventana de menos de 10 minutos.
         out.append(_prueba("interes_abierto", "una sola muestra de OI", None, "N/D",
                            "hacen falta dos muestras de 5min para saber si cambio, y en el rango hay una"))
+    elif v["oi_pct"] is None:
+        # Un interes abierto de 0 en un extremo, o una barra sin su precio, no dan porcentaje, pero filas SI hay: no se dice lo contrario.
+        out.append(_prueba("interes_abierto",
+                           "sin porcentaje de OI" if v["muestras_oi"] else "sin muestras de OI", None, "N/D",
+                           "hay filas de 5min, pero en un extremo el interes abierto es 0 o falta el precio" if v["muestras_oi"]
+                           else "open_interest no tiene filas de 5min en el rango"))
     elif v["oi_pct"] == 0:
         out.append(_prueba("interes_abierto", "el interes abierto acaba igual que empezo", None,
-                           f'{v["oi_pct"]:+.2f}% sobre {v["muestras_oi"]} muestras',
+                           f'{v["oi_pct"]:+.2f}% en monedas sobre {v["muestras_oi"]} muestras',
                            CERO_MEDIDO + "la primera muestra y la ultima dicen lo mismo"))
     else:
         out.append(_prueba("interes_abierto",
                            "el interes abierto cae: se cierran posiciones" if v["oi_pct"] < 0
                            else "el interes abierto sube: el papel cambia de manos",
                            "cierre" if v["oi_pct"] < 0 else "traspaso",
-                           f'{v["oi_pct"]:+.2f}% sobre {v["muestras_oi"]} muestras'))
+                           f'{v["oi_pct"]:+.2f}% en monedas sobre {v["muestras_oi"]} muestras'))
 
     # 4 · LIQUIDACIONES. Que lado se rompio.
     ll, ls = v.get("liq_largos_usd"), v.get("liq_cortos_usd")
@@ -201,7 +264,10 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
         # EL EMPATE SE MIDIO Y NO TIENE LADO (Z3-21): con 0 = 0 decia «se rompen los cortos» y votaba
         # alcista. L38 lo dejo en un voto `empate`, que el panel sumaba entre los votantes (L38-R): ya no vota.
         motivo = ""
-        if ll > ls:
+        if ll != ls and max(ll, ls) * 10 < min(ll, ls) * LADO_LIQ_DECIMOS:
+            dice, lado = "se liquida parecido en largos y en cortos", None
+            motivo = SIN_LADO + "entre largos y cortos hay menos de un 10 % de diferencia"
+        elif ll > ls:
             dice, lado = "se rompen los largos", "bajista"
         elif ls > ll:
             dice, lado = "se rompen los cortos", "alcista"
@@ -230,12 +296,20 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
                                "pagan los largos" if v["funding_medio_pct_8h"] > 0 else "pagan los cortos",
                                "posicionamiento", cifra))
 
-    # 6 · BALLENA DE SPOT. NO VOTA, y se dice por que. El cero esta MEDIDO como no medible.
+    # 6 · BALLENA DE SPOT. NO VOTA, y se dice por que; lo que hubo se cuenta, no se escribe a mano.
     # Sin minutos de spot la suma es NULL, y es «N/D»: antes salia «0.0 M en 0 minutos».
     ballena = v.get("ballena_spot_usd")
-    out.append(_prueba("ballena_spot", "no se puede medir", None,
-                       "N/D" if ballena is None else f'{ballena/1e6:.1f} M en {v["minutos_spot"]} minutos',
-                       BALLENA_NO_MEDIBLE))
+    con = getattr(v, "minutos_ballena", None)
+    out.append(_prueba(
+        "ballena_spot",
+        (SPOT_A_MEDIAS if v["minutos_spot"] else "sin minutos de spot en la ventana") if ballena is None
+        else "hubo operaciones de spot por encima del umbral" if ballena
+        else "ninguna operacion de spot llego al umbral",
+        None,
+        "N/D" if ballena is None
+        else f"{ballena/1e6:.1f} M en "
+        + ("" if con is None else f"{con} minuto{'' if con == 1 else 's'} con alguna, de ") + _sobre_minutos(v),
+        BALLENA_NO_VOTA))
     return out
 
 
@@ -266,6 +340,8 @@ def _hechos(pruebas: list[dict[str, Any]], esperado: dict[str, str]) -> str:
             partes.append(frases[v])
         elif v is None and p.get("no_vota_porque", "").startswith(CERO_MEDIDO):
             partes.append(f"{sujeto} no toma lado (cero exacto)")
+        elif v is None and p.get("no_vota_porque", "").startswith(SIN_LADO):
+            partes.append(f"{sujeto} no toma lado (ninguno sobresale)")
         elif v is None:
             partes.append(f"{sujeto} no voto")
         else:
@@ -304,7 +380,7 @@ def _veredicto(pruebas: list[dict[str, Any]]) -> dict[str, Any]:
     elif traspaso and alta >= 2 and spot_lado == "alcista":
         nombre = "compatible_con_acumulacion"
         porque = _hechos(pruebas, {**alcista, "interes_abierto": "traspaso"}) + "."
-    elif not n and not any(p["no_vota_porque"].startswith(CERO_MEDIDO) for p in pruebas):
+    elif not n and not any(p["no_vota_porque"].startswith((CERO_MEDIDO, SIN_LADO)) for p in pruebas):
         nombre = None  # L75: «ninguna» es haber mirado y no reconocerla; aqui no se miro nada
         porque = f"sin dato: ninguna de las {len(pruebas)} pruebas se pudo medir en la ventana."
     else:

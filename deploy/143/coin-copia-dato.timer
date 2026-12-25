@@ -1,0 +1,7 @@
+[Unit]
+Description=Copia diaria de lo que 140 poda, 00:50 UTC
+[Timer]
+OnCalendar=*-*-* 00:50:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

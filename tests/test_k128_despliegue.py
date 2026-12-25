@@ -125,14 +125,18 @@ def test_sin_canal(tmp_path, canal):
     assert rc == 2 and linea.startswith("SIN JUZGAR") and canal in linea, linea
 
 
+# CER-2: antes salian como los demas, SIN JUZGAR. No es que algo fallara: no hay despliegue que juzgar, y se dice asi
+CASOS_SIN_OCASION = [
+    (lambda ts: dict(_parcial(ts), camino="completo"), "completo"),
+    (lambda ts: dict(_parcial(ts), ts=(ts - timedelta(days=7)).isoformat()), "7"),
+    (lambda ts: dict(_parcial(ts), reiniciadas=["coinalyze-api", "coinalyze-libro", "coinalyze-orderflow"]), "ambos"),
+]
 CASOS_SIN_JUZGAR = [  # el documento, en funcion del instante del despliegue de prueba
     (lambda ts: {"ts": _parcial(ts)["ts"], "resultado": "ok"}, "camino"),
-    (lambda ts: dict(_parcial(ts), camino="completo"), "completo"),
+    (lambda ts: dict(_parcial(ts), camino="completo", resultado="revertido"), "completo"),
     (lambda ts: dict(_parcial(ts), resultado="revertido"), "revertido"),
-    (lambda ts: dict(_parcial(ts), ts=(ts - timedelta(days=7)).isoformat()), "7"),
     (lambda ts: dict(_parcial(ts), ts=(ts + timedelta(minutes=45)).isoformat()), "ventana"),
     (lambda ts: dict(_parcial(ts), reiniciadas=None), "reiniciadas"),
-    (lambda ts: dict(_parcial(ts), reiniciadas=["coinalyze-api", "coinalyze-libro", "coinalyze-orderflow"]), "ambos"),
 ]
 
 
@@ -142,6 +146,13 @@ def test_sin_despliegue_juzgable(tmp_path, doc, motivo):
     ts = _ts()
     rc, linea = _k128(tmp_path, doc=doc(ts), ts=ts)
     assert rc == 2 and linea.startswith("SIN JUZGAR") and motivo in linea, linea
+
+
+@pytest.mark.parametrize(("doc", "motivo"), CASOS_SIN_OCASION, ids=[m for _, m in CASOS_SIN_OCASION])
+def test_sin_despliegue_que_juzgar_dice_sin_ocasion(tmp_path, doc, motivo):
+    ts = _ts()
+    rc, linea = _k128(tmp_path, doc=doc(ts), ts=ts)
+    assert rc == 2 and linea.startswith("SIN OCASION: ") and motivo in linea, linea
 
 
 def _corte(minuto):

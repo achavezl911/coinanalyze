@@ -42,8 +42,6 @@ EDADES_MAX_S = {
     "metrics_snapshot_tramo": 90.0,  # tramo de quality_score, no edad maxima: mas vieja resta 15 y no 35
     "libro_combinado": 30.0,  # el libro combinado de data_confidence
 }
-# data_confidence es mas laxo con ws y scalp que healthz (HEARTBEAT_MAX_AGES).
-AI_CONTEXT_HEARTBEAT_MAX_AGES = {"ws": 180.0, "scalp": 180.0}
 
 
 def _ingest_required_max_ages() -> dict[str, float]:
@@ -63,8 +61,9 @@ def healthz_required_max_ages() -> dict[str, float]:
 
 
 def ai_context_required_max_ages() -> dict[str, float]:
-    """Los latidos que data_confidence mira para collectors_stale."""
-    return {**AI_CONTEXT_HEARTBEAT_MAX_AGES, **_ingest_required_max_ages()}
+    """Los latidos que data_confidence mira para collectors_stale, con el limite de healthz. Con ws y scalp a 180 s, de 91 a
+    180 la misma pantalla decia «Datos OK» al lado de «DEGRADED» y de un colector en rojo (PAN4-N4)."""
+    return {**{s: HEARTBEAT_MAX_AGES[s] for s in ("ws", "scalp")}, **_ingest_required_max_ages()}
 
 # Remate R1 (F-2): la cadencia de los colectores de ciclo largo, una sola vez. ingest y daily alinean sus ciclos con
 # ella y el guardian no deja que su vivo_s baje de dos ciclos: un ciclo que choca con un cerrojo se reintenta en el
@@ -169,6 +168,21 @@ class ServiceOwnershipLost(RuntimeError):
     """The process no longer owns the persistent fencing generation for its shard."""
 
 
+def estado_de_latido(status: object, lag_s: object, max_age: float | None) -> str | None:
+    """Lo que vale HOY un latido, juzgado al contestar: None si no hay, «stale» si su ultima palabra tiene mas de
+    `max_age` segundos (o no se sabe cuando fue) y, si no, lo que el colector escribio.
+
+    La palabra guardada no caduca sola: un colector muerto deja su «ok» puesto y nadie lo cambia. La regla es una para
+    healthz (required_heartbeat_failures), /api/quality/feeds y los tres contextos de data_quality. El borde justo vale."""
+    if status is None:
+        return None
+    try:
+        vigente = max_age is None or float(lag_s) <= max_age  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        vigente = False
+    return str(status) if vigente else "stale"
+
+
 def required_heartbeat_failures(
     rows: Iterable[Mapping[str, object]],
     required: Mapping[str, float],
@@ -191,11 +205,7 @@ def required_heartbeat_failures(
                 failed.append(service)
                 continue
             lag = (now_utc - updated_at).total_seconds()
-        try:
-            stale = float(lag) > max_age
-        except (TypeError, ValueError):
-            stale = True
-        if stale:
+        if estado_de_latido("ok", lag, max_age) != "ok":
             failed.append(service)
     return failed
 
@@ -522,6 +532,18 @@ async def wait_for_stop_or_lock_loss(
     finally:
         stop_wait.cancel()
         await asyncio.gather(stop_wait, return_exceptions=True)
+
+
+def piezas_enteras(piezas: list[str], tope: int = 500) -> str:
+    """Las piezas que caben ENTERAS en el latido, por orden de importancia, y al final cuantas no cupieron (FIN1-N5).
+
+    El corte a 500 caracteres partia un contador por la mitad y /metrics lo daba por bueno (1.234 salia 1)."""
+    texto = ";".join(piezas)
+    quedan = len(piezas)
+    while len(texto) > tope:
+        quedan -= 1
+        texto = ";".join([*piezas[:quedan], f"no_caben:{len(piezas) - quedan}"])
+    return texto
 
 
 async def heartbeat(

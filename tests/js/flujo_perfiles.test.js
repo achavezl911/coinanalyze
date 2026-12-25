@@ -40,7 +40,8 @@ test('una sesion que cruza la medianoche es UNA: sus N ultimas, desde su inicio'
   const noche = F.leeSesion('22:00-06:00');
   assert.deepStrictEqual([noche.ini, noche.minutos, noche.cruza], [1320, 480, true]);
   assert.deepStrictEqual([F.leeSesion('dia').minutos, F.leeSesion('dia').cruza], [1440, false]);
-  assert.deepStrictEqual([F.leeSesion('eeuu').ini, F.leeSesion('eeuu').minutos], [810, 390]);
+  // PAN-3: 09:30 de Nueva York (hasta el 2026-12-24, 13:30Z fijas todo el año)
+  assert.deepStrictEqual([F.leeSesion('eeuu').ini, F.leeSesion('eeuu').minutos, F.leeSesion('eeuu').zona], [570, 390, 'America/New_York']);
   assert.strictEqual(F.leeSesion('06:00-06:00').minutos, 1440);
   assert.strictEqual(F.leeSesion('24:00-01:00'), null);
   // a las 03:00 del 17 la ultima sesion de noche empezo el 16 a las 22:00 (no a medianoche)
@@ -70,4 +71,58 @@ test('el estado de una capa: en curso, hueco o cuantos minutos-venue faltan; nun
     'abierta');
   assert.deepStrictEqual(F.estadoRango(0, Date.parse('2026-10-17T11:58:00Z'), cob(60, 50, 45, false), asOf),
     { estado: 'incompleta', en_curso: false, faltan: 15, esperados: 60 });
+});
+
+/* PAN-3: Europa por el reloj de Londres y EE.UU. por el de Nueva York, cada sesion con el desfase de SU fecha. Los bordes,
+ * contra el fichero escrito a mano que tambien lee el servidor (tests/test_pan3_sesiones.py): los dos dan los mismos. */
+const PLAZAS = require('./fixtures/sesiones_plazas.json');
+const DIA = 86400000;
+const iso = (ms) => new Date(ms).toISOString().slice(0, 16);
+
+for (const nombre of ['eeuu', 'europa']) {
+  test('las sesiones de una plaza empiezan y acaban a su hora los dos años enteros: ' + nombre, () => {
+    const ses = F.leeSesion(nombre);
+    for (let d = Date.parse('2026-01-02T00:00Z'); d <= Date.parse(PLAZAS.hasta); d += DIA) {
+      const dia = iso(d).slice(0, 10);
+      const [, ini, fin] = PLAZAS[nombre].filter((x) => x[0] <= dia).pop();
+      const s = Date.parse(dia + 'T' + ini + 'Z');
+      const e = Date.parse(dia + 'T' + fin + 'Z');
+      // un milisegundo a cada lado: a la hora justa, la que empieza entonces aun no ha empezado ANTES
+      assert.strictEqual(F.inicioSesion(s + 1, ses), s, dia);
+      assert.ok(F.inicioSesion(s, ses) < s - 22 * 3600000, dia);
+      assert.strictEqual(F.sesionDe(iso(s) + ':00Z', ses), s, dia);
+      assert.strictEqual(F.sesionDe(new Date(s - 1).toISOString(), ses), null, dia);
+      assert.strictEqual(F.sesionDe(new Date(e - 1).toISOString(), ses), s, dia);
+      assert.strictEqual(F.sesionDe(iso(e) + ':00Z', ses), null, dia);
+      assert.strictEqual(F.horasSesion(e, ses), ini + '–' + fin + 'Z', dia);
+    }
+  });
+}
+
+test('las N ultimas de una plaza cruzan el cambio de hora sin perder ninguna, y la ventana dice las dos horas', () => {
+  const ses = F.leeSesion('eeuu');
+  const h = Date.parse('2026-11-03T20:00:00Z');
+  assert.deepStrictEqual(F.ventanaSesiones(h, ses, 5), { desde: '2026-10-30T13:30:00Z', hasta: '2026-11-03T20:00:00Z' });
+  const w = { desde: '2026-10-20T00:00:00Z', hasta: '2026-11-03T20:00:00Z' };
+  assert.strictEqual(F.ventanaCapas(w, ses, '1h').desde, '2026-10-28T14:00:00Z'); // la septima, y al borde de vela
+  assert.strictEqual(F.horasVentana(Date.parse('2026-10-30T00:00Z'), h, ses), '14:30–21:00Z (hasta el 10-31, 13:30–20:00Z)');
+  assert.strictEqual(F.horasVentana(Date.parse('2026-10-31T20:00Z'), h, ses), '14:30–21:00Z'); // la de verano acabo justo ahi
+  assert.strictEqual(F.horasVentana(Date.parse('2026-10-31T19:59Z'), h, ses), '14:30–21:00Z (hasta el 10-31, 13:30–20:00Z)');
+});
+
+test('el dia UTC, Asia y una propia no se mueven con ningun cambio de hora', () => {
+  for (const [v, ini, horas] of [['dia', '00:00', '00:00–24:00Z'], ['asia', '00:00', '00:00–08:00Z'], ['13:30-20:00', '13:30', '13:30–20:00Z']]) {
+    const ses = F.leeSesion(v);
+    for (const dia of ['2026-03-08', '2026-10-25', '2026-11-01', '2027-03-28', '2027-11-07']) {
+      const s = Date.parse(dia + 'T' + ini + 'Z');
+      assert.strictEqual(F.inicioSesion(s + 1, ses), s);
+      assert.strictEqual(F.horasVentana(s - 10 * DIA, s + 1, ses), horas);
+    }
+  }
+});
+
+test('la lista de sesiones no lleva horas UTC fijas para Europa ni EE.UU.', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../static/flujo.html'), 'utf8');
+  for (const v of ['europa', 'eeuu']) assert.doesNotMatch(html.match(new RegExp('<option value="' + v + '">([^<]*)<'))[1], /\dZ/);
+  assert.match(html.replace(/\s+/g, ' '), /Los festivos y las medias jornadas de la bolsa no se distinguen: llevan las horas de un día normal\./);
 });

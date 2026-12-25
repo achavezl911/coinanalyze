@@ -16,6 +16,8 @@ from app.daily_agg import (
     versiones_de_veredicto,
 )
 from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbeat_failures
+from app.direccion import con_motivo_del_nivel
+from app.divergencias import INTRADAY_WINDOWS
 from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
@@ -34,7 +36,6 @@ from app.metrics import (
 from app.scalp_logic import (
     _ALERT_HORIZONS,
     _DIVERGENCE_WINDOWS,
-    _INTRADAY_WINDOWS,
     _MS_LAYER_HORIZONS,
     _PF_HORIZONS,
     _TREND_TF,
@@ -45,7 +46,6 @@ from app.scalp_logic import (
     cross_asset,
     cvd_matrix,
     data_quality,
-    delta_matrix,
     divergence_scan,
     feed_quality_view,
     funding_context,
@@ -82,6 +82,7 @@ from app.scalp_logic import trend_matrix as _trend_matrix
 # la campana 132. Y se importa la FUNCION entera, no sus conjuntos de estados: el registro cierra
 # la puerta antes de mirar el estado -libro, cobertura- y ahi no guarda ninguna direccion.
 from app.signal_ledger import classify_signal_observation
+from app.ventana_corta import matriz
 
 AIProfile = Literal["lite", "default", "pro", "max"]
 
@@ -98,7 +99,7 @@ def field_disambiguation() -> dict[str, Any]:
         alert_horizons=tuple(label for label, _u, _g in _ALERT_HORIZONS),
         trend_timeframes=tuple(label for label, _u, _k in _TREND_TF),
         layer_horizons=tuple(_MS_LAYER_HORIZONS.values()),
-        intraday_divergence_windows=tuple(label for label, _s in _INTRADAY_WINDOWS),
+        intraday_divergence_windows=tuple(label for label, _s in INTRADAY_WINDOWS),
         session_divergence_windows=tuple(label for label, _s in _DIVERGENCE_WINDOWS),
         passive_horizons=tuple(label for label, _s in _PF_HORIZONS),
     )
@@ -246,7 +247,7 @@ def _round_number(value: object, digits: int = 4) -> object:
         return round(number, 2)
     if abs(number) >= 10:
         return round(number, 3)
-    return round(number, digits)
+    return round(number, digits) or (float(f"{number:.2g}") if number else 0.0)  # lo pequeno no es cero (TAB-1)
 
 
 def compact_value(value: Any) -> Any:
@@ -571,7 +572,7 @@ async def verdict_history(conn: asyncpg.Connection, symbol: str, limit: int = 90
         "prospectiva desde PR21 y no reconstruye veredictos legacy ni el estado exacto al "
         "cierre; una serie corta NO alcanza para inferir tasa de acierto. "
         f"logic_version es la regla en vigor y sessions cuenta la serie entera: mientras {versiones[0]} tenga menos "
-        f"sesiones que las pedidas la completan las de {versiones[1]}, que es otra regla. Cada fila lleva la suya, "
+        f"sesiones que las pedidas la completan las de {' y '.join(versiones[1:])}, cada una con otra regla. Cada fila lleva la suya, "
         "sessions_by_logic_version dice cuantas hay de cada una y una tasa se calcula dentro de una sola version.",
     }
 
@@ -1030,8 +1031,10 @@ async def _armar_sobre(
             ) + corte_de_las_liquidaciones(snap),
             "same_number_twice": (
                 "bajo 'repeatable_read', delta_matrix y cvd_matrix calculan cada ventana "
-                "comun y cada pata sobre LAS MISMAS filas, y structure_horizons.<h> sale "
-                "de la MISMA evaluacion que structure_detail.horizons.<h>"
+                "comun de mas de 1 minuto y cada pata sobre LAS MISMAS filas, y structure_horizons.<h> "
+                "sale de la MISMA evaluacion que structure_detail.horizons.<h>. La de 1m no: en "
+                "delta_matrix acaba en el ultimo tramo de 5 s que ya han servido los dos mercados "
+                "(as_of menos *_end_gap_seconds, mas 5 s) y en cvd_matrix, en as_of"
             ),
         },
         "generated_at": datetime.now(UTC).isoformat(),
@@ -1044,9 +1047,7 @@ async def _armar_sobre(
         "operator_read": build_operator_read(summary, confidence),
         "local_alerts": local_alerts(summary, confidence),
         "cvd_swing_90d": cvd_swing_read(daily_rows),
-        "delta_matrix": await delta_matrix(
-            conn, symbol, limits["delta_windows"], matrix_as_of
-        ),
+        "delta_matrix": await matriz(conn, symbol, limits["delta_windows"], matrix_as_of),
         "orderbook": await latest_orderbook(conn, symbol),
         "market_structure": await market_structure(conn, symbol, matrix_as_of),
         "structure_horizons": await horizon_structure(conn, symbol, matrix_as_of),
@@ -1914,11 +1915,10 @@ async def build_mesa_decide(
                 if lado
                 else _sin_lado("price_barriers.nearest_*.center", bias_scalp)
             ),
-            "structural_invalidation": campo_mesa(
-                horizontes,
-                f"{horizonte_clave}.invalidation_level",
+            "structural_invalidation": con_motivo_del_nivel(campo_mesa(
+                horizontes, f"{horizonte_clave}.invalidation_level",
                 f"structure_detail.horizons.{horizonte_clave}.invalidation_level",
-            ),
+            ), horizonte_clave, horizontes),
             "structural_horizon": {
                 "value": horizonte_clave,
                 "source_key": f"structure_detail.horizons.{horizonte_clave}",

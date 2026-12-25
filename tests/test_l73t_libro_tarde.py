@@ -160,7 +160,7 @@ async def test_repetidas_y_desordenadas(libros):
     assert libros[BTC, "binance"].ts_ms == AHORA - 40
 
 
-@pytest.mark.parametrize("hora", ["falta", None, "x", 0, -5, AHORA + 1, AHORA + 60_000])
+@pytest.mark.parametrize("hora", ["falta", None, "x", 0, -5, AHORA + 2_001, AHORA + 60_000])
 async def test_sin_hora_o_del_futuro_sigue_como_estaba(hora, libros):
     x = _mensaje(0)
     x["data"]["E"] = hora

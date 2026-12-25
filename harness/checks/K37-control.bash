@@ -56,6 +56,7 @@ createdb "$DB" >/dev/null 2>&1 || { echo "NO MEDIDO: no se pudo crear la base de
 # Las nueve tablas declaradas, con la forma minima que la consulta necesita. Las que NO son el
 # sujeto se siembran COMPLETAS: un mundo de mentira tiene que ser INOCENTE en todo lo que no se
 # esta midiendo, o el check condena por ellas y los brazos fallan con el sujeto correcto delante.
+# El simbolo de siempre se llama UNO y no BTC (CTL1): un feed con BTC y sin ETH ni SOL ya es ROJO por si mismo, y aqui no se mide eso.
 # `liquidations` se queda vacia: su techo es NA, no produce serie y no entra en SINSERIE.
 # `base` llega hasta el 08-19 porque `ohlcv` -la fuente del universo de futures- tiene que
 # guardar los 30 dias que el universo dice mirar, y K37 lo comprueba.
@@ -81,12 +82,12 @@ INSERT INTO base
 CREATE INDEX ON base(ts);
 CREATE INDEX ON futures_trades_agg(symbol, ts);
 CREATE INDEX ON ohlcv(symbol, ts);
-INSERT INTO long_short_ratio        SELECT g,'BTCUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
-INSERT INTO funding_rate            SELECT g,'BTCUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
-INSERT INTO open_interest           SELECT g,'BTCUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
-INSERT INTO oi_bybit                SELECT g,'BTCUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
-INSERT INTO predicted_funding_rate  SELECT g,'BTCUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
-INSERT INTO spot_trades_agg         SELECT base.ts,'BTCUSDT_PERP.A','1min' FROM base;
+INSERT INTO long_short_ratio        SELECT g,'UNOUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
+INSERT INTO funding_rate            SELECT g,'UNOUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
+INSERT INTO open_interest           SELECT g,'UNOUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
+INSERT INTO oi_bybit                SELECT g,'UNOUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
+INSERT INTO predicted_funding_rate  SELECT g,'UNOUSDT_PERP.A','5min' FROM generate_series('2026-08-19 00:00:00+00'::timestamptz,'2026-09-18 23:55:00+00'::timestamptz, interval '5 minutes') g;
+INSERT INTO spot_trades_agg         SELECT base.ts,'UNOUSDT_PERP.A','1min' FROM base;
 SQL
 
 # EL CANAL DE MENTIRA. K37 llama a "$B/bin/prodsql" y a "$B/bin/prod", y `B` es una constante en
@@ -157,7 +158,7 @@ iguales() {  # $1 = etiqueta del brazo  resto = etiquetas a comparar
     "$([ "$(printf '%s' "$rcs" | wc -w)" = 1 ] && [ "$tas" = 1 ] && echo si || echo no)"
 }
 
-PERDEDOR='BTCUSDT_PERP.A'
+PERDEDOR='UNOUSDT_PERP.A'
 TEMPRANO='2026-09-19 00:30:00+00'
 TARDE='2026-09-19 12:00:00+00'
 NOCHE='2026-09-19 23:30:00+00'
@@ -169,7 +170,7 @@ echo "   universo y nacimiento de futures: ohlcv (sin poda, desde el 08-19)"
 echo
 
 # ── M · LA MATRIZ · perdida LEJOS del suelo · 2 horas x 3 retrasos ──────────────────────────
-universo BTCUSDT_PERP.A
+universo UNOUSDT_PERP.A
 echo "M · 88 min perdidos LEJOS del suelo (09-16) · 00:30Z y 12:00Z x retraso 0 / 55 / 300 min"
 for caso in "M1:$TEMPRANO:0" "M2:$TARDE:0" "M3:$TEMPRANO:55" "M4:$TARDE:55" "M5:$TEMPRANO:300" "M6:$TARDE:300"; do
   e=${caso%%:*}; r=${caso#*:}; reloj=${r%:*}; lag=${r##*:}
@@ -218,17 +219,17 @@ echo "Q · un simbolo MUDO junto a uno sano · reloj 12:00Z, retraso 0"
 # mudo en el universo ANTES de medir el basal, asi que el basal ya salia ROJO al 100 % por el
 # mudo que todavia no habia plantado: un «control positivo» que no podia dar VERDE no controla
 # nada. El universo se ensancha cuando entra el mudo, no antes.
-universo BTCUSDT_PERP.A
+universo UNOUSDT_PERP.A
 sql "UPDATE reloj.ajuste SET t = '$TARDE'::timestamptz" >/dev/null
 sql "TRUNCATE futures_trades_agg" >/dev/null
-sql "INSERT INTO futures_trades_agg SELECT base.ts,'BTCUSDT_PERP.A','1min' FROM base
+sql "INSERT INTO futures_trades_agg SELECT base.ts,'UNOUSDT_PERP.A','1min' FROM base
       WHERE base.ts >= '$TARDE'::timestamptz - interval '168 hours'" >/dev/null
 corre Q0 "solo el sano"
 comprueba "Qa el montaje ABSUELVE lo sano (rc=${RC[Q0]})" "$([ "${RC[Q0]}" = 0 ] && echo si || echo no)"
 
-universo BTCUSDT_PERP.A MUDOUSDT_PERP.A
+universo UNOUSDT_PERP.A MUDOUSDT_PERP.A
 sql "TRUNCATE futures_trades_agg" >/dev/null
-sql "INSERT INTO futures_trades_agg SELECT base.ts,'BTCUSDT_PERP.A','1min' FROM base
+sql "INSERT INTO futures_trades_agg SELECT base.ts,'UNOUSDT_PERP.A','1min' FROM base
       WHERE base.ts >= '$TARDE'::timestamptz - interval '168 hours'" >/dev/null
 sql "INSERT INTO futures_trades_agg SELECT base.ts,'MUDOUSDT_PERP.A','1min' FROM base
       WHERE base.ts >= '$TARDE'::timestamptz - interval '168 hours'
@@ -255,13 +256,13 @@ comprueba "Qe el mudo largo no tiene NI UNA fila: el mundo es el que la poda per
 echo
 echo "N · un simbolo NACIDO el 09-17, con el sano al lado"
 sql "TRUNCATE ohlcv" >/dev/null
-sql "INSERT INTO ohlcv SELECT base.ts,'BTCUSDT_PERP.A','1min' FROM base" >/dev/null
+sql "INSERT INTO ohlcv SELECT base.ts,'UNOUSDT_PERP.A','1min' FROM base" >/dev/null
 sql "INSERT INTO ohlcv SELECT base.ts,'NUEVOUSDT_PERP.A','1min' FROM base WHERE base.ts >= '2026-09-17 00:00:00+00'::timestamptz" >/dev/null
 for caso in "N1:$TARDE" "N2:$NOCHE"; do
   e=${caso%%:*}; reloj=${caso#*:}
   sql "UPDATE reloj.ajuste SET t = '$reloj'::timestamptz" >/dev/null
   sql "TRUNCATE futures_trades_agg" >/dev/null
-  sql "INSERT INTO futures_trades_agg SELECT base.ts,'BTCUSDT_PERP.A','1min' FROM base
+  sql "INSERT INTO futures_trades_agg SELECT base.ts,'UNOUSDT_PERP.A','1min' FROM base
         WHERE base.ts >= '$reloj'::timestamptz - interval '168 hours'" >/dev/null
   sql "INSERT INTO futures_trades_agg SELECT base.ts,'NUEVOUSDT_PERP.A','1min' FROM base
         WHERE base.ts >= '2026-09-17 00:00:00+00'::timestamptz" >/dev/null
@@ -277,10 +278,10 @@ comprueba "Nb con su nombre y sus dos fechas, a las dos horas" \
 echo
 echo "U · si la fuente del universo dejara de guardar 30 dias, el mudo volveria a desaparecer"
 sql "TRUNCATE ohlcv" >/dev/null
-sql "INSERT INTO ohlcv SELECT base.ts,'BTCUSDT_PERP.A','1min' FROM base WHERE base.ts >= '2026-09-05 00:00:00+00'::timestamptz" >/dev/null
+sql "INSERT INTO ohlcv SELECT base.ts,'UNOUSDT_PERP.A','1min' FROM base WHERE base.ts >= '2026-09-05 00:00:00+00'::timestamptz" >/dev/null
 sql "UPDATE reloj.ajuste SET t = '$TARDE'::timestamptz" >/dev/null
 sql "TRUNCATE futures_trades_agg" >/dev/null
-sql "INSERT INTO futures_trades_agg SELECT base.ts,'BTCUSDT_PERP.A','1min' FROM base
+sql "INSERT INTO futures_trades_agg SELECT base.ts,'UNOUSDT_PERP.A','1min' FROM base
       WHERE base.ts >= '$TARDE'::timestamptz - interval '168 hours'" >/dev/null
 corre U1 "ohlcv solo desde el 09-05"
 comprueba "Ua NO MEDIDO, rc=2 (rc=${RC[U1]}): la fuente del universo se quedo corta" \
@@ -292,9 +293,9 @@ comprueba "Ub y lo dice con la tabla y la fecha" \
 # ── R · LA RETENCION, LEIDA DE QUIEN LA APLICA ──────────────────────────────────────────────
 echo
 echo "R · el numero de dias declarado contra la retencion que de verdad se aplica"
-universo BTCUSDT_PERP.A
+universo UNOUSDT_PERP.A
 sql "TRUNCATE futures_trades_agg" >/dev/null
-sql "INSERT INTO futures_trades_agg SELECT base.ts,'BTCUSDT_PERP.A','1min' FROM base
+sql "INSERT INTO futures_trades_agg SELECT base.ts,'UNOUSDT_PERP.A','1min' FROM base
       WHERE base.ts >= '$TARDE'::timestamptz - interval '168 hours'" >/dev/null
 corre R1 "retencion 168 h"
 comprueba "Ra con 168 h la declaracion se sostiene y la linea DICE de donde salio el valor" \

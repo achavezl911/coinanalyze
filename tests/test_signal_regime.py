@@ -16,7 +16,7 @@ def test_default_options_are_version_isolated() -> None:
     options = RegimeAnalysisOptions()
     validate_regime_analysis_options(options)
 
-    assert options.logic_version == "scalp-summary-v2"
+    assert options.logic_version == "scalp-summary-v3"
     assert options.evidence_version == 1
     assert options.sampling_version == 1
     assert options.context_version == 1

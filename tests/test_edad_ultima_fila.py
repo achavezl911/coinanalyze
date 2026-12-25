@@ -162,6 +162,9 @@ async def test_oi_old_control_de_hace_24_h_da_lo_de_main():
         await _cinco(conn, "open_interest", T - CINCO, T - CINCO, 1100.0)
         await _cinco(conn, "open_interest", T - timedelta(hours=24, minutes=5),
                      T - timedelta(hours=24, minutes=5), 1000.0)
+        await conn.executemany(  # PAN-2: con el precio de cada barra, el mismo en las dos
+            "INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)"
+            " VALUES($1,$2,'5min',100,100,100,100,1,0.5,1,1)", [(T - CINCO, PERP), (T - timedelta(hours=24, minutes=5), PERP)])
         return await _foto(conn)
 
     assert (await _con(caso))["oi_chg_24h_pct"] == pytest.approx(10.0)

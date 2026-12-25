@@ -180,14 +180,29 @@ function nodoEdad(id) {
   if (!caja) return null;
   const n = document.createElement('span');
   n.id = 'edad-' + id;
-  if (id === 'tira' || id === 'scan') caja.appendChild(n);
+  if (id === 'tira' || id === 'scan' || id === 'pie-servicios') caja.appendChild(n);
   else if (caja.parentNode && caja.parentNode.insertBefore) caja.parentNode.insertBefore(n, caja);
   else return null;
   return n;
 }
+/* El rotulo de cada panel, y las luces de los servicios: verdes solo mientras su respuesta sea reciente. */
+function rotularEdades(ids, luces) {
+  const hace = _restoLlegada === null ? null
+    : Math.round(((window.performance || Date).now() - _restoLlegada) / 1000);
+  const tope = 2 * MESA_REFRESCO_S * MESA_RESTO_CADA; // dos vueltas de la ola 2 sin llegar: RANCIO
+  const rancio = hace !== null && hace > tope;
+  ids.forEach((id) => {
+    const n = nodoEdad(id);
+    if (!n) return;
+    n.textContent = hace === null ? 'sin leer' : 'leído hace ' + hace + ' s';
+    n.className = 'edad-panel' + (rancio ? ' rancio' : '');
+  });
+  if (rancio) apagarServicios(document.getElementById(luces));
+}
 function arrancarLatido() {
   pararLatido();
   _latido = setInterval(() => {
+    rotularEdades(['tira', 'scan', 'matriz', 'inspect', 'research', 'follow', 'learn', 'pie-servicios'], 'pie-servicios');
     if (!_ultimoDecide) return;
     const nodos = nodosDecide();
     if (!nodos.caja) return;
@@ -197,15 +212,6 @@ function arrancarLatido() {
       const c = claseFrescura(v.s, _ultimoDecide.datos.max_age_s);
       reloj.className = 'reloj-valor ' + (c || '');
     }
-    const hace = _restoLlegada === null ? null
-      : Math.round(((window.performance || Date).now() - _restoLlegada) / 1000);
-    ['tira', 'scan', 'matriz', 'inspect', 'research', 'follow', 'learn'].forEach((id) => {
-      const n = nodoEdad(id);
-      if (!n) return;
-      n.textContent = hace === null ? 'sin leer' : 'leído hace ' + hace + ' s';
-      const tope = 2 * MESA_REFRESCO_S * MESA_RESTO_CADA; // dos vueltas de la ola 2 sin llegar: RANCIO
-      n.className = 'edad-panel' + (hace !== null && hace > tope ? ' rancio' : '');
-    });
   }, MESA_LATIDO_MS);
 
   let vuelta = 0;
@@ -264,8 +270,7 @@ async function olaResto(sobreDecide) {
     pintarMatriz(
       d.matriz,
       document.getElementById('matriz'),
-      document.getElementById('matriz-pie'),
-      document.getElementById('matriz-venue')
+      document.getElementById('matriz-pie')
     );
   pintarInspect(m, d, document.getElementById('inspect'));
   pintarResearch(m, d, document.getElementById('research'));
@@ -280,12 +285,38 @@ async function olaResto(sobreDecide) {
 }
 
 /* --------------------------------------------------- vista de estado */
+/* SE VUELVE A PEDIR cada minuto. Se pintaba una vez al abrirla, y una pestana olvidada seguia en verde con todo parado. */
+function arrancarEstado() {
+  pararLatido();
+  _latido = setInterval(() => rotularEdades(['estado-procesos'], 'estado-procesos'), MESA_LATIDO_MS);
+  _refresco = setInterval(() => {
+    if (!document.hidden && ESTADO.vista === 'estado') pintarEstado();
+  }, MESA_REFRESCO_S * MESA_RESTO_CADA * 1000);
+}
+
+/* Lo que dice healthz, con los nombres de lo que falla. Sin respuesta, «sin dato»: nunca «ok». Del que dejo de latir healthz
+ * no da el nombre (services[] trae su ultima palabra, «ok»): entonces se dice que no lo da, y la edad de cada uno va abajo. */
+function saludGeneral(sobre) {
+  if (!sobre.ok || esNada(sobre.datos.status)) return 'salud general: sin dato (healthz dio HTTP ' + sobre.http + ')';
+  const d = sobre.datos;
+  const nombres = (l) => l.map((x) => x.service || x).join(', ');
+  const callan = d.informative_services || [];
+  const conFallo = (d.services || []).filter((x) => x.status !== 'ok' && !callan.some((c) => c.service === x.service));
+  const dicho = (pares) => pares.filter(([, l]) => l.length).map(([que, l]) => que + ': ' + nombres(l));
+  const falta = dicho([['sin latido', d.missing_services || []], ['sin foto', d.missing_symbols || []], ['con fallo', conFallo]]);
+  if (d.status !== 'ok' && !falta.length) falta.push('healthz no dice cuál: la edad de cada proceso, abajo');
+  return ['salud general: ' + (d.status === 'ok' ? 'ok' : 'degradada'), ...falta,
+    ...dicho([['fuentes calladas', callan.filter((x) => x.failing)]])].join(' · ');
+}
+
 async function pintarEstado() {
   const s = simbolo(ESTADO.activo);
+  const pasada = _pintando;
   const [salud, feeds] = await Promise.all([
     pedir('/api/healthz', {}),
     pedir('/api/quality/feeds', { symbol: s }),
   ]);
+  if (pasada !== _pintando) return; // otra vista u otro activo mientras se pedia
   apuntar(salud);
   apuntar(feeds);
 
@@ -305,7 +336,7 @@ async function pintarEstado() {
   const vivos = Object.keys(col).filter((k) => String((col[k] || {}).status).toUpperCase() === 'OK');
   res.appendChild(
     tarjeta('servicios activos', Object.keys(col).length ? vivos.length + ' / ' + Object.keys(col).length : null,
-            'de /api/quality/feeds.collectors')
+            saludGeneral(salud))
   );
   const fs = (feeds.ok && feeds.datos.feeds) || [];
   const lats = fs.map((f) => f.latency_seconds).filter((x) => !esNada(x)).map(Number);
@@ -326,7 +357,10 @@ async function pintarEstado() {
 
   const proc = vaciar(document.getElementById('estado-procesos'));
   if (!feeds.ok) fallo(proc, feeds);
-  else pintarServicios(feeds, proc);
+  else {
+    pintarServicios(feeds, proc);
+    _restoLlegada = (window.performance || Date).now();
+  }
 
   const cajaFeeds = vaciar(document.getElementById('estado-feeds'));
   if (!feeds.ok) fallo(cajaFeeds, feeds);
@@ -449,6 +483,7 @@ async function pintar() {
 
   if (esEstado) {
     await pintarEstado();
+    if (mio === _pintando) arrancarEstado();
     return;
   }
   if (esEntradas) {

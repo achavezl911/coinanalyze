@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `derivados_vivo` · `app/derivados_lectura.py:43` (cuerpo hasta la 52) · decorador en la linea 42.
+Handler `derivados_vivo` · `app/derivados_lectura.py:44` (cuerpo hasta la 53) · decorador en la linea 43.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `derivados_vivo` · `app/derivados_lectura.py:43` (cuerpo hasta la 52) �
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/derivados_lectura.py:52 |
-| `venues` | literal en app/derivados_lectura.py:52 |
-| `venues.edad_s` | literal en app/derivados_lectura.py:38 |
-| `venues.estado` | literal en app/derivados_lectura.py:38 |
-| `venues.venue` | literal en app/derivados_lectura.py:38 |
-| `viejo_s` | literal en app/derivados_lectura.py:52 |
+| `symbol` | literal en app/derivados_lectura.py:53 |
+| `venues` | literal en app/derivados_lectura.py:53 |
+| `venues.edad_s` | literal en app/derivados_lectura.py:39 |
+| `venues.estado` | literal en app/derivados_lectura.py:39 |
+| `venues.venue` | literal en app/derivados_lectura.py:39 |
+| `viejo_s` | literal en app/derivados_lectura.py:53 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,8 +34,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `derivados_vivo` — `sql/schema.sql:3609`, 10 columnas
-  - la llena `app.derivados.escribe` (INSERT) — `app/derivados.py:643`
+- `derivados_vivo` — `sql/schema.sql:3513`, 10 columnas
+  - la llena `app.derivados.escribe` (INSERT) — `app/derivados.py:681`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -50,11 +50,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.derivados_lectura.venue` — `app/derivados_lectura.py:35`
+- `app.derivados_lectura.venue` — `app/derivados_lectura.py:36`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.derivados_lectura._texto` — `app/derivados_lectura.py:27`
+- `app.derivados_lectura._texto` — `app/derivados_lectura.py:28`
 
 </details>
 
@@ -76,8 +76,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/derivados_lectura.py:46` | el propio handler |
-| 422 | — | `app/derivados_lectura.py:49` | el propio handler |
+| 422 | — | `app/derivados_lectura.py:47` | el propio handler |
+| 422 | — | `app/derivados_lectura.py:50` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -89,7 +89,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | — | `harness/checks/K20-cincoxx.sh:65`, `harness/checks/K20-rellena.py:99` |
 | **herramientas** | `tools/compara_rutas.py:113`, `tools/dato_sintetico.py:91` | — |
-| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_derivados_vivo.py:322`, `tests/test_derivados_vivo.py:330`, `tests/test_derivados_vivo.py:335` _(+1)_ | `tests/test_k20_barrido.py:8` |
+| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_derivados_vivo.py:326`, `tests/test_derivados_vivo.py:334`, `tests/test_derivados_vivo.py:339` _(+1)_ | `tests/test_k20_barrido.py:8` |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

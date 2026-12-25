@@ -11,16 +11,21 @@ UNA MUESTRA es la lectura completa de una serie en una vuelta. En Binance, OI y 
 dos falla, la vuelta no da muestra (nunca un OI viejo junto a una marca nueva). Su ts es el reloj del exchange: en
 Binance la hora mas reciente de las dos (el OI trae la del dato: 5-6 s antes de la respuesta el 12-14; la prima, la de
 la marca); en Bybit la de la respuesta, que no da otra. Una respuesta que no se entiende (Rota) no da muestra.
+CAP-9: tampoco si una de las dos de Binance trae una hora de mas de OI_ATRAS_S (OI_ATRAS_TRIM_S en un trimestral) antes que la
+otra: su motor contesta pero ya no actualiza ese dato. Lo dice la HORA del dato, no que la cifra se repita. Sin hora no hay muestra.
 
 UNA FILA por serie como mucho cada FILA_S, con su ultima muestra, SOLO si la muestra es nueva desde la fila anterior y
-algun valor cambio: un valor que no cambio no se escribe, ni con la ts del sondeo ni con ninguna. oi_base en monedas
+algun valor cambio: un valor que no cambio no da otra fila. Las dos horas de la fila dicen cosas distintas (REV-3): `ts`, cuando
+cambio; `recibido`, la ultima vez que la bolsa contesto con esos valores. Si contesta lo mismo, solo se mueve `recibido` de esa
+fila: sin eso, una bolsa sana y quieta mas de VIEJO_S salia `viejo`. Son como mucho las mismas escrituras: una por serie y corte.
+oi_base en monedas
 del activo (Bybit: openInterest, el de su /v5/market/open-interest); oi_usd = oi_base x marca en centimos, en los dos
 venues (en Bybit casa con su openInterestValue).
 
 VENUE CAIDO: la edad de una serie es lo que va desde que se recibio su ultima muestra. Pasado VIEJO_S la serie esta
 `viejo` (el latido sale degradado y la ruta lo dice); pasado HUECO_S se declara en data_gap desde esa recepcion y el
 hueco se alarga mientras dure; al volver, se cierra en la recepcion de la primera muestra nueva. Una interrupcion que
-empieza y acaba entre dos cortes se declara igual, al llegar esa muestra (L44). Nunca se repite un valor.
+empieza y acaba entre dos cortes se declara igual, al llegar esa muestra (L44). Nunca se repite una fila.
 
 LOS MOTIVOS DE UN HUECO (LG2-U): la fila guarda en recovery_metadata.motivos todos los que tuvo, en orden y con sus segundos:
 [[25.0, "Rota: ..."], [600.2, "HTTPStatusError: ..."]]. Cada lectura fallida explica el rato que va de la anterior a ella, y como
@@ -44,7 +49,7 @@ import re
 import signal
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -81,6 +86,13 @@ FILA_S = 5
 CORTE_S = 2.5  # el corte de cada cubo de FILA_S va a mitad, lejos de los sondeos (que caen en el borde)
 VIEJO_S = 15.0
 HUECO_S = 20.0  # Bybit: cuatro sondeos seguidos sin muestra; Binance: diez
+# CAP-9: lo mas que el OI puede ir por detras de su marca, por las horas de Binance. En 24 h de 140 el OI de los perpetuos cambia cada ~5 s y
+# nunca paso de 14 s quieto, y su hora va 5-6 s por detras de la respuesta: 20 s es lo peor visto y aqui caben tres veces. La hora del OI
+# de Binance es la de la ultima operacion del contrato mas 5 s (medido el 2026-12-25), y en un trimestral se para con todo sano: en diez
+# contratos de BTC y ETH (19,3 millones de operaciones, 2025-09 a 2026-12) hubo 69 ratos de mas de 30 min sin ninguna, casi todos en
+# fin de semana, y el peor fue de 7.258 s: en tres horas caben todos. Un motor parado lo dice antes el perpetuo de su moneda. La marca se
+# calcula cada segundo, opere alguien o no.
+OI_ATRAS_S, OI_ATRAS_TRIM_S, MARCA_ATRAS_S = 60.0, 10_800.0, 60.0
 AVISO_S = 1.0  # como mucho un NOTIFY por serie y segundo
 TIMEOUT_S = 3.0
 FRENO_S = 60.0  # un «pides de mas» o un veto (RV.TABLA) para el venue entero este tiempo (o el Retry-After si lo da)
@@ -176,13 +188,24 @@ def _dict(x: Any, que: str) -> dict[str, Any]:
     return x
 
 
+def _hora(oi: dict[str, Any], prima: dict[str, Any], tope_s: float) -> int:
+    """La ts de la muestra: la mas reciente de las dos, si ninguna es de otro momento. El texto no lleva los segundos: con ellos cada
+    lectura seria un motivo distinto y los de un hueco no se juntarian (RV.suma_motivo)."""
+    t_oi, t_marca = _ms(oi, "time"), _ms(prima, "time")
+    if t_marca - t_oi > tope_s * 1000:
+        raise Rota(f"el OI de la respuesta es de mas de {tope_s:.0f} s antes que su marca")
+    if t_oi - t_marca > MARCA_ATRAS_S * 1000:
+        raise Rota(f"la marca de la respuesta es de mas de {MARCA_ATRAS_S:.0f} s antes que su OI")
+    return max(t_oi, t_marca)
+
+
 def binance(oi: Any, prima: Any, activo: str, recibido: float) -> Muestra:
     """openInterest + premiumIndex de UN simbolo, de la misma vuelta."""
     oi, prima = _dict(oi, "openInterest"), _dict(prima, "premiumIndex")
     for x in (oi, prima):
         if x.get("symbol") != PAR[activo]:
             raise Rota(f"symbol {x.get('symbol')!r}, se esperaba {PAR[activo]}")
-    return Muestra("binance_usdm", activo, max(_ms(oi, "time"), _ms(prima, "time")), recibido,
+    return Muestra("binance_usdm", activo, _hora(oi, prima, OI_ATRAS_S), recibido,
                    _num(oi, "openInterest", Decimal(0)), _num(prima, "markPrice", Decimal(0), True),
                    _num(prima, "indexPrice", Decimal(0), True), _num(prima, "lastFundingRate"),
                    _ms(prima, "nextFundingTime"))
@@ -289,7 +312,7 @@ def binance_contrato(oi: Any, prima: Any, c: Contrato, recibido: float) -> Muest
     for x in (oi, prima):
         if x.get("symbol") != c.symbol:
             raise Rota(f"symbol {x.get('symbol')!r}, se esperaba {c.symbol}")
-    return _de_contrato(c, max(_ms(oi, "time"), _ms(prima, "time")), recibido,
+    return _de_contrato(c, _hora(oi, prima, OI_ATRAS_TRIM_S), recibido,
                         _num(oi, "openInterest", Decimal(0)), prima)
 
 
@@ -318,7 +341,7 @@ class Serie:
     inicio: float  # desde cuando se pide: de ahi cuenta su edad mientras no llegue la primera muestra
     muestra: Muestra | None = None
     cortada: Muestra | None = None  # la ultima muestra que paso por un corte
-    escrita: tuple[Any, ...] | None = None  # los valores de la ultima fila
+    escrita: Muestra | None = None  # la de la ultima fila: sus valores y cuando cambiaron
     avisada: Muestra | None = None
     aviso_t: float = float("-inf")
     hueco_desde: float | None = None
@@ -356,9 +379,21 @@ class Colector:
         self.huecos: dict[tuple[str, str, float], tuple[float, str, str]] = {}
         self.motivos: dict[tuple[str, str, float], list[list[Any]]] = {}  # los de cada hueco de `huecos`
         self.frena: dict[str, float] = dict.fromkeys(VENUES, 0.0)
+        self.frenado_en: dict[str, float] = {}  # venue -> cuando se freno
         self.causa: dict[str, str] = {}  # venue -> lo que respondio cuando se freno
         self.escritas = 0
         self.descartadas = 0
+
+    def _pon_freno(self, venue: str, ahora: float, exc: Frena) -> None:
+        self.frenado_en[venue], self.frena[venue], self.causa[venue] = ahora, ahora + exc.segundos, str(exc)
+
+    def _reloj_atras(self, ahora: float) -> None:
+        """CAP-9: el freno se mide con el reloj de pared. Si ahora es antes de cuando se puso, el reloj retrocedio y el freno se va con el:
+        sin esto, un paso de una hora dejaba la fuente una hora mas sin pedir."""
+        for venue, puesto in self.frenado_en.items():
+            if ahora < puesto:
+                self.frena[venue] -= puesto - ahora
+                self.frenado_en[venue] = ahora
 
     async def _json(self, url: str, params: dict[str, str], limite: float = TIMEOUT_S) -> Any:
         r = await self.cliente.get(url, params=params, timeout=limite)
@@ -392,8 +427,7 @@ class Colector:
         try:
             m = await self._pide(venue, activo, reloj)
         except Frena as exc:
-            self.frena[venue] = reloj() + exc.segundos
-            self.causa[venue] = str(exc)
+            self._pon_freno(venue, reloj(), exc)
             s.fallos += 1
             self._anota(s, reloj(), str(exc))
             return
@@ -438,6 +472,7 @@ class Colector:
     async def sondea(self, venue: str, reloj: Any = time.time) -> None:
         """Una vuelta de un venue: sus tres activos a la vez."""
         ahora = reloj()
+        self._reloj_atras(ahora)
         if ahora < self.frena[venue]:
             for a in ACTIVOS:
                 self._anota(self.series[(venue, a)], ahora, f"venue frenado ({self.causa.get(venue, 'sin motivo')})")
@@ -445,14 +480,15 @@ class Colector:
         await asyncio.gather(*(self._uno(venue, a, reloj) for a in ACTIVOS))
 
     def corte(self, ahora: float) -> None:
-        """El paso de cada FILA_S: la fila de cada serie (regla de D1) y sus huecos en curso (los cierra _recibe)."""
+        """El paso de cada FILA_S: la fila de cada serie (regla de D1), o la misma con la hora en que volvio a contestar (REV-3), y
+        sus huecos en curso (los cierra _recibe)."""
         for s in self.series.values():
             m = s.muestra
             if m is not None and m is not s.cortada:
                 s.cortada = m
-                if m.valores() != s.escrita:
-                    s.escrita = m.valores()
-                    self.filas.append(m.fila())
+                if s.escrita is None or m.valores() != s.escrita.valores():
+                    s.escrita = m
+                self.filas.append(replace(s.escrita, recibido=m.recibido).fila())
             if ahora - s.ultima > self.hueco_s:
                 if s.hueco_desde is None:
                     s.hueco_desde = s.ultima
@@ -462,7 +498,7 @@ class Colector:
         cargas = []
         for s in self.series.values():
             m = s.muestra
-            if m is None or m is s.avisada or ahora - s.aviso_t < AVISO_S:
+            if m is None or m is s.avisada or 0 <= ahora - s.aviso_t < AVISO_S:
                 continue
             if s.avisada is None or m.valores() != s.avisada.valores():
                 s.aviso_t = ahora
@@ -523,6 +559,8 @@ class Trimestrales(Colector):
 
     def frenado(self, venue: str, ahora: float) -> bool:
         casa = venue.split("_")[0]
+        self._reloj_atras(ahora)
+        self.perpetuos._reloj_atras(ahora)
         return any(ahora < hasta for frenos in (self.frena, self.perpetuos.frena)
                    for v, hasta in frenos.items() if v.split("_")[0] == casa)
 
@@ -541,8 +579,8 @@ class Trimestrales(Colector):
                         {"category": venue.removeprefix("bybit_"), "baseCoin": activo, "limit": "1000"},
                         PLAZO_TRIM_S), venue)
         except Frena as exc:
-            self.frena[venue] = reloj() + exc.segundos
-            self.causa[venue] = self.lista_mal[fuente] = str(exc)
+            self._pon_freno(venue, reloj(), exc)
+            self.lista_mal[fuente] = str(exc)
             return
         except Exception as exc:  # noqa: BLE001 - vale la lista anterior; se repite en la vuelta siguiente
             self.lista_mal[fuente] = f"{type(exc).__name__}: {exc}"[:120]
@@ -642,7 +680,13 @@ class Trimestrales(Colector):
 # --------------------------------------------------------------------------------------------- la base
 FILA_SQL = """INSERT INTO derivados_vivo(ts,recibido,venue,symbol,oi_base,oi_usd,marca,indice,funding_previsto,
                                          funding_proximo)
-              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING"""
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+              ON CONFLICT (symbol, ts, venue) DO UPDATE SET recibido = excluded.recibido
+               WHERE derivados_vivo.recibido < excluded.recibido
+                 AND (derivados_vivo.oi_base, derivados_vivo.marca, derivados_vivo.indice, derivados_vivo.funding_previsto,
+                      derivados_vivo.funding_proximo)
+                     IS NOT DISTINCT FROM (excluded.oi_base, excluded.marca, excluded.indice, excluded.funding_previsto,
+                                           excluded.funding_proximo)"""
 
 
 def _ts(segundos: float) -> datetime:
@@ -671,13 +715,13 @@ async def escribe(pool: asyncpg.Pool, own: ServiceOwnership | None, col: Colecto
 async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | None, inicio: float,
                                   series: Iterable[tuple[str, str]] = tuple((v, a) for v in VENUES for a in ACTIVOS),
                                   clase: type[Colector] = Colector) -> int:
-    """Al arrancar: de la ultima fila de cada serie a este arranque no leyo nadie (collector_outage)."""
+    """Al arrancar: de la ultima respuesta de cada serie (`recibido`, REV-3) a este arranque no leyo nadie (collector_outage)."""
     declarados = 0
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, own):
             for v, a in series:
                 ultimo = await conn.fetchval(
-                    "SELECT max(ts) FROM derivados_vivo WHERE symbol = $1 AND venue = $2", a, v)
+                    "SELECT recibido FROM derivados_vivo WHERE symbol = $1 AND venue = $2 ORDER BY ts DESC LIMIT 1", a, v)
                 if ultimo is not None and inicio - ultimo.timestamp() > clase.hueco_s:
                     await DG.declara_hueco_derivados(conn, v, a, "collector_outage", ultimo, _ts(inicio),
                                                      "derivados: el servicio no corria; nadie leyo esta serie",

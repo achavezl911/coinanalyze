@@ -2,7 +2,7 @@
 dispatchKeyEvent por CDP) y juzga, tras cada uno, el RATON y el ASPECTO contra la especificacion que la campana 148
 toma de entregas/20261018-2130-INVESTIGACION-plataformas.md. No importa nada de app/ ni de static/: la geometria, las
 cifras (E-04), la regla del texto (F-09), los pasos de color (F-04), los desequilibrios (los de K109), los POC, el CVD de
-sesion y la vela y el nivel bajo el cursor se recalculan aqui. De otros checks toma lo puro: el Chromium y el CDP de
+sesion y la vela y el nivel bajo el cursor se recalculan aqui. Menos una cosa: las horas de cada sesion (SESIONES). De otros checks toma lo puro: el Chromium y el CDP de
 K102-mesa.py; casa(), desequilibrios(), estado_sesion() y juzga_tpo() de K109-footprint.py; modelo() de
 K112-indicadores.py (las velas que la pagina tiene tras aplicar la historia y cada latido).
 
@@ -87,8 +87,10 @@ FAMILIAS = {"perp": ["binance_usdm", "bybit_linear", "okx_swap", "bitget_usdt"],
             "spot": ["binance_spot", "bybit_spot", "okx_spot"], "coinbase": ["coinbase_spot"],
             "deribit": ["deribit_perp"]}
 MARCOS = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}
-PLANTILLAS = {"dia": ("00:00", "24:00"), "asia": ("00:00", "08:00"), "europa": ("07:00", "16:00"),
-              "eeuu": ("13:30", "20:00")}
+# PAN-3: a que hora y con que reloj abre cada sesion sale de la tabla del servidor; donde empieza cada una se cuenta aqui
+sys.path.insert(0, str(AQUI.parents[1]))
+from app.orderflow_lectura import SESIONES as PLANTILLAS  # noqa: E402
+
 PASO_ARRANQUE = 100000
 TOL = 1.01
 MOD = {"": 0, "shift": 8, "ctrl": 2}
@@ -223,15 +225,16 @@ def paso_color(v: float, ref: float) -> int:
     return min(PASOS - 1, math.floor(PASOS * min(1.0, a / ref)))
 
 
-def sesion(nombre: str) -> tuple[int, int]:
-    """(inicio en minutos del dia, duracion en minutos) de una plantilla o de HH:MM-HH:MM."""
-    i, f = PLANTILLAS.get(nombre, tuple(nombre.split("-")))
+def sesion(nombre: str) -> tuple:
+    """(inicio en minutos del dia, duracion en minutos, reloj) de una plantilla o de HH:MM-HH:MM."""
+    i, f, zona = PLANTILLAS.get(nombre) or (*nombre.split("-"), UTC)
     a, b = int(i[:2]) * 60 + int(i[3:]), int(f[:2]) * 60 + int(f[3:])
-    return a, ((b - a) % 1440) or 1440
+    return a, ((b - a) % 1440) or 1440, zona
 
 
-def sesion_de(ts_ms: int, ses: tuple[int, int]) -> int | None:
-    ini = (ts_ms - ses[0] * 60000) // 86400000 * 86400000 + ses[0] * 60000
+def sesion_de(ts_ms: int, ses: tuple) -> int | None:
+    hoy = datetime.fromtimestamp(ts_ms // 1000, tz=ses[2]).replace(hour=ses[0] // 60, minute=ses[0] % 60, second=0)
+    ini = max(t for k in (0, 1) if (t := int((hoy - timedelta(days=k)).timestamp()) * 1000) <= ts_ms)
     return ini if ts_ms < ini + ses[1] * 60000 else None
 
 
@@ -514,7 +517,8 @@ def velas_aplicadas(c: dict, K112, marco: str) -> list:
                if a.get("ruta") == RUTA_FP and (RUTA_FP, a.get("as_of")) in por]
     velas = K112.modelo(cuerpos, marco) if cuerpos else []
     for x in velas:
-        x["estado"] = x["_est"][0]
+        x["estado"], x["faltan"] = x["_est"]
+        x["sin_oir"] = K112.sin_oir(x)
     return velas
 
 
@@ -745,11 +749,53 @@ async def juzga_footprint(v: Vista, c: dict, e: dict, K109, K112, J: Juez, pref:
     return {"velas": velas, "n_textos": n_textos, "g": g}
 
 
-def cvd_sesion(velas: list, ses: tuple, arranques: dict) -> list:
+def cvd_partidas(velas: list, ses: tuple, arranques: dict, m: int) -> dict:
+    """(PAG-1 F2) {i: (valor, estado)} de las velas de una sesion que no empieza o no acaba en borde de vela: el delta de la
+    sesion hasta el final de la vela o de la sesion, desde un instante conocido (la apertura en borde, o un punto de
+    /sesiones) y las velas enteras que hay hasta ahi, sumadas o restadas. Sin camino, (None, 'incompleta')."""
+    grupos: dict = {}
+    for i, x in enumerate(velas):
+        t = ms(x["ts"])
+        s = sesion_de(t, ses)
+        if s is None:
+            s = sesion_de(t + m - 1, ses) if (sesion_de(t + m - 1, ses) or 0) > t else next(
+                (y for y in range(t + 60000, t + m, 60000) if sesion_de(y, ses) == y), None)
+        if s is not None and ((s - t) % m or (s + ses[1] * 60000 - t) % m):
+            grupos.setdefault(s, []).append(i)
+    out: dict = {}
+    for s, idx in grupos.items():
+        fin, t0 = s + ses[1] * 60000, ms(velas[idx[0]]["ts"])
+        sabe = {s: (Decimal(0), 0)} if s >= t0 and not (s - t0) % m else {}
+        for corte, p in ((arranques.get(s) or {}).get("puntos") or {}).items():
+            if p["delta"] is not None or p["estado"] == "hueco":
+                sabe.setdefault(corte, (D(p["delta"] or "0"), p["faltan"] or 0))
+        entera = {ms(velas[i]["ts"]): velas[i] for i in idx if s <= ms(velas[i]["ts"]) and ms(velas[i]["ts"]) + m <= fin}
+        for i in idx:
+            x, fin_vela = velas[i], min(ms(velas[i]["ts"]) + m, fin)
+            if x["estado"] == "hueco" or x.get("sin_oir"):
+                out[i] = (None, None)
+                continue
+            out[i] = (None, "incompleta")
+            for corte, (q, f) in sorted(sabe.items(), key=lambda y, fv=fin_vela: (y[0] > fv, abs(y[0] - fv))):
+                a, b, signo = (corte, fin_vela, 1) if corte <= fin_vela else (fin_vela, corte, -1)
+                tramo = [entera.get(u) for u in range(a, b, m)]
+                if any(y is None or (signo < 0 and y["estado"] == "abierta") for y in tramo):
+                    continue
+                f += signo * sum(y.get("faltan") or 0 for y in tramo)
+                out[i] = (q + signo * sum((D(y["delta"]) for y in tramo), Decimal(0)), "incompleta" if f > 0 else "completa")
+                break
+    return out
+
+
+def cvd_sesion(velas: list, ses: tuple, arranques: dict, m: int) -> list:
     """F-10, escrito aqui de nuevo (en Decimal): [(valor | None, estado | None)] por vela."""
     t0 = ms(velas[0]["ts"]) if velas else 0
     actual, acum, estado, out = "nada", None, None, []
-    for x in velas:
+    partidas = cvd_partidas(velas, ses, arranques, m)
+    for i, x in enumerate(velas):
+        if i in partidas:
+            out.append(partidas[i])
+            continue
         s = sesion_de(ms(x["ts"]), ses)
         if s != actual:
             actual, acum, estado = s, None, "completa"
@@ -766,11 +812,11 @@ def cvd_sesion(velas: list, ses: tuple, arranques: dict) -> list:
         if s is None or acum is None:
             out.append((None, None))
             continue
-        if x["estado"] == "hueco":
+        if x["estado"] == "hueco" or x.get("sin_oir"):
             estado = "incompleta"
             out.append((None, None))
             continue
-        if x["estado"] == "incompleta":
+        if x["estado"] == "incompleta" or x.get("faltan"):
             estado = "incompleta"
         acum += D(x["delta"])
         out.append((acum, estado))
@@ -790,8 +836,12 @@ def arranques_de(c: dict, K109, e: dict) -> dict:
         hasta = ms(x["q"]["hasta"])
         for s in cu.get("sesiones") or []:
             ini = ms(s["inicio"])
-            if ini == sesion_de(hasta - 60000, ses):
-                out[ini] = {"delta": s.get("delta"), "estado": K109.estado_sesion(s)[0]}
+            st = K109.estado_sesion(s)
+            o = out.setdefault(ini, {"delta": None, "estado": "sin pedir", "puntos": {}})
+            if s.get("corte"):
+                o["puntos"][ms(s["corte"])] = {"delta": s.get("delta"), "estado": st[0], "faltan": st[2]}
+            if ini == sesion_de(hasta - 60000, ses) and ms(s.get("corte") or x["q"]["hasta"]) == hasta < ini + ses[1] * 60000:
+                o.update(delta=s.get("delta"), estado=st[0])
     return out
 
 
@@ -802,7 +852,7 @@ async def juzga_resumen(v: Vista, c: dict, e: dict, velas: list, arranques: dict
         J.mal("F", pref, f"las filas de resumen ocupan {pin['escala'].get('resumen')} px y son {len(filas)} de {FILA_RES}")
     if not filas:
         return 0
-    cvd = cvd_sesion(velas, sesion(e.get("sesion", "dia")), arranques)
+    cvd = cvd_sesion(velas, sesion(e.get("sesion", "dia")), arranques, MARCOS[e["marco"]] * 60000)
     por_ts = {ms(x["ts"]): i for i, x in enumerate(velas)}
     dec = 0 if pin.get("unidad") == "usd" else DECIMALES.get(pin.get("activo"), 2)
     plan, piezas = [], set()
@@ -813,7 +863,7 @@ async def juzga_resumen(v: Vista, c: dict, e: dict, velas: list, arranques: dict
         x = velas[i]
         res = r.get("resumen") or {}
         val = res.get("valores") or {}
-        hueco = x["estado"] == "hueco"
+        hueco = x["estado"] == "hueco" or x.get("sin_oir")
         tot = float(x["total"])
         quiero = {"vol": None if hueco else x["total"], "delta": None if hueco else x["delta"],
                   "compra": None if hueco else x["compra"], "venta": None if hueco else x["venta"],

@@ -153,12 +153,31 @@ RECUPERADO_SQL = """
                 WHERE id=$1
                 """
 
+# CER-1 · scripts/recupera_huecos.py: el fichero diario de la bolsa tampoco dio lo que el proveedor no publico. Se cuenta en la fila, con el
+# motivo, y sigue archivada con su prueba de antes: K04 no mira esta clave.
+INTENTO_FICHERO_SQL = """
+UPDATE data_gap SET recovery_attempts=recovery_attempts+1, last_recovery_attempt_at=now(),
+       recovery_metadata = recovery_metadata || jsonb_build_object('fichero_publico', jsonb_build_object(
+         'intentos', coalesce((recovery_metadata->'fichero_publico'->>'intentos')::int, 0) + 1, 'motivo', $8::text, 'visto', now()))
+ WHERE feed=$1 AND exchange=$2 AND market=$3 AND symbol=$4 AND granularity=$5 AND feed_class='cadence'
+   AND status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence' AND start_ts<$7 AND end_ts>$6
+"""
+
 # ------------------------------------------------------------------------------ app/libro.py y app/orderflow.py
+# ING1-N8: la misma regla que el order-flow (L32-P, abajo). Repetir el minuto cuando se pierde la respuesta de su COMMIT, o volver a
+# arrancar antes de escribir ninguno, abria otra fila encima de la que ya lo decia: la primera vez la habia alargado, y ya no acababa en $5.
 HUECO_LIBRO_SQL = """
-WITH ext AS (
-  UPDATE data_gap SET end_ts=$6
+WITH suyas AS (
+  SELECT id, start_ts, end_ts FROM data_gap
    WHERE feed='libro' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
-     AND evidence_type=$4 AND detection_source='app.libro' AND status='unrecoverable' AND end_ts=$5
+     AND evidence_type=$4 AND detection_source='app.libro' AND status='unrecoverable'
+     AND start_ts<=$5 AND end_ts>=$5
+), ya AS (
+  SELECT 1 FROM suyas WHERE end_ts>=$6
+), ext AS (
+  UPDATE data_gap SET end_ts=$6
+   WHERE id=(SELECT id FROM suyas ORDER BY end_ts DESC, start_ts LIMIT 1) AND NOT EXISTS (SELECT 1 FROM ya)
+     AND status='unrecoverable' AND end_ts>=$5 AND end_ts<$6
   RETURNING id
 )
 INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
@@ -166,7 +185,7 @@ INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts
 SELECT 'libro','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.libro','unrecoverable',now(),
        'decision OF-4a: un libro que no se escucho no se rellena; el minuto queda declarado incompleto',
        '{"method": "libro_sin_cobertura", "tabla": "libro_cobertura"}'::jsonb
- WHERE NOT EXISTS (SELECT 1 FROM ext)
+ WHERE NOT EXISTS (SELECT 1 FROM ext) AND NOT EXISTS (SELECT 1 FROM ya)
 ON CONFLICT DO NOTHING
 """
 # L32-P: declarar dos veces el mismo hueco no cambia nada. El volcado repite el minuto entero si la respuesta de su COMMIT
@@ -179,10 +198,12 @@ ON CONFLICT DO NOTHING
 # cosas: ahi solo se alarga la del mismo metodo. Lo ya declarado (`ya`) lo esta con cualquiera.
 # CIN2-N8: la fila guarda el motivo de su primer minuto. Un minuto al que le faltan operaciones con la conexion abierta
 # (CON_ELLA_ABIERTA, app/orderflow_cobertura.py) y uno sin operaciones que oir no comparten fila: la puerta de 72 h los distingue por el.
+# CER-1: tampoco uno que comprobo que sus celdas estan enteras (ENTERAS) y uno que no lo sabe.
 HUECO_ORDERFLOW_SQL = """
 WITH suyas AS (
   SELECT id, end_ts, start_ts, (evidence_type <> 'queue_full' OR recovery_metadata->>'method' = $8::text)
-         AND (strpos(detection_reason, 'con ella abierta faltan ') > 0) = (strpos($7::text, 'con ella abierta faltan ') > 0) AS suya
+         AND (strpos(detection_reason, 'con ella abierta faltan ') > 0) = (strpos($7::text, 'con ella abierta faltan ') > 0)
+         AND (strpos(detection_reason, '; celdas enteras') > 0) = (strpos($7::text, '; celdas enteras') > 0) AS suya
     FROM data_gap
    WHERE feed='orderflow' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
      AND evidence_type=$4 AND detection_source='app.orderflow' AND status='unrecoverable'
@@ -417,6 +438,11 @@ async def marca_recuperado(conn: asyncpg.Connection, gap_id: int, recovered_by: 
     return await conn.execute(RECUPERADO_SQL, gap_id, recovered_by, metadata)
 
 
+async def apunta_intento_fichero(conn: asyncpg.Connection, feed: str, exchange: str, market: str, symbol: str, granularity: str,
+                                 desde: datetime, hasta: datetime, motivo: str) -> str:
+    return await conn.execute(INTENTO_FICHERO_SQL, feed, exchange, market, symbol, granularity, desde, hasta, motivo[:300])
+
+
 async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado: str, activo: str, evidencia: str,
                         desde: datetime, hasta: datetime, motivo: str,
                         metodo: str = "orderflow_sin_cobertura") -> str:
@@ -441,10 +467,11 @@ async def recorta_hueco(conn: asyncpg.Connection, gap_id: int, hasta: datetime, 
 
 async def tope_a_cobertura(conn: asyncpg.Connection, venue: str, activo: str, minuto: datetime) -> None:
     """LR6-N3: `minuto` perdio cinta y se cerro con 60 s que despues bajaron (app.orderflow.rebaja_minuto). Su hueco deja de decir
-    orderflow_tope, que afirma los 60 s, y dice lo que habria dicho de saberse al cerrar. La fila entera: si junta minutos con sus
-    60 s, su cuenta de operaciones los sostiene (K04, la misma prueba de las filas de antes de L76-A)."""
+    orderflow_tope, que afirma los 60 s, y dice lo que habria dicho de saberse al cerrar: tampoco que sus celdas esten enteras (CER-1).
+    La fila entera: si junta minutos con sus 60 s, su cuenta de operaciones los sostiene (K04, la misma prueba de las filas de antes de L76-A)."""
     await conn.execute("""
-        UPDATE data_gap SET recovery_metadata = recovery_metadata || '{"method": "orderflow_sin_cobertura"}'::jsonb
+        UPDATE data_gap SET recovery_metadata = recovery_metadata || '{"method": "orderflow_sin_cobertura"}'::jsonb,
+               detection_reason = replace(detection_reason, '; celdas enteras', '')
          WHERE feed='orderflow' AND exchange=$1 AND symbol=$2 AND start_ts<=$3 AND end_ts>$3
            AND recovery_metadata->>'method'='orderflow_tope'""", venue, activo, minuto)
 
@@ -590,6 +617,28 @@ async def marca_velas(conn: asyncpg.Connection, feed: str, symbol: str, interval
                       fuente: str, meta: str) -> Any:
     """Su id, o None si ese tramo ya lo decia otra reposicion."""
     return await conn.fetchval(MARCA_VELAS_SQL, feed, symbol, intervalo, desde, hasta, fuente, meta)
+
+
+async def declara_libro_parado(conn: asyncpg.Connection, venue: str, mercado: str, activo: str, desde: datetime, hasta: datetime, fuente: str,
+                               motivo: str, prueba: str) -> Any:
+    """CAB-2 (CIN1-N5): un tramo que se guardo como bueno con el libro parado. Su id; la prueba, en la fila. Nunca alarga la de otro."""
+    return await conn.fetchval("""
+        INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                             detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
+        VALUES ('libro','event_stream',$1,$2,$3,'event',$4,$5,'source_failure',$7,$6,'unrecoverable',now(),
+                'decision OF-4a: un libro que no se escucho no se rellena; el minuto queda declarado incompleto',
+                jsonb_build_object('method','libro_sin_cobertura','tabla','libro_cobertura','prueba',$8::jsonb))
+        RETURNING id""", venue, mercado, activo, desde, hasta, fuente, motivo, prueba)
+
+
+async def adjunta_prueba(conn: asyncpg.Connection, feed: str, symbol: str, intervalo: str, desde: datetime, hasta: datetime, fuente: str,
+                         meta: str) -> str:
+    """CAB-2: a lo recien archivado por `fuente`, que se pregunto, cuando y que contesto la bolsa. K04 no mira esa clave."""
+    return await conn.execute("""
+        UPDATE data_gap SET recovery_metadata = recovery_metadata || $7::jsonb
+         WHERE feed=$1 AND exchange='binance' AND market='perpetual' AND symbol=$2 AND granularity=$3 AND start_ts>=$4 AND end_ts<=$5
+           AND status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence'
+           AND recovery_metadata->>'proof_source'=$6 AND NOT recovery_metadata ? 'prueba'""", feed, symbol, intervalo, desde, hasta, fuente, meta)
 
 
 async def quita_marcas_velas(conn: asyncpg.Connection, ids: list[int], fuente: str) -> str:

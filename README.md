@@ -46,7 +46,7 @@ Cada colector es un proceso aparte con su unidad systemd (`deploy/systemd/`, `de
 | `app.libro` | el libro de esos nueve mercados, reconstruido en local; foto cada pocos segundos, y por minuto cuánto se añadió y cuánto se retiró a menos de 10 pb del precio | `libro_foto`, `libro_cobertura`, `libro_honda`, `libro_reposicion` |
 
 Lo que no se escuchó **no se inventa**: los minutos sin cobertura completa se apuntan en
-`data_gap` y nunca se rellenan. La salud de cada proceso va a `pipeline_heartbeat` y
+`data_gap` y no se inventan: solo se reponen desde los ficheros o la API de la bolsa (`coin-op repone-cinta`, `repone-velas`). La salud de cada proceso va a `pipeline_heartbeat` y
 `market_feed_health`. El catálogo entero, con quién escribe cada tabla, en `ARQUITECTURA/TABLAS.md`.
 
 ## API y pantallas
@@ -117,8 +117,8 @@ ROJO, después el arreglo; cada encargo deja su entrega en [`entregas/`](entrega
   envoltorio [`deploy/140/deploy-coinalyze`](deploy/140/deploy-coinalyze) baja el código del
   commit, respalda la base, aplica el esquema **antes** de cambiar de release, prueba humo y, si
   falla, vuelve solo al release anterior.
-- **Respaldos**: uno completo y cifrado cada día y un volcado antes de cada despliegue, con poda
-  por edad ([`scripts/backup.sh`](scripts/backup.sh)); el check `K01b` restaura el cifrado de
+- **Respaldos**: uno completo y cifrado cada día y un volcado antes de cada despliegue que cambia el esquema, con poda
+  por edad y por número ([`scripts/backup.sh`](scripts/backup.sh)); el check `K01b` restaura el cifrado de
   verdad y lo cuadra contra la base viva.
 
 ## Desarrollo local

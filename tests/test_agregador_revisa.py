@@ -133,4 +133,6 @@ def test_la_revision_tardia_no_puede_convertir_un_valor_en_NULL():
 def test_solo_se_revisa_lo_incompleto_y_esta_escrito_en_el_codigo():
     """La condición es la que decide el coste, así que se fija: si alguien la relaja a «siempre»,
     el agregador pasa a recalcular 13 días en cada pasada."""
-    assert re.search(r"if fila is not None and offset >= 2 and not fila\[.incompleta.\]", FUENTE)
+    # CAP-6: la condicion vive en _por_rehacer, que tambien pregunta coin-op repone-sesiones --flujo; la pasada la sigue mirando antes de calcular
+    assert re.search(r"return fila is None or offset < 2 or fila\[.incompleta.\] or await _cierre_por_corregir\(", FUENTE)
+    assert re.search(r"if not await _por_rehacer\(conn, symbol, session_date_value, offset\):\n +continue\n +if await compute_session\(", FUENTE)

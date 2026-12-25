@@ -19,19 +19,19 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `analog_summary` | literal en app/interpretation.py:583 |
-| `analogs` | literal en app/interpretation.py:582 |
-| `available` | literal en app/interpretation.py:566 |
-| `coverage` | literal en app/interpretation.py:567 |
-| `current` | literal en app/interpretation.py:575 |
-| `historical_tilt` | literal en app/interpretation.py:574 |
-| `method` | literal en app/interpretation.py:590 |
-| `phase` | literal en app/interpretation.py:573 |
-| `reason` | literal en app/interpretation.py:487 |
-| `sessions` | literal en app/interpretation.py:486 |
-| `source` | literal en app/interpretation.py:591 |
-| `symbol` | literal en app/scalp_logic.py:1793 |
-| `warning` | literal en app/interpretation.py:592 |
+| `analog_summary` | literal en app/interpretation.py:681 |
+| `analogs` | literal en app/interpretation.py:680 |
+| `available` | literal en app/interpretation.py:664 |
+| `coverage` | literal en app/interpretation.py:665 |
+| `current` | literal en app/interpretation.py:673 |
+| `historical_tilt` | literal en app/interpretation.py:672 |
+| `method` | literal en app/interpretation.py:688 |
+| `phase` | literal en app/interpretation.py:671 |
+| `reason` | literal en app/interpretation.py:585 |
+| `sessions` | literal en app/interpretation.py:584 |
+| `source` | literal en app/interpretation.py:689 |
+| `symbol` | literal en app/scalp_logic.py:1735 |
+| `warning` | literal en app/interpretation.py:690 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -42,29 +42,36 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 
 ## Funciones que la componen
 
-6 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1777`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1719`
 
-<details><summary>Alcanzables de forma indirecta (4)</summary>
+<details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation._memory_features` — `app/interpretation.py:447`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:475`
-- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
+- `app.interpretation._memory_absent` — `app/interpretation.py:546`
+- `app.interpretation._memory_days` — `app/interpretation.py:498`
+- `app.interpretation._memory_features` — `app/interpretation.py:509`
+- `app.interpretation._memory_reason` — `app/interpretation.py:562`
+- `app.interpretation._session_days` — `app/interpretation.py:695`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:573`
+- `app.interpretation.number` — `app/interpretation.py:14`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
 
 </details>
 
@@ -80,7 +87,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -127,8 +134,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._session_days` | 6 | **0** | 3 ↑ | **6** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._memory_absent` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._memory_days` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_features` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._memory_reason` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.market_memory_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.market_memory` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.market_memory_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |

@@ -115,6 +115,15 @@ SUELOS="pipeline_heartbeat:12"
 #   macro_event 30 dias · app/external_macro.py:576
 #     DELETE FROM macro_event WHERE event_at < now() - interval '30 days'
 RETENCIONES="macro_event:event_at:30"
+# TABLAS QUE ESTAN EN EL ESPEJO (2026-08-13) Y PRODUCCION YA NO TIENE A PROPOSITO, tabla:motivo_sin_espacios. La que falte sin estar aqui
+# es ROJA (CTL1 F4): el cruce solo miraba las que estaban en los dos lados, y una tabla vaciada del todo o borrada era justo la que no
+# se veia. Las cinco de hoy son lo que dejo la migracion a particiones de agosto (286.158 filas): se volcaron y se borraron a
+# proposito (T22); sin nombrarlas, este check era ROJO en una maquina sana.
+RETIRADAS="futures_trades_realtime_unpartitioned_backup:T22_volcada_20261217
+liquidations_realtime_unpartitioned_backup:T22_volcada_20261217
+orderbook_snapshot_unpartitioned_backup:T22_volcada_20261217
+scalp_signal_snapshot_unpartitioned_backup:T22_volcada_20261217
+spot_trades_realtime_unpartitioned_backup:T22_volcada_20261217"
 
 vivo=$("$B/bin/prodsql" "SELECT 'canal_ok'" 2>/dev/null | tr -d ' ' | head -1)
 [ "$vivo" = "canal_ok" ] || { echo "NO MEDIDO: prodsql no responde"; exit 2; }
@@ -141,6 +150,16 @@ if [ -n "$ENV_SCALP" ] && [ -n "$ENV_DAILY" ] && [ "$ENV_SCALP" != "$ENV_DAILY" 
   exit 2
 fi
 
+# UNA PREGUNTA QUE FALLA NO ES UNA RESPUESTA (CTL1 F4): R se queda vacia, y al final, si no hay nada rojo, NO MEDIDO con su nombre.
+MUDAS=""
+pide() {  # <canal> <que se pregunta> <SQL> <forma de la linea>
+  local o
+  R=""
+  o=$(TODO=1 "$B/bin/$1" "$3" 2>/dev/null) || { MUDAS="$MUDAS $1:$2"; return 1; }
+  R=$(printf '%s\n' "$o" | grep -E "$4")
+  return 0
+}
+
 # valor efectivo de una variable: entorno del proceso, y si no, el default del release.
 ventana_de() {
   local v
@@ -160,7 +179,8 @@ for item in $VENTANAS; do
   # SIN VENTANA NO SE JUZGA. Suponer un valor aqui es volver a la copia a mano por la
   # puerta de atras, y ademas con un numero que nadie ha decidido.
   case "$w" in ''|*[!0-9]*) fallos="$fallos $t(sin_ventana_aplicada:$var)"; continue ;; esac
-  span=$("$B/bin/prodsql" "SELECT round(extract(epoch FROM now()-min(ts))/3600,1) FROM $t" 2>/dev/null | grep -E '^[0-9.]+$' | head -1)
+  pide prodsql "$t" "SELECT round(extract(epoch FROM now()-min(ts))/3600,1) FROM $t" '^[0-9.]+$' || continue
+  span=$R
   [ -n "$span" ] || { fallos="$fallos $t(sin_min_ts)"; continue; }
   techo=$((w + gracia))
   # Solo el TECHO condena. Estar por debajo de la ventana no es un defecto: una ventana
@@ -174,15 +194,22 @@ done
 
 for item in $SUELOS; do
   t=${item%%:*}; suelo=${item#*:}
-  n=$("$B/bin/prodsql" "SELECT count(*) FROM $t" 2>/dev/null | grep -E '^[0-9]+$' | head -1)
+  pide prodsql "$t" "SELECT count(*) FROM $t" '^[0-9]+$' || continue
+  n=$R
   [ -n "$n" ] && [ "$n" -ge "$suelo" ] || fallos="$fallos $t(${n:-?}_bajo_de_$suelo)"
 done
 
 # Barrido: prefiltro barato con reltuples, confirmacion exacta de lo que salga.
-sospechosas=$(join \
-  <("$B/bin/espejosql" "SELECT relname||' '||reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND relname !~ '_p[0-9]{8}\$' AND reltuples > 0 ORDER BY relname" 2>/dev/null | grep -E '^[a-z_]+ [0-9]+$' | sort) \
-  <("$B/bin/prodsql" "SELECT relname||' '||reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND relname !~ '_p[0-9]{8}\$' AND reltuples > 0 ORDER BY relname" 2>/dev/null | grep -E '^[a-z_]+ [0-9]+$' | sort) \
-  2>/dev/null | awk '$3 < $2*0.9 {print $1}')
+# MANDA EL ESPEJO (CTL1 F4): cada tabla suya con filas se busca en produccion, y la que no sale -ausente, vacia o sin analizar- va a la
+# confirmacion exacta. En produccion se miran tambien las particionadas (relkind p): pudo partirse despues del espejo.
+pide espejosql "lista de tablas" "SELECT relname||' '||reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND relname !~ '_p[0-9]{8}\$' AND reltuples > 0 ORDER BY relname" '^[a-z_0-9]+ [0-9]+$'
+del_espejo=$R
+pide prodsql "lista de tablas" "SELECT relname||' '||reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND relname !~ '_p[0-9]{8}\$' ORDER BY relname" '^[a-z_0-9]+ -?[0-9]+$'
+de_prod=$R
+[ -n "$del_espejo" ] || case "$MUDAS" in *"espejosql:lista"*) ;; *) MUDAS="$MUDAS espejosql:ni_una_tabla_con_filas" ;; esac
+sospechosas=""
+[ -z "$del_espejo" ] || [ -z "$de_prod" ] || sospechosas=$(awk 'NR==FNR {p[$1]=$2; next} !($1 in p) || p[$1] < $2*0.9 {print $1}' \
+  <(printf '%s\n' "$de_prod") <(printf '%s\n' "$del_espejo"))
 # EL BORRADOR DECLARADO NO PUEDE SER EL ACUSADO, Y ESTE BRAZO LO ACUSABA.
 #
 # EL HECHO, medido el 2026-09-06. K18 se puso ROJO con `macro_event(encoge_sin_declarar:33->29)`.
@@ -221,8 +248,14 @@ sospechosas=$(join \
 retenidos=""; n_retenidos=0
 for t in $sospechosas; do
   case " $VENTANAS $SUELOS " in *" $t:"*) continue ;; esac
-  a=$("$B/bin/espejosql" "SELECT count(*) FROM $t" 2>/dev/null | grep -E '^[0-9]+$' | head -1)
-  b=$("$B/bin/prodsql" "SELECT count(*) FROM $t" 2>/dev/null | grep -E '^[0-9]+$' | head -1)
+  if ! printf '%s\n' "$de_prod" | awk -v t="$t" '$1 == t {s=1} END {exit !s}'; then
+    case " ${RETIRADAS//$'\n'/ } " in *" $t:"*) ;; *) fallos="$fallos $t(ya_no_esta_en_produccion)" ;; esac
+    continue
+  fi
+  pide espejosql "$t" "SELECT count(*) FROM $t" '^[0-9]+$' || continue
+  a=$R
+  pide prodsql "$t" "SELECT count(*) FROM $t" '^[0-9]+$' || continue
+  b=$R
   [ -n "$a" ] && [ -n "$b" ] && [ "$b" -lt "$a" ] || continue
 
   ret=""
@@ -232,8 +265,10 @@ for t in $sospechosas; do
     continue
   fi
   resto=${ret#*:}; col=${resto%%:*}; dias=${resto#*:}
-  va=$("$B/bin/espejosql" "SELECT count(*) FROM $t WHERE $col >= now() - interval '$dias days'" 2>/dev/null | grep -E '^[0-9]+$' | head -1)
-  vb=$("$B/bin/prodsql"   "SELECT count(*) FROM $t WHERE $col >= now() - interval '$dias days'" 2>/dev/null | grep -E '^[0-9]+$' | head -1)
+  pide espejosql "$t" "SELECT count(*) FROM $t WHERE $col >= now() - interval '$dias days'" '^[0-9]+$' || continue
+  va=$R
+  pide prodsql "$t" "SELECT count(*) FROM $t WHERE $col >= now() - interval '$dias days'" '^[0-9]+$' || continue
+  vb=$R
   if [ -z "$va" ] || [ -z "$vb" ]; then
     fallos="$fallos $t(no_se_pudo_contar_dentro_de_la_ventana)"
   elif [ "$va" -lt 1 ]; then
@@ -246,11 +281,13 @@ for t in $sospechosas; do
   fi
 done
 
-[ -z "${fallos// /}" ] || { echo "borrado sin declarar o fuera de ventana:$fallos"; exit 1; }
+[ -z "${fallos// /}" ] || { echo "borrado sin declarar o fuera de ventana:$fallos${MUDAS:+ · y sin contestar:$MUDAS}"; exit 1; }
+[ -z "$MUDAS" ] || { echo "NO MEDIDO: no contestaron estas preguntas, asi que no se sabe si algo encoge:$MUDAS"; exit 2; }
 usadas=""
 for item in $VENTANAS; do
   t=${item%%:*}; resto=${item#*:}; var=${resto%%:*}
-  usadas="$usadas $t=$(ventana_de "$var")h"
+  case "$var" in *_DAYS) unidad=d ;; *) unidad=h ;; esac
+  usadas="$usadas $t=$(ventana_de "$var")$unidad"
 done
 printf '9 borradores declarados, 6 ventanas dentro de rango LEIDAS DE PRODUCCION (%s ), nada encoge sin declarar' "$usadas"
 [ -z "${observaciones// /}" ] || printf ' · por debajo de su regimen y NO es defecto:%s' "$observaciones"

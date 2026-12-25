@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import asyncpg
 import conftest
@@ -105,9 +106,9 @@ def test_nadie_mas_tira_una_base_con_force():
     assert con - {Path(__file__).name} == {"borra_base.py", "test_k01b_archivo.py"}
 
 
-def _fixture_entera(fixture) -> None:
+def _fixture_entera(fixture, *pide) -> None:
     """Prepara, entrega y limpia: la limpieza que lance cae aqui."""
-    g = fixture._get_wrapped_function()()
+    g = fixture._get_wrapped_function()(*pide)
     next(g)
     with pytest.raises(StopIteration):
         next(g)
@@ -125,7 +126,7 @@ def test_limpieza_de_dos_bases_tres_negativas(adm, modulo):
 def test_limpieza_de_rol_lectura_tres_negativas(adm):
     monta, _ = adm
     a = monta(3)
-    _fixture_entera(test_rol_lectura.banco)
+    _fixture_entera(test_rol_lectura.banco, SimpleNamespace(dsn=lambda: "postgresql:///origen?host=/x"))
     creada = next(o.split()[2] for o in a.ordenes if o.startswith("CREATE DATABASE"))
     assert a.borradas == [creada]
     assert sum(o.startswith("DROP ROLE") for o in a.ordenes) == 2  # la base ya no esta: sus duenos se borran

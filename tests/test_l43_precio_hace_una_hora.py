@@ -90,6 +90,9 @@ async def test_control_oi_actual_y_de_hace_24_h_ya_son_cubetas_acabadas(base):
             " VALUES ($1, $2, '5min', $3, $3, $3, $3)",
             [(T - 5 * MINUTO, PERP, 110.0), (T, PERP, 999.0), (T - dia - 5 * MINUTO, PERP, 100.0), (T - dia, PERP, 888.0)],
         )
+    await base.executemany(  # PAN-2: con el precio de cada barra, el mismo en las dos
+        "INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx)"
+        " VALUES ($1, $2, '5min', 100, 100, 100, 100, 1, 0.5, 1, 1)", [(T - 5 * MINUTO, PERP), (T - dia - 5 * MINUTO, PERP)])
     foto = await compute_snapshot(base, PERP, "BTC", T + timedelta(seconds=40), price_cutoff=T, metrics_cutoff=T)
     assert (foto["oi"], foto["oi_bybit"]) == (110.0, 110.0)
     assert foto["oi_chg_24h_pct"] == pytest.approx(10.0)

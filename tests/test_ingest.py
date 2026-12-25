@@ -246,6 +246,7 @@ class _StatefulMetricsConnection(_CycleConnection):
             "price": 101.0,
             "price_ts": datetime(2026, 8, 9, 12, 4, tzinfo=UTC),
             "price_1h": 100.0,
+            **dict.fromkeys(("velas_3m", "velas_15m", "velas_1h", "velas_24h", "velas_session"), 0),  # REV-3: sin sumas
             "oi_now": self.oi,
             "oi_ts": self.oi_ts,
             "oi_old": 100.0,
@@ -256,6 +257,8 @@ class _StatefulMetricsConnection(_CycleConnection):
             return []  # sin certificado de liquidaciones: el corte se queda en el suelo
         if "long_short_ratio" in query:
             return []  # L5b: lo ya guardado, que el latido compara con la respuesta; aqui no hay nada
+        if "liquidations_realtime" in query:
+            return []  # OJO3-02: lo que oyo el canal en directo; aqui, nada
         assert "data_gap" in query
         return []
 

@@ -99,10 +99,14 @@ def dentro(sesion: date, minutos: int = 90) -> tuple[datetime, datetime]:
     return inicio, inicio + MINUTO
 
 
+PERCENTILES = ("cvd_spot_percentile", "cvd_diff_percentile")
+
+
 def anulados(limpia: dict, r: dict, sesion: date) -> set[str]:
     """Los campos que cambian en esa fila; todo cambio tiene que ser a null o a 'sin_dato'."""
     a, b = fila(limpia, sesion), fila(r, sesion)
-    cambian = {c for c in a if a[c] != b[c]}
+    # REV-3: el orden de las demas se hace sin la sesion callada, asi que su percentil se mueve sin que nada lo anule
+    cambian = {c for c in a if a[c] != b[c] and not (c in PERCENTILES and b[c] is not None)}
     assert all(b[c] is None or b[c] == "sin_dato" for c in cambian), {c: b[c] for c in cambian}
     return cambian
 
@@ -208,8 +212,12 @@ COLUMNA = {  # alias de SESSION_QUERY -> columna de daily_session_agg
 async def test_la_tabla_es_la_de_session_query_y_la_del_esquema():
     # lo que se lee: cada CTE de SESSION_QUERY lee UNA tabla, y sus alias son columnas
     leidas: dict[str, tuple[str, ...]] = {}
-    for cuerpo in re.findall(r"\b\w+ AS \(\n(.*?)\n\)", daily_agg.SESSION_QUERY, re.S):
-        (tabla,) = re.findall(r"\bFROM (\w+)", cuerpo)
+    # CAP-6: el flujo de dos mercados va por partes; fut2v y spot suman los minutos que salen de la fila de su tabla o, corta, de orderflow
+    de = {"fut2v_minutos": "futures_trades_agg", "spot_minutos": "spot_trades_agg"}
+    for nombre, cuerpo in re.findall(r"\b(\w+) AS \(\n(.*?)\n\)", daily_agg.SESSION_QUERY, re.S):
+        if nombre.startswith(("fut2v_", "spot_")):
+            continue
+        (tabla,) = {de.get(t, t) for t in re.findall(r"\bFROM (\w+)", cuerpo)}  # REV4-N1: inst la lee dos veces (la suma y podado)
         for alias in re.findall(r"\bAS (\w+)", cuerpo):
             leidas[COLUMNA.get(alias, alias)] = (FEED_DE_TABLA[tabla],)
     assert set(leidas.values()) == {(f,) for f in FEED_DE_TABLA.values()}

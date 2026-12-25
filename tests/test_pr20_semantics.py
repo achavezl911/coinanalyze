@@ -44,10 +44,10 @@ def test_pr20_session_coverage_uses_real_dst_duration() -> None:
 
 def test_pr20_spot_absence_is_never_coalesced_to_zero() -> None:
     query = daily_agg.SESSION_QUERY
-    assert "SUM(buy_vol_usd - sell_vol_usd) AS cvd_spot" in query
+    assert "SUM(compra - venta ORDER BY ts) AS cvd_spot" in query              # CAP-6: minuto a minuto, de las dos capturas
     assert "SUM(inst_buy_usd - inst_sell_usd) AS inst_delta" in query
     assert "spot.minutes AS spot_2v_minutes" in query
-    assert "COALESCE(SUM(buy_vol_usd - sell_vol_usd),0)" not in query
+    assert "COALESCE(SUM(compra - venta" not in query
     assert "COALESCE(SUM(inst_buy_usd - inst_sell_usd),0)" not in query
 
 
@@ -72,6 +72,9 @@ def _row(minutes: int = 1440) -> dict:
     return {
         "samples": minutes, "spot_2v_minutes": minutes, "fut_2v_minutes": minutes,
         "spot_2v_seconds": minutes * 60, "fut_2v_seconds": minutes * 60,
+        "fut_2v_de_orderflow": 0,  # CAP-6: los minutos que puso orderflow_minuto
+        "inst_minutes": minutes, "inst_seconds": minutes * 60,                    # CAP-6: inst_delta, solo de nuestras filas
+        "inst_podado": False,                                                     # REV4-N1: la retencion no ha llegado a la sesion
         "oi_5m_samples": samples5, "funding_5m_samples": samples5,
         "cvd_fut": -5.0, "price_open": 100.0, "price_close": 101.0,
         "price_high": 102.0, "price_low": 99.0, "volume_usd": 1_000.0, "tx_count": 100,
@@ -86,6 +89,7 @@ async def test_pr20_partial_spot_keeps_other_complete_legs_but_spot_is_null() ->
     row = _row()
     row["spot_2v_minutes"] = 1000
     row["spot_2v_seconds"] = 1000 * 60
+    row["inst_minutes"], row["inst_seconds"] = 1000, 1000 * 60
     conn = _SessionConn(row)
     assert await daily_agg.compute_session(conn, "BTCUSDT_PERP.A", "BTC", date(2026, 8, 10))
     args = conn.executed[0][1]
@@ -113,6 +117,7 @@ class _MissingPriceConn:
     async def fetchrow(self, _query, *_args):
         return {
             "price": None, "price_ts": None, "price_1h": None,
+            **dict.fromkeys(("velas_3m", "velas_15m", "velas_1h", "velas_24h", "velas_session"), 0),  # REV-3: sin sumas
             "oi_now": None, "oi_ts": None, "oi_old": None,
         }
 

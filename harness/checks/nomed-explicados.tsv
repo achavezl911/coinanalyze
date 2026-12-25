@@ -1,0 +1,11 @@
+# vigia143, clave sin_medir (CER-2) · checks que llevan noches sin medir y ya tienen su tarea. check<TAB>tarea<TAB>hasta (AAAA-MM-DD)<TAB>razon.
+# Las mismas reglas que rojos-explicados.tsv: el nombre entero que da verify; hasta, la ultima noche que explica; pasada, el aviso sale. Una
+# linea sin los cuatro campos no explica nada. La lleva el operador, a mano y con su PR. Un check que no se puede medir si no ocurre algo
+# no va aqui por el aviso del vigia: lo dice el (SIN OCASION). Pero puerta72 (CTL1 F1) si pide su linea a TODO el que acabe tres noches
+# sin veredicto, tambien a ese: sin ella la condicion 9 no se puede contestar.
+K92-el-minuto-que-miente	CER2	2027-01-05	hacen falta 7 minutos con una parada de coinalyze-ws en los 7 ultimos dias y ha habido menos (SIN OCASION); el 22-12 aun faltaban columnas en el esquema
+K92b-el-minuto-que-miente-en-futuros	CER2	2027-01-05	lo mismo que K92 con las paradas de coinalyze-scalp: menos de las 7 que hacen falta; corre desde el 24-12
+K109-lo-pintado-es-lo-servido	CER2	2027-01-05	ninguna ventana de SOL 5m contado traia todo lo que la vista tiene que ensenar (SIN VISTA, 23 y 24-12) y el 22-12 no habia dato en la ventana fija: desde CER-2 mira la que menos le falta
+K119-la-sombra-es-el-estudio	CER2	2026-12-29	la noche no veia su muestra: entra en DATOS con CER-2
+K123-el-espacio-de-varios-graficos	CER2	2026-12-29	nginx rechazaba peticiones de la propia pagina y dos graficos no se pintaban: curado en tren9 (MED6-03); si sigue sin medir, hay otra causa
+K128-despliegue-sin-hueco	CER2	2027-01-05	los ultimos despliegues reiniciaron los dos colectores: solo se juzga uno que deje vivo a orderflow o a libro (SIN OCASION)

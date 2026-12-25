@@ -86,8 +86,8 @@
             <select id="sel-sesion" aria-label="Sesión">
               <option value="dia">Día UTC · 00:00–24:00Z</option>
               <option value="asia">Asia · 00:00–08:00Z</option>
-              <option value="europa">Europa · 07:00–16:00Z</option>
-              <option value="eeuu">EE.UU. · 13:30–20:00Z</option>
+              <option value="europa">Europa · 08:00–17:00 de Londres</option>
+              <option value="eeuu">EE.UU. · 09:30–16:00 de Nueva York</option>
               <option value="propia">propia…</option>
             </select></label>
           <span class="mando" id="sesion-propia" hidden>
@@ -267,8 +267,10 @@
         rellenan.
       </p>
       <p>
-        <b>Las sesiones</b>: el día UTC por omisión (el mercado no cierra); Asia, Europa, EE.UU. o una propia, todas
-        en UTC. Una sesión que cruza la medianoche es UNA sesión. Perfil y VWAP llegan, como mucho, a las 7 últimas
+        <b>Las sesiones</b>: el día UTC por omisión (el mercado no cierra); Asia (00:00–08:00 UTC: de 09:00 a 17:00
+        en Tokio, que no cambia de hora), Europa (08:00–17:00 de Londres), EE.UU. (09:30–16:00 de Nueva York) o una propia
+        en UTC. Europa y EE.UU. llevan el cambio de hora de cada fecha, y sus horas se escriben aquí en UTC. Los festivos y las medias
+        jornadas de la bolsa no se distinguen: llevan las horas de un día normal. Una sesión que cruza la medianoche es UNA sesión. Perfil y VWAP llegan, como mucho, a las 7 últimas
         sesiones: es el tope de la ruta (más días tardan más de 5 s en el servidor). <b>El TPO</b> (perfil de
         mercado): una letra por cada media hora que tocó cada nivel (A = la primera de la sesión; tras la Z, a-v),
         con <span class="muestra va"></span> su value area del 70 % de los TPO, <span class="muestra ib"></span> el

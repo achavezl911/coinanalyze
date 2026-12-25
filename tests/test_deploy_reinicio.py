@@ -22,6 +22,7 @@ import pytest
 from test_deploy_wrapper import (
     NUEVO,
     PG_DUMP_BUENO,
+    PSQL_ENTERO,
     ROOT,
     VIEJO,
     _banco,
@@ -44,7 +45,7 @@ for a in "$@"; do
   case "$a" in
     --job-mode=ignore-requirements|--job-mode=ignore-dependencies) modo=ignora ;;
     --quiet) callado=1 ;;
-    --job-mode=*) ;;
+    --job-mode=*|--no-block) ;;
     *) args+=("$a") ;;
   esac
 done
@@ -160,7 +161,7 @@ def _banco_r1(tmp_path: Path, cambios: dict[str, str], **kw) -> dict:
     b = _banco(tmp_path, **kw)
     sb = b["sb"]
     _x(sb / "bin" / "systemctl", SYSTEMCTL)
-    _x(sb / "bin" / "psql", '#!/bin/sh\necho "$*" >> "$SB/psql.log"\necho 0\n')
+    _x(sb / "bin" / "psql", f'#!/bin/sh\n{PSQL_ENTERO}echo "$*" >> "$SB/psql.log"\necho 0\n')
     for u in PARTOF:
         (sb / "units" / f"{u}.service").write_text("PartOf=coinalyze-api.service\n", encoding="utf-8")
     _arbol(b["app"] / "releases" / VIEJO, {})

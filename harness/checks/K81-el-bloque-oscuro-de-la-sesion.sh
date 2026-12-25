@@ -140,12 +140,25 @@
 #       suyas: lo que la poda se llevo no se juzga. Margenes, los de scripts/sesiones_repone.py: precio 0,05 %, volumen 1 %, CVD 1 %
 #       del volumen, interes abierto 0,5 %; funding, 0,00001 puntos. Si repone-sesiones arreglo la sesion y sus velas siguen cortas,
 #       sale aqui hasta que se reparen las velas: es verdad que no sale de ellas.
+#       CAP-6 · Y cvd_fut_2v_usd, que no sale de ninguna vela: contra la suma de los minutos de la OTRA captura (orderflow_minuto, Binance y
+#       Bybit), en las siete ultimas de esas sesiones y con margen del 1 % de lo que negociaron las dos. La cuenta de segundos no lo ve: el
+#       2026-12-19 tenia el 99,5 % de los suyos y le faltaba el 5 % del volumen de Binance. Por lo mismo no se juzga por segundos la suma de
+#       orderflow: solo si sus horas estan sumadas y los minutos que no prueba enteros llevan como mucho el 1 % del volumen (por las velas),
+#       que es la regla de repone-sesiones --flujo. La prueba es la de app/minuto_entero.py (oido_sql), la misma con la que se suma y se
+#       repone: un 60 con el minuto siguiente cortado no vale. Las que no juzga las DICE. Se apaga con coin-op
+#       repone-sesiones --flujo.
 #
 # Se comprueba con: bash harness/checks/K81-el-bloque-oscuro-de-la-sesion.sh
 
 set -u
 B=/srv/coinanalyze/harness
 . "$B/env"
+
+REPO=/srv/coinanalyze/repo
+PY="$REPO/.venv/bin/python"
+OIDO=$(cd "$REPO" && "$PY" -c 'from app.minuto_entero import FUTUROS, oido_sql
+print(oido_sql("left(j.symbol, 3)", FUTUROS, "j.ini", "j.fin"))') && [ -n "$OIDO" ] || {
+  echo "NO MEDIDO: sin la prueba de orderflow de $REPO/app/minuto_entero.py ($PY) no se juzga cvd_fut_2v_usd"; exit 2; }
 
 SERIE=$("$B/bin/prodsql" "
 WITH s AS (
@@ -166,6 +179,13 @@ WITH s AS (
 ), f AS (
   SELECT j.symbol, j.session_date, count(*) AS n, avg(k.fr_close) AS media
   FROM j JOIN funding_rate k ON k.symbol=j.symbol AND k.interval='5min' AND k.ts >= j.ini AND k.ts < j.fin GROUP BY 1, 2
+), x AS (
+  SELECT j.symbol, j.session_date, coalesce(o.n = 2 * j.minutos AND (o.sin = 0 OR o.sin <= 0.01 * o.velas), false) AS entera, o.cvd, o.vol
+  FROM j, LATERAL (SELECT sum(q.n) AS n, sum(q.cvd) AS cvd, sum(q.vol) AS vol, sum(k.volume * k.close) AS velas,
+                          sum(CASE WHEN q.seg = 60 THEN 0 ELSE coalesce(k.volume * k.close, 'infinity') END) AS sin
+                     FROM (SELECT ts, min(seg) AS seg, count(*) AS n, sum(compra - venta) AS cvd, sum(compra + venta) AS vol FROM ($OIDO) q0 GROUP BY ts) q
+                     LEFT JOIN ohlcv k ON k.symbol = j.symbol AND k.interval = '1min' AND k.ts = q.ts AND k.ts >= j.ini AND k.ts < j.fin) o
+  WHERE j.session_date >= (now() AT TIME ZONE 'America/New_York' - interval '9 hours 30 minutes')::date - 8
 ), malas AS (
   SELECT j.session_date, left(j.symbol, 3) AS activo, concat_ws(',',
     CASE WHEN v.n >= greatest(j.futures_ohlcv_minutes, 0.95 * j.minutos) THEN nullif(concat_ws(',',
@@ -178,30 +198,42 @@ WITH s AS (
     CASE WHEN i.n >= greatest(j.oi_5m_samples, 0.95 * j.minutos / 5) THEN nullif(concat_ws(',',
       CASE WHEN abs(j.oi_open - i.o) > 0.005 * i.o THEN 'oi_open' END,
       CASE WHEN abs(j.oi_close - i.c) > 0.005 * i.c THEN 'oi_close' END), '') END,
-    CASE WHEN f.n >= greatest(j.funding_5m_samples, 0.95 * j.minutos / 5) AND abs(j.fr_avg - f.media) > 0.00001 THEN 'fr_avg' END) AS campos
+    CASE WHEN f.n >= greatest(j.funding_5m_samples, 0.95 * j.minutos / 5) AND abs(j.fr_avg - f.media) > 0.00001 THEN 'fr_avg' END,
+    CASE WHEN x.entera AND abs(j.cvd_fut_2v_usd - x.cvd) > 0.01 * x.vol THEN 'cvd_fut_2v_usd' END) AS campos
   FROM j LEFT JOIN v USING (symbol, session_date) LEFT JOIN i USING (symbol, session_date) LEFT JOIN f USING (symbol, session_date)
+         LEFT JOIN x USING (symbol, session_date)
 )
 SELECT (SELECT count(*) FROM s WHERE vieja), (SELECT count(*) FROM s WHERE NOT vieja), (SELECT max(session_date) FROM s WHERE vieja),
        (SELECT count(*) FROM malas WHERE campos <> ''),
        (SELECT string_agg(session_date || '/' || activo || ':' || campos, ';' ORDER BY session_date, activo)
-          FROM (SELECT * FROM malas WHERE campos <> '' ORDER BY session_date, activo LIMIT 6) x)
+          FROM (SELECT * FROM malas WHERE campos <> '' ORDER BY session_date, activo LIMIT 6) x),
+       (SELECT string_agg(x.session_date || '/' || left(x.symbol, 3) || CASE WHEN x.entera THEN ':sin_cifra' ELSE '' END, ',' ORDER BY x.session_date, x.symbol)
+          FROM x JOIN j USING (symbol, session_date) WHERE NOT x.entera OR j.cvd_fut_2v_usd IS NULL)
 " 2>/dev/null) || { rc=$?; echo "NO MEDIDO (CANAL): prodsql no contesto a la serie de sesiones (rc=$rc). NO es una poblacion vacia: es que no se pudo preguntar."; exit 2; }
 SERIE=$(printf '%s\n' "$SERIE" | tr -d ' ' | head -1)
-[ "$(printf '%s' "$SERIE" | tr -cd '|' | wc -c)" = "4" ] || {
+[ "$(printf '%s' "$SERIE" | tr -cd '|' | wc -c)" = "5" ] || {
   echo "NO MEDIDO: 140 no contesto a la serie de sesiones: $(printf '%s' "$SERIE" | head -c 120)"
   exit 2
 }
-IFS='|' read -r VIEJAS NUEVAS HASTA_VIEJA N_MALAS MALAS <<EOF
+IFS='|' read -r VIEJAS NUEVAS HASTA_VIEJA N_MALAS MALAS SIN_JUZGAR <<EOF
 $SERIE
 EOF
 F_SERIE=""
 [ "$VIEJAS" -gt 0 ] && [ "$NUEVAS" -gt 0 ] &&
   F_SERIE="daily_session_agg junta DOS definiciones: $VIEJAS filas del dia UTC -hasta la sesion $HASTA_VIEJA, sin version- con $NUEVAS de la sesion de Nueva York; se rehacen con coin-op repone-sesiones"
 [ "$N_MALAS" -gt 0 ] &&
-  F_SERIE="${F_SERIE:+$F_SERIE · }$N_MALAS sesiones con cifras que no salen de las velas, el interes abierto o el funding que aun guardamos; las primeras: $MALAS"
+  F_SERIE="${F_SERIE:+$F_SERIE · }$N_MALAS sesiones con cifras que no salen de las velas, el interes abierto, el funding o el order flow que aun guardamos; las primeras: $MALAS"
+
+F_SIN=""
+[ -n "$SIN_JUZGAR" ] && F_SIN=" · cvd_fut_2v_usd SIN JUZGAR contra el order flow (no lo prueba entero, o no hay cifra guardada): $SIN_JUZGAR"
 
 # EL FOCO son las posiciones del reparto de daily_agg.py:302-308 respecto del cierre de sesion
 # (latest_closed_session_date, daily_agg.py:45-49): offset 0 se reescribe, offset 2 ya no.
+# LAS TRES MONEDAS DEL PLAN, por su nombre (CTL1 F7): «el bloque esta en todas las filas que hay» es verdad aunque falte la de SOL, y
+# aunque no haya ninguna. La que falta en la congelada ya no la escribe nadie; en la viva se le dan DOS HORAS desde que cerro, que
+# es la pasada siguiente de daily (la misma espera que harness/bin/puerta72, VEZ_DIA_S).
+MONEDAS="('BTCUSDT_PERP.A'),('ETHUSDT_PERP.A'),('SOLUSDT_PERP.A')"
+N_MONEDAS=3
 SALIDA=$("$B/bin/prodsql" "
 WITH cierre AS (
   SELECT CASE WHEN (now() AT TIME ZONE 'America/New_York')::time >= time '09:30'
@@ -216,11 +248,14 @@ WITH cierre AS (
          (f.sd - 1 + time '09:30') AT TIME ZONE 'America/New_York' AS ini,
          (f.sd     + time '09:30') AT TIME ZONE 'America/New_York' AS fin
   FROM foco f
+), plan(symbol) AS (VALUES $MONEDAS
 ), juicio AS (
   SELECT a.off, a.sd, a.fin,
+         (SELECT string_agg(left(p.symbol, 3), ',' ORDER BY p.symbol) FROM plan p WHERE NOT EXISTS (
+            SELECT 1 FROM daily_session_agg d WHERE d.session_date=a.sd AND d.symbol=p.symbol)) AS faltan,
          (c.desde <= a.ini AND c.hasta >= a.fin)::int AS cubre,
-         (SELECT count(*) FROM daily_session_agg d WHERE d.session_date=a.sd) AS filas,
-         (SELECT count(d.long_liq_usd) FROM daily_session_agg d WHERE d.session_date=a.sd) AS bloque,
+         (SELECT count(*) FROM daily_session_agg d JOIN plan USING (symbol) WHERE d.session_date=a.sd) AS filas,
+         (SELECT count(d.long_liq_usd) FROM daily_session_agg d JOIN plan USING (symbol) WHERE d.session_date=a.sd) AS bloque,
          coalesce((SELECT (max(d.updated_at) >= a.fin)::int FROM daily_session_agg d
                    WHERE d.session_date=a.sd), 0) AS visto
   FROM arcos a, crudo c
@@ -241,17 +276,19 @@ SELECT (SELECT l FROM cierre),
                  FROM daily_session_agg WHERE liquidation_source_start_at IS NOT NULL), '-'),
        (SELECT count(DISTINCT session_date) FROM daily_session_agg
           WHERE long_liq_usd IS NOT NULL
-            AND session_date > (SELECT l FROM cierre) - 13)
+            AND session_date > (SELECT l FROM cierre) - 13),
+       (SELECT coalesce(faltan, '-') FROM juicio WHERE off=0), (SELECT coalesce(faltan, '-') FROM juicio WHERE off=2),
+       (SELECT (now() - fin > interval '2 hours')::int FROM juicio WHERE off=0)
 " 2>/dev/null) || { rc=$?; echo "NO MEDIDO (CANAL): prodsql no contesto (rc=$rc). NO es una poblacion vacia: es que no se pudo preguntar."; exit 2; }
 # El rc del canal moria en la tuberia; ahora se captura crudo y se filtra sobre la variable.
 SALIDA=$(printf '%s\n' "$SALIDA" | tr -d ' ' | head -1)
 
-[ "$(printf '%s' "$SALIDA" | tr -cd '|' | wc -c)" = "12" ] || {
+[ "$(printf '%s' "$SALIDA" | tr -cd '|' | wc -c)" = "15" ] || {
   echo "NO MEDIDO: 140 no contesto al foco de sesiones: $(printf '%s' "$SALIDA" | head -c 120)"
   exit 2
 }
 IFS='|' read -r L S0_CUBRE S0_FILAS S0_BLOQUE S0_VISTO S2 S2_CUBRE S2_FILAS S2_BLOQUE \
-                SIN_PROC_VIVAS DEUDA_PARADA VENTANA CORPUS <<EOF
+                SIN_PROC_VIVAS DEUDA_PARADA VENTANA CORPUS S0_FALTAN S2_FALTAN S0_TARDE <<EOF
 $SALIDA
 EOF
 # INFORMATIVO Y NO GATEADO: cuantas de las 13 sesiones que daily_agg mira -- las 12 congeladas
@@ -261,18 +298,21 @@ CORPUS=" · CORPUS: $CORPUS de las 13 sesiones del backfill conservan su bloque"
 
 # --- C · sin inventario externo no hay nada que exigir.
 [ "$S0_CUBRE" = 1 ] || [ "$S2_CUBRE" = 1 ] || {
-  [ -n "$F_SERIE" ] && { echo "ROJO: $F_SERIE"; exit 1; }
-  echo "NO MEDIDO: la tabla cruda liquidations no cubre entero el arco -09:30 NY a 09:30 NY- ni de la sesion viva ($L) ni de la recien congelada ($S2). Sin inventario externo no hay nada que exigir, y contar sobre el conjunto que sobrevive seria medir el sujeto contra si mismo"
+  [ -n "$F_SERIE" ] && { echo "ROJO: $F_SERIE$F_SIN"; exit 1; }
+  echo "NO MEDIDO: la tabla cruda liquidations no cubre entero el arco -09:30 NY a 09:30 NY- ni de la sesion viva ($L) ni de la recien congelada ($S2). Sin inventario externo no hay nada que exigir, y contar sobre el conjunto que sobrevive seria medir el sujeto contra si mismo$F_SIN"
   exit 2
 }
 
 # El texto del VERDE se compone SOLO con los brazos que de verdad se juzgaron. Un brazo que
 # no tuvo sujeto se DECLARA; afirmar de el que paso seria decir algo que no se midio.
-FALLOS=""; DECLARA=""; VERDES=""; JUZGADO=0
+FALLOS=""; DECLARA="$F_SIN"; VERDES=""; JUZGADO=0
 
 # --- A1 · el mecanismo vivo. Control positivo: con el diseno actual esto SIEMPRE esta cubierto.
 if [ "$S0_CUBRE" = 1 ]; then
-  if [ "$S0_FILAS" = 0 ] || [ "$S0_VISTO" = 0 ]; then
+  if [ "$S0_FALTAN" != - ] && { [ "$S0_TARDE" = 1 ] || [ "$S0_VISTO" = 1 ]; }; then
+    JUZGADO=1
+    FALLOS="la sesion VIVA ($L, offset 0) tiene fila de $S0_FILAS de las $N_MONEDAS monedas: falta $S0_FALTAN, y daily ya la visito o lleva mas de 2 h sin hacerlo"
+  elif [ "$S0_FILAS" = 0 ] || [ "$S0_VISTO" = 0 ]; then
     DECLARA="${DECLARA} · A1 NO JUZGADO: la pasada horaria de daily aun no ha visitado la sesion viva ($L) desde que cerro"
   else
     JUZGADO=1
@@ -301,8 +341,9 @@ esac
 
 # --- A2 · la permanencia. Lo que esta sesion tenga ya no lo cambia nadie.
 if [ "$S2_CUBRE" = 1 ] && [[ "$S2" > "2026-08-13" ]]; then
-  if [ "$S2_FILAS" = 0 ]; then
-    DECLARA="${DECLARA} · A2 NO JUZGADO: la sesion recien congelada ($S2) no tiene ninguna fila"
+  if [ "$S2_FALTAN" != - ]; then
+    JUZGADO=1
+    FALLOS="${FALLOS:+$FALLOS · }la sesion recien congelada ($S2) tiene fila de $S2_FILAS de las $N_MONEDAS monedas: falta $S2_FALTAN, y ya no la escribe nadie"
   else
     JUZGADO=1
     if [ "$S2_BLOQUE" = "$S2_FILAS" ]; then

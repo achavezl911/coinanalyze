@@ -83,7 +83,8 @@ def test_distribution_setup_becomes_primary_and_active():
         "cvd_spot_24h": -10_000_000,
     }
     daily = [
-        {"cvd_spot_usd": -i * 1_000_000, "cumulative_spot": -i * 1_000_000} for i in range(1, 7)
+        {"session_date": date(2026, 6, i), "cvd_spot_usd": -i * 1_000_000, "cumulative_spot": -i * 1_000_000}
+        for i in range(1, 7)
     ]
     result = evaluate_setups(snapshot, daily)
     assert result["primary"]["id"] == "A"
@@ -96,7 +97,9 @@ def test_empty_daily_context_is_supported():
     result = evaluate_setups({}, [])
     assert result["daily_streak"] is None and result["daily_slope"] is None  # LR7: sin sesiones no es «plano»
     assert len(result["setups"]) == 5
-    assert all(setup["confidence"] == 0 for setup in result["setups"])
+    # TAB-1: sin nada medido no hay confianza 0, ni un setup principal elegido al azar
+    assert all(setup["confidence"] is None and setup["missing"] == [] and setup["sin_dato"] for setup in result["setups"])
+    assert result["primary"] is None
 
 
 def _daily_rows(last_spot: float, falling_price: bool) -> list[dict]:
@@ -214,7 +217,7 @@ def test_market_memory_returns_distinct_historical_analogs_without_calling_them_
         close = 100 + index * 0.08 + cycle * 0.18
         rows.append(
             {
-                "date": f"d{index:03d}",
+                "date": date(2026, 1, 1) + timedelta(days=index),
                 "open": close * 0.998,
                 "high": close * 1.015,
                 "low": close * 0.985,
@@ -234,10 +237,8 @@ def test_market_memory_requires_enough_daily_history():
     assert market_memory_read([])["available"] is False
 def test_pr20_v7_setup_slope_does_not_reconnect_cumulative_segments() -> None:
     rows = [
-        {"cvd_spot_usd": 1.0, "cumulative_spot": 100.0},
-        {"cvd_spot_usd": 1.0, "cumulative_spot": None},
-        {"cvd_spot_usd": 1.0, "cumulative_spot": -10.0},
-        {"cvd_spot_usd": 1.0, "cumulative_spot": -5.0},
+        {"session_date": date(2026, 6, 1 + i), "cvd_spot_usd": 1.0, "cumulative_spot": acumulado}
+        for i, acumulado in enumerate((100.0, None, -10.0, -5.0))
     ]
     result = evaluate_setups({}, rows)
     assert result["daily_slope"] == 5.0

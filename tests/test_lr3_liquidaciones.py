@@ -349,5 +349,6 @@ async def test_la_ruta_y_el_bot_dicen_el_minimo_como_minimo(conn) -> None:
 def test_las_cotas_copiadas_son_las_de_su_dueno() -> None:
     """liq_escucha las copia para no meter el colector ni scalp_logic en sus imports; si el dueno cambia, cae aqui."""
     assert liq_escucha.FUENTE_CANAL_MUDO == liq_canal_mudo.FUENTE
-    assert timedelta(seconds=scalp_logic.COLLECTOR_THRESHOLDS["scalp"][1]) == liq_escucha.LIQ_VIGENCIA
+    # LIQ_VIGENCIA ya no es copia: scalp_logic la lee de aqui (PAN-4: el limite del latido es el de healthz y es otro)
+    assert timedelta(seconds=120) == liq_escucha.LIQ_VIGENCIA
     assert scalp_collector.LIQ_OUTAGE_TOPE == liq_escucha.LIQ_CORTE_SIN_DECLARAR

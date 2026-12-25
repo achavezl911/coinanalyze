@@ -141,8 +141,8 @@ async def nueva(c, symbol: str, sesion: date, version: int | None = None, **otro
     minutos = int((fin - ini) / MIN)
     cuentas = {} if version is None else {
         "session_coverage_version": version, "session_expected_minutes": minutos, "session_expected_5m_samples": minutos // 5,
-        "futures_ohlcv_minutes": minutos, "spot_2v_minutes": minutos, "cvd_fut_2v_minutes": minutos, "oi_5m_samples": minutos // 5,
-        "funding_5m_samples": minutos // 5, "updated_at": fin + timedelta(hours=1), "cvd_fut_2v_usd": 5.5e7 / 7}
+        "futures_ohlcv_minutes": minutos, "spot_2v_minutes": minutos, "inst_2v_minutes": minutos, "cvd_fut_2v_minutes": minutos,
+        "oi_5m_samples": minutos // 5, "funding_5m_samples": minutos // 5, "updated_at": fin + timedelta(hours=1), "cvd_fut_2v_usd": 5.5e7 / 7}
     await inserta(c, symbol, sesion, **({
         **cifras(symbol, ini, fin), "oi_open": oi[0][1], "oi_close": oi[-1][4], "oi_high": max(b[2] for b in oi),
         "oi_low": min(b[3] for b in oi), "fr_avg": 0.0036589375, "cvd_spot_usd": 1.3e7 / 9, "inst_delta_usd": 7e6 / 11, "tx_count": 1234,

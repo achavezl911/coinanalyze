@@ -8,7 +8,7 @@
 // Barra global: fuentes vivas, mayor latencia y ultimo error de endpoint.
 function renderGlobalBar(health) {
   const services = safeArray(health.services);
-  const sanos = services.filter(s => s.status === 'ok').length;
+  const sanos = services.filter(s => latidoDe(s, health).vive).length;
   const fuentes = $('live-sources');
   if (fuentes) {
     fuentes.textContent = `Fuentes ${sanos}/${services.length || 0}`;
@@ -31,7 +31,7 @@ function renderGlobalBar(health) {
     const ultimo = lastEndpointError();
     err.textContent = ultimo ? `Error: ${ultimo.path.split('?')[0]}${ultimo.count > 1 ? ` (+${ultimo.count - 1})` : ''}` : 'Sin errores';
     err.className = `live-pill ${ultimo ? 'estado-malo' : 'neutral'}`;
-    err.title = ultimo ? `${ultimo.path} — ${ultimo.message}` : 'Ningún endpoint ha fallado';
+    err.title = ultimo ? `${ultimo.path} — ${ultimo.message}, desde las ${horaUTC(ultimo.desde)}` : 'Ningún endpoint ha fallado';
   }
 }
 
@@ -352,7 +352,7 @@ function textoEn(id, texto, clase) {
 
 // Un hueco NO es un cero. Cuando una celda no tiene dato se pinta vacia y se marca, para que
 // nadie la lea como «ese dia no se pago funding»: no se midio, que es otra cosa.
-function celdaHeat(valor, escala, sufijo, factor) {
+function celdaHeat(valor, escala, sufijo, factor, coste = false) {
   const div = document.createElement('div');
   div.className = 'heat-celda';
   if (valor === null || valor === undefined || valor.pct_8h === undefined && valor.chg_pct === undefined) {
@@ -363,9 +363,10 @@ function celdaHeat(valor, escala, sufijo, factor) {
   }
   const v = valor.pct_8h !== undefined ? valor.pct_8h : valor.chg_pct;
   const f = escala > 0 ? Math.max(-1, Math.min(1, v / escala)) : 0;
-  div.style.background = f >= 0
-    ? `rgba(47,213,138,${(0.10 + 0.55 * f).toFixed(3)})`
-    : `rgba(255,105,120,${(0.10 + 0.55 * -f).toFixed(3)})`;
+  // `coste`: en el funding lo positivo lo pagan los largos, y va en rojo como en el resto de las paginas (claseFunding).
+  div.style.background = (coste ? f <= 0 : f >= 0)
+    ? `rgba(47,213,138,${(0.10 + 0.55 * Math.abs(f)).toFixed(3)})`
+    : `rgba(255,105,120,${(0.10 + 0.55 * Math.abs(f)).toFixed(3)})`;
   // Se PINTA escalado -el FUNDING en milesimas de % por 8 h; el de OI entra con factor 1 y no
   // se escala- para que quepan pocos caracteres. El dato no cambia: el `title` lleva el valor
   // crudo con su unidad.
@@ -394,7 +395,7 @@ function celdaHeat(valor, escala, sufijo, factor) {
   return div;
 }
 
-function pintaHeat(idCaja, filas, simbolos, campo, sufijo, factor) {
+function pintaHeat(idCaja, filas, simbolos, campo, sufijo, factor, coste = false) {
   const caja = $(idCaja);
   if (!caja) return { vacias: 0, total: 0 };
   caja.replaceChildren();
@@ -442,13 +443,15 @@ function pintaHeat(idCaja, filas, simbolos, campo, sufijo, factor) {
       total++;
       const v = f.valores[s];
       if (!v) vacias++;
-      tabla.append(celdaHeat(v, escala, sufijo, factor));
+      tabla.append(celdaHeat(v, escala, sufijo, factor, coste));
     }
   }
   caja.append(tabla);
   return { vacias, total };
 }
 
+// La tasa se pinta con 5 decimales: si asi sale 0, al lado no va un pagador (REV-2). La ruta ya lo hace con sus 6.
+function quienPaga(c) { return c.por_8h !== null && Number(c.por_8h.toFixed(5)) === 0 ? 'no paga nadie' : c.quien_paga; }
 
 function renderCarry(m) {
   if (!m || !m.coste) return;
@@ -465,7 +468,7 @@ function renderCarry(m) {
       cel(c.a_7d === null ? '—' : `${c.a_7d.toFixed(3)} %`);
       cel(c.a_30d === null ? '—' : `${c.a_30d.toFixed(3)} %`, 'carry-destacado');
       cel(c.anual === null ? '—' : `${c.anual.toFixed(2)} %`);
-      cel(c.quien_paga);
+      cel(quienPaga(c));
       cel(String(c.dias_promediados));
       cuerpo.append(tr);
     }
@@ -479,20 +482,20 @@ function renderCarry(m) {
   const simbolos = m.simbolos || [];
   // MILESIMAS DE % POR 8 H, y rotulado en el encabezado, en la ventana y en cada celda.
   const f = pintaHeat('heat-funding', m.funding_por_dia || [], simbolos, 'pct_8h',
-                      ' % por 8 h', 1000);
+                      ' % por 8 h', 1000, true);
   textoEn('heat-funding-sub', `milésimas de % por 8 h · ${servido}`);
   textoEn('heat-funding-note',
     `Cada celda es el funding medio del día en MILÉSIMAS DE % POR PERÍODO DE 8 H: «6.74» son `
     + `0.00674 %. «≈0» es un valor distinto de cero que redondea a cero, no un cero. `
     + `El valor crudo está en el título de cada celda. `
     + `${f.total - f.vacias} de ${f.total} celdas con dato; `
-    + `${f.vacias} sin medir, y van vacías —no a cero—. Verde: pagan los largos.`);
+    + `${f.vacias} sin medir, y van vacías —no a cero—. Rojo: pagan los largos.`);
 
   // El de OI NO se escala: sus valores ya son cortos y estan en % de verdad.
   const o = pintaHeat('heat-oi', m.oi_por_dia || [], simbolos, 'chg_pct', ' %', 1);
-  textoEn('heat-oi-sub', `% de cambio · ${servido}`);
+  textoEn('heat-oi-sub', `% de cambio, en monedas · ${servido}`);
   textoEn('heat-oi-note',
-    `Cambio de apertura a cierre de sesión. ${o.total - o.vacias} de ${o.total} celdas con dato; `
+    `Cambio en monedas, del cierre de la sesión anterior al de esta. ${o.total - o.vacias} de ${o.total} celdas con dato; `
     + `${o.vacias} sin medir. Verde: se montan posiciones.`);
 }
 
@@ -512,7 +515,7 @@ function renderLiqPrecio(mapa) {
   // LA VENTANA QUE SIRVE, no la que se pidio: el diseño hablaba de 24 h y la ruta sirve 180
   // min. Ademas `liquidations_realtime` solo guarda 12.2 h, asi que rotular «24 h» seria
   // falso por partida doble. Se rotula lo que llega.
-  textoEn('heat-liq-sub', ventana ? `últimas ${ventana} min · precio ${money(asNumber(mapa.current_price), 0)}`
+  textoEn('heat-liq-sub', ventana ? `últimas ${ventana} min · precio ${nivel(mapa.current_price)}`
                                   : 'ventana declarada por la ruta');
   // «Sin liquidaciones» SOLO con el feed escuchado toda la ventana (feed_alive, A4): con el
   // colector caido o reconectado dentro, no haber filas es no saber, y se dice por que.
@@ -579,7 +582,7 @@ function renderPortada(res, matriz) {
   const nombre = (TRAMO_NOMBRE[v.estructura] || [String(v.estructura || 'Sin dato'), 'neutral']);
   textoEn('portada-veredicto', nombre[0], `zone-verdict ${nombre[1]}`);
   const w = res.ventana || {};
-  textoEn('portada-ventana', `${w.desde || '—'} → ${w.hasta || '—'}`
+  textoEn('portada-ventana', `${fechaUTC(w.desde)} → ${fechaUTC(w.hasta)}`
     + (res.fin_abierto ? ' · fin abierto' : ' · fin fijo'));
   // EL DENOMINADOR VA ARRIBA, no en una nota: «5 de 6» y «3 de 6» son veredictos distintos.
   textoEn('portada-porque', `Votaron ${votan} de ${pruebas.length} pruebas. ${v.porque || ''}`);
@@ -597,7 +600,7 @@ function renderPortada(res, matriz) {
   textoEn('portada-carry', !c || c.a_30d === null ? 'NO MEDIDO' : `${c.a_30d.toFixed(3)} %`, 'portada-valor');
   textoEn('portada-carry-pie', !c || c.a_30d === null
     ? 'sin días medidos de funding'
-    : `${c.quien_paga} · ${c.por_8h.toFixed(5)} % por 8 h sobre ${c.dias_promediados} días`);
+    : `${quienPaga(c)} · ${c.por_8h.toFixed(5)} % por 8 h sobre ${c.dias_promediados} días`);
 
   textoEn('portada-liq', liq.cifra ? liq.cifra.split(' sobre ')[0] : 'NO MEDIDO', 'portada-valor');
   textoEn('portada-liq-pie', liq.cifra ? liq.cifra.split(' sobre ').slice(1).join(' sobre ') : '');
@@ -610,9 +613,9 @@ function renderPortada(res, matriz) {
   textoEn('portada-honestidad',
     (v.no_es_prediccion || '')
     + (mudas.length
-        ? ` · ${mudas.length} de ${pruebas.length} prueba(s) NO se pudieron medir: `
+        ? ` · ${mudas.length} de ${pruebas.length} prueba(s) no votan: `
           + mudas.map(p => `${p.prueba.replace(/_/g, ' ')} (${p.no_vota_porque || 'sin motivo declarado'})`).join(' · ')
-        : ' · las ' + pruebas.length + ' pruebas se pudieron medir.'));
+        : ' · votan las ' + pruebas.length + ' pruebas.'));
 }
 
 // ---------------- Que estructura estaba ocurriendo en un tramo ----------------
@@ -671,7 +674,7 @@ function renderTramo(res) {
   tramoLinea(card, `zone-verdict ${cls}`, nombre);
   // `fin_abierto` viene en la RAIZ de la respuesta, no dentro de `ventana`. Leerlo del sitio
   // equivocado no rompe nada: simplemente el aviso no sale nunca, que es peor.
-  tramoLinea(card, 'zone-meta', `${ventana.desde || '—'} → ${ventana.hasta || '—'}`
+  tramoLinea(card, 'zone-meta', `${fechaUTC(ventana.desde)} → ${fechaUTC(ventana.hasta)}`
     + (res.fin_abierto ? ' · fin abierto: este es el instante que se usó' : ' · fin fijo: auditable')
     + ' · contra el tramo anterior de igual duración');
   // EL DENOMINADOR VA DELANTE, no en una nota al pie: «5 de 6» y «3 de 6» son veredictos
@@ -796,7 +799,7 @@ function renderBreakout(result) {
     return;
   }
   body.append(rateBlock(result.base_rate,
-    `Ruptura ${result.direction} de ${money(result.level, 2)} — todos los intentos análogos`));
+    `Ruptura ${result.direction} de ${nivel(result.level)} — todos los intentos análogos`));
 
   const condTitle = document.createElement('div');
   condTitle.className = 'brk-headline';
@@ -972,37 +975,43 @@ function renderVolatilidad() {
   // texto de la pantalla. Ninguna tarjeta puede decir que un dato esta en otro sitio si una
   // marca no lo demuestra.
   //
-  // LAS DOS UNIDADES SALEN DEL CODIGO QUE LAS PRODUCE, app/scalp_logic.py:3153-3154:
+  // LAS DOS UNIDADES SALEN DEL CODIGO QUE LAS PRODUCE, volatility_context en app/scalp_logic.py:
   //     "atr":     round(a, 4)                     -> en precio, la moneda del simbolo
   //     "atr_pct": round(a / close * 100, 3)       -> por ciento del cierre
   // Van en la MISMA fila y rotuladas, que es lo contrario de ponerlas lado a lado sin decir
   // que mide cada una.
+  // Lo que falta, con el motivo que manda el backend en `null_reasons` (MOT-1); sin motivo, lo de siempre.
+  const motivos = vo.null_reasons || {};
+  const falta = (mapa, clave, motivo) => {
+    const f = faltaDe(mapa, clave);
+    return f === 'nulo' && motivos[motivo] ? `sin dato: ${motivos[motivo]}` : f;
+  };
   const atr = vo.atr;
   const faltaAtr = faltaDe(vo, 'atr');
   if (faltaAtr) fila('ATR', faltaAtr, 'neutral');
   else for (const tf of Object.keys(atr)) {
     const a = atr[tf] || {};
-    const abs = faltaDe(a, 'atr') || number(a.atr, 2);
+    const sin = falta(a, 'atr', `atr.${tf}`);
     const rel = faltaDe(a, 'atr_pct') || `${number(a.atr_pct, 3)}% del cierre`;
-    fila(`ATR · ${tf}`, `${abs} · ${rel}`, 'neutral');
+    fila(`ATR · ${tf}`, sin || `${number(a.atr, 2)} · ${rel}`, 'neutral');
   }
   const rv = vo.realized_vol_annualized_pct;
   for (const w of (rv && typeof rv === 'object') ? Object.keys(rv) : []) {
-    fila(`Vol. realizada anualizada · ${w}`, celdaVentana(rv, w, v => `${number(v, 1)}%`), 'neutral');
+    fila(`Vol. realizada anualizada · ${w}`, falta(rv, w, `realized_vol.${w}`) || `${number(rv[w], 1)}%`, 'neutral');
   }
   if (!rv || typeof rv !== 'object') fila('Vol. realizada anualizada', faltaDe(vo, 'realized_vol_annualized_pct') || '—', 'neutral');
   fila('Percentil de rango diario · 1 año', faltaDe(vo, 'daily_range_percentile_1y') || `${number(vo.daily_range_percentile_1y, 1)}%`, 'neutral');
-  // compression_score: `# <1 comprimido` en app/scalp_logic.py:3186. El umbral es del backend,
+  // compression_score: `# <1 comprimido` en volatility_context. El umbral es del backend,
   // no mio: por eso se rotula con el 1 y no con un adjetivo inventado.
-  const comp = faltaDe(vo, 'compression_score');
+  const comp = falta(vo, 'compression_score', 'compression');
   fila('Compresión ATR(5)/ATR(20) 1h', comp || `${number(vo.compression_score, 3)} · ${vo.compression_score < 1 ? 'comprimido (<1)' : 'sin comprimir (≥1)'}`,
     comp ? 'neutral' : (vo.compression_score < 1 ? 'positive' : 'neutral'));
-  const re = faltaDe(vo, 'range_expansion');
+  const re = falta(vo, 'range_expansion', 'compression');
   fila('Expansión de rango', re || (vo.range_expansion ? 'sí' : 'no'), re ? 'neutral' : (vo.range_expansion ? 'positive' : 'neutral'));
   if (sub) sub.textContent = `${Object.keys(atr && typeof atr === 'object' ? atr : {}).length} marcos de ATR`;
   if (nota) {
     nota.textContent = `${vo.note || 'el backend no declara nota'} · ATR: valor en precio y `
-      + `% del cierre (app/scalp_logic.py:3153-3154) · /api/ai/context · volatility`;
+      + `% del cierre · /api/ai/context · volatility`;
   }
 }
 
@@ -1056,23 +1065,23 @@ function renderPerfilVolumen() {
   if (faltaSes) fila('Perfil de sesión', faltaSes, 'neutral');
   else {
     for (const [k, r] of [['poc', 'POC'], ['vah', 'VAH'], ['val', 'VAL']]) {
-      fila(r, faltaDe(ses, k) || money(ses[k], 2), 'neutral');
+      fila(r, faltaDe(ses, k) || nivel(ses[k]), 'neutral');
     }
     // HVN y LVN son LISTAS: vacia y ausente no son lo mismo, y ninguna es un cero.
     for (const [k, r] of [['hvn', 'HVN · nodos de alto volumen'], ['lvn', 'LVN · nodos de bajo volumen']]) {
       const f = faltaDe(ses, k);
-      fila(r, f || ses[k].map(x => money(x, 2)).join(' · '), 'neutral');
+      fila(r, f || ses[k].map(x => nivel(x)).join(' · '), 'neutral');
     }
   }
   const faltaVw = faltaDe(vp, 'vwap');
   if (faltaVw) fila('VWAP', faltaVw, 'neutral');
   else {
-    fila('VWAP día', faltaDe(vw, 'utc_day') || money(vw.utc_day, 2), 'neutral');
-    fila('VWAP semana', faltaDe(vw, 'weekly') || money(vw.weekly, 2), 'neutral');
+    fila('VWAP día', faltaDe(vw, 'utc_day') || nivel(vw.utc_day), 'neutral');
+    fila('VWAP semana', faltaDe(vw, 'weekly') || nivel(vw.weekly), 'neutral');
     const fb = faltaDe(vw, 'bands');
     if (fb) fila('Bandas σ', fb, 'neutral');
     else for (const [k, r] of [['plus_1sigma', '+1σ'], ['minus_1sigma', '−1σ'], ['plus_2sigma', '+2σ'], ['minus_2sigma', '−2σ']]) {
-      fila(`VWAP ${r}`, faltaDe(vw.bands, k) || money(vw.bands[k], 2), 'neutral');
+      fila(`VWAP ${r}`, faltaDe(vw.bands, k) || nivel(vw.bands[k]), 'neutral');
     }
   }
   if (sub) {

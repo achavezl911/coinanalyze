@@ -57,7 +57,7 @@ h2{scroll-margin-top:70px;} h3{scroll-margin-top:70px;}
 <li>"Acumulando/Distribuyendo" (±0.3–0.6): sesgo moderado.</li>
 <li>"Neutro" / "Sin actividad": ausencia de señal (ruido, no señal débil).</li>
 </ul>
-<p><strong>Clave:</strong> con los umbrales actuales casi ningún trade cruza el filtro; la serie diaria está vacía en la práctica. Trátalo como no disponible y no como cero ni como confirmación.</p>
+<p><strong>Clave:</strong> con los umbrales actuales muy pocas operaciones cruzan el filtro. Un cero no dice que no hubo manos grandes, y una cifra puede salir de una o dos operaciones. Cuántos minutos tuvieron alguna lo dice el veredicto de rango, en la prueba «ballena spot». No lo uses como confirmación.</p>
 <h3 id="5-funding-rate-y-divergencia-pfr-fr">5. Funding rate y divergencia PFR-FR</h3>
 <p><strong>Qué mide el funding:</strong> el costo de mantener perpetuos. Positivo = longs pagan a shorts (mayoría apalancada larga). Negativo = shorts pagan a longs.</p>
 <p><strong>Unidad:</strong> Coinalyze ya lo entrega en puntos porcentuales: <code>0.005</code> significa <code>0.005%</code>. No debe multiplicarse por 100 al mostrarlo.</p>
@@ -69,11 +69,12 @@ h2{scroll-margin-top:70px;} h3{scroll-margin-top:70px;}
 </ul>
 <p><strong>Divergencia PFR-FR</strong> (<code>funding_predicho − funding_vigente</code>): si el predicho se opone al vigente, anticipa un cambio de presión de posiciones. Señal de adelanto.</p>
 <h3 id="6-open-interest">6. Open Interest</h3>
-<p><strong>Qué mide:</strong> el valor total de contratos abiertos (USD). Cuánto dinero apalancado está en juego.</p>
+<p><strong>Qué mide:</strong> el valor en USD de los contratos abiertos. Al ir en USD también se mueve con el precio: puede subir sin que se abra un solo contrato. Cada contrato tiene un largo y un corto, así que el OI solo no dice de qué lado entra el dinero. La cabecera es solo de Binance.</p>
+<p><strong>El cambio va en monedas:</strong> el nivel en USD sube y baja con el precio aunque nadie abra ni cierre nada. Todo cambio de OI (24 h, 15 min, matrices, cuadrante, tabla diaria, zonas) se mide en monedas: solo cuenta posiciones. Si falta el precio de una barra, dice «sin dato» o «N/D». Excepción: el régimen de mercado todavía usa el cambio en USD.</p>
 <p><strong>Cómo leerlo — SIEMPRE cruzado con precio:</strong></p>
 <ul>
-<li><strong>OI ↑ + precio ↑:</strong> nuevo dinero entrando largo. Alcista con convicción (cuidado si el funding se dispara → sobrecalentamiento).</li>
-<li><strong>OI ↑ + precio ↓:</strong> nuevo dinero entrando corto. Bajista con convicción.</li>
+<li><strong>OI ↑ + precio ↑:</strong> se abren posiciones mientras el precio sube; empujan los compradores (cuidado si el funding se dispara → sobrecalentamiento).</li>
+<li><strong>OI ↑ + precio ↓:</strong> se abren posiciones mientras el precio baja; empujan los vendedores.</li>
 <li><strong>OI ↓ + precio ↑:</strong> shorts cerrando (squeeze/cobertura). Rally de baja calidad, no es demanda nueva.</li>
 <li><strong>OI ↓ + precio ↓:</strong> longs cerrando (capitulación). Caída por desapalancamiento.</li>
 </ul>
@@ -89,23 +90,23 @@ h2{scroll-margin-top:70px;} h3{scroll-margin-top:70px;}
 <p><strong>Qué mide:</strong> fracción de trades de futuros que fueron compra a mercado. Mide <strong>participación</strong> (cuánta gente compra), no volumen (cuánto se compra).</p>
 <p><strong>Cómo leerlo:</strong> ortogonal al CVD. btr alto con CVD plano = muchos compradores pequeños sin mover volumen neto. Las ventanas 15m/1h/24h son rolling y anidadas: compararlas aporta contexto de persistencia, no una medición formal de aceleración.</p>
 <h3 id="9-regime-score-y-etiqueta">9. Regime score y etiqueta</h3>
-<p><strong>Qué mide:</strong> es un sintetizador [−100, +100] con pesos heurísticos sobre la media de los imbalances CVD spot/futuros de 24h, whale, OI, funding y liquidaciones. Cada imbalance es neto/gross de su propio mercado; si falta una pata, CVD no vota. <strong>No debe usarse como señal</strong>. La tarjeta principal fue sustituida por CVD 90 sesiones.</p>
+<p><strong>Qué mide:</strong> es un sintetizador [−100, +100] con pesos heurísticos sobre la media de los imbalances CVD spot/futuros de 24h, whale, OI, funding y liquidaciones. Cada imbalance es neto/gross de su propio mercado; si falta una pata, CVD no vota. El OI entra con su cambio de 24 h <strong>en dólares, incluye el precio</strong>: no es la cifra en monedas de la cabecera. <strong>No debe usarse como señal</strong>. La tarjeta principal fue sustituida por CVD 90 sesiones.</p>
 <p><strong>Cómo leerlo:</strong> es un <strong>filtro de contexto</strong>, no una señal de entrada. Ejemplos: "Continuación alcista orgánica" (alza con respaldo real, favorece longs en pullback); "Euforia / Sobreextensión bullish" (alza sobreextendida con distribución, precaución); "Distribución / Capitulación (Bearish)" (manos fuertes saliendo).</p>
 <blockquote><strong>Advertencia:</strong> los pesos del score son heurísticos y <strong>no están calibrados con backtest</strong>. Úsalo para enmarcar, no para gatillar.</blockquote>
 <h3 id="10-historico-diario-y-diff-acumulado">10. Histórico diario y CVD spot acumulado</h3>
 <p><strong>Qué mide:</strong> una fila por día con CVD spot/fut/diff, CVD spot acumulado, racha spot, % de precio, ΔOI y funding. Es tu lectura de <strong>mediano plazo</strong>.</p>
 <p><strong>Cómo leerlo:</strong></p>
 <ul>
-<li><strong>La pendiente del CVD spot acumulado</strong> muestra compra o venta spot sostenida. Hacia abajo varias semanas = oferta spot persistente aunque el precio aguante.</li>
-<li><strong>La racha</strong> (días consecutivos del mismo signo de Diff): una racha de −5/−7/−10 días es convicción que un día aislado no da.</li>
+<li><strong>La pendiente del CVD spot acumulado</strong> muestra compra o venta spot sostenida. Una sesión sin CVD spot corta la suma, y la siguiente vuelve a empezar desde cero: la tabla lo marca con «suma nueva» y la fecha. Hacia abajo varias semanas = oferta spot persistente aunque el precio aguante.</li>
+<li><strong>La racha</strong> (sesiones consecutivas del mismo signo de CVD spot, no de Diff): una racha de −5/−7/−10 días es convicción que un día aislado no da.</li>
 <li><strong>Precio % cruzado con CVD spot:</strong> varios días de precio subiendo con spot vendedor = falta de confirmación de demanda. El panel CVD 90 sesiones lo expresa en percentiles comparables.</li>
-<li><strong>ΔOI por sesión:</strong> distingue distribución con OI subiendo (shorts abriendo, bajista activo) de distribución con OI bajando (longs cerrando, desapalancamiento).</li>
+<li><strong>ΔOI por sesión (en monedas, del cierre de la sesión anterior al de esta):</strong> distingue distribución con OI subiendo (shorts abriendo, bajista activo) de distribución con OI bajando (longs cerrando, desapalancamiento).</li>
 </ul>
 <hr>
 <h2 id="parte-iii-paneles-de-estructura-y-contexto">Parte III — Paneles de estructura y contexto</h2>
 <p>*Estos tres paneles se agregaron después del manual v1.2.1 y amplían el horizonte del tablero del scalping puro hacia estructura y régimen.*</p>
-<h3 id="11-matriz-delta-cvd-por-ventana-15s-4h">11. Matriz delta (CVD por ventana, 15s → 4h)</h3>
-<p><strong>Qué mide:</strong> delta spot y delta de futuros en ventanas rolling: 15s, 30s, 1m, 3m, 5m, 15m, <strong>30m, 1h y 4h</strong>. El raw delta es el notional agresivo neto acumulado; <code>diff = spot − fut</code> conserva esa resta descriptiva. <code>imbalance = net/gross</code> hace comparable la presión relativa y <code>net_rate_usd_per_min</code> expresa el neto por minuto.</p>
+<h3 id="11-matriz-delta-cvd-por-ventana-15s-4h">11. Matriz delta (CVD por ventana, 15s → 1d)</h3>
+<p><strong>Qué mide:</strong> delta spot y delta de futuros en ventanas rolling: 15s, 30s, 1m, 3m, 5m, 15m, <strong>30m, 1h, 4h y más, hasta 1d</strong>. El raw delta es el notional agresivo neto acumulado; <code>diff = spot − fut</code> conserva esa resta descriptiva. <code>imbalance = net/gross</code> hace comparable la presión relativa y <code>net_rate_usd_per_min</code> expresa el neto por minuto.</p>
 <p><strong>Cómo leerlo:</strong></p>
 <ul>
 <li><strong>Fut + y spot +:</strong> impulso alcista confirmado. <strong>Fut − y spot −:</strong> impulso bajista confirmado.</li>
@@ -119,7 +120,7 @@ h2{scroll-margin-top:70px;} h3{scroll-margin-top:70px;}
 <ul>
 <li><strong>Micro (1m–15m):</strong> CVD fut 15m, precio, skew de liquidaciones RT, pivotes 1m.</li>
 <li><strong>Mid (30m–4h):</strong> CVD 1h y 4h, confirmación de OI, skew de liquidaciones 4h, pivotes 15m.</li>
-<li><strong>Macro (1d–7d):</strong> retorno y CVD de varios días, racha, pivotes sobre cierres diarios.</li>
+<li><strong>Macro (1d–7d):</strong> retorno y CVD de varios días, racha, pivotes sobre los máximos y mínimos de cada sesión.</li>
 </ul>
 <p><strong>Cómo leerlo:</strong></p>
 <ul>
@@ -150,7 +151,7 @@ h2{scroll-margin-top:70px;} h3{scroll-margin-top:70px;}
 <p><strong>Qué mide:</strong> relación entre delta de futuros y desplazamiento de precio en 1m/3m/5m/15m.</p>
 <p><strong>Cómo leerlo:</strong> delta + fuerte con precio plano/bajando = <strong>absorción de compras</strong> (bajista; los compradores no logran mover precio). Delta − fuerte con precio plano/subiendo = <strong>absorción de ventas</strong> (alcista). Delta fuerte con precio acompañando = momentum, no absorción. Vale más cerca de VWAP, high/low intradía o niveles de liquidez.</p>
 <h3 id="17-liquidaciones-en-tiempo-real-y-masivas">17. Liquidaciones en tiempo real y masivas</h3>
-<p><strong>Qué mide:</strong> liquidaciones recientes por lado. El panel combina <strong>tiempo real por WebSocket (1m/5m/15m)</strong> con <strong>histórico multi-exchange de Coinalyze (30m/1h/4h)</strong>, así que las ventanas largas nunca quedan en cero.</p>
+<p><strong>Qué mide:</strong> liquidaciones recientes por lado. Las seis ventanas (1m, 5m, 15m, 30m, 1h y 4h) salen de lo mismo: <strong>nuestra captura en directo de Binance y Bybit</strong>. Si ese canal no se escuchó toda la ventana, el panel lo dice y la cifra es un mínimo o va sin dato; no es un cero.</p>
 <p><strong>Cómo leerlo:</strong></p>
 <ul>
 <li><strong>Short liquidations aumentando:</strong> combustible alcista ya detonando. <strong>Long liquidations aumentando:</strong> combustible bajista detonando.</li>

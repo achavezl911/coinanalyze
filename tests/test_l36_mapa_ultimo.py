@@ -96,11 +96,12 @@ def test_ausente_y_repetida():
     assert ultimo({A: [PRIMERA, ULTIMA, ULTIMA]}) == ultimo({A: [ULTIMA]})
 
 
-@pytest.mark.parametrize("estadistica", ["media", "maximo"])
-def test_las_otras_estadisticas_siguen_mirando_todas_las_fotos(estadistica):
+# PAN-3: hasta el 2026-12-24 esta prueba exigia (200010, 300015) en las dos: 500025 en un nivel que nunca tuvo mas de 300015.
+@pytest.mark.parametrize(("estadistica", "compra", "venta"), [("media", "100005", "150007.5"), ("maximo", None, "300015")])
+def test_las_otras_estadisticas_miran_todas_las_fotos_sin_juntar_las_dos_caras(estadistica, compra, venta):
     _, celdas = _niveles_mapa({A: [PRIMERA, ULTIMA]}, D(FINO), estadistica)
     c = next(c for c in celdas if c["nivel"] == "100000")
-    assert (c["compra_usd"], c["venta_usd"], c["n"]) == ("200010", "300015", 1)
+    assert (c["compra_usd"], c["venta_usd"], c["n"]) == (compra, venta, 1)
 
 
 @pytest.mark.parametrize("paso", [10, 50])

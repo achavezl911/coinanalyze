@@ -189,7 +189,8 @@ def test_d_topes_por_unidad():
                      "coinalyze-diario-cuarto": timedelta(minutes=41),
                      "coinalyze-diario-dia": timedelta(hours=48, minutes=16),
                      "coinalyze-k01b": timedelta(days=14, hours=12, minutes=1),
-                     "coinalyze-verify-noche": timedelta(hours=50, minutes=46)}
+                     "coinalyze-verify-noche": timedelta(hours=50, minutes=46),
+                     "coin-copia-dato": timedelta(hours=49, minutes=1), "coin-liq-evento": timedelta(hours=49, minutes=1)}
 
 
 def test_d_sin_ninguna_buena_conocida_y_solo_fallos():
@@ -253,7 +254,7 @@ def _foto(tmp_path: Path, datos: bytes | str, ahora: datetime, nombre: str = "un
                           "coinalyze-vigia143)"),
     ("colgado", respuesta().encode()[:900], "la foto de unidades esta cortada (no acaba en salto de linea)"),
     ("basura", b"hola\n", "la foto de unidades esta incompleta: sin coinalyze-libretas.service o sin alguna de sus "
-                           "propiedades (12 de 12)"),
+                           "propiedades (16 de 16)"),
     ("no utf-8", b"Id=coinalyze-libretas.service\n\377\376\n", "la foto de unidades no es UTF-8"),
 ])
 def test_e_borde_foto_rota(tmp_path, caso, datos, dice):
@@ -358,7 +359,10 @@ def test_d1_la_lista_es_la_de_instala_sh_y_sus_periodos_y_margenes_salen_de_los_
     apagadas = {x.removesuffix(".timer") for linea in re.findall(r"^systemctl disable --now (.+)$", instala, re.M)
                 for x in linea.split()}
     assert apagadas == {"coinalyze-bot-semanal"}
-    assert set(v.UNIDADES) == servicios - {"coinalyze-vigia143"} - apagadas and len(v.UNIDADES) == 6
+    assert set(v.UNIDADES) == servicios - {"coinalyze-vigia143"} - apagadas and len(v.UNIDADES) == 8
+    encendidas = set(re.search(r"^systemctl enable --now ((?:.*\\\n)*.*)$", instala, re.M)[1].replace("\\\n", " ").split())
+    assert encendidas == {f"{u}.timer" for u in [*v.UNIDADES, "coinalyze-vigia143"]}
+    medido = {"coin-copia-dato": timedelta(hours=1), "coin-liq-evento": timedelta(hours=1)}  # CER-2: sin tope y con segundos de trabajo
     for u, (periodo, margen, fuente) in v.UNIDADES.items():
         fichero, linea = fuente.rsplit(":", 1)
         texto = (ROOT / fichero).read_text(encoding="utf-8").splitlines()
@@ -372,7 +376,8 @@ def test_d1_la_lista_es_la_de_instala_sh_y_sus_periodos_y_margenes_salen_de_los_
         tope = [x for x in srv.read_text(encoding="utf-8").splitlines() if x.startswith("TimeoutStartSec=")]
         acc = [x for x in texto if x.startswith("AccuracySec=")]
         precision = _segundos(acc[0]) if acc else timedelta(minutes=1)
-        assert margen == (_segundos(tope[0]) if tope else periodo) + precision, u
+        assert not (tope and u in medido), u
+        assert margen == (_segundos(tope[0]) if tope else medido.get(u, periodo)) + precision, u
 
 
 # ---- L17-R2: el informe semanal esta APAGADO (orden del dueno 2026-12-21): ni se mira ni avisa ----

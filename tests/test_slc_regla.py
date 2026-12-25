@@ -29,6 +29,9 @@ async def _historia(c, t) -> None:
     await c.execute("INSERT INTO open_interest (ts, symbol, interval, oi_open, oi_high, oi_low, oi_close) SELECT g, $1, '5min',"
                     " o, o, o, o FROM generate_series($2::timestamptz - interval '6 hours', $2::timestamptz - interval '5 minutes',"
                     " interval '5 minutes') g, LATERAL (SELECT 1e9 + extract(epoch FROM g - $2) AS o) x", S, t)
+    await c.execute("INSERT INTO ohlcv (ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) SELECT g, $1, '5min',"
+                    " 1000, 1000, 1000, 1000, 10, 6, 1, 1 FROM generate_series($2::timestamptz - interval '6 hours', $2::timestamptz"
+                    " - interval '5 minutes', interval '5 minutes') g ON CONFLICT DO NOTHING", S, t)  # PAN-2: el precio de cada barra de OI
     await c.execute("INSERT INTO liquidations (ts, symbol, interval, long_liq, short_liq) SELECT g, $1, '5min', 100, 900 FROM"
                     " generate_series($2::timestamptz - interval '6 hours', $2::timestamptz - interval '5 minutes', interval"
                     " '5 minutes') g", S, t)

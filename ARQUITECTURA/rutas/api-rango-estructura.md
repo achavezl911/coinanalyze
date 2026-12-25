@@ -17,61 +17,23 @@ Handler `rango_estructura` · `app/rutas/estructura.py:368` (cuerpo hasta la 391
 
 ## Campos que publica
 
-51 campos derivados. La procedencia dice de donde sale cada uno.
+13 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rango.py:350 |
-| `control` | literal en app/rango.py:346 |
-| `control.ballena_spot_usd` | literal en app/rango.py:108 |
-| `control.cvd_spot_usd` | literal en app/rango.py:107 |
-| `control.desde` | literal en app/rango.py:101 |
-| `control.funding_medio_pct_8h` | literal en app/rango.py:117 |
-| `control.hasta` | literal en app/rango.py:102 |
-| `control.horas` | literal en app/rango.py:103 |
-| `control.liq_cortos_usd` | literal en app/rango.py:119 |
-| `control.liq_largos_usd` | literal en app/rango.py:119 |
-| `control.minutos_spot` | literal en app/rango.py:107 |
-| `control.muestras_funding` | literal en app/rango.py:118 |
-| `control.muestras_liq` | literal en app/rango.py:120 |
-| `control.muestras_oi` | literal en app/rango.py:111 |
-| `control.oi_fin` | literal en app/rango.py:109 |
-| `control.oi_inicio` | literal en app/rango.py:109 |
-| `control.oi_pct` | literal en app/rango.py:110 |
-| `control.precio_fin` | literal en app/rango.py:105 |
-| `control.precio_inicio` | literal en app/rango.py:105 |
-| `control.precio_pct` | literal en app/rango.py:106 |
-| `control.velas_1min` | literal en app/rango.py:104 |
-| `fin_abierto` | literal en app/rango.py:347 |
-| `pruebas` | literal en app/rango.py:348 |
-| `symbol` | literal en app/rango.py:344 |
-| `ventana` | literal en app/rango.py:345 |
-| `ventana.ballena_spot_usd` | literal en app/rango.py:108 |
-| `ventana.cvd_spot_usd` | literal en app/rango.py:107 |
-| `ventana.desde` | literal en app/rango.py:101 |
-| `ventana.funding_medio_pct_8h` | literal en app/rango.py:117 |
-| `ventana.hasta` | literal en app/rango.py:102 |
-| `ventana.horas` | literal en app/rango.py:103 |
-| `ventana.liq_cortos_usd` | literal en app/rango.py:119 |
-| `ventana.liq_largos_usd` | literal en app/rango.py:119 |
-| `ventana.minutos_spot` | literal en app/rango.py:107 |
-| `ventana.muestras_funding` | literal en app/rango.py:118 |
-| `ventana.muestras_liq` | literal en app/rango.py:120 |
-| `ventana.muestras_oi` | literal en app/rango.py:111 |
-| `ventana.oi_fin` | literal en app/rango.py:109 |
-| `ventana.oi_inicio` | literal en app/rango.py:109 |
-| `ventana.oi_pct` | literal en app/rango.py:110 |
-| `ventana.precio_fin` | literal en app/rango.py:105 |
-| `ventana.precio_inicio` | literal en app/rango.py:105 |
-| `ventana.precio_pct` | literal en app/rango.py:106 |
-| `ventana.velas_1min` | literal en app/rango.py:104 |
-| `veredicto` | literal en app/rango.py:349 |
-| `veredicto.estructura` | literal en app/rango.py:319 |
-| `veredicto.no_es_prediccion` | literal en app/rango.py:326 |
-| `veredicto.porque` | literal en app/rango.py:320 |
-| `veredicto.pruebas_que_votan` | literal en app/rango.py:321 |
-| `veredicto.pruebas_totales` | literal en app/rango.py:322 |
-| `veredicto.reparto` | literal en app/rango.py:323 |
+| `as_of` | literal en app/rango.py:426 |
+| `control` | literal en app/rango.py:422 |
+| `fin_abierto` | literal en app/rango.py:423 |
+| `pruebas` | literal en app/rango.py:424 |
+| `symbol` | literal en app/rango.py:420 |
+| `ventana` | literal en app/rango.py:421 |
+| `veredicto` | literal en app/rango.py:425 |
+| `veredicto.estructura` | literal en app/rango.py:395 |
+| `veredicto.no_es_prediccion` | literal en app/rango.py:402 |
+| `veredicto.porque` | literal en app/rango.py:396 |
+| `veredicto.pruebas_que_votan` | literal en app/rango.py:397 |
+| `veredicto.pruebas_totales` | literal en app/rango.py:398 |
+| `veredicto.reparto` | literal en app/rango.py:399 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -88,48 +50,60 @@ LEE:
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:137`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
-  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:304`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:314`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:342`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:343`
+  - la llena `app.datos.ohlcv.pon_rehechas` (INSERT) — `app/datos/ohlcv.py:44`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
   - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
-  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:105`
-  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:119`
-  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:126`
-  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:128`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:131`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:46`
-  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:46`
-  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:82`
+  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:109`
+  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:123`
+  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:130`
+  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:132`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:135`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:22`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:50`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:50`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:86`
 
 ## Funciones que la componen
 
-10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+21 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rango.estructura_de_rango` — `app/rango.py:331`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
+- `app.rango.estructura_de_rango` — `app/rango.py:407`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:365`
 
-<details><summary>Alcanzables de forma indirecta (6)</summary>
+<details><summary>Alcanzables de forma indirecta (17)</summary>
 
-- `app.rango._hechos` — `app/rango.py:257`
-- `app.rango._prueba` — `app/rango.py:124`
-- `app.rango._pruebas` — `app/rango.py:128`
-- `app.rango._redondea` — `app/rango.py:52`
-- `app.rango._ventana` — `app/rango.py:64`
-- `app.rango._veredicto` — `app/rango.py:276`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:49`
+- `app.oi_monedas._finito` — `app/oi_monedas.py:26`
+- `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
+- `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
+- `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
+- `app.rango._hechos` — `app/rango.py:331`
+- `app.rango._minutos` — `app/rango.py:105`
+- `app.rango._minutos_esperados` — `app/rango.py:64`
+- `app.rango._oido` — `app/rango.py:79`
+- `app.rango._prueba` — `app/rango.py:185`
+- `app.rango._pruebas` — `app/rango.py:189`
+- `app.rango._redondea` — `app/rango.py:85`
+- `app.rango._sobre_minutos` — `app/rango.py:71`
+- `app.rango._ventana` — `app/rango.py:110`
+- `app.rango._veredicto` — `app/rango.py:352`
 
 </details>
 
@@ -147,13 +121,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:379` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:382` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:387` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:389` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:391` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:162` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:382` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:385` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:390` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:392` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:394` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -164,8 +138,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K20-control.bash:70`, `harness/checks/K43-foto-unica.sh:168`, `harness/checks/K43-foto-unica.sh:462` | `harness/checks/K20-control.bash:5`, `harness/checks/K20-rellena.py:7`, `harness/checks/K43-foto-unica.sh:98` |
-| **panel** | `static/js/07-decision-y-ciclos.js:325`, `static/js/10-contexto-y-estructura.js:715` | — |
-| **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:154`, `tests/test_l38_rango_empate_y_cierre.py:1` _(+1)_ |
+| **panel** | `static/js/07-decision-y-ciclos.js:368`, `static/js/10-contexto-y-estructura.js:718` | — |
+| **tests** | `tests/test_funding_una_sola_escala.py:89` | `tests/test_cab1_oido.py:50`, `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:154` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -204,11 +178,22 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
+| `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.oi_monedas.precio_de_barra_sql` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.metrics.segundos_cubiertos_sql` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-metrics.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rango._hechos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
+| `app.rango._minutos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
+| `app.rango._minutos_esperados` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
+| `app.rango._oido` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._prueba` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._pruebas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._redondea` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
+| `app.rango._sobre_minutos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._ventana` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._veredicto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango.estructura_de_rango` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |

@@ -25,7 +25,7 @@ Handler `orderflow_footprint` · `app/rutas/orderflow.py:26` (cuerpo hasta la 45
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:179 |
+| `as_of` | literal en app/rutas/comun.py:181 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -46,14 +46,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:168`
-- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:185`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:170`
+- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:187`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:146`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
 
 </details>
 
@@ -69,8 +69,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:178` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:162` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:180` | una funcion de su cierre |
 | 503 | — | `app/rutas/orderflow.py:45` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -81,11 +81,11 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K108-orderflow.py:944`, `harness/checks/K108-orderflow.py:946`, `harness/checks/K108-orderflow.py:982`, `harness/checks/K108-orderflow.py:984` _(+8)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
+| **checks** | `harness/checks/K108-orderflow.py:979`, `harness/checks/K108-orderflow.py:981`, `harness/checks/K108-orderflow.py:1017`, `harness/checks/K108-orderflow.py:1019` _(+8)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
 | **herramientas** | `tools/compara_rutas.py:90` | — |
-| **tests** | `tests/js/l76a_rechazos.test.js:100`, `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_compara_rutas.py:62`, `tests/test_compara_rutas.py:65` _(+12)_ | — |
+| **tests** | `tests/js/l76a_rechazos.test.js:100`, `tests/js/libro_hueco_vivo.test.js:92`, `tests/js/pag1_01.test.js:19`, `tests/test_compara_rutas.py:62` _(+13)_ | — |
 
-**No la llama el panel**, pero si 29 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 30 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

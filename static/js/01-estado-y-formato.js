@@ -171,11 +171,43 @@ function signClass(value) { const n = asNumber(value); return n === null || n ==
 function priceDirection1h(value) { const n = asNumber(value); if (n === null) return '1 h N/D'; return `1 h ${n > 0 ? 'al alza' : n < 0 ? 'a la baja' : 'lateral'}`; }
 function ts(value) { return Math.floor(new Date(value).getTime() / 1000); }
 function money(value, digits = 1) { const n = asNumber(value); if (n === null) return '—'; const abs = Math.abs(n); let d = 1, suffix = ''; if (abs >= 1e9) { d = 1e9; suffix = 'B'; } else if (abs >= 1e6) { d = 1e6; suffix = 'M'; } else if (abs >= 1e3) { d = 1e3; suffix = 'K'; } return `${n < 0 ? '-' : ''}$${(abs / d).toFixed(digits)}${suffix}`; }
+// UN PRECIO VA ENTERO, con los dos decimales que como mucho trae el precio de las tres monedas en las cinco bolsas (flujo-dibujo.js).
+// money() lo pasaba a miles: «$1.72K» eran hasta 5 USD de menos o de mas en un nivel de ETH (PAN1-N7).
+function nivel(value) { const n = asNumber(value); return n === null ? '—' : `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 function number(value, digits = 2) { const n = asNumber(value); return n === null ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: digits }); }
 function pct(value, digits = 2) { const n = asNumber(value); return n === null ? '—' : `${n >= 0 ? '+' : ''}${n.toFixed(digits)}%`; }
 // Coinalyze ya entrega el funding en puntos porcentuales (0.01 = 0.01%).
 function rate(value) { const n = asNumber(value); return n === null ? '—' : `${n.toFixed(4)}%`; }
+// UN COLOR PARA EL SIGNO DEL FUNDING, en todas las paginas: positivo, pagan los largos, en rojo; negativo en verde. Es lo
+// que ya hacian la tabla diaria y la tarjeta de funding; el mapa por dia iba al reves.
+function claseFunding(value) { const n = asNumber(value); return n === null ? 'neutral' : signClass(-n); }
+function horaUTC(ms) { return `${new Date(ms).toISOString().slice(11, 19)} UTC`; }
 function dateTime(value) { return value ? new Date(value).toLocaleString('es-MX', { hour12: false }) : '—'; }
+// dateTime() pinta la hora del NAVEGADOR en todas las tablas: se dice una vez, en la cabecera, con el desfase de verdad.
+function zonaDelNavegador(ahora = new Date()) {
+  const min = -ahora.getTimezoneOffset();
+  const h = Math.floor(Math.abs(min) / 60);
+  const resto = Math.abs(min) % 60;
+  return min === 0 ? 'UTC' : `UTC${min < 0 ? '-' : '+'}${h}${resto ? `:${String(resto).padStart(2, '0')}` : ''}`;
+}
+// Un instante que el servidor da en UTC y se enseña entero, tal cual, para poder volver a pedirlo: lo dice con letras y no con una Z.
+function fechaUTC(value) { return value ? String(value).replace('T', ' ').replace(/(Z|\+00:00)$/, ' UTC') : '—'; }
+// EL LATIDO SE JUZGA AL PINTARLO. healthz sirve en services[] la ultima palabra que escribio cada colector, y uno muerto deja
+// su «ok» puesto. El limite no se escribe aqui: es el que ya sirve el servidor, max_age_seconds en los informativos y
+// stale_after_seconds (data_quality del sobre) en los demas; las partes de un colector (scalp:0/1, ws-binance:0/1,
+// ingest:metrics_5m) llevan el suyo. Sin edad o sin limite no se sabe si late: no es «ok».
+function latidoDe(svc, health) {
+  const nombre = String(svc.service || '');
+  const informativo = safeArray((health || {}).informative_services).find(s => s.service === nombre);
+  const colectores = ((state.sobre || {}).data_quality || {}).collectors || {};
+  const limite = asNumber(informativo ? informativo.max_age_seconds : (colectores[nombre.split(/[:-]/)[0]] || {}).stale_after_seconds);
+  const edad = asNumber(svc.lag_seconds);
+  const dicho = svc.status || null;
+  const estado = dicho === null ? 'sin latido'
+    : edad !== null && limite !== null && edad > limite ? 'sin latir'
+      : dicho === 'ok' && (edad === null || limite === null) ? 'sin juzgar' : dicho;
+  return { estado, edad, limite, vive: estado === 'ok' };
+}
 function safeArray(value) { return Array.isArray(value) ? value : []; }
 // Las series ya no llegan como un array pelado: vienen en un sobre {rows, coverage,
 // data_gaps} porque el hueco viaja CON el dato (K03). Sin esta funcion, safeArray veria

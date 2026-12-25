@@ -216,10 +216,14 @@ function fichaDe(m, j, k, neg) {
   f.lineas.push(['cab', ts.slice(5, 19).replace('T', ' ') + 'Z · nivel ' + f.precio
     + (col.origen === 'vivo' ? ' · columna del vivo' : '')]);
   const i = s && k >= s.lo && k <= s.hi ? k - s.lo : null;
+  // (PAG-1 F1) los venues que solo cubren una parte de los pasos guardados de este nivel
+  const parcial = (col.parcial || []).filter((x) => x[1] === k);
+  const textoParcial = ([venue, , n, de]) => venue + ' ' + n + ' de ' + de + ' pasos de ' + nivelTexto(1, m.pasoFino);
   if (col.estado !== 'foto') f.lineas.push(['estado', FICHA_ESTADO[col.estado]]);
   else if (i === null || !s.n[i]) {
     f.estado = 'desconocido';
-    f.lineas.push(['estado', FICHA_ESTADO.desconocido]);
+    f.lineas.push(['estado', parcial.length ? 'PARCIAL: ningún venue conoce ENTERO este nivel ('
+      + parcial.map(textoParcial).join('; ') + '): no se pinta ni se suma' : FICHA_ESTADO.desconocido]);
   } else {
     f.compra = enUnidad(s.c[i], k, m.paso, m.unidad);
     f.venta = enUnidad(s.v[i], k, m.paso, m.unidad);
@@ -240,14 +244,21 @@ function fichaDe(m, j, k, neg) {
                   ['venues', 'lo conocen ' + f.n + ' de ' + f.N + ' venues: ' + f.venues.join(', ')
                     + (f.n < f.N ? ' (la suma es de esos)' : '')],
                   ['fuente', f.fuente]);
+    if (parcial.length) f.lineas.push(['parcial', 'conocen solo una parte: ' + parcial.map(textoParcial).join('; ') + ' (no suman)']);
     if (s.c[i] > 0 && s.v[i] > 0) f.lineas.push(['cruzado', 'compra y venta a la vez (venues cruzados): pinta el lado mayor']);
   }
   if (s) f.lineas.push(['mejor', 'mejor compra ' + s.mejorCompra + ' · mejor venta ' + s.mejorVenta]);
   const min = isoZ(Math.floor(col.ts / 60000) * 60000).slice(11, 16);
-  if (neg && neg.velas.length) {
+  const oido = neg && neg.velas.length ? neg.velas[0][4] || {} : {};
+  if (oido.estado === 'hueco') {
+    f.lineas.push(['huella', 'footprint 1m ' + min + 'Z: SIN DATO, nadie escuchó ese minuto (no es un cero)']);
+  } else if (oido.estado === 'sin escribir') {
+    f.lineas.push(['huella', 'footprint 1m ' + min + 'Z: en curso, aún sin escribir']);
+  } else if (neg && neg.velas.length) {
     const z = neg.niveles.get(k) || [0, 0];
     f.huella = { minuto: min, compra: enUnidad(z[0], k, m.paso, m.unidad), venta: enUnidad(z[1], k, m.paso, m.unidad) };
-    f.lineas.push(['huella', 'footprint 1m ' + min + 'Z: compra ' + u(z[0]) + ' · venta ' + u(z[1])]);
+    f.lineas.push(['huella', 'footprint 1m ' + min + 'Z: compra ' + u(z[0]) + ' · venta ' + u(z[1])
+      + (oido.faltan > 0 ? ' · INCOMPLETO: faltan ' + oido.faltan + ' de ' + oido.esperados + ' minutos-venue' : '')]);
   } else f.lineas.push(['huella', 'sin footprint']);
   // campana 150, remate 1: las liquidaciones PINTADAS (y las sin precio) de la COLUMNA bajo el raton, [ts_j, ts_j + cada),
   // y las cascadas que la tocan; lo sin dato. No el minuto del footprint: con columnas de 30 s listaba la otra media.
@@ -262,6 +273,14 @@ function fichaDe(m, j, k, neg) {
   }
   f.texto = f.lineas.map((x) => x[1]).join(' · ');
   return f;
+}
+
+/* (PAG-1 F3) cuantos minutos a la vista no escucho nadie, y cuantos a medias. */
+function oidos(neg) {
+  const n = (f) => (neg ? neg.velas.filter((x) => f(x[4] || {})).length : 0);
+  const huecos = n((o) => o.estado === 'hueco');
+  const medias = n((o) => o.estado !== 'hueco' && o.faltan > 0);
+  return (huecos ? ' · ' + huecos + ' min SIN DATO (nadie los escuchó)' : '') + (medias ? ' · ' + medias + ' min a medias' : '');
 }
 
 /* La columna «ahora»: la ultima de la ventana, si esta a la vista, tiene foto y no es vieja (en vivo: mas de dos
@@ -381,15 +400,20 @@ function creaMapa(canvas, alLeer, aviso, alEscala, alVista) {
       L.huellaPaso = m.paso;
       L.huellaLeida = h.velas.map((x) => {
         const t = Date.parse(x.ts);
-        return [t, Number(x.compra), Number(x.venta), isoZ(t),
+        // (PAG-1 F3) su cobertura, con la regla de /flujo (estadoVela), contra la hora de su respuesta: un minuto que
+        // nadie escucho no tiene volumen (null, no 0); del que esta en curso y sin filas todavia no se sabe
+        let oido = x.cobertura ? estadoVela(x, x.asOfMs || Infinity, '1m') : { estado: 'completa', faltan: 0 };
+        if (oido.estado === 'abierta' && !x.cobertura.minutos_con_fila) oido = { estado: oido.faltan ? 'hueco' : 'sin escribir' };
+        const nada = oido.estado === 'hueco' || oido.estado === 'sin escribir';
+        return [t, nada ? null : Number(x.compra), nada ? null : Number(x.venta), isoZ(t), oido,
                 (x.niveles || []).map((y) => [Math.round(Number(y.nivel) / P), Number(y.compra), Number(y.venta)])];
       });
     }
     const niveles = new Map();
     const velas = [];
-    L.huellaLeida.forEach(([t, c, v, iso, nv]) => {
+    L.huellaLeida.forEach(([t, c, v, iso, oido, nv]) => {
       if (t + 60000 <= tA || t >= tB) return;
-      velas.push([t, c, v, iso]);
+      velas.push([t, c, v, iso, oido]);
       nv.forEach(([k, yc, yv]) => {
         const z = niveles.get(k) || [0, 0];
         z[0] += yc;
@@ -401,7 +425,9 @@ function creaMapa(canvas, alLeer, aviso, alEscala, alVista) {
   }
 
   /* (149 rC, I-07) el precio al que se recentra: el cierre de la ultima vela del footprint que empieza antes del final de
-   * la columna mas nueva a la vista (sin footprint, la mejor compra), o el medio de la mejor compra y la mejor venta */
+   * la columna mas nueva a la vista (sin footprint, la mejor compra), o el medio de la mejor compra y la mejor venta.
+   * (PAG-1 F10) un minuto sin operaciones trae el cierre null, que no es un precio 0: manda el ultimo que lo tenga; si
+   * ninguno lo tiene no hay referencia (null) y el encuadre no se mueve */
   function referencia(m, j0, j1, kb) {
     const P = Number(m.paso);
     if (L.V.recentra === 'bbo') {
@@ -415,10 +441,13 @@ function creaMapa(canvas, alLeer, aviso, alEscala, alVista) {
     }
     const v = m.huella && m.huella.velas;
     const tB = m.columnas[j1].ts + m.cada * 1000;
+    let habia = false;
     for (let i = (v ? v.length : 0) - 1; i >= 0; i--) {
-      if (Date.parse(v[i].ts) < tB) return Math.floor(Number(v[i].cierre) / P + 1e-9);
+      if (Date.parse(v[i].ts) >= tB) continue;
+      if (v[i].cierre !== null && v[i].cierre !== undefined) return Math.floor(Number(v[i].cierre) / P + 1e-9);
+      habia = true;
     }
-    return kb;
+    return habia ? null : kb;
   }
 
   /* ------------------------------------------------------------ la cruz (E-05) y la ficha (H-09)
@@ -612,8 +641,8 @@ function creaMapa(canvas, alLeer, aviso, alEscala, alVista) {
     const tB = m.columnas[j1].ts + cadaMs;
     const neg = negociado(m, tA, tB);
     let ultimo = null;
-    if (m.huella && m.huella.velas && m.huella.velas.length) {
-      const v = m.huella.velas[m.huella.velas.length - 1];
+    const v = ((m.huella && m.huella.velas) || []).filter((x) => x.cierre !== null && x.cierre !== undefined).pop();
+    if (v) {
       ultimo = { precio: v.cierre, ts: v.ts, y: Math.round(yPrecio(v.cierre)) + 0.5 };
       ctx.beginPath();
       ctx.moveTo(0, ultimo.y);
@@ -686,6 +715,7 @@ function creaMapa(canvas, alLeer, aviso, alEscala, alVista) {
         perfil.barras.push([k, q, lado ? 'v' : 'c', b.largo(q)]);
       });
     }
+    volumen.oidos = oidos(neg);
     // debajo: el volumen por minuto, compra abajo y venta encima, alineado con el tiempo del mapa
     const bajo = { tope: 0, velas: [] };
     if (neg) {
@@ -697,9 +727,24 @@ function creaMapa(canvas, alLeer, aviso, alEscala, alVista) {
       ctx.beginPath();
       ctx.rect(0, alto, ancho, MAPA.BAJO);
       ctx.clip();
-      neg.velas.forEach(([t, c, v, iso]) => {
+      neg.velas.forEach(([t, c, v, iso, oido]) => {
         const x0 = xT(t);
         const x1 = xT(t + 60000);
+        const wb = Math.max(1, x1 - x0 - 1);
+        if (c === null) { // (PAG-1 F3) nadie lo escucho: rayado, sin barra; el que esta sin escribir, nada
+          if (oido.estado === 'hueco') {
+            for (let x = 0; x < wb; x += 1) {
+              ctx.fillStyle = Math.floor(x / 2) % 2 ? 'rgb(' + MAPA_COLOR.hueco_raya + ')' : 'rgb(' + MAPA_COLOR.hueco + ')';
+              ctx.fillRect(x0 + 0.5 + x, alto, Math.min(1, wb - x), MAPA.BAJO);
+            }
+          }
+          bajo.velas.push([iso, null, null, x0, x1]);
+          return;
+        }
+        if (oido.faltan > 0) { // a medias: la barra es lo que se oyo, con su marca arriba
+          ctx.fillStyle = MAPA_COLOR.referencia;
+          ctx.fillRect(x0 + 0.5, alto, wb, 2);
+        }
         const hc = bajo.tope > 0 ? (hb * c) / bajo.tope : 0;
         const hv = bajo.tope > 0 ? (hb * v) / bajo.tope : 0;
         const base = alto + MAPA.BAJO;
@@ -813,7 +858,7 @@ function creaMapa(canvas, alLeer, aviso, alEscala, alVista) {
           + ' con un paso mayor caben más' : '')
         + (m.honda ? ' · capa honda: ' + (m.honda.pinta ? m.honda.columnas + ' de ' + n + ' columnas' : m.honda.motivo) : '')
         + (m.huella ? ' · volumen: footprint 1m de ' + hh(m.huella.desde) + ' a ' + hh(m.huella.hasta) + 'Z, a la vista '
-          + hh(volumen.desde) + '–' + hh(volumen.hasta) + 'Z' : '')
+          + hh(volumen.desde) + '–' + hh(volumen.hasta) + 'Z' + (volumen.oidos || '') : '')
         + (m.huellaFallo ? ' · volumen: ' + m.huellaFallo + (m.huella ? ' (se ve el de antes)' : '') : '');
       L.aviso.title = L.aviso.textContent; // (149 rC r1) la fila es de alto fijo (libro.css): la frase entera
     }

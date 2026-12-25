@@ -76,6 +76,7 @@ CONSTANCIA = pathlib.Path("/var/lib/coinalyze-verify-noche")
 # Los UNICOS nombres de la VISTA que se enlazan en el tmpfs: los datos que leen los checks que corre verify (checks/*.sh).
 DATOS = ("CAMBIOS.md",       # K49-libretas-fuera-de-143.sh:29
          "evidencia",        # K118-libro-honda.sh:28 (c151-libro-honda-muestra.json.xz)
+         "muestra-anatomia",  # K119-esperado.json:3 (CER-2: sin ella K119 no midio ni una noche)
          "espejo-*.sql.gz")  # K82-el-espejo-contra-su-volcado.sh:69
 CORTES = "\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"  # lo que str.splitlines() toma por fin de linea, ademas de \n
 RAIZ = pathlib.Path(__file__).resolve().parents[1]

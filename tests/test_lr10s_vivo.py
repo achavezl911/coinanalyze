@@ -470,21 +470,22 @@ class _Conexion:
     ([("SOLUSDT_PERP.A", "operaciones")], 300, None),
     ([], 0, None)])
 async def test_un_canal_callado_en_una_conexion_viva_se_corta(callan, hace, corta, monkeypatch, caplog):
+    """CAP-5: solo la conexion en la que calla; la otra sigue."""
     reloj = [5000.0]
     monkeypatch.setattr(time, "monotonic", lambda: reloj[0])
-    ws_ = _Conexion()
-    monkeypatch.setattr(sc, "BINANCE_WS", {"ws": ws_})
+    abiertas = {"operaciones": _Conexion(), "libro": _Conexion()}
+    monkeypatch.setattr(sc, "BINANCE_WS", dict(abiertas))
     monkeypatch.setattr(sc, "BINANCE_OIDO", {(m, c): 5000.0 for m in sc.ACTIVE_SYMBOLS for c in ("operaciones", "libro")})
     reloj[0] += hace
     for m in sc.ACTIVE_SYMBOLS:
         par = sc.FUTURES_PAIR_MAP[m]
         if (m, "operaciones") not in callan:
-            await sc.handle_binance({"stream": f"{par.lower()}@trade", "data": {"e": "trade", "s": par, "p": "x", "q": "1", "T": 1}})
+            await sc.handle_binance({"stream": f"{par.lower()}@aggTrade", "data": {"e": "aggTrade", "s": par, "p": "x", "q": "1", "T": 1}})
         if (m, "libro") not in callan:
             await sc.handle_binance({"stream": f"{par.lower()}@depth10@100ms", "data": {
                 "e": "depthUpdate", "s": par, "E": sc.now_ms(), "b": [["99", "1"]], "a": [["101", "1"]]}})
     assert await sc.corta_binance_mudo() is (corta is not None)
-    assert ws_.cerrada == (corta is not None)
+    assert {c for c, w in abiertas.items() if w.cerrada} == ({corta.split(":")[1]} if corta else set())
     assert [r.getMessage() for r in caplog.records if "canal_mudo" in r.getMessage()] == (
         [f"binance_futures_canal_mudo canales={corta}"] if corta else [])
 
@@ -509,7 +510,7 @@ async def test_monitor_mira_los_canales_en_cada_vuelta_aunque_no_haya_base(monke
     assert len(miradas) == 2
 
 
-async def test_los_seis_canales_se_miran_desde_que_se_conecta_y_ninguno_tras_el_corte(monkeypatch):
+async def test_las_tres_monedas_se_miran_desde_que_se_conecta_y_ninguna_tras_el_corte(monkeypatch):
     visto = {}
     vuelve = sc.mark_exchange_disconnected
     monkeypatch.setattr(sc, "BINANCE_WS", {})
@@ -517,8 +518,8 @@ async def test_los_seis_canales_se_miran_desde_que_se_conecta_y_ninguno_tras_el_
     monkeypatch.setattr(sc, "mark_exchange_disconnected", lambda v: (visto.setdefault("al cortar", dict(sc.BINANCE_WS)), vuelve(v)))
     await _corre(monkeypatch, "futuros-binance", [_op(M - 60 + s) for s in range(200)], [
         Tramo(M - 61, M - 60, M), Tramo(M + 1, M + 10, M + 100, para=True)])
-    assert visto == {"al cortar": {}} and "ws" in sc.BINANCE_WS
-    assert set(sc.BINANCE_OIDO) == {(m, c) for m in sc.ACTIVE_SYMBOLS for c in ("operaciones", "libro")}
+    assert visto == {"al cortar": {}} and set(sc.BINANCE_WS) == {"operaciones"}
+    assert set(sc.BINANCE_OIDO) == {(m, "operaciones") for m in sc.ACTIVE_SYMBOLS}  # el libro, por la suya (test_cap5_dos_conexiones)
 
 
 # --- el log que lee K52: la caida acaba cuando vuelve el dato

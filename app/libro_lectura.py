@@ -13,6 +13,7 @@ import contextlib
 import json
 import logging
 import time
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
@@ -227,34 +228,107 @@ def _escalones(mejor: Decimal, largo: int, fino: Decimal, paso: Decimal, abajo: 
     return escalones
 
 
-def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: str) -> tuple[dict, list]:
-    """Una vela. Cada venue aporta una medida por lado conocido y cuenta una sola vez en n. `ultimo` lee la ultima foto
-    del venue y nada mas: sus niveles y su alcance. Lo que otra foto de la vela vio y esta no, o vale 0 (dentro de su
-    alcance) o no se conoce (fuera)."""
-    medida = {"media": lambda xs: sum(xs) / len(xs), "maximo": max, "ultimo": lambda xs: xs[-1]}[estadistica]
+def _acumula(f: Any, paso: Decimal, niveles: dict[Decimal, list]) -> list[Decimal]:
+    """Suma una foto a `niveles`: por nivel, [compra, venta] en USD, None en el lado que ninguna trajo ahi. Devuelve los
+    niveles de los extremos de sus dos caras: la foto llega del menor al mayor. Vacio si no llega entera a ninguno."""
+    bordes: list[Decimal] = []
+    for i, lado in enumerate(("compra", "venta")):
+        qs = f[lado + "s"].split(",")
+        escalones = _escalones(f[lado + "_nivel"], len(qs), f["paso"], paso, i == 0)
+        if not escalones:
+            continue
+        bordes += (escalones[0][0], escalones[-1][0])
+        anterior, usd = None, []
+        for (nivel, centro), q in zip(escalones, map(Decimal, qs), strict=False):
+            if nivel != anterior:
+                anterior, usd = nivel, niveles.get(nivel) or niveles.setdefault(nivel, [None, None])
+            usd[i] = q * centro if usd[i] is None else usd[i] + q * centro
+    return bordes
+
+
+def _conocido(f: Any, paso: Decimal) -> tuple[Decimal, Decimal] | None:
+    """El primer y el ultimo nivel de salida que la foto conoce ENTEROS por sus dos lados, o None. La compra se sabe desde su
+    nivel mas hondo hacia arriba y la venta desde el suyo hacia abajo: lo que queda entre la mejor compra y la mejor venta
+    es un 0 de verdad. Con un paso tan grueso que un lado no llena ninguno, lo del otro lado solo no es el nivel entero."""
+    fino = f["paso"]
+    honda = f["compra_nivel"] - f["compras"].count(",") * fino
+    alta = f["venta_nivel"] + (f["ventas"].count(",") + 1) * fino
+    desde, hasta = nivel_de(honda, paso), nivel_de(alta, paso) - paso
+    if desde != honda:
+        desde += paso
+    return (desde, hasta) if desde <= hasta else None
+
+
+def _une(tramos: list[tuple[Decimal, Decimal]], paso: Decimal) -> list[tuple[Decimal, Decimal]]:
+    """La union de tramos de niveles. Dos se juntan si se pisan o si el uno empieza en el nivel siguiente al ultimo del otro."""
+    unidos: list[tuple[Decimal, Decimal]] = []
+    for desde, hasta in sorted(tramos):
+        if unidos and desde <= unidos[-1][1] + paso:
+            unidos[-1] = (unidos[-1][0], max(unidos[-1][1], hasta))
+        else:
+            unidos.append((desde, hasta))
+    return unidos
+
+
+def _alcances(vistos: list[tuple[Decimal, Decimal] | None], paso: Decimal) -> tuple[dict[str, str], dict[str, Any] | None] | None:
+    """`cubre` y `tramos` de un venue en una vela, de lo que conoce cada una de sus fotos (en orden de ts). Sin `tramos` si
+    todas vieron lo mismo: `cubre` ya lo dice, y repetirlo hacia la respuesta hasta un 47 % mayor."""
+    tramos = [t for t in vistos if t]
+    if not tramos:
+        return None
+    unidos = _une(tramos, paso)
+    desde, hasta = next(t for t in unidos if t[0] <= tramos[-1][0] <= t[1])  # el tramo en que esta la ultima foto
+    comun = max(t[0] for t in tramos), min(t[1] for t in tramos)
+    if len(tramos) == len(vistos) and unidos == [comun]:
+        return {"desde": texto(desde), "hasta": texto(hasta)}, None
+    return ({"desde": texto(desde), "hasta": texto(hasta)},
+            {"alguna": [[texto(a), texto(b)] for a, b in unidos],
+             "todas": [texto(x) for x in comun] if len(tramos) == len(vistos) and comun[0] <= comun[1] else None})
+
+
+def _total(usd: list) -> Decimal:
+    return sum((x for x in usd if x is not None), Decimal(0))
+
+
+def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: str,
+                  tramos: dict | None = None) -> tuple[dict, list]:
+    """Una vela. Cada venue aporta UNA medida por nivel, con la compra y la venta de las mismas fotos (PAN-3): el precio que
+    cruza un nivel lo tiene primero de un lado y luego del otro, y medir cada lado por su cuenta lo contaba dos veces.
+      media   lo que suman las fotos, entre TODAS las que llegan al nivel: la que no tiene nada ahi cuenta 0.
+      maximo  la foto de mayor compra + venta (a igualdad, la primera), con lo que tenia cada lado en ella.
+      ultimo  la ultima foto y nada mas: lo que otra vio y esta no, o vale 0 (dentro de su alcance) o no se conoce (fuera).
+    Un lado que no tuvo ninguna de las fotos medidas sale None.
+    En `tramos` deja, por venue, los niveles vistos (REGLA_CELDAS). REV-2: los de las fotos de una vela pueden no tocarse, y
+    los bordes de fuera daban por visto el hueco de en medio."""
     cubre, totales = {}, {}
+    tramos = {} if tramos is None else tramos
     for venue, fotos in por_venue.items():
-        muestras = defaultdict(lambda: ([], []))
-        for f in fotos[-1:] if estadistica == "ultimo" else fotos:  # en orden de ts, incluido el cero conocido
-            for i, lado in enumerate(("compra", "venta")):
-                qs = f[lado + "s"].split(",")
-                escalones = _escalones(f[lado + "_nivel"], len(qs), f["paso"], paso, i == 0)
-                anterior = None
-                for (nivel, centro), q in zip(escalones, map(Decimal, qs), strict=False):
-                    valores = muestras[nivel][i]
-                    if nivel == anterior:
-                        valores[-1] += q * centro
-                    else:
-                        valores.append(q * centro)
-                        anterior = nivel
-        if muestras:
-            cubre[venue] = {"desde": texto(min(muestras)), "hasta": texto(max(muestras))}
-        for nivel, lados in muestras.items():
+        medidas: dict[Decimal, list] = {}
+        desdes, hastas = [], []
+        usadas = fotos[-1:] if estadistica == "ultimo" else fotos  # en orden de ts, incluido el cero conocido
+        for f in usadas:
+            foto = medidas if estadistica == "media" else {}
+            if bordes := _acumula(f, paso, foto):
+                desdes.append(min(bordes))
+                hastas.append(max(bordes))
+            if foto is not medidas:
+                medidas.update({n: usd for n, usd in foto.items() if n not in medidas or _total(usd) > _total(medidas[n])})
+        if not medidas:
+            continue
+        desdes.sort()
+        hastas.sort()
+        if alcances := _alcances([_conocido(f, paso) for f in usadas], paso):
+            cubre[venue], suyos = alcances
+            if suyos:
+                tramos[venue] = suyos
+        for nivel, lados in medidas.items():
             celda = totales.setdefault(nivel, {"compra_usd": None, "venta_usd": None, "n": 0})
             celda["n"] += 1
-            for clave, valores in zip(("compra_usd", "venta_usd"), lados, strict=True):
-                if valores:
-                    celda[clave] = (celda[clave] or 0) + medida(valores)
+            # las que empiezan en el o por debajo, menos las que acaban por debajo
+            llegan = bisect_right(desdes, nivel) - bisect_left(hastas, nivel) if estadistica == "media" else 1
+            for clave, usd in zip(("compra_usd", "venta_usd"), lados, strict=True):
+                if usd is not None:
+                    celda[clave] = (celda[clave] or 0) + usd / llegan
     niveles = []
     for nivel, celda in sorted(totales.items()):
         if celda["compra_usd"] or celda["venta_usd"]:
@@ -265,6 +339,21 @@ def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: s
     return cubre, niveles
 
 
+REGLA_CELDAS = (
+    "tramos dice, por venue, los niveles [primero, ultimo] que se vieron enteros por los dos lados: alguna, los que vio "
+    "alguna foto de la vela (varios tramos si no se tocan; un nivel entre dos tramos no lo vio ninguna), y todas, los que "
+    "vieron todas (null si ninguno). Un nivel que no sale vale 0 conocido solo dentro de todas; dentro de alguna y fuera de "
+    "todas valia 0 en las fotos que llegan y en las demas no se sabe; fuera de alguna, FALTA DATO. Dentro de un tramo, un "
+    "lado null es que ninguna foto tuvo ordenes de ese lado ahi; un importe fuera de alguna (pasa a un paso grueso) es de fotos "
+    "que solo conocian entero un lado del nivel. cubre es el tramo de alguna en que esta la ultima foto; un "
+    "venue que esta en cubre y no en tramos tiene ese solo tramo, y lo vieron todas. ")
+DIVISOR = {
+    "media": "La media de cada venue divide por las fotos de la vela que llegan al nivel, no por todas.",
+    "maximo": "El maximo de cada venue es el de las fotos de la vela que llegan al nivel.",
+    "ultimo": "De cada venue cuenta solo la ultima foto: cubre es lo que vio.",
+}
+
+
 def _velas_mapa(filas: list[Any], vs: list[str], paso: Decimal, estadistica: str, a: datetime,
                 duracion: timedelta, n_velas: int, esperadas: int) -> dict[str, Any]:
     por_vela = defaultdict(lambda: {v: [] for v in vs})
@@ -273,11 +362,13 @@ def _velas_mapa(filas: list[Any], vs: list[str], paso: Decimal, estadistica: str
             por_vela[f["vela"]][f["venue"]].append(f)
     velas, tramos = [], []
     celdas = faltan = 0
+    cortados = False
     for k in range(n_velas):
         inicio = a + k * duracion
         grupos = por_vela[inicio]
         fotos = {v: sum(f["muestreada"] for f in grupos[v]) for v in vs}
-        cubre, niveles = _niveles_mapa(grupos, paso, estadistica)
+        vistos: dict[str, Any] = {}
+        cubre, niveles = _niveles_mapa(grupos, paso, estadistica, vistos)
         celdas += len(niveles)
         if celdas > TOPE_CELDAS:
             raise Peticion(f"mas de {TOPE_CELDAS} celdas: pide un paso mayor o un rango menor")
@@ -290,10 +381,12 @@ def _velas_mapa(filas: list[Any], vs: list[str], paso: Decimal, estadistica: str
             elif len(tramos) < TOPE_HUECOS:
                 tramos.append({"desde": ts, "hasta": iso(inicio + duracion), "estado": estado,
                                "motivo": "algun venue tiene menos del 90 % de las fotos esperadas"})
+            else:
+                cortados = True  # REV-2: la lista llega a TOPE_HUECOS y no lo decia
         velas.append({"ts": ts, "estado": estado, "fotos": fotos, "fotos_esperadas": esperadas,
-                      "cubre": cubre, "niveles": niveles})
+                      "cubre": cubre, "tramos": vistos, "niveles": niveles})
     return {"estado": {"velas_hecho": n_velas - faltan, "velas_falta_dato": faltan},
-            "tramos_sin_dato": tramos, "celdas": celdas, "velas": velas}
+            "tramos_sin_dato": tramos, **({"tramos_truncados": True} if cortados else {}), "celdas": celdas, "velas": velas}
 
 
 async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, marco: str,
@@ -331,10 +424,34 @@ async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
             "unidad": "USD = cantidad x centro del nivel fino; venues en USD, USDT o USDC sin convertir"
                       ". Total por lado y celda redondeado al centavo (empates al par)",
             "orden": ORDEN, "alcance": ALCANCE, "aviso": AVISO,
-            "regla_celdas": "dentro de cubre, un nivel que no sale vale 0 conocido; fuera de cubre, FALTA DATO",
+            "regla_celdas": REGLA_CELDAS + DIVISOR[estadistica],
             "dato_desde": iso(primera) if primera else None, "ultimo_dato": iso(ultima) if ultima else None,
             "edad_s": _edad(datetime.now(UTC), ultima),
             "tope_celdas": TOPE_CELDAS, "tope_velas": TOPE_VELAS, "tope_fotos": TOPE_FOTOS_MAPA, **matriz}
+
+
+async def _completos_desde(conn: Any, activo: str, a: datetime) -> datetime:
+    """CAP-9 · desde cuando se guardan los minutos completos: libro.poda() los tira a los LIBRO_RETENTION_DAYS y deja los cortos. La poda va
+    cada hora: si en la ventana queda alguno mas viejo, desde el."""
+    corte = datetime.now(UTC) - timedelta(days=get_settings().LIBRO_RETENTION_DAYS)
+    corte += (ORIGEN - corte) % timedelta(minutes=1)
+    if a >= corte:
+        return corte
+    viejo = await conn.fetchval("SELECT min(ts) FROM libro_cobertura WHERE symbol = $1 AND segundos = 60 AND ts >= $2 AND ts < $3",
+                                activo, a, corte)
+    return viejo or corte
+
+
+async def _nacio(conn: Any, activo: str, vs: list[str]) -> dict[str, datetime]:
+    """CAP-10 · el primer minuto de cada serie: de antes no se esperaba ninguno. Un hueco suyo anterior tambien prueba que ya se seguia. La
+    que no tiene ni una cosa ni la otra no sale."""
+    return {f["venue"]: f["ts"] for f in await conn.fetch(
+        """SELECT venue, min(ts) AS ts FROM (
+                  SELECT v.venue, (SELECT min(ts) FROM libro_cobertura WHERE symbol = $1 AND venue = v.venue) AS ts
+                    FROM unnest($2::text[]) AS v(venue)
+                   UNION ALL
+                  SELECT exchange, start_ts FROM data_gap WHERE feed = 'libro' AND symbol = $1 AND exchange = ANY($2::text[])) x
+            WHERE ts IS NOT NULL GROUP BY venue""", activo, vs)}
 
 
 async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
@@ -343,7 +460,8 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
     a, b = instante(desde, "desde"), instante(hasta, "hasta")
     ventana(a, b, RANGO_FOTOS)  # en minutos enteros, como la cobertura de ordenes: una fila es un minuto y no se parte
     vs = venues_de(venues)
-    esperados = int((b - a) // timedelta(minutes=1))
+    guarda, nacio = await _completos_desde(conn, activo, a), await _nacio(conn, activo, vs)
+    completos_desde = {v: max(guarda, nacio.get(v, guarda)) for v in vs}
     filas = {f["venue"]: f for f in await conn.fetch(
         """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
                   sum(segundos)::bigint AS segundos, sum(fotos)::bigint AS fotos, sum(saltos)::bigint AS saltos,
@@ -352,10 +470,12 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
             WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
             GROUP BY venue""", activo, vs, a, b)}
     huecos: dict[str, list[dict[str, Any]]] = {}
-    for f in await conn.fetch(
-        """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
-            WHERE feed = 'libro' AND symbol = $1 AND exchange = ANY($2::text[]) AND start_ts < $4 AND end_ts > $3
-            ORDER BY exchange, start_ts LIMIT $5""", activo, vs, a, b, TOPE_HUECOS + 1):
+    for f in await conn.fetch(  # el tope, de cada venue, como en orderflow_lectura.cobertura (REV-2)
+        """SELECT g.* FROM unnest($2::text[]) AS v(venue) CROSS JOIN LATERAL (
+                  SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+                   WHERE feed = 'libro' AND symbol = $1 AND exchange = v.venue AND start_ts < $4 AND end_ts > $3
+                   ORDER BY start_ts, end_ts, id LIMIT $5) g
+            ORDER BY g.exchange, g.start_ts, g.end_ts""", activo, vs, a, b, TOPE_HUECOS + 1):
         huecos.setdefault(f["exchange"], []).append({
             "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]), "evidencia": f["evidence_type"],
             "estado": f["status"]})
@@ -363,10 +483,11 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
     return {"que": "la cobertura del libro: por venue, minutos con fila, minutos completos (60 s con libro valido), "
                    "fotos, saltos de numeracion y huecos declarados en data_gap; un minuto incompleto se declara y no "
                    "se rellena", "symbol": activo, "desde": iso(a), "hasta": iso(b), "fotos_por_minuto_completo":
-            60 // FOTO_S, "tope_huecos": TOPE_HUECOS,
-            "venues": [{"venue": v, "minutos_esperados": esperados,
+            60 // FOTO_S, "tope_huecos": TOPE_HUECOS, "completos_desde": iso(min(completos_desde.values())),
+            "venues": [{"venue": v, "minutos_esperados": max(0, int((b - max(a, completos_desde[v])) // timedelta(minutes=1))),
                         **{k: int(filas[v][k]) if v in filas else 0 for k in claves},
-                        "huecos_declarados": huecos.get(v, [])} for v in vs]}
+                        "huecos_declarados": huecos.get(v, [])[:TOPE_HUECOS],
+                        **({"huecos_truncados": True} if len(huecos.get(v, [])) > TOPE_HUECOS else {})} for v in vs]}
 
 
 HONDA_ULTIMA_SQL = """SELECT DISTINCT ON (venue) * FROM libro_honda
@@ -376,11 +497,19 @@ HONDA_RANGO_SQL = """SELECT * FROM libro_honda WHERE symbol = $1 AND venue = ANY
                       ORDER BY ts, venue LIMIT $5"""
 
 
+# Desde cuando `ts` es la hora de llegada (L45): su release quedo en produccion el 2026-12-22 a las 03:03Z, y dos minutos mas del
+# reinicio. Lo unico que separa una fila de antes de una de ahora es CUANDO se guardo: de las de ahora, una de cada 5.000 llega
+# justo en un multiplo de 5 s, y en las de antes el libro iba desde 0,084 s por delante de su ts (4.320 fotos de 140 del 2026-12-14).
+L45_EN_PRODUCCION = datetime(2026, 12, 22, 3, 5, tzinfo=UTC)
+
+
 def hora_de_foto(f: Any) -> datetime:
-    """La hora contra la que se juzga una foto de un rango: la suya. Las de antes de L45 llevan la hora PREVISTA (siempre en
-    la rejilla de 5 s) y su libro es algo posterior: se juzgan en la de su libro, o los dias guardados saldrian sin niveles.
-    Las nuevas van al ms de su llegada, fuera de la rejilla: un venue con el reloj adelantado sigue saliendo rancio."""
-    return max(f["ts"], f["ts_libro"]) if f["ts"].timestamp() % 5 == 0 else f["ts"]
+    """La hora contra la que se juzga una foto de un rango: la suya. Las de antes de L45 (L45_EN_PRODUCCION) llevan la hora
+    PREVISTA, siempre en la rejilla de 5 s, y su libro es algo posterior: se juzgan en la de su libro, o los dias guardados
+    saldrian sin niveles. Las demas, en la de su llegada caiga donde caiga: un venue con el reloj adelantado sale rancio en
+    directo y al repetirlo (REV-3)."""
+    vieja = f["ts"] < L45_EN_PRODUCCION and f["ts"].timestamp() % 5 == 0
+    return max(f["ts"], f["ts_libro"]) if vieja else f["ts"]
 
 
 def honda_fila(f: Any, ahora: datetime) -> dict[str, Any]:
@@ -526,7 +655,7 @@ class Relevo:
                 raise
             except Exception as exc:  # noqa: BLE001 - se reintenta; mientras, los clientes lo ven en el latido
                 self.estado = f"caido: {type(exc).__name__}"
-                LOGGER.warning("libro_relevo_caido error=%s", exc)
+                LOGGER.warning("libro_relevo_caido error=%s: %s", type(exc).__name__, exc)
             finally:
                 if conn is not None:
                     with contextlib.suppress(Exception):

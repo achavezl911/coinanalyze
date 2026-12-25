@@ -95,7 +95,17 @@ function pintarScan(sobre, nodo) {
 }
 
 /* --------------------------------------------------------- matriz de delta */
-function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
+/* La cobertura SERVIDA de la ventana, y de que pata falta. Esta columna decia «anidada», que no es una cobertura. */
+function coberturaDe(f) {
+  if (esNada(f.coverage_status)) return 'sin dato';
+  if (f.coverage_status === 'complete') return 'completa';
+  const faltan = [['spot', f.spot_coverage_status], ['futuros', f.futures_coverage_status]]
+    .filter(([, v]) => v !== 'complete').map(([pata]) => pata);
+  const palabra = { partial: 'parcial', unavailable: 'sin filas' }[f.coverage_status] || f.coverage_status;
+  return palabra + (faltan.length ? ': ' + faltan.join(' y ') : '');
+}
+
+function pintarMatriz(sobre, nodo, nodoPie) {
   const caja = vaciar(nodo);
   if (!sobre.ok) return fallo(caja, sobre);
   // `/api/scalp/delta-matrix` DEVUELVE UNA LISTA PELADA, no un objeto con `rows`. Medido
@@ -119,7 +129,7 @@ function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
     'Δ/vol fut',
     'cuadrante',
     'vol. fut',
-    'ΔOI',
+    'ΔOI monedas',
   ].forEach((h) => tr.appendChild(el('th', null, h)));
   thead.appendChild(tr);
   t.appendChild(thead);
@@ -139,10 +149,7 @@ function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
     const c0 = el('td', 'acento ' + clase, f.window || '?');
     r.appendChild(c0);
 
-    const cob = el('td');
-    if (esNada(f.spot_delta) && esNada(f.fut_delta)) cob.appendChild(el('span', 'nd', 'N/D'));
-    else cob.textContent = f.windows_are_nested === false ? 'independiente' : 'anidada';
-    r.appendChild(cob);
+    r.appendChild(el('td', esNada(f.coverage_status) ? 'nd' : null, coberturaDe(f)));
 
     // CADA CELDA SIN MEDIDA ES N/D, NUNCA 0. `spot_delta` llega null en las ventanas cortas.
     const celdaNum = (v, f2, comprador) => {
@@ -179,14 +186,15 @@ function pintarMatriz(sobre, nodo, nodoPie, nodoVenue) {
   t.appendChild(tb);
   caja.appendChild(t);
 
-  if (nodoVenue) nodoVenue.textContent = sobre.datos.symbol || '';
   if (nodoPie) {
     vaciar(nodoPie).textContent =
       filas.length +
       ' ventanas servidas por /api/scalp/delta-matrix · as_of ' +
       ((filas[0] && filas[0].as_of) || 'N/D') +
+      (filas[0].windows_are_nested ? ' · anidadas: cada ventana contiene a las más cortas' : '') +
       ' · el CUADRANTE es DERIVADO (el signo de Δ spot combinado con el de Δ futuros), no un ' +
-      'campo del backend · las celdas sin medida dicen N/D, no 0';
+      'campo del backend · ΔOI: Binance, acaba en la última barra de 5 min cerrada, hasta 10 min antes que los ' +
+      'deltas · las celdas sin medida dicen N/D, no 0';
   }
   return caja;
 }
@@ -222,7 +230,6 @@ function panelLibro(sobre) {
   const filasLibro = Array.isArray(d.rows) ? d.rows : [];
   const comb =
     filasLibro.find((r) => r.exchange === 'combined') ||
-    d.combined ||
     filasLibro[0] ||
     d;
   const venues = filasLibro.map((r) => r.exchange).filter((x) => x && x !== 'combined');
@@ -476,9 +483,12 @@ function panelEstructura(sobre) {
     const r = el('tr');
     r.appendChild(el('td', null, k));
     r.appendChild(el('td', null, h.state || 'N/D'));
-    [h.bos_level, h.choch_level, h.invalidation_level].forEach((v) => {
+    // PAN-1: con lado y con ChoCh pero sin invalidación, el último cierre ya cruzó ese nivel. No es que falte el dato.
+    const rota = ['HH_HL', 'LH_LL'].includes(h.state) && esNada(h.invalidation_level) && !esNada(h.choch_level);
+    [h.bos_level, h.choch_level, h.invalidation_level].forEach((v, i) => {
       const td = el('td');
-      if (esNada(v)) td.appendChild(el('span', 'nd', 'N/D'));
+      if (rota && i === 2) td.appendChild(el('span', 'nd', 'ya rota'));
+      else if (esNada(v)) td.appendChild(el('span', 'nd', 'N/D'));
       else td.textContent = precio(v);
       r.appendChild(td);
     });
@@ -562,16 +572,26 @@ function panelLiquidaciones(sobre) {
   const p = panel('Liquidaciones · densidad por precio', 'binance + bybit');
   if (!sobre || !sobre.ok) return fallo(p, sobre || { http: 0, motivo: 'no pedido' });
   const d = sobre.datos;
-  const niveles = d.levels || d.rows || [];
-  if (!niveles.length) return hueco(p, 'liquidaciones', 'la ruta contesto sin niveles');
+  if (d.available === false) return hueco(p, 'liquidaciones', 'sin dato: ' + (d.reason || 'la ruta no dice por qué'));
+  const niveles = d.levels || [];
+  // LA VENTANA Y SI SE OYO ENTERA van delante de las cifras: sin ellas, 12 niveles parecen el mapa de siempre.
+  const ventana = 'últimos ' + (esNada(d.window_minutes) ? 'N/D' : num(d.window_minutes, 0)) + ' min, hasta las ' + horaUTC(d.window_end);
+  const entera = d.feed_alive === true;
+  const falta = 'canal ' + (d.feed_status || 'sin estado') + (d.feed_reason ? ' (' + d.feed_reason + ')' : '');
+  if (!niveles.length) {
+    return hueco(p, 'liquidaciones', entera ? 'ninguna en los ' + ventana : 'sin dato en los ' + ventana + ' · ' + falta);
+  }
+  pie(p, ventana + ' · los ' + niveles.slice(0, 12).length + ' niveles mayores de ' +
+    (esNada(d.buckets_total) ? 'N/D' : num(d.buckets_total, 0)));
+  if (!entera) p.appendChild(noSe('rancio', falta + ': esto es lo que se oyó, un mínimo'));
   const t = el('table', 'rejilla');
   const tr = el('tr');
   ['precio', 'largos', 'cortos'].forEach((h) => tr.appendChild(el('th', null, h)));
   t.appendChild(tr);
   niveles.slice(0, 12).forEach((n) => {
     const r = el('tr');
-    r.appendChild(el('td', null, precio(n.price ?? n.level ?? n.bucket) || 'N/D'));
-    [n.long_liq ?? n.long_usd ?? n.longs, n.short_liq ?? n.short_usd ?? n.shorts].forEach((v, i) => {
+    r.appendChild(el('td', null, precio(n.price) || 'N/D'));
+    [n.long_liq, n.short_liq].forEach((v, i) => {
       const td = el('td');
       const s = usd(v);
       if (s === null) td.appendChild(el('span', 'nd', 'N/D'));
@@ -634,7 +654,7 @@ function panelMacro(sobre) {
   if (!sobre || !sobre.ok) return fallo(p, sobre || { http: 0, motivo: 'no pedido' });
   const d = sobre.datos;
   // TRAMPA 5 del operador: las claves son title/event_at/importance/source.
-  const up = ((d.event_risk || {}).upcoming) || d.upcoming || [];
+  const up = (d.event_risk || {}).upcoming || [];
   if (!up.length) return hueco(p, 'calendario', 'la ruta contesto sin eventos proximos');
   const t = el('table', 'rejilla');
   const tr = el('tr');
@@ -649,9 +669,6 @@ function panelMacro(sobre) {
     t.appendChild(r);
   });
   p.appendChild(t);
-  if (d.etf_note || (d.notes && d.notes.length)) {
-    pie(p, d.etf_note || d.notes.join(' · '));
-  }
   return p;
 }
 
@@ -685,7 +702,7 @@ function pintarFollow(sobre, nodo) {
     const est = String(s.state || '').toLowerCase();
     const ev = el(
       'span',
-      'ev ' + (est === 'activo' ? 'ev-vivo' : est === 'vigilando' ? 'ev-backtest' : 'ev-noeval'),
+      'ev ' + (est === 'activo' ? 'ev-vivo' : est === 'vigilancia' ? 'ev-backtest' : 'ev-noeval'),
       (s.state || 'N/D').toUpperCase()
     );
     td.appendChild(ev);
@@ -698,42 +715,38 @@ function pintarFollow(sobre, nodo) {
 }
 
 /* ------------------------------------------------------------------ LEARN */
+function horaUTC(iso) {
+  return esNada(iso) ? 'sin hora' : String(iso).slice(11, 16) + ' UTC';
+}
+
 function pintarLearn(sobre, nodo) {
   const caja = vaciar(nodo);
   if (!sobre.ok) return fallo(caja, sobre);
-  const filas = (sobre.datos && (sobre.datos.rows || sobre.datos.observations)) || [];
-  if (!filas.length) {
-    return hueco(
-      caja,
-      'learn',
-      'la ruta de replay contesto sin observaciones en la ventana pedida'
-    );
-  }
+  const d = sobre.datos || {};
+  // LA CLAVE ES `frames`. Leia `rows` y `observations`, que esta ruta no sirve, y decia «sin observaciones» con 188
+  // marcos delante. Si algun dia no viene, se dice que no viene: no es lo mismo que una ventana vacia.
+  if (!Array.isArray(d.frames)) return hueco(caja, 'learn', 'la respuesta no trae `frames`: sin dato, no es una ventana vacía');
+  const filas = d.frames;
+  const ventana = 'de ' + horaUTC(d.since) + ' a ' + horaUTC(d.until);
+  if (!filas.length) return hueco(caja, 'learn', 'ninguna decisión guardada ' + ventana);
   const t = el('table', 'rejilla');
   const tr = el('tr');
-  ['fecha', 'sabido en t0', 'resultado posterior', 'evidencia'].forEach((h) =>
-    tr.appendChild(el('th', null, h))
-  );
+  ['fecha (UTC)', 'sabido en t0', 'confianza', 'lógica'].forEach((h) => tr.appendChild(el('th', null, h)));
   t.appendChild(tr);
-  filas.slice(0, 12).forEach((f) => {
+  // La ruta los da del mas viejo al mas nuevo: las ultimas 12, con la ultima arriba.
+  filas.slice(-12).reverse().forEach((f) => {
     const r = el('tr');
-    r.appendChild(el('td', null, String(f.ts || f.observed_at || '').slice(0, 19).replace('T', ' ')));
-    r.appendChild(el('td', null, f.state || f.context_state || 'N/D'));
-    const td = el('td');
-    // LO SABIDO EN T0 NUNCA SE MEZCLA CON EL RESULTADO. Sin outcome -> «sin outcome», no 0.
-    const out = f.outcome || f.result;
-    if (esNada(out)) td.appendChild(noSe('ausente', 'sin outcome: aún no finalizado'));
-    else td.textContent = String(out);
-    r.appendChild(td);
-    r.appendChild(el('td', null, 'HISTÓRICO'));
+    const sabido = f.evidence || {}; // el veredicto que se guardo con el marco, tal cual
+    [f.observed_at ? String(f.observed_at).slice(0, 19).replace('T', ' ') : null, sabido.state, sabido.confidence,
+      f.logic_version].forEach((v) => r.appendChild(el('td', esNada(v) ? 'nd' : null, esNada(v) ? 'sin dato' : v)));
     t.appendChild(r);
   });
   caja.appendChild(t);
   pie(
     caja,
-    'el marco guarda su contexto con `context_hash` y `logic_version`; el outcome se finaliza ' +
-      'despues (`finalized_at`) y NUNCA entra en el marco. Una observacion sin resultado se ve ' +
-      'como «sin outcome», no como un cero.'
+    'las últimas ' + Math.min(12, filas.length) + ' de ' + filas.length + ' decisiones guardadas ' + ventana +
+      (d.truncated ? ' (la ruta corta en ' + num(d.limit, 0) + ' y faltan las más nuevas)' : '') +
+      '. Es lo que se sabía al decidir; el resultado posterior no lo trae esta ruta y aquí no se pone.'
   );
   return caja;
 }
@@ -748,12 +761,27 @@ function pintarServicios(sobre, nodo) {
   claves.forEach((k) => {
     const c = col[k] || {};
     const d = el('div', 'fuente');
-    const est = String(c.status || '').toUpperCase();
-    d.appendChild(el('span', 'punto ' + (est === 'OK' ? 'ok' : est ? 'rancio' : 'mal')));
+    // EL ESTADO LO JUZGA EL SERVIDOR AL CONTESTAR (estado_de_latido, app/db.py): «stale» es un colector que ya no
+    // late, aunque lo ultimo que escribio fuera «ok». Aqui no hay una segunda regla: la edad se ensena, no se juzga.
+    const est = String(c.status || '').toLowerCase();
+    d.appendChild(el('span', 'punto ' + (est === 'ok' ? 'ok' : !est || est === 'stale' ? 'mal' : 'rancio')));
     d.appendChild(el('span', null, k));
-    d.appendChild(el('span', 'venue', c.status || 'N/D'));
-    if (!esNada(c.age_seconds)) d.appendChild(el('span', 'venue', num(c.age_seconds, 0) + ' s'));
+    d.appendChild(el('span', 'venue', est === 'stale' ? 'sin latir' : c.status || 'sin latido'));
+    // El latido de la API solo se renueva al pedir healthz: que vive lo dice esta misma respuesta, no su edad.
+    if (k === 'api' && est === 'ok') d.appendChild(el('span', 'venue', 'contesta'));
+    else if (!esNada(c.lag_seconds)) {
+      d.appendChild(el('span', 'venue', 'hace ' + num(c.lag_seconds, 0) + ' s' +
+        (esNada(c.stale_after_seconds) ? '' : ' · límite ' + num(c.stale_after_seconds, 0) + ' s')));
+    }
     caja.appendChild(d);
   });
   return caja;
+}
+
+/* Una respuesta vieja no sostiene una luz verde: si la ruta deja de contestar, lo que se ve es de hace rato. */
+function apagarServicios(nodo) {
+  if (!nodo) return;
+  Array.from(nodo.children).forEach((fila) => Array.from(fila.children).forEach((p) => {
+    if (p.classList.contains('punto') && p.classList.contains('ok')) p.className = 'punto rancio';
+  }));
 }

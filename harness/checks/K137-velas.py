@@ -20,6 +20,9 @@ VISION = os.environ.get("K137_VISION", "https://data.binance.vision/data/futures
 PAUSA_S = float(os.environ.get("K137_PAUSA", "2"))
 PARES = {"BTCUSDT_PERP.A": "BTCUSDT", "ETHUSDT_PERP.A": "ETHUSDT", "SOLUSDT_PERP.A": "SOLUSDT"}
 APERTURA, VOLUMEN = 0.0005, 0.01
+CAPTURAS = 0.001                               # lo que pueden apartarse las dos capturas y seguir diciendo lo mismo
+DIAS_OIDO = 7                                  # futures_trades_agg guarda 168 h
+MUESTRA_OIDO = 12                              # las cortas que se dicen, empezando por la ultima
 MUESTRA = 3                                    # cuantas se dicen por pareja: prodsql corta a los 8000 bytes
 
 # Una vela gruesa se mira cuando lleva dos horas cerrada: la de 4hour y la daily las completa la pasada horaria.
@@ -61,6 +64,30 @@ SELECT 'VELA|' || symbol || '|' || interval || '|' || extract(epoch FROM ts)::bi
        || '|' || volume || '|' || buy_volume
   FROM ohlcv WHERE symbol IN ({symbols}) AND interval IN ('4hour', 'daily') AND ts >= to_timestamp({ini}) AND ts < to_timestamp({fin})
 """
+# orderflow_minuto es la suma de las celdas de orderflow, en monedas y en USD; futures_trades_agg, lo que oyo scalp por su cuenta, solo en USD.
+# Las dos con sus 60 s. Mas alla de 7 dias la segunda ya no esta.
+OIDO_SQL = """
+WITH oido AS (
+  SELECT o.symbol, o.ts, o.volume, m.compra_base + m.venta_base AS base, m.compra_usd + m.venta_usd AS usd,
+         abs(f.buy_vol_usd + f.sell_vol_usd - (m.compra_usd + m.venta_usd)) <= {capturas} * (m.compra_usd + m.venta_usd) AS iguales
+    FROM ohlcv o
+    JOIN futures_trades_agg f ON f.symbol = o.symbol AND f.exchange = 'binance' AND f.interval = '1min' AND f.ts = o.ts AND f.covered_seconds = 60
+    JOIN orderflow_cobertura c ON c.symbol = left(o.symbol, 3) AND c.venue = 'binance_usdm' AND c.ts = o.ts AND c.segundos = 60 AND c.definitivo
+    JOIN orderflow_minuto m ON m.symbol = c.symbol AND m.venue = c.venue AND m.ts = c.ts
+   WHERE o.interval = '1min' AND o.symbol IN ({symbols})
+     AND o.ts >= now() - interval '{dias} days' AND o.ts < now() - interval '2 hours'
+     AND f.ts >= now() - interval '{dias} days' AND c.ts >= now() - interval '{dias} days' AND m.ts >= now() - interval '{dias} days'
+), cortas AS (
+  SELECT *, row_number() OVER (ORDER BY ts DESC, symbol) AS orden FROM oido WHERE iguales AND base - volume > {volumen} * base
+)
+SELECT 'OIDO|' || s.symbol || '|' || count(o.ts) FILTER (WHERE o.iguales) || '|' || count(o.ts) FILTER (WHERE NOT o.iguales)
+  FROM unnest(ARRAY[{symbols}]) AS s(symbol) LEFT JOIN oido o USING (symbol) GROUP BY s.symbol
+UNION ALL
+SELECT 'CORTAS|' || count(*) || '|' || count(DISTINCT ts) || '|' || coalesce(round(sum(usd * (1 - volume / base)::numeric)), 0) FROM cortas
+UNION ALL
+SELECT 'CORTA|' || symbol || '|' || to_char(ts AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI"Z"') || '|' || volume || '|' || base
+       || '|' || round((100 * (1 - volume / base))::numeric, 1) FROM cortas WHERE orden <= {muestra}
+"""
 
 
 class NoMedido(Exception):
@@ -88,6 +115,28 @@ def sumas() -> tuple[list[str], str]:
             mal.append(f"{f[5]} velas de {f[2]} no son lo que suman sus {f[1]}, del {f[6]} al {f[7]}")
             mal += [f"  {x[3]} {x[2]} {x[4]}: {x[5]}" for x in filas if x[0] == "MAL" and x[1:3] == f[1:3]]
     return mal, ", ".join(f"{f[1]}/{f[2]} {f[3]}" + (f" ({f[4]} sin todas las finas)" if f[4] != "0" else "") for f in cuentas)
+
+
+def oido() -> tuple[list[str], str]:
+    """La vela de 1min contra lo que oyeron orderflow y scalp en ese minuto. Solo donde las dos dicen lo mismo: si no, no se sabe quien falla."""
+    filas = base(OIDO_SQL.format(symbols=", ".join(f"'{s}'" for s in PARES), dias=DIAS_OIDO, capturas=CAPTURAS, volumen=VOLUMEN,
+                                 muestra=MUESTRA_OIDO), "(OIDO|CORTAS|CORTA)[|]")
+    vistos = {f[1]: (int(f[2]), int(f[3])) for f in filas if f[0] == "OIDO"}
+    total = [f for f in filas if f[0] == "CORTAS"]
+    if set(vistos) != set(PARES) or len(total) != 1:
+        raise NoMedido("la consulta de las velas de 1min contra lo oido no vino entera")
+    if ciegas := sorted(s for s, (iguales, _) in vistos.items() if not iguales):
+        raise NoMedido(f"velas de 1min de {', '.join(ciegas)}: ni un minuto que las dos capturas oyeran entero e igual en {DIAS_OIDO} dias")
+    _, cuantas, minutos, usd = total[0]
+    mal = []
+    if cuantas != "0":
+        suyas = [f for f in filas if f[0] == "CORTA"]
+        mal = [f"{cuantas} velas de 1min cortas en {minutos} minutos: las dos capturas oyeron lo mismo y mas que la vela ({int(usd):,} USD en total)"]
+        mal += [f"  {f[1]} 1min {f[2]}: volume={float(f[3]):.10g} y oido {float(f[4]):.10g} (falta el {f[5]} %)" for f in suyas]
+        if int(cuantas) > len(suyas):
+            mal.append(f"  ... y {int(cuantas) - len(suyas)} mas, de antes")
+    return mal, (f"{sum(x for x, _ in vistos.values())} velas de 1min de {DIAS_OIDO} dias contra lo que oyeron orderflow y scalp"
+                 f" ({sum(x for _, x in vistos.values())} minutos sin juzgar: no oyeron lo mismo)")
 
 
 def baja(par: str, dia: date) -> dict[int, tuple[float, ...]] | None:
@@ -161,7 +210,7 @@ def ayer() -> tuple[list[str], str]:
 
 def main() -> int:
     mal, medido, sin = [], [], []
-    for que in (sumas, ayer):
+    for que in (sumas, oido, ayer):
         try:
             suyo, dice = que()
             mal += suyo

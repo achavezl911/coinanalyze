@@ -192,6 +192,18 @@ def test_cada_estado_pide_lo_suyo(arbol, cambio, dice):
     _rojo(arbol, "ROJO: 1 fallos", "Z2-10: " + dice)
 
 
+def test_curado_pide_lo_de_un_cerrado_y_ademas_que_falta_por_ver(arbol):
+    """CER-2: «curado en el codigo» no es «visto en produccion», y el resumen los cuenta aparte."""
+    bien = {"estado": "curado", "motivo": "Falta su primera noche."}
+    _registro(arbol, {"Z1-03": bien})
+    _verde(arbol)
+    assert "1 curados" in _k135(arbol)[1]
+    for cambio, dice in (({"motivo": "-"}, "curado sin motivo"), ({"prueba": "-"}, "curado sin prueba"), ({"tarea": "-"}, "curado sin tarea"),
+                         ({"entrega": "-"}, "curado sin PR ni tren"), ({"prueba": "test_a.py::test_nada"}, "el fichero no tiene esa prueba")):
+        _registro(arbol, {"Z1-03": {**bien, **cambio}})
+        _rojo(arbol, "ROJO: 1 fallos", dice)
+
+
 def test_abierto_y_descartado_con_motivo(arbol):
     suelto = {"prueba": "-", "entrega": "-", "motivo": "Decisión del operador."}
     _registro(arbol, {"Z1-03": {"estado": "abierto", **suelto}, "Z1-05": {"estado": "descartado", **suelto}})

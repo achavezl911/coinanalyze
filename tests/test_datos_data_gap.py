@@ -38,7 +38,8 @@ NOMBRES = sorted(n for n in dir(F) if n.endswith("_SQL"))
 VIEJO = {" ".join(getattr(F, n).split()): n for n in NOMBRES}
 # L32-P la cambio a proposito (declarar dos veces el mismo hueco no abre otra fila): el texto no es el de 5c3a4305; lo que
 # deja en la tabla con huecos sin repetir si lo es, y eso lo sigue mirando test_b. Lo demas, en test_l53r_volcado.py.
-CAMBIADOS = {"HUECO_ORDERFLOW_SQL"}
+# ING1-N8: y la del libro, por lo mismo; lo demas, en test_ing1_hueco_libro.py.
+CAMBIADOS = {"HUECO_LIBRO_SQL", "HUECO_ORDERFLOW_SQL"}
 
 
 def colapsa(sql: str) -> str:
@@ -61,8 +62,9 @@ def test_a_k130_un_solo_escritor(tmp_path):
     # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4); 22: los dos de deshace (LR2);
     # 23: SIN_EVENTOS_SQL (L76-A); 25: el DELETE y el UPDATE de deshace_rebaja (LR8-B-R);
     # 27: la marca de lo repuesto en spot_trades_agg y quitarla (LR10); 37: la de las velas y quitarla (VEL-1);
-    # 38: el hueco corriente que pasa a decir su salto (CAP-2)
-    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "38"]]
+    # 38: el hueco corriente que pasa a decir su salto (CAP-2); 39: el fichero que tampoco trajo lo archivado (CER-1)
+    # 40: la prueba de lo que la bolsa no tiene, y 41: el libro que se guardo parado (CAB-2)
+    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "41"]]
     assert not [f for f in filas if f[0] == "sin_resolver" and f[1] == "app/data_gaps.py"]
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
@@ -150,7 +152,10 @@ def test_d_cierre_de_imports(tmp_path):
         # L61 (Z2-11): el colector declara el relevo entre repartos con app/relevo.py
         l61 = {"app/relevo.py"} if modulo == "app.scalp_collector" else set()
         # LR3: app/liq_escucha.py entra con app.scalp_logic, que el colector ya importaba; solo lee
-        lr3 = {"app/liq_escucha.py"} if modulo == "app.scalp_collector" else set()
+        # PAN-1: app/direccion.py entra igual, por app.scalp_logic; no lee la base
+        # MOT-1: app/medidas_precio.py, tambien por app.scalp_logic; recibe listas y no lee la base
+        # REV-1: app/divergencias.py, tambien por app.scalp_logic; solo lee
+        lr3 = {"app/liq_escucha.py", "app/direccion.py", "app/medidas_precio.py", "app/divergencias.py"} if modulo == "app.scalp_collector" else set()
         # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
         l39 = {"app/datos/ohlcv.py"} if modulo == "app.scalp_collector" else set()
         ganados = {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61 | lr3 | l39
@@ -158,12 +163,18 @@ def test_d_cierre_de_imports(tmp_path):
         # K132: tambien la poda de la cinta y el juicio de los tamanos
         lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()
         l67 = {"app/libro_reposicion.py"} if modulo == "app.libro" else set()  # la escritura de su tabla
+        l67 |= {"app/respuestas_venue.py"} if modulo == "app.libro" else set()  # CAB-2 (N22): el freno de la bolsa; no toca la base
         l73s = {"app/escucha.py"}  # si una conexion callada sigue viva; no toca la base (scalp ya la importaba)
         # CAP3: el juicio de las ventanas de flujo entra por app.scalp_logic; solo lee
         cap3 = {"app/flujo_ventana.py"} if modulo == "app.scalp_collector" else set()
         pool1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
         cap4 = {"app/minuto_entero.py"} if modulo == "app.scalp_collector" else set()  # rehace el minuto corto; escribe el colector
-        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1, modulo
+        pan2 = {"app/oi_monedas.py"} if modulo == "app.scalp_collector" else set()  # el cambio del OI en monedas; solo lee ohlcv
+        # TAB-1: los giros, el esfuerzo de 15 minutos y la edad del dato, que salieron de app.scalp_logic; solo leen
+        tab1 = {"app/edad.py", "app/presion.py", "app/giros.py"} if modulo == "app.scalp_collector" else set()
+        # CAB-1: los importa app.scalp_logic; la ultima lee el cubo de 5 s, las otras no tocan la base
+        cab1 = {"app/impacto.py", "app/razones_flujo.py", "app/sesiones_plaza.py", "app/ventana_corta.py"} if modulo == "app.scalp_collector" else set()
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1 | pan2 | tab1 | cab1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)

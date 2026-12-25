@@ -190,7 +190,7 @@ def test_si_las_sueltas_no_se_pueden_leer_no_se_juzga(tmp_path):
 
 def test_la_mesa_escribe_enteras_sus_rutas():
     """Si cae, aqui estan el fichero y la linea: la ruta va entera y literal en la llamada, '/api/...'. Si lo que cambio es la
-    puerta (`pedir`, en static/mesa/mesa-datos.js), se mira y se pone al dia PUERTA en harness/checks/K44-pantallas.py."""
+    puerta (`pedir`, `pideRed` y `pideOtraVez`, en static/mesa/mesa-datos.js), se mira y se pone al dia PUERTAS en harness/checks/K44-pantallas.py."""
     assert _derivador().sueltas_de_la_mesa(RAIZ) == []
 
 
@@ -209,6 +209,8 @@ def test_la_mesa_escribe_enteras_sus_rutas():
     ("`${pedir(x)}`", [1]),
     ("['@/a'].map(pedir);\nfetch.call(null, x);\nimport(m);\nnavigator.sendBeacon(u)", [1, 2, 3, 4]),
     ("async function pedir(ruta, params) {\n  return fetch(ruta);\n}", [1, 2]),
+    ("pideOtraVez('@/b')", []),
+    ("pideRed(u);\npideOtraVez('@/b' + c)", [1, 2]),
 ])
 def test_que_peticion_dice_su_ruta_entera(js, lineas):
     assert [n for n, _ in _derivador().sueltas(js.replace("@", A))] == lineas

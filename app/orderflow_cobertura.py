@@ -17,6 +17,8 @@ from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from math import ceil, inf
 from typing import TYPE_CHECKING, Any
 
+import asyncpg
+
 from app.datos import data_gap as DG
 from app.escucha import DIA_S, MS, Numeros
 
@@ -115,6 +117,44 @@ def _d(valor: object) -> Decimal:
     if isinstance(valor, (str, int)) and not isinstance(valor, bool):
         return Decimal(valor)
     raise InvalidOperation(f"cantidad sin texto exacto: {valor!r}")
+
+
+def ajena(instrumento: object) -> bool:
+    """CAP-9 · la operacion no es de los nuestros. Si no dice de cual es, no se puede leer: lanza, y la recoge por_piezas."""
+    if isinstance(instrumento, str) and instrumento:
+        return True
+    raise ValueError("una operacion que no dice de que instrumento es")
+
+
+def por_piezas(interpreta: Any, venue: str, raw: str | bytes, activo_de: dict[str, str]) -> tuple[list[Op], list[tuple[list[str], float]]]:
+    """CAP-9 · el mensaje que no se entendio entero, operacion a operacion: las que se leen y, de cada una que no, sus activos (el suyo; si no
+    lo dice, el del mensaje; si tampoco, todos) y su hora de la bolsa (0: no la dice). Fuera del camino caliente: solo tras un fallo."""
+    try:
+        msg = json.loads(raw, parse_float=Decimal)
+    except ValueError:
+        return [], [(list(activo_de.values()), 0.0)]
+    if not isinstance(msg, dict):
+        return [], []
+    dentro = msg.get("params") if venue == "deribit_perp" else msg
+    lista = dentro.get("data") if isinstance(dentro, dict) else None
+    if isinstance(lista, list):
+        piezas = [(x, {**msg, "params": {**dentro, "data": [x]}} if dentro is not msg else {**msg, "data": [x]}) for x in lista]
+    else:
+        piezas = [(lista if isinstance(lista, dict) else msg, msg)]
+    buenas, malas = [], []
+    for x, pieza in piezas:
+        try:
+            buenas += interpreta(venue, pieza)
+        except Exception:  # noqa: BLE001 - cual es el campo roto no cambia nada
+            x = x if isinstance(x, dict) else {}
+            arg = msg.get("arg") if isinstance(msg.get("arg"), dict) else {}
+            de = [a for a in (activo_de.get(str(x.get(k))) for k in ("s", "instId", "product_id", "instrument_name")) if a]
+            texto = " ".join(str(y).upper() for y in (msg.get("topic"), msg.get("stream"), arg.get("instId"),
+                                                      dentro.get("channel") if isinstance(dentro, dict) else ""))
+            de = de or [a for inst, a in activo_de.items() if inst.upper() in texto] or list(activo_de.values())
+            horas = [int(y) / 1000 for y in (x.get(k) for k in ("T", "ts", "timestamp")) if str(y).isdecimal() and len(str(y)) < 16]
+            malas.append((de, horas[0] if horas else 0.0))
+    return buenas, malas
 
 
 def _entero(valor: object) -> int:
@@ -321,6 +361,8 @@ class Lectura:
         self.numeros: dict[tuple[str, str], Numeros] = {}  # CIN-2: lo que falta con la conexion abierta
         self.dichos: set[tuple[str, str, float, float]] = set()  # los tramos cuyos minutos ya cerrados lo dicen en su hueco (por_decir)
         self.raros: dict[tuple[str, str], float] = {}  # (venue, clase de mensaje que no se entiende) -> cuando vino el ultimo
+        self.por_confirmar: set[tuple[str, str, int]] = set()  # con 60 s, cinta perdida y el de despues por saber (por_resolver)
+        self.sin_confirmar: dict[tuple[str, str, int], str] = {}  # los que hay que bajar a 59 s, con su motivo, hasta que la base lo confirme
         self.corto: dict[tuple[str, str, int], float] = {}  # minuto abierto -> hora de la primera que llego fuera de plazo
         # Los minutos ya cerrados que aun se pueden volver a juzgar, con los segundos que se les escribieron (rebajas).
         self.cierre: dict[tuple[str, str, int], int] = {}
@@ -422,6 +464,32 @@ class Lectura:
         tramos = f"{len(suyos)} tramos" if len(suyos) > 1 else "un tramo"
         return f"{texto}; {CON_ELLA_ABIERTA}{sum(x[2] for x in suyos)} operaciones de {activo} en {tramos}, de {de} a {a}"
 
+    def motivo_rotas(self, venue: str, activo: str, minuto: int, segundos: int, rotas: int, ahora: float) -> str:
+        """CER-1 · el minuto que perdio cinta o grandes por su tope. Sus celdas y las operaciones que declara salen de la misma memoria:
+        cuadran tambien si le faltan. Que esten enteras solo se dice si el minuto de despues tambien se oyo entero; el de despues de un
+        minuto corto que decia 60 s estaba cortado en 9 de 9 (CAP4-N11). Si aun no se sabe, no se afirma y lo mira por_resolver."""
+        texto = f"{rotas} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE)"
+        if segundos < 60:
+            return texto
+        if self.segundos(venue, activo, minuto + 60, ahora) == 60:  # type: ignore[attr-defined]
+            return texto + ENTERAS
+        self.por_confirmar.add((venue, activo, minuto))
+        return texto
+
+    def por_resolver(self) -> None:
+        """CER-1 · de los minutos de 60 s que perdieron cinta, los que ya tienen cerrado el siguiente: si en ese se corto la conexion, pasan a
+        sin_confirmar con el motivo (59 s y su hueco, para que los tome la reposicion). Medido en la muestra del 2026-12-07 al 14: de 60 con
+        cinta perdida y sus 60 s, enteros contra la vela los 60, a ninguno le sigue un corte.
+        Se mira al confirmarse el cierre del siguiente y antes de podar los cortes: con la base atrasada, que es cuando se pierde cinta, se
+        cierran varios minutos de una vez."""
+        for venue, activo, minuto in sorted(k for k in self.por_confirmar if k[2] + 60 < self.proximo_final):  # type: ignore[attr-defined]
+            self.por_confirmar.discard((venue, activo, minuto))
+            sigue = minuto + 60
+            seg = self.cierre.get((venue, activo, sigue), 60)
+            if seg < 60 and any(h is not None and sigue <= h < sigue + 60 for _, h in self.coberturas[venue].tramos):
+                self.sin_confirmar[venue, activo, minuto] = (
+                    f"orderflow: minuto sin confirmar: perdio cinta por su tope y la conexion de {venue} se corto en el siguiente ({seg} s de 60)")
+
     def por_decir(self) -> tuple[list[tuple[str, str, int, int]], set[tuple[str, str, float, float]]]:
         """CIN2-N10 · un minuto que se cerro corto antes de llegar la operacion de despues del salto lleva el motivo corriente. De cada
         tramo que aun no se ha mirado, los minutos ya cerrados que toca, en [desde, hasta) por moneda; y esos tramos, para apuntarlos
@@ -517,6 +585,15 @@ class Lectura:
             self.corto[clave] = hora
             self.mudos[venue, op.activo].append((hora, minuto + 60))
 
+    def calla(self, venue: str, activos: Iterable[str], hora: float, ahora: float) -> None:
+        """CAP-9 · una operacion de `activos` que llego y no se guarda porque no se puede leer: ese segundo no se le oyo y su minuto no esta
+        entero, tampoco si ya se cerro (rebajas). La misma respuesta que da el scalp (Escucha.tira). Con una hora que no se cree, el de ahora."""
+        t = float(int(hora if abs(hora - ahora) < 3600 else ahora))
+        for activo in activos:
+            mudos = self.mudos[venue, activo]
+            if not mudos or mudos[-1] != (t, t + 1):
+                mudos.append((t, t + 1))
+
     def _desde(self, venue: str, activo: str) -> float | None:
         """Desde cuando no se oye `activo` en la conexion abierta de `venue` (None si esta cerrada)."""
         cob = self.coberturas[venue]
@@ -533,10 +610,25 @@ class Lectura:
         return [(*k, antes, seg) for k, antes in self.firmes.items()
                 if (seg := self.segundos(*k, ahora)) < antes]  # type: ignore[attr-defined]
 
+    def bajan(self, ahora: float, inicio: float, apagando: bool) -> dict[tuple[str, str, int], tuple[int, int, str, str]]:
+        """Los minutos CERRADOS que pasan a decir menos -> (los que se escribieron, los de verdad, la evidencia, el motivo): los que se
+        oyeron menos (rebajas) y los que se quedan sin confirmar. Estos no al apagar: una parada nuestra no es un corte, y el proceso que
+        sigue no sabe de ellos; su texto tampoco afirmo nada."""
+        dudosos = {} if apagando else {k: (60, 59, "disconnect", motivo) for k, motivo in self.sin_confirmar.items()}
+        return dudosos | {(v, a, m): (antes, seg, "collector_outage" if m < inicio else "disconnect", self.motivo(v, a, m, seg, antes))
+                          for v, a, m, antes, seg in self.rebajas(ahora)}
+
+    def bajados(self, menos: dict[tuple[str, str, int], tuple[int, int, str, str]]) -> None:
+        """La base lo confirmo. Uno ya podado no vuelve a `firmes`: sin sus tramos se juzgaria corto."""
+        self.firmes |= {k: min(self.firmes[k], x[1]) for k, x in menos.items() if k in self.firmes}
+        for k in menos:
+            self.sin_confirmar.pop(k, None)
+
     def cerrados_hasta(self, hechos: set[int], antes_de: int) -> None:
         """La base confirmo el cierre de `hechos`. Lo de antes de `antes_de` ya no se vuelve a juzgar."""
         self.firmes |= {k: s for k, s in self.cierre.items() if k[2] in hechos and k not in self.heredado}
         self.firmes = {k: s for k, s in self.firmes.items() if k[2] >= antes_de}
+        self.por_resolver()
         self.cierre = {}
         self.corto = {k: t for k, t in self.corto.items() if k[2] >= antes_de}
         self._pierde(antes_de)
@@ -550,6 +642,7 @@ class Lectura:
                     del tramos[clave]
 
 
+ENTERAS = "; celdas enteras"  # solo si se comprobo: Lectura.motivo_rotas
 SEP = "\x1f"  # entre campos de una fila de cinta; CINTA_SQL (app/orderflow.py) parte por el mismo
 
 
@@ -695,6 +788,39 @@ async def dice_salto(conn: Any, alm: Almacen, venue: str, activo: str, desde: in
         for x, y in ((a, b if empieza < a else a), (b, acaba)):
             if x < y:
                 await DG.declara_hueco(conn, "orderflow", venue, f["market"], activo, f["evidence_type"], _ts(x), _ts(y), motivo(x))
+
+
+XACTO_SQL = "SELECT pg_current_xact_id()::text"
+
+
+async def entro(conn: Any, xacto: str | None) -> bool:
+    """CAP-9 · ¿confirmo la base la transaccion `xacto` (XACTO_SQL, leido dentro de ella) cuya respuesta se perdio? Lo dice PostgreSQL, sin
+    mirar que filas hay ni de quien son. Si aun no ha acabado -la conexion se corto y su sesion sigue- no se puede ni repetir ni dar por
+    escrita: lanza, y se pregunta en el intento siguiente. Un id que esta base aun no ha dado es de otra (o de esta antes de volver a una
+    copia): aqui no entro."""
+    if xacto is None:
+        return False
+    try:
+        estado = await conn.fetchval("SELECT pg_xact_status($1::text::xid8)", xacto)
+    except asyncpg.InvalidParameterValueError:
+        return False
+    if estado == "in progress":
+        raise TimeoutError(f"la transaccion {xacto} que se quedo sin respuesta aun no ha acabado")
+    return estado == "committed"
+
+
+async def de_las_dudosas(conn: Any, dudosas: dict[tuple[str, str, int], int]) -> list[tuple[str, str, int, str, bool]]:
+    """L73-R · la cinta que se quedo en un COMMIT sin respuesta: puede estar en la base o no, y no se vuelve a mandar. Sus minutos,
+    ya escritos, se declaran como los que no cupieron: queue_full, el unico tipo de evidencia que dice «falta cinta» sin negar
+    los 60 s, con su propio motivo. CER-1: de sus celdas solo afirma algo si el minuto de despues tambien dice 60.
+    De cada uno: venue, activo, minuto, el motivo y si dice 60 s. Salio de app/orderflow.py (sus 2000 lineas), que es quien declara."""
+    salen = []
+    for (venue, activo, minuto), n in dudosas.items():
+        entero, sigue = [bool(await conn.fetchval("SELECT segundos = 60 FROM orderflow_cobertura WHERE symbol=$1 AND ts=$2 AND venue=$3",
+                                                  activo, _ts(m), venue)) for m in (minuto, minuto + 60)]
+        salen.append((venue, activo, minuto, f"orderflow: {n} operaciones sin cinta o grande confirmada (COMMIT sin respuesta de la base: "
+                      f"pueden estar o no){ENTERAS if entero and sigue else ''}", entero))
+    return salen
 
 
 def _grupos(alm: Almacen, minutos: list[int], activos: int, tope: int) -> list[list[int]]:

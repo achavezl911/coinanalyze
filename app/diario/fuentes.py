@@ -24,10 +24,11 @@
     lista, un objeto, NaN, un numero que no cabe) es UN rechazo de esa propuesta y se sigue con las demas (Z1-09).
 `valida` RECHAZA: activo, lado u orden fuera de lista; sin stop, objetivo o caducidad; caducidad ya pasada; geometria
 al reves (largo: stop < entrada < objetivo); un LIMITE ya lleno al sellar (largo por encima del precio, corto por
-debajo); un MERCADO con el stop ya cruzado; riesgo fuera de (0, PERDIDA_MAX]; id repetido.
+debajo); un MERCADO con el stop o el objetivo ya cruzado; riesgo fuera de (0, PERDIDA_MAX]; id repetido.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -46,7 +47,9 @@ REGLAS = {
 STOP_MIN = 0.005  # el stop mas cerca que se sella: con 0.1 % un salto de apertura daba +0.48 R (R3b H6)
 REJILLA_PCT, REJILLA_STOP, REJILLA_OBJ, REJILLA_CADUCA_D, REJILLA_PLAZO_D = (0.02, 0.04, 0.06), 0.03, 0.06, 5, 10
 FRESCO_S = 3600
+SIN_PRECIO = "sin precio de 140 al sellar (vela de 5 min de hace mas de 15 min)"
 FORMATO = "diario-entradas/1"
+EN_CURSO = ".en-curso"  # en el buzon: el fichero que se esta sellando, y desde que linea del libro van las suyas
 CAMPOS = ("id", "activo", "lado", "orden", "entrada", "stop", "objetivo", "caduca", "plazo_h", "riesgo_usd", "porque")
 ID_MAX, HONDO_MAX = 200, 20  # caracteres de un id del buzon; niveles de la propuesta cruda que se copian al libro
 FECHA_MAX = 253402300799     # 9999-12-31T23:59:59Z: mas alla no hay fecha (ni un plazo que lo sea)
@@ -165,11 +168,13 @@ def valida(p: dict, px: float | None, ahora: int, vistos: set) -> str | None:
     if abs(p["entrada"] - p["stop"]) / p["entrada"] < STOP_MIN:
         return f"stop a {abs(p['entrada'] - p['stop']) / p['entrada']:.2%} de la entrada, minimo {STOP_MIN:.1%}"
     if px is None:
-        return "sin precio de 140 al sellar (vela de 5 min de hace mas de 15 min)"
+        return SIN_PRECIO
     if p["orden"] == "limite" and s * p["entrada"] >= s * px:
         return f"ya llena al sellar: limite {p['lado']} a {p['entrada']:g} con el precio en {px:g}"
     if p["orden"] == "mercado" and s * p["stop"] >= s * px:
         return f"stop ya cruzado al sellar (precio {px:g})"
+    if p["orden"] == "mercado" and s * p["objetivo"] <= s * px:  # llenada ahi, «llegaria a su objetivo» perdiendo la comision
+        return f"objetivo ya cruzado al sellar (precio {px:g})"
     return None
 
 
@@ -313,23 +318,58 @@ def de_fable(cruda: dict, ahora: int) -> dict:
             "riesgo_usd": cruda.get("riesgo_usd", PERDIDA_MAX), "sello": ahora, "porque": str(cruda.get("porque", ""))[:300]}
 
 
+def _huella(ruta: str) -> str | None:
+    try:
+        with open(ruta, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def _empieza(libro, ruta: str):
+    marca = os.path.join(os.path.dirname(ruta), EN_CURSO)
+    with open(marca + ".tmp", "w") as f:
+        json.dump({"fichero": os.path.basename(ruta), "sha256": _huella(ruta), "n": libro.cabeza()["n"] + 1}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(marca + ".tmp", marca)
+
+
+def _a_medias(libro, carpeta: str) -> tuple[str | None, int]:
+    """(ruta, lineas suyas que ya estan en el libro) del fichero que una corrida cortada no llego a mover; (None, 0) si no hay.
+    Cada propuesta deja una linea y van por orden: esas primeras no se repiten, y la siguiente sigue donde se quedo."""
+    try:
+        with open(os.path.join(carpeta, EN_CURSO)) as f:
+            m = json.load(f)
+        ruta, sha, n = os.path.join(carpeta, m["fichero"]), m["sha256"], int(m["n"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, 0
+    if sha is None or _huella(ruta) != sha:  # ya se movio, o con ese nombre hay ahora otro
+        return None, 0
+    return ruta, sum(1 for x in libro.lee() if x["n"] >= n and x.get("fuente") == "fable")
+
+
 def sella_buzon(libro, carpeta: str, precios: dict, ahora: int, vistos: set, fichs: list | None = None) -> dict:
     """Sella o rechaza cada propuesta del buzon y mueve el fichero a leidos/. Sin precio fresco de los tres activos no
     toca nada: los ficheros esperan a la siguiente corrida (y si caducan entretanto, se rechazan por caducadas).
-    fichs: lo que dio `buzon` ANTES de leer `ahora`; lo que llegue despues de esa lectura espera a la siguiente."""
+    fichs: lo que dio `buzon` ANTES de leer `ahora`; lo que llegue despues de esa lectura espera a la siguiente.
+    Una corrida cortada a medio fichero la acaba la siguiente, sin repetir ni una linea (EN_CURSO, BOT-1)."""
     n = {"selladas": 0, "rechazadas": 0, "ficheros": 0}
     fichs = buzon(carpeta) if fichs is None else fichs
     if not fichs or any(precios.get(a) is None for a in ("BTC", "ETH", "SOL")):
         return n
     leidos = os.path.join(carpeta, "leidos")
     os.makedirs(leidos, exist_ok=True)
-    for ruta, d, err in fichs:
-        nom = os.path.basename(ruta)
-        if err:
+    a_medias, escritas = _a_medias(libro, carpeta)
+    for ruta, d, err in sorted(fichs, key=lambda x: x[0] != a_medias):  # el de a medias, el primero: sus lineas van seguidas
+        nom, ya = os.path.basename(ruta), escritas if ruta == a_medias else 0
+        if ruta != a_medias:
+            _empieza(libro, ruta)
+        if err and not ya:
             libro.anade("rechazo", {"fuente": "fable", "id": f"fichero:{nom}", "motivo": err, "cruda": None,
                                     "sello": ahora}, ahora)
             n["rechazadas"] += 1
-        for cruda in d["propuestas"] if d else []:
+        for cruda in d["propuestas"][ya:] if d else []:
             motivo = _forma(cruda)
             if not motivo:
                 p = de_fable(cruda, ahora)
@@ -344,5 +384,6 @@ def sella_buzon(libro, carpeta: str, precios: dict, ahora: int, vistos: set, fic
                 n["selladas"] += 1
         destino = os.path.join(leidos, nom)
         os.replace(ruta, destino if not os.path.exists(destino) else f"{destino}.{ahora}")
+        os.unlink(os.path.join(carpeta, EN_CURSO))
         n["ficheros"] += 1
     return n

@@ -292,16 +292,17 @@ function nivelesRows(dl, niveles) {
     // sus 480 velas, Londres sobre sus 540, y Nueva York sobre 215 de las 540 que dura. Un maximo
     // de sesion sacado de un puñado de velas y uno sacado de la sesion completa no son la misma
     // cifra, y hasta hoy la tarjeta los habria presentado igual.
+    const empezada = asNumber(s.velas_posibles) !== 0;
     rowDL(dl, `${etiqueta} ${s.window_utc || ''} UTC`,
-      `${precio(s.high)} máx · ${precio(s.low)} mín${alcance(s)}`,
-      s.en_curso ? 'neutral' : 'positive');
+      empezada ? `${precio(s.high)} máx · ${precio(s.low)} mín${alcance(s)}` : 'hoy aún no ha empezado',
+      s.en_curso || !empezada ? 'neutral' : 'positive');
   }
 }
 
 // `precio` y `alcance` son de formato, no de calculo: no derivan nada del nivel.
 function precio(v) {
   const n = asNumber(v);
-  return n === null ? 'N/D' : number(n, 1);
+  return n === null ? 'N/D' : nivel(n);
 }
 function alcance(s) {
   const v = asNumber(s && s.velas);
@@ -314,29 +315,18 @@ function alcance(s) {
   return ` · sobre ${v} de ${posibles} velas${cola}`;
 }
 
-// --- B · LA ETIQUETA DE CONFIANZA, CON LO QUE HA VALIDO -------------------------------------
-// Medido sobre signal_observation ⋈ signal_outcome a 60 min, BTCUSDT_PERP.A periodicas, del
-// 2026-08-10 al 2026-09-07. Las DOS cifras, porque una sola se lee mal en las dos direcciones:
-// con solo la magnitud, «alta» se lee como «acierta mas»; con solo la frecuencia, se lee como
-// «no vale para nada», cuando SI dice cuanto te juegas.
-const CONFIANZA_MEDIDA = {
-  alta:  { n: 619,   acierto: 45.1, mov: 0.3355 },
-  media: { n: 13717, acierto: 48.6, mov: 0.2730 },
-};
+// --- B · LA ETIQUETA DE CONFIANZA, SIN TASA DE ACIERTO -------------------------------------------
+// PAN-1 · Aqui iban dos tasas escritas a mano (la de «alta» y la de «media»), de BTC y de cuatro semanas, que se
+// pintaban para cualquier moneda y cualquier dia. Ninguna ruta sirve una tasa viva por moneda y por etiqueta, con su n y
+// sus fechas: sin ella no se pinta cifra. La que si se mide -por moneda, sin separar por etiqueta- va en «Tasa base».
 function confianzaRow(dl, etiqueta) {
   const e = String(etiqueta || '').toLowerCase();
-  if (e === 'baja') {
-    // `baja` NO es un peldaño mas de la escalera: es la AUSENCIA de apuesta. Medido: de sus
-    // 23 560 observaciones, CERO traen direccion long o short -22 610 neutral y 950
-    // unavailable-. Quien lea «confianza baja» entenderia «apuesta debil»; no hay apuesta.
-    rowDL(dl, 'Confianza', 'baja — que aquí significa SIN dirección: no es una apuesta débil, es que no hay apuesta (0 de 23 560 con dirección)', 'neutral');
-    return;
-  }
-  const m = CONFIANZA_MEDIDA[e];
-  if (!m) { rowDL(dl, 'Confianza', etiqueta || 'N/D', 'neutral'); return; }
-  rowDL(dl, 'Confianza',
-    `${e} — ha acertado la dirección el ${number(m.acierto, 1)} % de las veces y el precio se movió ${number(m.mov, 3)} % de media, sobre ${m.n} observaciones a 60 min`,
-    'neutral');
+  // `baja` NO es un peldaño mas de la escalera: con ella el estado no toma lado. Quien lea «confianza baja» entenderia
+  // «apuesta débil»; no hay apuesta.
+  const texto = e === 'baja' ? 'baja — aquí significa SIN dirección: no es una apuesta débil, es que no hay apuesta'
+    : ['alta', 'media'].includes(e) ? `${e} — es una etiqueta del score; su tasa de acierto en esta moneda, sin dato`
+      : etiqueta || 'N/D';
+  rowDL(dl, 'Confianza', texto, 'neutral');
 }
 
 function renderHypothesis(result) {
@@ -401,10 +391,17 @@ function renderFunding(result) {
   const dl = $('funding-list');
   if (!dl) return;
   dl.replaceChildren();
-  rowDL(dl, 'Funding actual', result.current_pct == null ? 'Sin dato' : rate(result.current_pct), result.current_pct == null ? 'neutral' : signClass(-result.current_pct));
-  rowDL(dl, 'Predicho', result.predicted_pct == null ? 'Sin dato' : rate(result.predicted_pct), 'neutral');
+  // La tasa con la hora de su barra; pasado el límite de su serie llega null con su hora, y no es la actual (TAB-1).
+  const conHora = (tasa, ts) => (tasa == null ? (ts ? `Sin dato · la última es del ${ts.slice(0, 16).replace('T', ' ')} UTC` : 'Sin dato') : `${rate(tasa)}${ts ? ` · ${ts.slice(11, 16)} UTC` : ''}`);
+  rowDL(dl, 'Funding actual', conHora(result.current_pct, result.current_ts), claseFunding(result.current_pct));
+  rowDL(dl, 'Predicho', conHora(result.predicted_pct, result.predicted_ts), 'neutral');
   rowDL(dl, 'Divergencia pred-actual', result.divergence_pred_minus_current == null ? '—' : rate(result.divergence_pred_minus_current), 'neutral');
-  rowDL(dl, 'Media histórica', result.history_avg_pct == null ? '—' : rate(result.history_avg_pct), 'neutral');
+  // `history_avg_pct` son TRES medias, una por ventana, y no una cifra: leida como cifra salia «—» siempre.
+  for (const ventana of ['8h', '24h', '7d']) {
+    const media = asNumber((result.history_avg_pct || {})[ventana]);
+    const entera = ((result.coverage || {})[ventana] || {}).complete;
+    rowDL(dl, `Media ${ventana}`, media === null ? 'Sin dato' : `${rate(media)}${entera === false ? ' · parcial' : ''}`, 'neutral');
+  }
   rowDL(dl, 'Anualizado', result.annualized_pct == null ? '—' : `${number(result.annualized_pct, 2)}%`, 'neutral');
   rowDL(dl, 'Próximo pago (UTC)', result.next_funding_time_utc || '—', 'neutral');
   rowDL(dl, 'Régimen', result.regime || 'Sin dato', 'neutral');
@@ -420,7 +417,10 @@ function renderPositioning(result) {
   }
   rowDL(dl, 'Ratio long/short', number(result.ratio, 3), signClass(result.ratio - 1));
   rowDL(dl, 'Long / Short', `${number(result.long_pct, 2)}% / ${number(result.short_pct, 2)}%`, 'neutral');
-  rowDL(dl, 'Cambio 24 h', result.ratio_change_24h == null ? '—' : number(result.ratio_change_24h, 4), signClass(result.ratio_change_24h));
+  // REV-1 · contra la muestra de hace 24 h; si es unos minutos más vieja, se dice cuántos.
+  const demas = Math.round((Date.parse(result.ts) - Date.parse(result.ratio_24h_ago_ts)) / 60000) - 1440;
+  rowDL(dl, 'Cambio 24 h', result.ratio_change_24h == null ? 'sin dato: no hay lectura de hace 24 h'
+    : `${number(result.ratio_change_24h, 4)}${demas > 0 ? ` (contra la de ${demas} min antes)` : ''}`, signClass(result.ratio_change_24h));
   rowDL(dl, 'Mediana de la muestra', result.median_sample == null ? '—' : number(result.median_sample, 3), 'neutral');
   rowDL(dl, 'Percentil en la muestra', result.percentile_sample == null ? 'Muestra corta' : `${number(result.percentile_sample, 1)}%`, 'neutral');
   rowDL(dl, 'Muestra', `${number(result.sample_count, 0)} obs · ${number(result.sample_days, 1)} d${result.sample_is_full_month ? '' : ' (aún no es un mes)'}`, 'neutral');
@@ -445,7 +445,7 @@ function renderExecutionCost(result) {
         const tr = document.createElement('tr');
         [[v.exchange, ''], [etiqueta, ''],
          [money(f.size_usd, 0), ''],
-         [f.avg_price == null ? '—' : money(f.avg_price, 2), ''],
+         [f.avg_price == null ? '—' : nivel(f.avg_price), ''],
          // Neutro: el slippage por si solo no dice si la operacion sale cara; entra al
          // coste total y ahi se compara contra el objetivo.
          [nd(f.slippage_bps, v2 => `${number(v2, 2)} bps`), 'neutral'],
@@ -457,6 +457,8 @@ function renderExecutionCost(result) {
   }
 }
 
+// Sin banda, por que (context.status, app/impacto.py): una ventana a medias o un neto casi nulo no se comparan con nada.
+const SIN_BANDA_DE_IMPACTO = { ventana_incompleta: 'ventana incompleta', neto_bajo_suelo: 'neto casi nulo: no se lee' };
 function renderMarketImpact(result) {
   const body = $('impact-body');
   if (!body) return;
@@ -468,7 +470,7 @@ function renderMarketImpact(result) {
      [w.impact_bps_per_musd == null ? 'No evaluable' : `${number(w.impact_bps_per_musd, 3)} bps/M`, 'neutral'],
      [w.net_delta_musd == null ? '—' : `${number(w.net_delta_musd, 2)} M`, 'neutral'],
      [w.price_move_bps == null ? '—' : `${number(w.price_move_bps, 1)} bps`, 'neutral'],
-     [ctx.band || 'sin baseline', (ctx.band === 'extremo' || ctx.band === 'alto') ? 'negative' : 'neutral'],
+     [ctx.band || SIN_BANDA_DE_IMPACTO[ctx.status] || 'sin baseline', (ctx.band === 'extremo' || ctx.band === 'alto') ? 'negative' : 'neutral'],
      [`${w.coverage}${w.coverage_complete ? '' : ' (parcial)'}`, w.coverage_complete ? 'estado-ok' : 'estado-aviso']].forEach(x => td(tr, x[0], x[1]));
     tr.title = w.reading || '';
     body.append(tr);
@@ -481,13 +483,14 @@ function renderQuality(confidence, health) {
   body.replaceChildren();
   for (const svc of safeArray(health.services)) {
     const tr = document.createElement('tr');
-    const estado = svc.status || 'N/D';
-    const lag = asNumber(svc.lag_seconds);
-    // Una latencia DESCONOCIDA no puede pintarse como sana: `|| 0` la hacia pasar por 0 s.
+    // Una latencia DESCONOCIDA no puede pintarse como sana: `|| 0` la hacia pasar por 0 s. Y la edad se mide contra el
+    // limite de SU colector, no contra 120 s para todos: la pasada diaria late cada hora y salia siempre en aviso.
+    const { estado, edad, limite, vive } = latidoDe(svc, health);
     [[svc.service, ''],
-     [estado, estado === 'ok' ? 'estado-ok' : 'estado-malo'],
+     [estado, vive ? 'estado-ok' : 'estado-malo'],
      [dateTime(svc.updated_at), 'neutral'],
-     [lag === null ? 'N/D' : `${number(lag, 1)} s`, lag === null || lag > 120 ? 'estado-aviso' : 'neutral'],
+     [edad === null ? 'N/D' : `${number(edad, 1)} s${limite === null ? '' : ` · límite ${number(limite, 0)} s`}`,
+       edad === null || limite === null || edad > limite ? 'estado-aviso' : 'neutral'],
      [svc.detail || '—', 'neutral']].forEach(x => td(tr, x[0], x[1]));
     body.append(tr);
   }
@@ -771,7 +774,7 @@ function renderScalpHistorial(res) {
     td(tr, r.state || '—', 'neutral');
     td(tr, r.long_score == null ? 'N/D' : number(r.long_score, 2), 'neutral');
     td(tr, r.short_score == null ? 'N/D' : number(r.short_score, 2), 'neutral');
-    td(tr, r.confidence == null ? 'N/D' : number(r.confidence, 2), 'neutral');
+    td(tr, r.confidence || 'N/D', 'neutral');
     td(tr, r.book_status || '—', 'neutral');
     td(tr, r.basis_bps == null ? 'N/D' : number(r.basis_bps, 2), 'neutral');
     td(tr, r.reason || '—', 'neutral');

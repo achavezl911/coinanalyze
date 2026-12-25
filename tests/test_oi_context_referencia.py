@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from app import scalp_logic
 from app.data_gaps import align_down
 from app.scalp_logic import _OI_WINDOWS, OI_CADENCE, PRICE_CADENCE, oi_context
 
@@ -25,6 +26,18 @@ def _ultima(fin: datetime, cadencia: timedelta) -> datetime:
     """El ultimo bucket ESTRICTAMENTE anterior a fin, que es lo que devuelve la consulta."""
     ultima = align_down(fin, cadencia)
     return ultima - cadencia if ultima >= fin else ultima
+
+
+@pytest.fixture(autouse=True)
+def _reloj_en_multiplo_de_cinco(monkeypatch):
+    """PAN-2: el precio se ancla en el ultimo minuto de la ultima barra de OI. En un multiplo de 5 min es tambien la ultima vela
+    de 1 min, y la serie falsa no sirve una barra de OI todavia abierta (la ingesta tampoco: ClosedCutoff.at(now, 300))."""
+    class Reloj(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 10, 12, 5, 7, tzinfo=tz)
+
+    monkeypatch.setattr(scalp_logic, "datetime", Reloj)
 
 
 class ConexionDeSerie:
@@ -53,8 +66,8 @@ class ConexionDeSerie:
         ultima = _ultima(fin, cadencia)
         filas, k = [], 0
         while ultima - k * cadencia >= inicio and k <= vida:
-            if k not in huecos:
-                filas.append({"ts": ultima - k * cadencia, clave: base - k})
+            if k not in huecos:  # `precio`: el de la barra de OI (PAN-2), siempre el mismo
+                filas.append({"ts": ultima - k * cadencia, clave: base - k, "precio": 1.0})
             k += 1
         return list(reversed(filas))
 

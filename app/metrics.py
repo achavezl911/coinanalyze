@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -23,7 +24,9 @@ from app.data_gaps import (
 )
 from app.datos import metrics_snapshot
 from app.db import INGEST_COMPONENT_MAX_AGES
+from app.oi_monedas import cambio_pct, monedas, precio_de_barra_sql
 
+LOGGER = logging.getLogger(__name__)
 NY = ZoneInfo("America/New_York")
 WHALE_ACTIVITY_MIN = WHALE_THRESHOLD_MAP
 
@@ -183,7 +186,7 @@ publicadas- sino PUBLICAR EVIDENCIA 7 y darle su propia pareja. Tres constraints
 ahora la pareja nueva DEJANDO INTACTO su brazo del 2, con puerta concedida el 2026-08-30 y
 ensayadas antes contra el espejo:
   signal_observation_pr25_regime_provenance_check       (7 -> regimen 3)
-  daily_verdict_snapshot_pr24_regime_provenance_check   (daily-verdict-v4 y v5 -> regimen 3)
+  daily_verdict_snapshot_pr24_regime_provenance_check   (daily-verdict-v4, v5 y v6 -> regimen 3)
   signal_observation_pr25_reference_time_check          (el 7 entra en la lista)
 La tercera no admite una pareja: impide que el contrato del precio de referencia CADUQUE
 para todo lo nuevo, que es lo que pasa cuando una version sale de la lista de un
@@ -300,35 +303,19 @@ class LiquidationHistoryObservation:
     source_cutoff_at: datetime
 
 
-async def liquidation_history_observation(
-    conn: asyncpg.Connection,
-    *,
-    symbol: str,
-    required_start: datetime,
-    required_end: datetime,
-    now_utc: datetime | None = None,
-    max_age_seconds: float | None = None,
-) -> LiquidationHistoryObservation | None:
-    """Read and validate the liquidation event-window truth published by ingest."""
-    rows = await conn.fetch(
-        "SELECT updated_at,status,detail FROM pipeline_heartbeat WHERE service=$1",
-        LIQUIDATION_HISTORY_HEARTBEAT,
-    )
-    if len(rows) != 1:
-        return None
-    row = rows[0]
-    observed_at = row.get("updated_at")
-    if row.get("status") != "ok" or not isinstance(observed_at, datetime):
+def barrido_de_liquidaciones(fila: Any) -> tuple[LiquidationHistoryObservation, frozenset[str]] | None:
+    """Lo que prueba el latido del barrido (updated_at, status, detail), y de que simbolos: los que PIDIO y de los que TUVO
+    respuesta. None si no acabo ok o si a su detalle le falta algo: sin listas no se sabe de quien es el silencio.
+
+    La unica regla para los tres que lo leen (REV-2): esta foto y el diario, /api/orderflow/indicadores y /api/liquidations."""
+    observed_at = fila.get("updated_at")
+    if fila.get("status") != "ok" or not isinstance(observed_at, datetime):
         return None
     if observed_at.tzinfo is None or observed_at.utcoffset() is None:
         return None
     observed_at = observed_at.astimezone(UTC)
-    if now_utc is not None and max_age_seconds is not None:
-        age_seconds = (now_utc.astimezone(UTC) - observed_at).total_seconds()
-        if age_seconds < -60 or age_seconds > max_age_seconds:
-            return None
     try:
-        detail = json.loads(str(row.get("detail") or ""))
+        detail = json.loads(str(fila.get("detail") or ""))
         source_start = datetime.fromtimestamp(int(detail["source_start_ts"]), tz=UTC)
         source_cutoff = datetime.fromtimestamp(int(detail["source_cutoff_ts"]), tz=UTC)
         requested_symbols = detail["requested_symbol_names"]
@@ -349,18 +336,44 @@ async def liquidation_history_observation(
         or missing_symbols
         or requested_count != len(requested_symbols)
         or observed_count != len(observed_symbols)
-        or symbol not in requested_symbols
-        or symbol not in observed_symbols
         or returned_rows < 0
         or accepted_rows != returned_rows
         or detail.get("reason") != "complete_observation"
         or source_start >= source_cutoff
         or source_cutoff > observed_at
-        or source_start > required_start
-        or source_cutoff < required_end
     ):
         return None
-    return LiquidationHistoryObservation(observed_at, source_start, source_cutoff)
+    observacion = LiquidationHistoryObservation(observed_at, source_start, source_cutoff)
+    return observacion, frozenset(requested_symbols) & frozenset(observed_symbols)
+
+
+async def liquidation_history_observation(
+    conn: asyncpg.Connection,
+    *,
+    symbol: str,
+    required_start: datetime,
+    required_end: datetime,
+    now_utc: datetime | None = None,
+    max_age_seconds: float | None = None,
+) -> LiquidationHistoryObservation | None:
+    """Read and validate the liquidation event-window truth published by ingest."""
+    rows = await conn.fetch(
+        "SELECT updated_at,status,detail FROM pipeline_heartbeat WHERE service=$1",
+        LIQUIDATION_HISTORY_HEARTBEAT,
+    )
+    if len(rows) != 1:
+        return None
+    leido = barrido_de_liquidaciones(rows[0])
+    if leido is None or symbol not in leido[1]:
+        return None
+    observacion = leido[0]
+    if now_utc is not None and max_age_seconds is not None:
+        age_seconds = (now_utc.astimezone(UTC) - observacion.observed_at).total_seconds()
+        if age_seconds < -60 or age_seconds > max_age_seconds:
+            return None
+    if observacion.source_start_at > required_start or observacion.source_cutoff_at < required_end:
+        return None
+    return observacion
 
 
 async def _liquidation_history_observed(
@@ -416,6 +429,18 @@ async def certified_metrics_cutoff(conn: asyncpg.Connection, floor: datetime) ->
     return previo if certificado == previo else floor
 
 
+VENTANAS_DE_VELAS = ("delta_3min", "btr_15m", "btr_1h", "btr_24h", "vol_24h", "cvd_session", "cvd_nyse_session")
+
+
+def _ventanas_sin_dato(foto: dict[str, Any]) -> str:
+    """Por que una cifra de futuros de la foto es null teniendo precio (REV-3): a su ventana le falta alguna vela. Vacio si no falta."""
+    nulas = [k for k in VENTANAS_DE_VELAS if k in foto and foto[k] is None]
+    if foto.get("price") is None or not nulas:
+        return ""
+    return (f". En 'snapshot', {', '.join(nulas)} van sin dato (null, no cero): una cifra de N minutos sale solo con sus N velas "
+            "de 1 min, y a su ventana le falta alguna, o aun no tiene ninguna")
+
+
 def corte_de_las_liquidaciones(foto: dict[str, Any] | None) -> str:
     """Donde acaban las sumas de liquidaciones de 24 h de una foto, al lado de su metrics_cutoff_at (LR5-N1).
 
@@ -424,7 +449,8 @@ def corte_de_las_liquidaciones(foto: dict[str, Any] | None) -> str:
     """
     if not foto:
         return ""
-    texto = (". Las liquidaciones de 24 h de 'snapshot' (long_liq_24h, short_liq_24h, liq_ratio_24h) suman 24 h que acaban 5 min "
+    sin = _ventanas_sin_dato(foto)
+    texto = (sin + ". Las liquidaciones de 24 h de 'snapshot' (long_liq_24h, short_liq_24h, liq_ratio_24h) suman 24 h que acaban 5 min "
              "antes que las de las demas cifras: el barrido no certifica sus ultimos 5 min")
     corte = foto.get("metrics_cutoff_at")
     if not isinstance(corte, datetime) or foto.get("long_liq_24h") is None or foto.get("short_liq_24h") is None:
@@ -457,7 +483,13 @@ fut AS (
       (SUM(btx) FILTER (WHERE ts >= $4 - interval '1 hour'))::double precision /
         NULLIF(SUM(tx) FILTER (WHERE ts >= $4 - interval '1 hour'), 0) AS btr_1h,
       (SUM(btx) FILTER (WHERE ts >= $4 - interval '24 hours'))::double precision /
-        NULLIF(SUM(tx) FILTER (WHERE ts >= $4 - interval '24 hours'), 0) AS btr_24h
+        NULLIF(SUM(tx) FILTER (WHERE ts >= $4 - interval '24 hours'), 0) AS btr_24h,
+      -- REV-3: cuantas velas tiene cada ventana (la clave es una por minuto). La que no las tiene todas no se publica.
+      COUNT(*) FILTER (WHERE ts >= $4 - interval '3 minutes') AS velas_3m,
+      COUNT(*) FILTER (WHERE ts >= $4 - interval '15 minutes') AS velas_15m,
+      COUNT(*) FILTER (WHERE ts >= $4 - interval '1 hour') AS velas_1h,
+      COUNT(*) FILTER (WHERE ts >= $4 - interval '24 hours') AS velas_24h,
+      COUNT(*) FILTER (WHERE ts >= $3) AS velas_session
     FROM ohlcv
     WHERE symbol = $1 AND interval = '1min'
       AND ts >= $4 - interval '25 hours' AND ts < $4
@@ -488,14 +520,14 @@ spot AS (
       AND ts >= $4 - interval '25 hours' AND ts < $4
 ),
 oi_now AS (
-    SELECT oi_close AS value, ts FROM open_interest
-    WHERE symbol = $1 AND interval = '5min' AND ts < $5::timestamptz ORDER BY ts DESC LIMIT 1
+    SELECT oi.oi_close AS value, oi.ts, {precio_de_barra_sql('oi')} AS precio FROM open_interest oi
+    WHERE oi.symbol = $1 AND oi.interval = '5min' AND oi.ts < $5::timestamptz ORDER BY oi.ts DESC LIMIT 1
 ),
 oi_old AS (
-    SELECT oi_close AS value FROM open_interest
-    WHERE symbol = $1 AND interval = '5min' AND ts < $5 - interval '24 hours'
-      AND ts >= $5 - interval '24 hours 10 minutes'
-    ORDER BY ts DESC LIMIT 1
+    SELECT oi.oi_close AS value, {precio_de_barra_sql('oi')} AS precio FROM open_interest oi
+    WHERE oi.symbol = $1 AND oi.interval = '5min' AND oi.ts < $5 - interval '24 hours'
+      AND oi.ts >= $5 - interval '24 hours 10 minutes'
+    ORDER BY oi.ts DESC LIMIT 1
 ),
 oi_b AS (
     SELECT oi_close AS value, ts FROM oi_bybit
@@ -504,12 +536,12 @@ oi_b AS (
     ORDER BY ts DESC LIMIT 1
 ),
 fund AS (
-    SELECT AVG(fr_close) AS value FROM funding_rate
+    SELECT AVG(fr_close) AS value, MAX(ts) AS ts FROM funding_rate
     WHERE symbol = $1 AND interval = '5min'
       AND ts >= $5 - interval '24 hours' AND ts < $5
 ),
 pfund AS (
-    SELECT AVG(pfr_close) AS value FROM predicted_funding_rate
+    SELECT AVG(pfr_close) AS value, MAX(ts) AS ts FROM predicted_funding_rate
     WHERE symbol = $1 AND interval = '5min'
       AND ts >= $5 - interval '24 hours' AND ts < $5
 ),
@@ -523,14 +555,15 @@ liq AS (
 SELECT
   fut.price, fut.price_ts, fut.vol_24h, fut.cvd_24h, fut.cvd_session, fut.delta_3min,
   fut.btr_15m, fut.btr_1h, fut.btr_24h,
+  fut.velas_3m, fut.velas_15m, fut.velas_1h, fut.velas_24h, fut.velas_session,
   price_1h.value AS price_1h,
   spot.cvd_24h AS spot_cvd_24h, spot.vol_24h AS spot_vol_24h,
   spot.cvd_session AS spot_cvd_session,
   spot.inst_buy, spot.inst_sell,
   spot.covered_24h AS spot_covered_24h, spot.covered_session AS spot_covered_session,
-  oi_now.value AS oi_now, oi_now.ts AS oi_ts, oi_old.value AS oi_old,
+  oi_now.value AS oi_now, oi_now.ts AS oi_ts, oi_old.value AS oi_old, oi_now.precio AS oi_now_px, oi_old.precio AS oi_old_px,
   oi_b.value AS oi_bybit, oi_b.ts AS oi_bybit_ts,
-  fund.value AS fr_avg, pfund.value AS pfr_avg,
+  fund.value AS fr_avg, fund.ts AS fr_ts, pfund.value AS pfr_avg, pfund.ts AS pfr_ts,
   liq.long_value AS long_liq, liq.short_value AS short_liq
 FROM fut
 LEFT JOIN price_1h ON true
@@ -542,6 +575,20 @@ LEFT JOIN fund ON true
 LEFT JOIN pfund ON true
 LEFT JOIN liq ON true
 """
+
+
+# La edad que admiten las demas lecturas del interes abierto (scalp_logic: OI_CADENCE + OI_HOLGURA), el borde incluido.
+OI_EDAD_MAXIMA = timedelta(minutes=15)
+# OJO3-01 · la edad de la ultima fila con la que una foto aun habla de ahora, el borde incluido: 3 min la vela de 1 min y 15 las series
+# de 5 min. Mas vieja, su cifra no es la de ahora y a sus ventanas les falta el final, lo diga o no un hueco de data_gap: es la
+# segunda puerta, para lo que nadie llego a declarar. Por serie: la hora de su ultima fila, la edad y los requisitos que calla.
+VELA_EDAD_MAXIMA = timedelta(minutes=3)
+CADUCAN = (
+    ("price_ts", VELA_EDAD_MAXIMA, ("price", "fut_24h", "fut_session", "fut_3m", "fut_15m", "fut_1h")),
+    ("oi_ts", OI_EDAD_MAXIMA, ("oi_binance_24h",)),
+    ("fr_ts", OI_EDAD_MAXIMA, ("funding_24h",)),
+    ("pfr_ts", OI_EDAD_MAXIMA, ("predicted_funding_24h",)),
+)
 
 
 async def compute_snapshot(
@@ -614,6 +661,12 @@ async def compute_snapshot(
             "perpetual", symbol, metrics_cutoff - timedelta(hours=24), metrics_cutoff,
         ),
     ]
+    if liquidations_until is not None:
+        # OJO3-02: el historico de 5 min del proveedor, no el canal en directo (feed «liquidations»).
+        requirements.append(GapRequirement(
+            "liquidations_24h", "liquidations_history", "binance", "perpetual", symbol,
+            liquidations_until - timedelta(hours=24), liquidations_until,
+        ))
     # LA APERTURA DE SESION CAE EN UNA FRONTERA DE MINUTO EXACTA. current_nyse_start()
     # devuelve las 09:30 de Nueva York -13:30Z en EDT, 14:30Z en EST- y price_cutoff es el
     # minuto CERRADO, o sea floor(now, 60 s). Durante los 60 s de [apertura, apertura+1min)
@@ -638,6 +691,21 @@ async def compute_snapshot(
             )
         )
     blocked = await blocking_requirement_keys(conn, requirements)
+    if "liquidations_24h" in blocked:
+        liquidations_measured = False
+    for campo, edad, calla in CADUCAN:
+        if data.get(campo) is not None and price_cutoff - data[campo] > edad:
+            blocked.update(calla)
+    # REV-3: una suma de N minutos son sus N velas. El ciclo de las metricas puede publicar antes de que entre la del ultimo minuto, y
+    # entonces ningun hueco lo dice: se cuentan. Una vela es el minuto entero, asi que aqui no hay segundos que perdonar (V-12).
+    pedidas = {"fut_3m": 3.0, "fut_15m": 15.0, "fut_1h": 60.0, "fut_24h": 1440.0,
+               "fut_session": max(0.0, (price_cutoff - session_start) / timedelta(minutes=1))}
+    hay = {k: data[k.replace("fut_", "velas_")] for k in pedidas}  # un COUNT: siempre es un numero
+    cortas = [k for k, n in pedidas.items() if k not in blocked and hay[k] < n]
+    if cortas:
+        LOGGER.warning("snapshot_ventana_incompleta symbol=%s hasta=%s %s", symbol, price_cutoff.isoformat(),
+                       " ".join(f"{k}={hay[k]}/{pedidas[k]:.0f}" for k in cortas))
+    blocked.update(cortas)
     # La pata spot no pregunta a data_gap: el feed «spot_trades» no lo escribe nadie (M-01).
     # Se CUENTA en la CTE `spot`, minuto a minuto, contra los segundos de la ventana.
     if not cobertura_suficiente(data.get("spot_covered_24h"), 24 * 3600):
@@ -668,8 +736,10 @@ async def compute_snapshot(
     if "fut_1h" in blocked:
         data["btr_1h"] = None
         # La direccion de 1 h compara contra el precio de hace 1 h: con la hora bloqueada
-        # no hay referencia medida, y un price_1h de antes del hueco no lo es (F9 H3).
-        data["price_1h"] = None
+        # no hay referencia medida, y un price_1h de antes del hueco no lo es (F9 H3). Con una vela que solo falta no: no es una
+        # suma, son dos cierres, y el suelo de cada uno ya dice hasta donde vale (L43).
+        if "fut_1h" not in cortas:
+            data["price_1h"] = None
     if "spot_24h" in blocked:
         for key in ("spot_cvd_24h", "spot_vol_24h", "inst_buy", "inst_sell"):
             data[key] = None
@@ -709,7 +779,10 @@ async def compute_snapshot(
 
     oi_now = optional_finite(data.get("oi_now"))
     oi_old = optional_finite(data.get("oi_old"))
-    oi_chg = ((oi_now - oi_old) / oi_old * 100.0) if oi_now and oi_old else None
+    # PAN-2: lo que se publica va en monedas. El voto del REGIMEN sigue en USD, y a sabiendas: es la regla 3, y una regla nueva pide
+    # evidencia nueva y sus tres parejas en sql/schema.sql (REGIME_LOGIC_VERSION, arriba). Con la etiqueta 3 serian dos reglas en una.
+    oi_chg = cambio_pct(monedas(oi_old, data.get("oi_old_px")), monedas(oi_now, data.get("oi_now_px"))) if oi_now else None
+    oi_chg_regimen_3 = ((oi_now - oi_old) / oi_old * 100.0) if oi_now and oi_old else None
     vol_24h = optional_finite(data.get("vol_24h"))
     oi_vol_ratio = (oi_now / vol_24h) if oi_now and vol_24h else None
 
@@ -787,7 +860,7 @@ async def compute_snapshot(
     if blocked & regime_sources or not liquidations_measured:
         score, label = None, "Sin datos suficientes"
     else:
-        score, label = compute_regime(snap)
+        score, label = compute_regime({**snap, "oi_chg_24h_pct": oi_chg_regimen_3})
     snap["regime_score"] = score
     snap["regime_label"] = label
     return snap
@@ -904,7 +977,8 @@ SELECT p.minuto, e.usd, 1 + (
 FROM unnest($2::timestamptz[], $3::timestamptz[]) AS p(minuto, hora)
 CROSS JOIN LATERAL (
   SELECT buy_vol_usd + sell_vol_usd AS usd FROM spot_trades_agg
-  WHERE symbol = $1 AND exchange = 'combined' AND venue_count = 2 AND interval = '1min' AND ts = p.minuto LIMIT 1) e
+  WHERE symbol = $1 AND exchange = 'combined' AND venue_count = 2 AND interval = '1min' AND ts = p.minuto
+    AND covered_seconds >= $4::float8 * 60 LIMIT 1) e  -- V-12: el de un minuto corto no es su volumen, y pasaba por flojo
 WHERE e.usd IS NOT NULL
 """
 
@@ -1079,7 +1153,7 @@ async def _volumenes(
 ) -> list[dict[tuple[str, datetime], tuple[float | None, int | None]]]:
     """De cada sesion, el volumen en la otra pata de cada (feed, minuto) que falta y su puesto en la hora.
 
-    Sin puesto si en la otra pata tampoco esta: entonces es el del minuto mas fuerte de esa hora del reloj de Nueva York en las
+    Sin puesto si en la otra pata tampoco esta, o esta corto: entonces es el del minuto mas fuerte de esa hora del reloj de Nueva York en las
     20 sesiones que acaban en esta, o None si no queda ninguno.
     """
     faltan = [(k, feed, minuto) for k, suya in enumerate(sesiones) for feed, donde in suya["donde"].items() for minuto in donde]
@@ -1091,7 +1165,7 @@ async def _volumenes(
         for fila in await conn.fetch(VOLUMEN_EN_FUTUROS_SQL, symbol, pide, [align_down(m, 60 * MINUTO) for m in pide]):
             medidos["spot_trades", fila["minuto"]] = (fila["usd"], fila["puesto"])
     if pide := solo_en_una["ohlcv_1min"]:
-        for fila in await conn.fetch(VOLUMEN_EN_CONTADO_SQL, activo, pide, [align_down(m, 60 * MINUTO) for m in pide]):
+        for fila in await conn.fetch(VOLUMEN_EN_CONTADO_SQL, activo, pide, [align_down(m, 60 * MINUTO) for m in pide], COBERTURA_MINIMA):
             medidos["ohlcv_1min", fila["minuto"]] = (fila["usd"], fila["puesto"])
     horas: dict[tuple[int, str, datetime], int] = {}
     for k, feed, minuto in faltan:

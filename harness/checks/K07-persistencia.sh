@@ -56,7 +56,7 @@ fallos=""
 # ultimo CI que YA termino, haya ido bien o mal: el numero de tests que ejecuto existe en
 # los dos casos.
 ultimo=$(cd "$REPO" && gh run list --workflow=ci.yml --branch main --status completed --limit 1 \
-      --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"' 2>/dev/null)
+      --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"' 2>/dev/null) || ultimo=""
 read -r rid cabeza <<<"$ultimo"
 case "${rid:-}" in ''|*[!0-9]*) echo "NO MEDIDO: gh no devolvio ningun run de ci.yml en main"; exit 2 ;; esac
 
@@ -102,7 +102,17 @@ case "$rc" in
   *) echo "NO MEDIDO: el log del run $run_pruebas ${dicho:-no se pudo juzgar}"; exit 2 ;;
 esac
 [ "$pasan" -ge "$SUELO" ] || fallos="$fallos; $donde paso $pasan tests, por debajo del suelo $SUELO"
+# EL SUELO QUE CRECE CON EL ARBOL (CTL1): 1.200 se puso con 1.219 pruebas y hoy pasan unas 19.000, asi que una CI que dejara de
+# recoger nueve de cada diez ficheros seguia VERDE. Cada `def test_` de ESE commit da una prueba o mas (los parametros solo suman).
+if git -c safe.directory='*' -C "$REPO" cat-file -e "$cabeza^{commit}" 2>/dev/null; then
+  escritas=$(git -c safe.directory='*' -C "$REPO" grep -hE '^(    )?(async )?def test_' "$cabeza" -- 'tests/test_*.py' 2>/dev/null | wc -l)
+  [ "$((pasan + saltan))" -ge "$escritas" ] \
+    || fallos="$fallos; $donde ejecuto $((pasan + saltan)) tests y su commit tiene $escritas funciones de prueba escritas"
+  suelo_dice="$escritas funciones de prueba en su commit"
+else
+  suelo_dice="su commit no esta en este clon: solo se le exige el suelo fijo de $SUELO"
+fi
 [ "$rc" -eq 0 ] || fallos="$fallos; $donde salto $saltan tests: $malos"
 
 [ -z "${fallos# }" ] || { printf '%s\n' "${fallos#; }" | sed 's/^ //'; exit 1; }
-echo "ci.yml define TEST_DATABASE_URL y $donde paso $pasan tests saltando $saltan, ninguno de la base y todos en la lista de su commit ($en_lista lineas)"
+echo "ci.yml define TEST_DATABASE_URL y $donde paso $pasan tests saltando $saltan, ninguno de la base y todos en la lista de su commit ($en_lista lineas) · $suelo_dice"

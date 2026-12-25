@@ -40,7 +40,7 @@ import random
 import signal
 import time
 from collections import defaultdict, deque
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -66,10 +66,12 @@ from app.db import (
 from app.escucha import Cola, sondea
 from app.guardian import ERRORES_DE_BASE, SALIDA_SIN_PROGRESO, Guardian, base_contesta, vivo_s
 from app.logging_setup import configure_logging
-from app.orderflow_cobertura import (
-    AJENOS,  # noqa: F401
+from app.orderflow_cobertura import (  # noqa: F401
+    AJENOS,
     DESFASE_S,
-    VENUES_CUENTA_AJENA,  # noqa: F401
+    ENTERAS,
+    VENUES_CUENTA_AJENA,
+    XACTO_SQL,
     Cinta,
     Lectura,
     Minuto,
@@ -82,27 +84,36 @@ from app.orderflow_cobertura import (
     _grupos,
     _ms_iso,
     _ts,
+    ajena,
     clase_rara,
+    de_las_dudosas,
     dice_salto,
+    entro,
     es_pong,
     estado,
     hereda_saltos,
     hora_de_vida,
     nivel_de,
+    por_piezas,
     senal_de_vida,
     sobran,
 )
 from app.orderflow_cobertura import Cobertura as Cobertura
 from app.orderflow_juicio import (  # noqa: F401
+    DIAS_COMPLETOS_SQL,
+    DIAS_SEMANA,
+    ESCALONES_SQL,
     FALTA_TAMANO_SQL,
     JUICIO_TAMANO_SQL,
     PENDIENTES_TAMANO_SQL,
     Falta,
     _texto_falta,
     borde_usd,
+    dias_del_umbral,
     escalon,
     juzga_dia,
     umbral_de,
+    umbral_movil,
 )
 from app.orderflow_poda import (  # noqa: F401
     HORA_ORIGEN,
@@ -112,6 +123,7 @@ from app.orderflow_poda import (  # noqa: F401
     SIN_MINUTO_SQL,
     SIN_SUMAR_SQL,
     _disco_libre_gb,
+    _particion_hora,
     _poda_cinta,
     espera_vuelta,
     horas_archivadas,
@@ -149,6 +161,7 @@ VIGILA_CADA_S = 5.0
 SALIDA_VIGIA = SALIDA_SIN_PROGRESO
 # El apagado, acotado por pasos; la suma (25 s) cabe en el TimeoutStopSec=30s de la unidad.
 APAGA_TAREAS_S = 3.0
+ADIOS_S = 0.5  # CAP-10: al pararse, lo que se espera a que el venue devuelva el cierre (eran 5 s, mas que APAGA_TAREAS_S)
 APAGA_VUELCA_S = 12.0
 APAGA_POOL_S = 8.0
 APAGA_CERROJO_S = 2.0
@@ -292,7 +305,11 @@ SELECT date_bin(interval '1 millisecond', c.ts, {HORA_ORIGEN}), c.venue, $1, c.c
 HAVING sum(c.usd) >= u.suelo) o"""
 MARCA_ORDEN_SQL = """
 INSERT INTO orderflow_orden_hecha(ts, symbol, filas, perdida) VALUES ($2, $1, $3, false)
-ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false"""
+ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false, falta = NULL"""
+# CAP-6: una marca que ya esta, tal cual (sin filas es perdida; CAB-2: y con la parte que le falta) y solo si sigue como se vio: scripts/orderflow_repone.py --ordenes.
+CAMBIA_MARCA_ORDEN_SQL = """
+UPDATE orderflow_orden_hecha SET hecha = $3, filas = $4::int, perdida = $4::int IS NULL, falta = $5::numeric
+ WHERE symbol = $1 AND ts = $2 AND hecha = $6 AND filas IS NOT DISTINCT FROM $7::int AND falta IS NOT DISTINCT FROM $8::numeric"""
 # C5 de PR-2: el suelo de cada vuelta es min(SUELOS_ORDEN, U grande vigente / 4); nunca sube por encima de la constante.
 UMBRAL_GRANDE_SQL = "SELECT symbol, tipo, usd FROM orderflow_umbral WHERE nivel = 'grande' AND hasta IS NULL"
 # T41-R1 C1: con un U nuevo que cambia el suelo, se quitan las marcas buenas de las horas del activo desde `desde` ($2)
@@ -312,7 +329,6 @@ UMBRAL_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_umbra
 # (activo, dia) por vuelta. P1 (tests/p1_orderflow_tamano.py) en la entrega; lo normal es 1 dia x 3 activos.
 TAMANOS_POR_VUELTA = 6
 NIVELES = {"grande": Decimal("0.10"), "muy_grande": Decimal("0.02")}
-DIAS_SEMANA = 7
 # tableoid identifica la hija leida antes y despues de sumar; sin una fila del activo no hay nada que juzgar.
 HIJA_TAMANO_SQL = """
 SELECT c.tableoid FROM orderflow_cinta c
@@ -344,15 +360,6 @@ SELECT $1, venue, $2, compra, escalon, n, usd
 MARCA_TAMANO_SQL = """
 INSERT INTO orderflow_tamano_hecha(dia, symbol, filas, perdida) VALUES ($2, $1, $3, false)
 ON CONFLICT (symbol, dia) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false"""
-# Los escalones de una semana [$2, $2 + 7 d) de un activo, por tipo; y cuantos de esos dias estan completos.
-SEMANA_SQL = """
-SELECT t.venue, t.escalon, sum(t.usd) AS usd
-  FROM orderflow_tamano t
- WHERE t.symbol = $1 AND t.dia >= $2::date AND t.dia < $2::date + 7
- GROUP BY 1, 2"""
-DIAS_COMPLETOS_SQL = """
-SELECT count(*) FROM orderflow_tamano_hecha
- WHERE symbol = $1 AND dia >= $2::date AND dia < $2::date + 7 AND NOT perdida"""
 
 
 def tipo_venue(venue: str) -> str:
@@ -462,29 +469,29 @@ INVERSOS = {"BTC-PERPETUAL", "ETH-PERPETUAL"}
 ACTIVO_DE = {v: {inst: a for a, inst in m.instrumentos.items()} for v, m in MERCADOS.items()}
 
 
-def interpreta(venue: str, raw: str | bytes) -> list[Op]:
-    """Un mensaje crudo -> sus operaciones. Lo que no es una operacion (acks, pongs, la foto de Bitget al
+def interpreta(venue: str, raw: str | bytes | dict[str, Any]) -> list[Op]:
+    """Un mensaje crudo (o ya leido: por_piezas) -> sus operaciones. Lo que no es una operacion (acks, pongs, la foto de Bitget al
     suscribirse, el last_match de Coinbase) devuelve []."""
     if raw in ("pong", b"pong"):
         return []
     m = MERCADOS[venue]
-    msg = DESCODIFICA(raw if isinstance(raw, str) else raw.decode())
+    msg = DESCODIFICA(raw) if isinstance(raw, str) else raw if isinstance(raw, dict) else DESCODIFICA(raw.decode())
     if not isinstance(msg, dict):
         return []
     activo_de = ACTIVO_DE[venue]
     out: list[Op] = []
     if venue in ("binance_spot", "binance_usdm"):
-        x = msg.get("data")
-        if not isinstance(x, dict) or x.get("e") != "aggTrade" or x.get("s") not in activo_de:
-            return []
+        if not isinstance(x := msg.get("data"), dict) or x.get("e") != "aggTrade" or x.get("s") not in activo_de:
+            suya = x.get("s") if isinstance(x, dict) and x.get("e") == "aggTrade" else None  # CAP-9: None en su canal es ilegible
+            return [] if "@aggTrade" not in str(msg.get("stream")) or ajena(suya) else []
         precio, base = _d(x["p"]), _d(x["q"])
         out.append(Op(activo_de[x["s"]], int(x["T"]), precio, base, precio * base, not x["m"], str(x["a"]), x["a"], 1))
     elif venue in ("bybit_spot", "bybit_linear"):
         if not str(msg.get("topic", "")).startswith("publicTrade."):
             return []
         sola = venue == "bybit_spot" and msg["topic"] == "publicTrade.BTCUSDT"  # la unica con cuenta propia (_seguidas)
-        for x in msg.get("data") or []:
-            if x.get("s") not in activo_de:
+        for x in msg["data"]:
+            if x.get("s") not in activo_de and ajena(x.get("s")):
                 continue
             precio, base = _d(x["p"]), _d(x["v"])
             out.append(Op(activo_de[x["s"]], int(x["T"]), precio, base, precio * base, x["S"] == "Buy", str(x["i"]),
@@ -492,9 +499,9 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
     elif venue in ("okx_spot", "okx_swap"):
         if (msg.get("arg") or {}).get("channel") != "trades":
             return []
-        for x in msg.get("data") or []:
+        for x in msg.get("data") or []:  # la respuesta a la suscripcion lleva el canal y no trae datos
             activo = activo_de.get(x.get("instId"))
-            if activo is None:
+            if activo is None and ajena(x.get("instId")):
                 continue
             precio = _d(x["px"])
             base = _d(x["sz"]) * m.multiplicador.get(activo, Decimal(1))
@@ -502,7 +509,7 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
                           _entero(x["tradeId"]), 1 if (n := x.get("count")) == "1" else _entero(n)))
     elif venue == "coinbase_spot":
         # last_match es la ultima operacion ANTERIOR a la suscripcion: no es de esta conexion.
-        if msg.get("type") != "match" or msg.get("product_id") not in activo_de:
+        if msg.get("type") != "match" or msg.get("product_id") not in activo_de and ajena(msg.get("product_id")):
             return []
         precio, base = _d(msg["price"]), _d(msg["size"])
         # side es el lado del MAKER: un maker que vende es un agresor que compra.
@@ -512,10 +519,10 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
         # La foto ("snapshot") al suscribirse trae operaciones de ANTES de esta conexion: se ignora.
         if msg.get("action") != "update":
             return []
-        activo = activo_de.get((msg.get("arg") or {}).get("instId"))
-        if activo is None:
+        activo = activo_de.get(inst := (msg.get("arg") or {}).get("instId"))
+        if activo is None and ajena(inst):
             return []
-        for x in msg.get("data") or []:
+        for x in msg["data"]:
             precio, base = _d(x["price"]), _d(x["size"])
             out.append(Op(activo, int(x["ts"]), precio, base, precio * base, x["side"] == "buy", str(x["tradeId"])))
     elif venue == "deribit_perp":
@@ -527,7 +534,7 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
         for x in datos:
             inst = x.get("instrument_name")
             activo = activo_de.get(inst)
-            if activo is None:
+            if activo is None and ajena(inst):
                 continue
             precio, cantidad = _d(x["price"]), _d(x["amount"])
             if inst in INVERSOS:
@@ -564,6 +571,7 @@ class Almacen(Lectura):
         self.primer_minuto = int(inicio) // 60 * 60
         self.proximo_primera = self.primer_minuto
         self.proximo_final = self.primer_minuto
+        self.fuera_en: tuple[str, list[Any]] | None = None  # la ultima transaccion que las sumaba, y lo que sumaba
         self.duplicadas = 0
         self.descartadas = 0
         self.perdidas_cinta = 0
@@ -653,12 +661,15 @@ class Almacen(Lectura):
             if activo in ACTIVOS:
                 self._oye(venue, activo, ahora if hora is None else hora)
         for op in ops:
-            if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
+            if not op.usd.is_finite() or op.precio <= 0 or op.base <= 0 or op.usd <= 0:
                 self.descartadas += 1
+                if op.usd != 0:  # a precio o cantidad 0 no falta volumen (CAP-9)
+                    self.calla(venue, (op.activo,), op.ts_ms / 1000, ahora)
                 continue
             minuto = op.ts_ms // 60_000 * 60
             if minuto > ahora + FUTURO_MAX_S or minuto < ahora - 86_400:
                 self.descartadas += 1
+                self.calla(venue, (op.activo,), 0.0, ahora)
                 continue
             clave = (venue, op.activo, minuto)
             if minuto < self.primer_minuto:
@@ -738,7 +749,7 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
     hay que declarar como huecos: (venue, activo, minuto, segundos). Cada sentencia lleva como mucho LOTE_FILAS
     filas; el llamante pone la transaccion (un grupo de minutos enteros: cada minuto, con sus celdas y su cobertura).
     Un minuto tirado por MINUTOS_TOPE sale con 0 segundos, sin celdas y declarado queue_full; uno al que le falto
-    cinta o grandes por su tope conserva sus celdas (estan enteras) y se declara queue_full; con sus 60 s, el metodo es TOPE.
+    cinta o grandes por su tope conserva sus celdas y se declara queue_full (Lectura.motivo_rotas); con sus 60 s, el metodo es TOPE.
     La copia de cada minuto se hace entera antes de la primera espera y deja en `enviada` que revision lleva: lo que
     entre mientras la base escribe o confirma sube la revision, y _escritos no lo da por guardado (L32, Z2-09).
     `parcial`: el minuto en curso de una parada. Va sin cerrar, y lo que no cupo en la cinta se declara aqui porque el
@@ -773,8 +784,7 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
                     huecos.append((venue, activo, minuto, seg))
                 rotas = alm.rota.get((venue, activo, minuto), 0)
                 if (final or parcial) and rotas:
-                    llenos.append((venue, activo, minuto,
-                                   f"{rotas} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras",
+                    llenos.append((venue, activo, minuto, alm.motivo_rotas(venue, activo, minuto, seg, rotas, ahora),
                                    TOPE if seg == 60 else SIN_COBERTURA))
     if borrar:
         # OF-1b: reescribir un minuto deja vieja la suma de su hora; se le quita la marca en esta misma transaccion,
@@ -845,18 +855,6 @@ async def declara_sin_fila(conn: asyncpg.Connection, venue: str, activo: str, mi
     return True
 
 
-async def declara_dudosas(conn: asyncpg.Connection, dudosas: Mapping[tuple[str, str, int], int]) -> None:
-    """L73-R · la cinta que se quedo en un COMMIT sin respuesta: puede estar en la base o no, y no se vuelve a mandar. Sus minutos,
-    ya escritos, se declaran como los que no cupieron: queue_full, el unico tipo de evidencia que dice «falta cinta» sin negar
-    los 60 s, con su propio motivo."""
-    for (venue, activo, minuto), n in dudosas.items():
-        entero = await conn.fetchval("SELECT segundos = 60 FROM orderflow_cobertura WHERE symbol=$1 AND ts=$2 AND venue=$3",
-                                     activo, _ts(minuto), venue)
-        await declara_hueco(conn, venue, activo, minuto, minuto + 60, "queue_full",
-                            f"orderflow: {n} operaciones sin cinta o grande confirmada (COMMIT sin respuesta de la base: pueden "
-                            "estar o no); celdas enteras", TOPE if entero else SIN_COBERTURA)
-
-
 def _trozos(filas: list) -> list[list]:
     return [filas[i:i + LOTE_FILAS] for i in range(0, len(filas), LOTE_FILAS)]
 
@@ -912,24 +910,26 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
                 await escribe_minutos(conn, alm, grupo, ahora, final=final, inicio=inicio)
             _escritos(alm, grupo, final)
-        if menos := alm.rebajas(ahora):
+        if menos := alm.bajan(ahora, inicio, apagando):
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
-                for v, a, m, antes, seg in menos:
-                    await rebaja_minuto(conn, v, a, m, antes, seg, "collector_outage" if m < inicio else "disconnect",
-                                        alm.motivo(v, a, m, seg, antes))
-            alm.firmes |= {(v, a, m): seg for v, a, m, _antes, seg in menos}
+                for (v, a, m), como in menos.items():
+                    await rebaja_minuto(conn, v, a, m, *como)
+            alm.bajados(menos)
         await _lotes(pool, own, alm.grandes, GRANDES_SQL, reintenta_ambiguo=True)
         await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)
         # L73-R: la que llega con su minuto ya cerrado no esta ni en sus celdas ni en su cinta: el minuto no esta entero. Las de uno
         # por cerrar esperan a que se cierre: su cierre le volveria a poner los segundos.
-        while trozo := [x for x in alm.fuera.items() if apagando or x[0][2] < alm.proximo_final][:LOTE_FILAS]:
-            async with _conexion(pool) as conn, fenced_transaction(conn, own):
-                await conn.executemany(
-                    "UPDATE orderflow_cobertura SET fuera=fuera+$4 WHERE symbol=$2 AND ts=$3 AND venue=$1",
-                    [(v, a, _ts(m), n) for (v, a, m), n in trozo])
-                for (v, a, m), n in trozo:
-                    await rebaja_minuto(conn, v, a, m, 60, 59, "collector_outage" if m < inicio else "disconnect",
-                                        f"orderflow: {n} operaciones llegaron con su minuto ya cerrado y no estan en el")
+        while trozo := alm.fuera_en[1] if alm.fuera_en else [x for x in alm.fuera.items() if apagando or x[0][2] < alm.proximo_final][:LOTE_FILAS]:
+            async with _conexion(pool) as conn:  # CAP-9: lo que se mando y se quedo sin respuesta se repite igual, y solo si no entro
+                if not (alm.fuera_en and await entro(conn, alm.fuera_en[0])):
+                    async with fenced_transaction(conn, own):
+                        await conn.executemany("UPDATE orderflow_cobertura SET fuera=fuera+$4 WHERE symbol=$2 AND ts=$3 AND venue=$1",
+                                               [(v, a, _ts(m), n) for (v, a, m), n in trozo])
+                        for (v, a, m), n in trozo:
+                            await rebaja_minuto(conn, v, a, m, 60, 59, "collector_outage" if m < inicio else "disconnect",
+                                                f"orderflow: {n} operaciones llegaron con su minuto ya cerrado y no estan en el")
+                        alm.fuera_en = (await conn.fetchval(XACTO_SQL), trozo)
+            alm.fuera_en = None
             for clave, n in trozo:
                 if alm.firmes.get(clave) == 60:
                     alm.firmes[clave] = 59
@@ -942,7 +942,8 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                 await escribe_minutos(conn, alm, [en_curso], ahora, final=False, inicio=inicio, parcial=True)
         if dudosas := {k: n for k, n in alm.cinta.dudosas.items() if apagando or k[2] < alm.proximo_final}:
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
-                await declara_dudosas(conn, dudosas)
+                for v, a, m, motivo, entero in await de_las_dudosas(conn, dudosas):
+                    await declara_hueco(conn, v, a, m, m + 60, "queue_full", motivo, TOPE if entero else SIN_COBERTURA)
             for k in dudosas:
                 del alm.cinta.dudosas[k]
     except ServiceOwnershipLost:
@@ -983,6 +984,12 @@ async def pon_grandes(conn: asyncpg.Connection, activo: str, minuto: datetime, v
     await conn.execute(GRANDES_SQL, *map(list, zip(*grandes, strict=True)))
 
 
+async def cambia_marca_orden(conn: asyncpg.Connection, activo: str, hora: datetime, hecha: datetime, filas: int | None,
+                             falta: Decimal | None, *vista: Any) -> bool:
+    """CAP-6: la marca de esa hora, si sigue siendo la `vista` (hecha, filas, falta). Sin `filas`, perdida; sin `falta`, no medida."""
+    return await conn.execute(CAMBIA_MARCA_ORDEN_SQL, activo, hora, hecha, filas, falta, *vista) == "UPDATE 1"
+
+
 async def pon_ordenes(conn: asyncpg.Connection, activo: str, minuto: datetime, venue: str, ordenes: str) -> None:
     """CIN-1: las ordenes de UN minuto, las de `ordenes` (JSON) por las que haya; sin precio_medio, la division de SUMA_ORDEN_SQL."""
     await conn.execute("DELETE FROM orderflow_orden WHERE symbol=$1 AND venue=$2 AND ts >= $3 AND ts < $3 + interval '1 minute'",
@@ -1011,8 +1018,8 @@ async def repone_minuto(conn: asyncpg.Connection, activo: str, minuto: datetime,
 async def deshace_minutos(conn: asyncpg.Connection, venue: str, dia: datetime, minutos: list[dict],
                             grandes: list[tuple[str, str]]) -> int:
     """scripts/orderflow_repone.py --deshace: las celdas y la cobertura de la copia en lugar
-    de las repuestas, y fuera las grandes que anadio la corrida. De la cobertura solo lo que la reposicion cambia.
-    Devuelve cuantas grandes ha quitado."""
+    de las repuestas, y fuera las grandes que anadio la corrida. De la cobertura solo lo que la reposicion cambia, y `escrito`
+    es la hora de deshacer, que es lo que mira el archivo del nodo (OPE1-N8). Devuelve cuantas grandes ha quitado."""
     activos, ts = [x["activo"] for x in minutos], [datetime.fromisoformat(x["ts"]) for x in minutos]
     await conn.execute(DESMARCA_SQL, activos, ts, [venue] * len(ts))
     await conn.execute("""
@@ -1023,17 +1030,23 @@ async def deshace_minutos(conn: asyncpg.Connection, venue: str, dia: datetime, m
         celdas = [c for x in minutos[i:i + 60] if (c := x["celdas"][1:-1].strip())]
         await conn.execute("INSERT INTO orderflow_celda SELECT * FROM json_populate_recordset(NULL::orderflow_celda, $1::json)",
                            f"[{','.join(celdas)}]")
-    await conn.execute("""
-        UPDATE orderflow_cobertura c SET segundos = v.segundos, operaciones = v.operaciones, definitivo = v.definitivo,
-                                           escrito = v.escrito
-          FROM json_populate_recordset(NULL::orderflow_cobertura, $1::json) v
-         WHERE c.symbol = v.symbol AND c.ts = v.ts AND c.venue = v.venue""",
-                       f"[{','.join(x['cobertura'] for x in minutos if x['cobertura'])}]")
     nuevos = [i for i, x in enumerate(minutos) if not x["cobertura"]]
     await conn.execute("""
         DELETE FROM orderflow_cobertura c USING unnest($1::text[], $2::timestamptz[]) AS m(symbol, ts)
          WHERE c.symbol = m.symbol AND c.ts = m.ts AND c.venue = $3""",
                        [activos[i] for i in nuevos], [ts[i] for i in nuevos], venue)
+    # Un minuto que antes no tenia fila no tiene donde decir que se deshizo: si en su hora no vuelve otro, lo dice la ultima, sea de quien sea.
+    await conn.execute("""
+        WITH v AS (SELECT symbol, ts, venue, segundos, operaciones, definitivo FROM json_populate_recordset(NULL::orderflow_cobertura, $1::json)),
+             u AS (SELECT * FROM v UNION ALL (
+                   SELECT DISTINCT ON (h) o.symbol, o.ts, o.venue, o.segundos, o.operaciones, o.definitivo
+                     FROM (SELECT DISTINCT date_trunc('hour', t, 'UTC') AS h FROM unnest($2::timestamptz[]) t) n
+                     JOIN orderflow_cobertura o ON o.ts >= h AND o.ts < h + interval '1 hour'
+                    WHERE NOT EXISTS (SELECT 1 FROM v WHERE v.ts >= h AND v.ts < h + interval '1 hour')
+                    ORDER BY h, o.ts DESC, o.symbol, o.venue))
+        UPDATE orderflow_cobertura c SET segundos = u.segundos, operaciones = u.operaciones, definitivo = u.definitivo, escrito = now()
+          FROM u WHERE c.symbol = u.symbol AND c.ts = u.ts AND c.venue = u.venue""",
+                       f"[{','.join(x['cobertura'] for x in minutos if x['cobertura'])}]", [ts[i] for i in nuevos])
     quitadas = await conn.execute("""
         DELETE FROM orderflow_grande g USING unnest($1::text[], $2::text[]) AS m(symbol, id)
          WHERE g.venue = $3 AND g.symbol = m.symbol AND g.id = m.id""",
@@ -1132,7 +1145,7 @@ async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: Cinta |
     base lo confirma. Se escribe lo que habia al empezar, no lo que siga llegando: en plena rafaga no acabaria nunca y ningun
     minuto se cerraria (L73-R). Si lo que falla es el COMMIT (la sentencia ya paso: conexion cortada al confirmar), no se sabe
     si entro: la cinta no tiene clave con la que descartar el duplicado, asi que ese lote NO se reintenta y sus minutos se
-    declaran (declara_dudosas, L73-R); las grandes (ON CONFLICT DO NOTHING) si."""
+    declaran (de_las_dudosas, L73-R); las grandes (ON CONFLICT DO NOTHING) si."""
     quedan = len(cola)
     while cola and quedan > 0:
         lote = cola[:LOTE_CINTA if isinstance(cola, Cinta) and not cola.fallo and len(cola) >= LOTE_CINTA else LOTE_FILAS]
@@ -1296,6 +1309,9 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                             except Exception as exc:  # noqa: BLE001
                                 salud["mal_formados"][venue] += 1
                                 alm.raro(venue, f"mal formado {type(exc).__name__}")
+                                ops, malas = por_piezas(interpreta, venue, raw, ACTIVO_DE[venue])  # CAP-9: las demas del lote si valen
+                                for activos, hora in malas:
+                                    alm.calla(venue, activos, hora, ahora)
                             if ops:
                                 ultimo = leido = ahora
                                 if con_vida:  # un mensaje de operaciones es de un solo activo
@@ -1312,6 +1328,9 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                                     ultimo += await alm.cinta.espera_sitio(FRENA_DESDE, FRENA_S)
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{venue} sin una operacion en {SILENCIO_S:.0f} s")
+                except asyncio.CancelledError:
+                    ws.close_timeout = ADIOS_S
+                    raise
                 finally:
                     if pinger is not None:
                         pinger.cancel()
@@ -1441,23 +1460,6 @@ async def vuelta_horaria(pool: asyncpg.Pool, own: ServiceOwnership | None, avisa
         raise
     except Exception:
         LOGGER.exception("orderflow_ordenes_failed")
-
-
-async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None, dia: date,
-                          tabla: str = "orderflow_celda_hora") -> None:
-    """La particion diaria de orderflow_celda_hora (u orderflow_minuto u orderflow_orden) para un dia PASADO (el relleno).
-    ensure_temporal_partitions crearia ese dia en todas las tablas gestionadas; aqui solo en esta, bajo su mismo
-    cerrojo y con su mismo nombre."""
-    assert tabla in ("orderflow_celda_hora", "orderflow_minuto", "orderflow_orden")
-    nombre = f"{tabla}_p{dia:%Y%m%d}"
-    if await conn.fetchval("SELECT to_regclass(format('%I.%I', current_schema(), $1::text))", nombre) is not None:
-        return
-    async with fenced_transaction(conn, own):
-        await conn.execute(
-            "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':ensure_temporal_partitions', 0))")
-        await conn.execute(
-            f"CREATE TABLE IF NOT EXISTS {nombre} PARTITION OF {tabla} "
-            f"FOR VALUES FROM ('{dia.isoformat()} 00:00:00+00') TO ('{(dia + timedelta(days=1)).isoformat()} 00:00:00+00')")
 
 
 # F2 PR 6 (T7a) · LA CINTA SE PODA SOLO TIRANDO HIJAS ENTERAS (decision D5 del dueno, 12-09). Hoy y ayer (UTC) se
@@ -1813,6 +1815,7 @@ async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
     escribe; si no, se cierra el vigente (hasta = el lunes) y se abre el nuevo (desde = el lunes): el de arranque se
     sustituye aunque coincida, para que conste calibrado. Idempotente por semana; cada vuelta lo vuelve a mirar, asi
     que un domingo que se suma tarde o un arranque despues del lunes no pierden la semana.
+    CAP-10: con umbral_movil(), los dias no son los de la semana sino los que elige dias_del_umbral.
     Devuelve (activo, tipo, nivel, accion, escalon, dias), accion in nuevo|igual|hecha|pocos_dias|sin_volumen."""
     hoy = (ahora or datetime.now(UTC)).astimezone(UTC).date()
     lunes = hoy - timedelta(days=hoy.weekday())
@@ -1829,7 +1832,10 @@ async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
             async with fenced_transaction(conn, own):
                 await conn.execute(UMBRAL_CERROJO)
                 antes = await suelos(conn, activo)
-                await _umbrales_activo(conn, activo, semana, desde, out)
+                dias = [semana + timedelta(days=i) for i in range(DIAS_SEMANA)]
+                if umbral_movil():  # su corte se mueve si se repara un dia usado: lo de «una vez por semana» va con el lunes (CAP10-N8)
+                    _, desde, dias = await dias_del_umbral(conn, activo, hoy)
+                await _umbrales_activo(conn, activo, dias, lunes, desde, out)
                 if await suelos(conn, activo) != antes:
                     # T41-R1 C1: las horas desde `desde` ya sumadas con el suelo viejo se vuelven a sumar con el nuevo
                     # (la cinta aun las tiene; las que ya no, se quedan como estan)
@@ -1839,16 +1845,16 @@ async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
     return out
 
 
-async def _umbrales_activo(conn: asyncpg.Connection, activo: str, semana: date, desde: datetime,
+async def _umbrales_activo(conn: asyncpg.Connection, activo: str, cuales: list[date], corte: date, desde: datetime,
                            out: list[tuple[str, str, str, str, int | None, int]]) -> None:
-    """recalcula_umbrales de un activo, dentro de su transaccion y su cerrojo."""
-    dias = int(await conn.fetchval(DIAS_COMPLETOS_SQL, activo, semana))
+    """recalcula_umbrales de un activo, dentro de su transaccion y su cerrojo. Un U que ya rige desde `corte` no se toca."""
+    dias = int(await conn.fetchval(DIAS_COMPLETOS_SQL, activo, cuales))
     if dias < DIAS_SEMANA:
         out.append((activo, "-", "-", "pocos_dias", None, dias))
         return
     por_tipo: dict[str, dict[int, Decimal]] = {"perp": defaultdict(lambda: ZERO),
                                                "spot": defaultdict(lambda: ZERO)}
-    for r in await conn.fetch(SEMANA_SQL, activo, semana):
+    for r in await conn.fetch(ESCALONES_SQL, activo, cuales):
         por_tipo[tipo_venue(r["venue"])][r["escalon"]] += r["usd"]
     for tipo, escalones in por_tipo.items():
         for nivel, fraccion in NIVELES.items():
@@ -1859,7 +1865,7 @@ async def _umbrales_activo(conn: asyncpg.Connection, activo: str, semana: date, 
             vigente = await conn.fetchrow(
                 "SELECT escalon, desde, calibrada FROM orderflow_umbral "
                 "WHERE symbol=$1 AND tipo=$2 AND nivel=$3 AND hasta IS NULL", activo, tipo, nivel)
-            if vigente is not None and vigente["desde"] >= desde:
+            if vigente is not None and vigente["desde"].astimezone(UTC).date() >= corte:
                 out.append((activo, tipo, nivel, "hecha", vigente["escalon"], dias))
                 continue
             if vigente is not None and vigente["escalon"] == k and vigente["calibrada"]:
@@ -1954,7 +1960,8 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
             # Los minutos CERRADOS se escriben con su cobertura final. El que estaba en curso, con los segundos que de
             # verdad se oyeron y sin cerrar (LG1): lo completa el proceso que arranque en ese mismo minuto o, si arranca
             # despues, lo cierra como esta y lo declara.
-            await _acota(vuelca(pool, own, alm, parando, inicio, apagando=True), APAGA_VUELCA_S, "vuelca")
+            if not await _acota(vuelca(pool, own, alm, parando, inicio, apagando=True), APAGA_VUELCA_S, "vuelca"):
+                LOGGER.error("orderflow_apagado lo pendiente NO se guardo entero")
             await _cierra(pool, own)
         finally:
             for sig in (signal.SIGINT, signal.SIGTERM):
@@ -1962,11 +1969,12 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
 
 
 async def _acota(aw: Any, segundos: float, que: str) -> bool:
+    """True si acaba en su plazo y bien (vuelca dice False si algo no se escribio). CER-1: una tarea, el pool o el cerrojo que tardan no
+    pierden nada, porque el volcado va despues de la primera y antes de los otros: es un aviso. El volcado que no acaba, un error."""
     try:
-        await asyncio.wait_for(aw, segundos)
-        return True
+        return await asyncio.wait_for(aw, segundos) is not False
     except TimeoutError:
-        LOGGER.error("orderflow_apagado %s no acabo en %.1f s", que, segundos)
+        LOGGER.log(logging.ERROR if que == "vuelca" else logging.WARNING, "orderflow_apagado %s no acabo en %.1f s", que, segundos)
     except Exception:
         LOGGER.exception("orderflow_apagado %s fallo", que)
     return False

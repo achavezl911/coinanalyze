@@ -56,11 +56,13 @@ CAMBIADOS = {"OHLCV_ROLLUP_SOLO_FALTAN_SQL": True, "OHLCV_ROLLUP_ACTUALIZA_SQL":
 # cobertura combinada es NULL si la de un venue lo es (Z2-24). (c) lo fija; (b) sigue comparando sus filas y su
 # retorno con los del texto de 7da53970.
 CAMBIADOS_L30 = {
+    # CAP-7: y de dos procesos que oyeron cada uno un trozo del minuto, queda la fila del que oyo mas segundos.
     "SPOT_TRADES_AGG_MINUTO_SQL": lambda viejo: viejo + (
-        " WHERE spot_trades_agg.trade_count <= EXCLUDED.trade_count"
+        " WHERE COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)"
+        " AND (spot_trades_agg.covered_seconds < EXCLUDED.covered_seconds"
+        " OR (spot_trades_agg.trade_count <= EXCLUDED.trade_count"
         " AND spot_trades_agg.buy_vol_usd <= EXCLUDED.buy_vol_usd"
-        " AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd"
-        " AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)"),
+        " AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd))"),
     # COMB1: y el venue sin fila que callaba cuenta como cero. Con $3 vacio, la regla es la de 7da53970, y (b) lo compara asi.
     "SPOT_TRADES_AGG_COMBINADA_SQL": lambda viejo: viejo.replace(
         "MIN(covered_seconds)", "CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END").replace(
@@ -128,7 +130,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     sin = [f for f in filas if f[0] == "sin_resolver"]
     # 3 en el lote 3: con tira_hija de app/partitioning.py (PR 6b)
     # LREP: +2, _carga y _pon de tools/archivo/repara_diario.py (la tabla sale de su lista cerrada) -> 5
-    assert len(sin) == 5 and not [f for f in sin if f[1] == "app/ingest.py"], sin
+    # CAP-6: +1, devuelve de app/minuto_entero.py (la tabla es la de su Mercado) -> 6
+    assert len(sin) == 6 and not [f for f in sin if f[1] == "app/ingest.py"], sin
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
         shutil.copytree(RAIZ / carpeta, tmp_path / carpeta, ignore=shutil.ignore_patterns("__pycache__"))
@@ -229,7 +232,13 @@ def _arbol(commit: str, destino: Path) -> Path:
 
 
 POOL1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
+PAN2 = {"app/oi_monedas.py"}  # PAN-2: lo importa app/metrics.py (el cambio del OI en monedas); solo lee ohlcv
+CAB2 = {"app/respuestas_venue.py"}  # N22: el freno de la bolsa, por app.libro; no toca la base
 L73S = {"app/escucha.py"}  # L73-S: lo importa app/orderflow.py (si una conexion callada sigue viva); no toca la base
+# PAN-1 y MOT-1: los importa app.scalp_logic; reciben filas y no leen la base
+PAN1 = {"app/direccion.py", "app/medidas_precio.py", "app/divergencias.py"}  # REV-1: la ultima, solo lee
+TAB1 = {"app/edad.py", "app/presion.py", "app/giros.py"}  # TAB-1: salieron de app.scalp_logic; solo leen
+CAB1 = {"app/impacto.py", "app/razones_flujo.py", "app/sesiones_plaza.py", "app/ventana_corta.py"}  # CAB-1: los importa app.scalp_logic; la ultima lee el cubo de 5 s, las otras no tocan la base
 
 
 def test_d_cierre_de_imports(tmp_path):
@@ -246,10 +255,13 @@ def test_d_cierre_de_imports(tmp_path):
             l61 |= {"app/minuto_entero.py"}  # CAP-4: rehace el minuto corto; lo escribe app/datos/spot_trades_agg.py
             assert l61 <= ganados
             ganados -= l61
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S, (modulo, ganados)
+        if modulo == "app.daily_agg":  # CAP-6: suma la sesion con las dos capturas; esa consulta solo lee
+            assert "app/minuto_entero.py" in ganados
+            ganados -= {"app/minuto_entero.py"}
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB1 | CAB2, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | {"app/flujo_ventana.py"}  # CAP-3: solo lee
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB1 | CAB2 | {"app/flujo_ventana.py"} | {"app/minuto_entero.py"}  # CAP-3 y CAP-6: solo leen
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

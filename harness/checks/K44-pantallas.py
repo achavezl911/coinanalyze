@@ -34,19 +34,28 @@ CADENA = re.compile(r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"", re.S)
 
 # Con que se pide algo al servidor, y la llamada con su ruta entera: una sola cadena, y detras otro argumento, el cierre o
 # lo que va tras el «?».
-PIDE = re.compile(r"\b(?:pedir|fetch|WebSocket|EventSource|XMLHttpRequest|sendBeacon|import)\b")
+PIDE = re.compile(r"\b(?:pedir|pideRed|pideOtraVez|fetch|WebSocket|EventSource|XMLHttpRequest|sendBeacon|import)\b")
 ENTERA = re.compile(r"\s*\(\s*(['\"`])" + re.escape(RAIZ_API) + r"[a-z0-9_/-]+(?:\1\s*[,)]|\?)")
-# La unica peticion de la mesa sin ruta escrita: la de su puerta, que pide la que le dan. Letra a letra; si static/mesa/
-# mesa-datos.js la cambia, sale como suelta hasta que alguien la mire y la ponga aqui.
-PUERTA = """async function pedir(ruta, params) {
+# Las unicas peticiones de la mesa sin ruta escrita: las de su puerta, que piden la que les dan (desde CAB-1, `pideRed` pone el plazo
+# y `pideOtraVez` reintenta). Letra a letra; si static/mesa/mesa-datos.js las cambia, salen como sueltas hasta que alguien las mire y
+# las ponga aqui.
+PUERTAS = ("""async function pideRed(url, opciones) {
+  const plazo = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(PLAZO_S * 1000) } : {};
+  const r = await fetch(url, Object.assign({}, opciones, plazo));
+""", """async function pideOtraVez(url, opciones) {
+  try { return await pideRed(url, opciones); } catch (e) {
+    if (e && e.name === 'TimeoutError') throw e;
+    await new Promise((ok) => setTimeout(ok, 2000));
+    return pideRed(url, opciones);
+""", """async function pedir(ruta, params) {
   const url = new URL(ruta, window.location.origin);
   Object.keys(params || {}).forEach((k) => {
     if (params[k] !== undefined && params[k] !== null) url.searchParams.set(k, params[k]);
   });
   const t0 = (window.performance || Date).now();
   try {
-    const r = await fetch(url.toString(), { credentials: 'same-origin' });
-"""
+    const r = await pideRed(url.toString(), { credentials: 'same-origin' });
+""")
 
 
 def cadenas(js, tapado=None):
@@ -112,7 +121,8 @@ def rutas(js):
 def sueltas(js):
     """[(linea, codigo)] de cada sitio del guion que pide algo sin su ruta entera ahi mismo; tambien el que le pone otro
     nombre a `pedir` o a `fetch`, o se lo da a otra funcion."""
-    js = js.replace(PUERTA, "\n" * PUERTA.count("\n"))
+    for puerta in PUERTAS:
+        js = js.replace(puerta, "\n" * puerta.count("\n"))
     tapado = []
     cadenas(js, tapado)
     codigo = list(js)

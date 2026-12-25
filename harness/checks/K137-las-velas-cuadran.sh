@@ -12,6 +12,11 @@
 #    fichero de velas de 1 minuto que publica la bolsa: una llamada por moneda. Maximo, minimo y cierre, la misma cifra; la apertura, a menos del 0,05 % (la bolsa
 #    reparte de otra manera la orden que cae en el cambio de minuto); los volumenes, a menos del 1 %: al proveedor se le escapa algo de volumen uno de
 #    cada dos dias (la mediana, el 0,02 %) y se dice sin poner rojo.
+# 3. EL MINUTO CORTO EN TODOS LOS INTERVALOS (CER-2). El 2026-12-23 a las 09:49, 09:51 y 09:55Z faltaba del 6,6 al 44,9 % en las tres monedas, y la
+#    de 5min y la de 4hour sumaban eso mismo: ni 1 ni 2 lo veian. Cada vela de 1min de los ultimos 7 dias, contra lo que oyeron en ese minuto
+#    nuestras dos capturas de futuros de Binance (orderflow y scalp), que son dos procesos con su propia conexion. ROJA, con su minuto, si
+#    las dos oyeron sus 60 s y lo mismo (a menos del 0,1 %) y a la vela le falta mas del 1 %. Si no oyeron lo mismo no se sabe quien falla,
+#    y se cuentan. En la muestra de produccion del 2026-12-07 al 14, de 28.527 minutos iguales salen 120 velas cortas y ninguna larga.
 # LO QUE NO VE NADIE: una vela vieja mal en todos los intervalos, o sin otro con que comparar. K137_DIA=AAAA-MM-DD mira ese dia en vez de ayer;
 # tools/archivo/repone_velas.py compara tramos enteros, y es quien los arregla.
 #

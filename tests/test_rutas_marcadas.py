@@ -136,6 +136,19 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
     for camino, x1, y, x2 in zip(caminos, a1, b, a2, strict=True):
         assert x1[0] == y[0] == x2[0], (camino, x1[0], y[0])
         c1, cy, c2 = _campos(x1[1]), _campos(y[1]), _campos(x2[1])
+        cambia = camino == "/api/volatility"
+        if cambia:  # MOT-1: dice por que falta cada cifra, y sin base la expansion es null y no «no». Lo demas, igual que siempre
+            assert any(k.startswith(".null_reasons") for k in cy) and c1[".range_expansion"] is False and cy[".range_expansion"] is None
+            cy = {k: v for k, v in cy.items() if not k.startswith(".null_reasons")} | {".range_expansion": False}
+        if camino == "/api/context-metadata":  # TAB-1: dos textos decian que sin eventos es calma; ahora, la regla del canal. Nada mas
+            cambia = True
+            for k in (".note", ".feeds.liquidations.note"):
+                assert "scalp_liquidations.matrix" in cy[k] and cy[k] != c1[k]
+                cy[k] = c1[k]
+        if camino == "/api/orderflow/cobertura":  # CAP-9: desde cuando pueden contarse los minutos. Nada mas
+            cambia = True
+            assert ".completos_desde" in cy and ".completos_desde" not in c1
+            del cy[".completos_desde"]
         assert c1.keys() == cy.keys() == c2.keys(), camino
         inestables = {k for k in c1 if c1[k] != c2[k]}
         sellos = {k for k in c1 if k.endswith(SELLOS)}  # todos: dos corridas pueden dar por azar la misma decima
@@ -143,7 +156,7 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
         assert {k: v for k, v in cy.items() if k not in sellos} == {k: v for k, v in c1.items() if k not in sellos}, camino
         # de un sello cambia la cifra, no que lo haya: sin ninguna fila, la edad es null y no 0
         assert {k: type(cy[k]) for k in sellos} == {k: type(c1[k]) for k in sellos}, camino
-        if not sellos:
+        if not sellos and not cambia:
             assert y[1] == x1[1], camino
         cab_main, cab_rama = dict(x1[2]), dict(y[2])
         assert "x-coinalyze-ruta" not in cab_main
@@ -152,7 +165,7 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
             assert marca is None
         else:
             assert marca == f"marcada-{rm.MARCADAS[camino]}", camino
-        if sellos:  # el largo cambia con la cifra de un sello
+        if sellos or cambia:  # el largo cambia con la cifra de un sello
             cab_main.pop("content-length"), cab_rama.pop("content-length")
         assert cab_rama == cab_main, camino
         comparados += 1

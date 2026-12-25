@@ -47,6 +47,10 @@ def liquidacion(entrada: float, cantidad: float, apalancamiento: float, lado: in
     """-> (precio de liquidacion, MMR del tramo)."""
     valor = cantidad * entrada
     t = tramo(tramos, valor)
+    # Bybit deja vacia la del primer tramo, que no tiene nada que descontar; en otro, sin ella el precio saldria corrido (AUS-1)
+    if t.get("mmDeduction") in (None, "") and float(t["riskLimitValue"]) > min(float(x["riskLimitValue"]) for x in tramos):
+        raise ValueError(f"Bybit no da la deduccion (mmDeduction) del tramo de {float(t['riskLimitValue']):g} USD: sin ella no se"
+                         " sabe el precio de liquidacion")
     mm = valor * float(t["maintenanceMargin"]) - float(t.get("mmDeduction") or 0)
     return entrada - lado * (valor / apalancamiento - mm) / cantidad, float(t["maintenanceMargin"])
 

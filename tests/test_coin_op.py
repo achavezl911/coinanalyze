@@ -240,7 +240,7 @@ def test_liquidaciones_y_diario_incluso_si_falla(m, verbo, opciones, rc):
     programa = (f"tools/archivo/restaura_liq.py {m.raiz}/var/tmp/liq-evento"
                 if verbo == "restaura-liq" else "-m app.liq_canal_mudo")
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python {programa} {opciones}"
     ).rstrip()
@@ -271,7 +271,7 @@ def test_repara_diario_y_su_diario_incluso_si_falla(m, opciones, rc):
     unidad = re.search(r"--unit=(coinop-repara-diario-[0-9TZ]+) ", orden)[1]
     fichero = "" if opciones.startswith("--deshace") else f"{filas} "
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python "
         f"tools/archivo/repara_diario.py repara {fichero}{opciones}"
@@ -461,7 +461,7 @@ def test_repone_oi_corre_como_coinalyze_con_su_fichero_fijo(m, opciones, rc):
     unidad = re.search(r"--unit=(coinop-repone-oi-[0-9TZ]+) ", orden)[1]
     fichero = "" if opciones.startswith("--deshace") else f"{filas} "
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python tools/archivo/repone_oi.py repone {fichero}{opciones}")
     assert diario.startswith("journalctl ") and f"-u {unidad}" in diario and foto(m.raiz) == antes
@@ -575,7 +575,7 @@ def test_repara_cierres_corre_como_el_bot_y_con_lo_que_su_unidad_le_deja(m, opci
     texto = m.llama("repara-cierres", *opciones.split(), rc=rc, rc_liq=rc)
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repara-cierres-[0-9TZ]+) ", orden)[1]
-    assert orden.startswith(f"systemd-run --wait -q --unit={unidad} -p User=coinalyze-ai -p Group=coinalyze-ai ")
+    assert orden.startswith(f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze-ai -p Group=coinalyze-ai ")
     # las claves las lee systemd del fichero de la unidad del bot: aqui solo va su nombre
     propias = {f"EnvironmentFile={m.raiz}/etc/coinalyze-bot/secretos.env", f"WorkingDirectory={m.actual}"}
     servicio = (DEPLOY / "coinalyze-bot.service").read_text().partition("[Service]\n")[2].partition("[Install]")[0]
@@ -632,6 +632,7 @@ LOTE_VELAS = "repone-velas-20261224T010203000004Z-5min-2026-08-05"
 @pytest.mark.parametrize(("opciones", "rc"), [
     *((f"--desde 2026-08-04 --hasta 2026-08-08 --intervalo {i}", 0) for i in ("1min", "5min", "4hour", "daily", "ratio")),
     ("--desde 2024-02-29 --hasta 2024-03-01 --intervalo daily --escribe", 2), (f"--deshace {LOTE_VELAS}", 0), (f"--deshace {LOTE_VELAS} --escribe", 1),
+    ("--desde 2026-10-27 --hasta 2026-10-28 --intervalo 1min --certifica", 0), ("--desde 2026-10-27 --hasta 2026-10-28 --intervalo 5min --certifica --escribe", 2),
 ])
 def test_repone_velas_y_su_diario_incluso_si_falla(m, opciones, rc):
     lote = m.raiz / f"var/lib/coinalyze/repone-velas/{LOTE_VELAS}.json.gz"
@@ -641,7 +642,7 @@ def test_repone_velas_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repone-velas-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} -p StateDirectory=coinalyze/repone-velas -p StateDirectoryMode=0750 -p Nice=10 "
         f"{m.actual}/.venv/bin/python tools/archivo/repone_velas.py {opciones}")
     assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
@@ -658,6 +659,8 @@ def test_repone_velas_y_su_diario_incluso_si_falla(m, opciones, rc):
     "--recibe", f"--recibe --sha256 {HUELLA[:-1]}", f"--recibe --sha256 {HUELLA} --escribe", f"--sha256 {HUELLA}", f"--deshace {LOTE_VELAS} --sha256 {HUELLA}",
     f"--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --sha256 {HUELLA}", "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --ficheros /tmp/x",
     f"--prueba BTCUSDT-aggTrades-2026-11-02.zip --sha256 {HUELLA}", "--lee x.zip --en /tmp/x", "--junta /tmp/x",
+    "--desde 2026-10-27 --hasta 2026-10-28 --intervalo daily --certifica", f"--deshace {LOTE_VELAS} --certifica", "--certifica",
+    "--desde 2026-10-27 --hasta 2026-10-28 --intervalo 1min --certifica --certifica", "--desde 2026-10-27 --hasta 2026-10-28 --intervalo 1min --escribe --certifica",
 ])
 def test_repone_velas_rechaza_lo_demas_sin_tocar_nada(m, args):
     m.rechaza("repone-velas", *args.split())
@@ -670,13 +673,15 @@ def test_repone_velas_con_lo_recibido(m):
     m.llama("repone-velas", "--recibe", *sello.split(), entrada=crudo)
     recibido = m.raiz / "var/tmp/repone-velas/filas.tsv"
     assert recibido.read_bytes() == crudo and not [x for x in m.llamadas if x.startswith("systemd-run")]
-    for args, mas in ((tramo.format("1min"), ""), (tramo.format("daily"), " --escribe"), (prueba.format("2026-11-02"), ""), (prueba.format("2026-10"), "")):
+    for args, mas in ((tramo.format("1min"), ""), (tramo.format("daily"), " --escribe"), (tramo.format("1min"), " --certifica --escribe"), (prueba.format("2026-11-02"), ""), (prueba.format("2026-10"), ""),
+                      ("--prueba BTCUSDT-trades-2026-10-27.zip", "")):          # VEL-2: el otro fichero que se recibe
         m.llama("repone-velas", *f"{args} {sello}{mas}".split())
         assert m.llamadas[-2].endswith(f" tools/archivo/repone_velas.py {args} --ficheros {recibido} {sello}{mas}")
     for mal in (f"{tramo.format('ratio')} {sello}", f"{tramo.format('5min')} {sello} {sello}", f"{tramo.format('5min')} {sello[:-1]}",
                 f"{tramo.format('5min')} --sha256", f"{tramo.format('5min')} --escribe {sello}", prueba.format("2026-11-02"),
                 f"{prueba.format('2026-11-02')} {sello} --escribe", f"{prueba.format('../x')} {sello}", f"{prueba.format('2026-11-02')}/../x {sello}",
-                f"--prueba /tmp/BTCUSDT-aggTrades-2026-11-02.zip {sello}", f"--prueba BTCUSDT-metrics-2026-11-02.zip {sello}"):
+                f"--prueba /tmp/BTCUSDT-aggTrades-2026-11-02.zip {sello}", f"--prueba BTCUSDT-metrics-2026-11-02.zip {sello}",
+                f"--prueba BTCUSDT-trades-2026-10.zip {sello}"):
         m.rechaza("repone-velas", *mal.split())
     m.rechaza("repone-velas", "--prueba", "BTCUSDT-aggTrades-2026-11-02.zip\n", *sello.split())
     m.rechaza("repone-velas", "--recibe", "--sha256", _suma(b"otra cosa\n"), entrada=b"otra cosa\n")
@@ -684,6 +689,34 @@ def test_repone_velas_con_lo_recibido(m):
     recibido.unlink()
     recibido.symlink_to("/etc/hostname")
     m.rechaza("repone-velas", *f"{tramo.format('5min')} {sello}".split())           # un enlace no es un fichero regular
+
+
+# ---------------------------------------------------------------------------------- hueco-libro (CAB-2)
+LOTE_LIBRO = "hueco-libro-20261225T010203000004Z"
+TRAMO_LIBRO = "--desde 2026-12-15T00 --hasta 2026-12-15T03 --venue coinbase_spot --activo BTC"
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    (TRAMO_LIBRO, 0), (f"{TRAMO_LIBRO} --escribe", 1), ("--desde 2026-12-15 --hasta 2026-12-16 --venue okx_swap --activo SOL", 0),
+    (f"--deshace {LOTE_LIBRO}", 0), (f"--deshace {LOTE_LIBRO} --escribe", 0),
+])
+def test_hueco_libro_corre_como_el_servicio(m, opciones, rc):
+    lote = m.raiz / f"var/lib/coinalyze/hueco-libro/{LOTE_LIBRO}.json.gz"
+    lote.parent.mkdir(parents=True)
+    lote.write_bytes(b"lote")
+    m.llama("hueco-libro", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    assert re.search(r"--unit=coinop-hueco-libro-[0-9TZ]+ -p User=coinalyze ", orden) and "StateDirectory=coinalyze/hueco-libro " in orden
+    assert orden.endswith(f"{m.actual}/.venv/bin/python scripts/libro_parado.py {opciones}") and diario.startswith("journalctl ")
+
+
+@pytest.mark.parametrize("args", [
+    "", "--deshace", f"--deshace {LOTE_LIBRO}", f"--deshace ../{LOTE_LIBRO}", TRAMO_LIBRO.replace("coinbase_spot", "kraken"),
+    TRAMO_LIBRO.replace("BTC", "DOGE"), TRAMO_LIBRO.replace("T03", "T00"), TRAMO_LIBRO.replace("T03", "T24"), f"{TRAMO_LIBRO} --dsn",
+    f"{TRAMO_LIBRO} --escribe x", TRAMO_LIBRO.replace(" --activo BTC", ""), TRAMO_LIBRO.replace("--activo", "--symbol"),
+])
+def test_hueco_libro_rechaza_lo_demas_sin_tocar_nada(m, args):
+    m.rechaza("hueco-libro", *args.split())
 
 
 def test_la_cabecera_de_lo_recibido_es_la_de_la_herramienta():
@@ -727,7 +760,7 @@ def _copia(m, nombre=COPIA):
     ("--desde 2026-12-19T23 --hasta 2026-12-20 --venue bybit_spot", 0),
     ("--desde 2026-12-31T23 --hasta 2027-01-01T00 --venue bybit_spot", 0),
     (f"--deshace {COPIA}", 0), (f"--deshace {COPIA} --escribe", 1),
-    ("--parte", 0), ("--parte --escribe", 0), ("--parte", 1),      # HUE1-S: sin venue ni fechas, y en seco si no se pide
+    ("--ordenes", 0), ("--ordenes --escribe", 0), ("--parte", 0), ("--parte --escribe", 0), ("--parte", 1),      # HUE1-S: sin venue ni fechas, y en seco si no se pide
 ])
 def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
     copia = _copia(m)
@@ -735,7 +768,7 @@ def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repone-cinta-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
         f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
@@ -859,6 +892,8 @@ def test_repone_cinta_no_lista_una_carpeta_que_es_un_enlace(m):
     ("--deshace", COPIA[:-3]), ("--deshace", COPIA + ".sha256"), ("--deshace", COPIA.replace("bybit_spot", "otro")),
     ("--deshace", COPIA.replace("12-20.", "02-30.")), ("--deshace", COPIA, "--dsn"), ("--deshace", COPIA, "--escribe", "--escribe"),
     ("--deshace", COPIA, "--desde", "2026-12-20", "--hasta", "2026-12-21", "--escribe"), ("--escribe", "--deshace", COPIA),
+    ("--ordenes", "--ordenes"), ("--ordenes", "--venue", "bybit_spot"), ("--ordenes", "--parte"), ("--escribe", "--ordenes"),
+    ("--ordenes", "--deshace", COPIA), ("--ordenes", "--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot"),
     ("--parte", "--parte"), ("--parte", ""), ("--parte", "--escribe", "--escribe"), ("--escribe", "--parte"), ("--parte", "--deshace"),
     ("--parte", "--deshace", COPIA), ("--deshace", "--parte"), ("--parte", "--venue", "bybit_spot"), ("--parte", COPIA), ("--parte\n",),
     ("--parte", "--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot"), ("--partes",),
@@ -869,13 +904,22 @@ def test_repone_cinta_rechaza_sin_efectos(m, args):
     m.rechaza("repone-cinta", *args)
 
 
+def test_la_copia_de_ordenes_se_lista_y_se_deshace(m):
+    """CAP-6: su nombre dice «ordenes» donde las otras dicen el venue."""
+    nombre = COPIA.replace("bybit_spot", "ordenes")
+    _copia(m, nombre).with_name(nombre + ".sha256").write_text("x")
+    assert f"{nombre} día=2026-12-20 venue=ordenes bytes=6 sin deshacer" in m.llama("repone-cinta")
+    m.llama("repone-cinta", "--deshace", nombre, "--escribe")
+    assert m.llamadas[-2].endswith(f"scripts/orderflow_repone.py --deshace {m.raiz}/var/lib/coinalyze/repone-cinta/{nombre} --escribe")
+
+
 def test_deshace_sin_copia_lo_dice_y_no_revienta(m):
     """HUE1-S: con --parte entran dos argumentos, y «--deshace» solo llegaba a un $2 que no existe («unbound variable»)."""
     m.rechaza("repone-cinta", "--deshace")
     assert "nombre de copia inválido" in m.dicho and "unbound" not in m.dicho
 
 
-@pytest.mark.parametrize("args", [("--parte",), ("--parte", "--escribe"), ("--parte", "--escribe", "--escribe"), ("--parte", "--venue", "bybit_spot"),
+@pytest.mark.parametrize("args", [("--ordenes",), ("--ordenes", "--escribe"), ("--parte",), ("--parte", "--escribe"), ("--parte", "--escribe", "--escribe"), ("--parte", "--venue", "bybit_spot"),
                                   ("--parte", "--lista", "a" * 64), ("--lista", "a" * 64, "--parte"), ("--parte", "--lista", "a" * 64, "--escribe"),
                                   ("--parte", *"abcdef"), ("--parte", *"abcdefg")])
 def test_bordes_cinta_no_parte(m, args):
@@ -910,7 +954,7 @@ def test_bordes_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-bordes-cinta-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
         f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
@@ -969,7 +1013,7 @@ PROGRAMA = {"repone-cinta": "orderflow_repone.py", "bordes-cinta": "orderflow_bo
 
 def _orden(m, verbo, opciones):
     unidad = re.search(rf"--unit=(coinop-{verbo}-[0-9TZ]+) ", m.llamadas[0])[1]
-    return (f"systemd-run --wait -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+    return (f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
             f"-p WorkingDirectory={m.actual} -p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
             f"{m.actual}/.venv/bin/python scripts/{PROGRAMA[verbo]} {opciones}")
 
@@ -1046,7 +1090,7 @@ def test_repone_spot_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repone-spot-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
         f"-p StateDirectory=coinalyze/repone-spot -p StateDirectoryMode=0750 "
@@ -1174,6 +1218,7 @@ def _lote_ses(m):
 
 @pytest.mark.parametrize(("opciones", "rc"), [
     ("--desde 2025-07-01 --hasta 2026-06-29", 0), ("--desde 2026-06-29 --hasta 2026-06-30 --escribe", 2),
+    ("--desde 2026-11-11 --hasta 2026-12-24 --flujo", 2), ("--desde 2026-11-11 --hasta 2026-12-24 --flujo --escribe", 0),   # CAP-6
     (f"--deshace {LOTE_SES}", 0), (f"--deshace {LOTE_SES} --escribe", 1)])
 def test_repone_sesiones_y_su_diario_incluso_si_falla(m, opciones, rc):
     _lote_ses(m)
@@ -1181,7 +1226,7 @@ def test_repone_sesiones_y_su_diario_incluso_si_falla(m, opciones, rc):
     orden, diario = m.llamadas
     unidad = re.search(r"--unit=(coinop-repone-sesiones-[0-9TZ]+) ", orden)[1]
     assert orden == (
-        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"systemd-run --wait --collect -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
         f"-p StateDirectory=coinalyze/repone-sesiones -p StateDirectoryMode=0750 "
@@ -1214,6 +1259,9 @@ def test_repone_sesiones_con_los_ficheros_recibidos(m):
     ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--enteros"), ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--dsn"),
     ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--escribe", "--escribe"), ("--desde", "2026-02-30", "--hasta", "2026-05-01"),
     ("--deshace",), ("--deshace", "../" + LOTE_SES), ("--deshace", LOTE), ("--deshace", LOTE_SES + "\n"),
+    ("--flujo",), ("--flujo", "--escribe"), ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--flujo", "--flujo"),
+    ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--escribe", "--flujo"), ("--deshace", LOTE_SES, "--flujo"),
+    ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--sha256", HUELLA, "--flujo"),
     ("--deshace", LOTE_SES, "--escribe", "--escribe"), ("--escribe", "--deshace", LOTE_SES)])
 def test_repone_sesiones_rechaza_sin_efectos(m, args):
     _lote_ses(m)

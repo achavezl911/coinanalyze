@@ -20,10 +20,10 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:221` (cuerpo hasta la 233) · d
 | campo | de donde sale |
 |---|---|
 | `freshness` | literal en app/rutas/scalp.py:232 |
-| `freshness.age_seconds` | literal en app/ai_context.py:736 |
-| `freshness.as_of` | literal en app/ai_context.py:735 |
-| `freshness.max_age_seconds` | literal en app/ai_context.py:737 |
-| `freshness.status` | literal en app/ai_context.py:734 |
+| `freshness.age_seconds` | literal en app/ai_context.py:737 |
+| `freshness.as_of` | literal en app/ai_context.py:736 |
+| `freshness.max_age_seconds` | literal en app/ai_context.py:738 |
+| `freshness.status` | literal en app/ai_context.py:735 |
 | `rows` | literal en app/rutas/scalp.py:231 |
 | `symbol` | literal en app/rutas/scalp.py:230 |
 
@@ -36,8 +36,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:911`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:975`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:918`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:982`
 
 ## Funciones que la componen
 
@@ -46,9 +46,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:729`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:730`
+- `app.rutas.comun.records` — `app/rutas/comun.py:38`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
 
@@ -65,7 +65,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:34` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -76,7 +76,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K13-vacio-o-rancio.sh:32`, `harness/checks/K13-vacio-o-rancio.sh:33`, `harness/checks/K13-vacio-o-rancio.sh:92`, `harness/checks/K13-vacio-o-rancio.sh:94` _(+4)_ | `harness/checks/K13-vacio-o-rancio.sh:2`, `harness/checks/K43-foto-unica.sh:45` |
-| **panel-sobre** | `static/js/02-canal.js:76` | — |
+| **panel-sobre** | `static/js/02-canal.js:114` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:138` | `tests/js/libro_vacio_o_rancio.test.js:4`, `tests/test_orderbook_frescura.py:1`, `tests/test_orderbook_frescura.py:121` |
 
 **La llama el panel: es superficie de producto.**

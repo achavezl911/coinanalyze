@@ -33,6 +33,8 @@ COPIADOS = (
     "deploy/143/coinalyze-k01b.service", "deploy/143/coinalyze-k01b.timer",
     "deploy/143/coinalyze-copia-fuera.service", "deploy/143/coinalyze-copia-fuera.timer", "tools/copia_fuera.py",
     "deploy/143/coinalyze-verify-noche.service", "deploy/143/coinalyze-verify-noche.timer", "tools/verify_noche.py",
+    "deploy/143/coin-copia-dato.service", "deploy/143/coin-copia-dato.timer", "deploy/143/coin-copia-dato.sh",
+    "deploy/143/coin-liq-evento.service", "deploy/143/coin-liq-evento.timer", "deploy/143/coin-liq-evento.sh",
     "harness/panel/package.json", "harness/panel/package-lock.json",
     "harness/bin/verify", "requirements.lock", "pyproject.toml", ".gitignore",
 )
@@ -196,6 +198,24 @@ def test_instala_el_vigia143_con_su_timer_y_aviso_env_sin_guion(tmp_path):
     assert "falta" not in _corre(b).stdout
 
 
+@pytest.mark.parametrize("u", ["coin-copia-dato", "coin-liq-evento"])
+def test_cer2_las_dos_copias_diarias_se_instalan_y_se_encienden(tmp_path, u):
+    """Vivian solo en 143. La unidad es la que habia (misma hora, mismo montaje, sin tope) y corre el guion de la copia congelada."""
+    b = _banco(tmp_path)
+    r = _corre(b)
+    assert r.returncode == 0, r.stderr[-2000:]
+    srv = (b["units"] / f"{u}.service").read_text(encoding="utf-8").splitlines()
+    guion = f"deploy/143/{u}.sh"
+    assert f"ExecStart=/opt/coinalyze-143/current/{guion}" in srv and "RequiresMountsFor=/mnt/k01b" in srv and "Type=oneshot" in srv
+    copia = b["BASE"] / b["main"] / guion
+    assert os.access(copia, os.X_OK) and copia.read_bytes() == (ROOT / guion).read_bytes()
+    tim = (b["units"] / f"{u}.timer").read_text(encoding="utf-8").splitlines()
+    assert {"coin-copia-dato": "OnCalendar=*-*-* 00:50:00 UTC", "coin-liq-evento": "OnCalendar=*-*-* 00:40:00 UTC"}[u] in tim
+    assert "Persistent=true" in tim
+    enciende = [x for x in (b["sb"] / "systemctl.log").read_text().splitlines() if x.startswith("enable --now")]
+    assert f"{u}.timer" in " ".join(enciende).split()
+
+
 def test_instala_k01b_y_su_tablespace_solo_si_hay_montaje(tmp_path):
     """FASE 1 · PR 6 (T1): la unidad y el timer de K01b, desde la copia; el TABLESPACE solo si el directorio del montaje
     existe, una vez (idempotente), y sin el montaje lo dice y sigue."""
@@ -266,7 +286,7 @@ def test_l17r2_el_informe_semanal_se_instala_pero_queda_apagado_y_reinstalar_no_
     encendidos = b["sb"] / "encendidos"
     otros = {"coinalyze-libretas.timer", "coinalyze-diario-cuarto.timer", "coinalyze-diario-dia.timer",
              "coinalyze-vigia143.timer", "coinalyze-k01b.timer", "coinalyze-copia-fuera.timer",
-             "coinalyze-verify-noche.timer"}
+             "coinalyze-verify-noche.timer", "coin-copia-dato.timer", "coin-liq-evento.timer"}
     for vuelta, antes in (("primera", ""), ("segunda", None), ("encendido a mano", SEMANAL + "\n")):
         if antes is not None:
             encendidos.write_text(antes, encoding="utf-8")

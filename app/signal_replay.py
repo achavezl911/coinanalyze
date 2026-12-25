@@ -14,8 +14,59 @@ from app.scalp_logic import compute_scalp_summary
 
 # v2: sin volumen de futuros no hay divergencia ni voto de flujo, la ventana de 3 min exige
 # cobertura, el precio realtime de futuros tiene tope de edad y la pata caida no es accionable.
-SCALP_SIGNAL_LOGIC_VERSION = "scalp-summary-v2"
+# v3 (PAN-2): el voto del interes abierto sale de su cambio en MONEDAS (app/oi_monedas.py); hasta v2 iba en USD y el precio lo movia.
+SCALP_SIGNAL_LOGIC_VERSION = "scalp-summary-v3"
 REPLAY_CONTEXT_VERSION = 1
+
+# OJO6-09: UNA CIFRA DE LA SENAL SE MIDE CON UNA SOLA REGLA, la que hoy se escribe. La ventana de 30 dias siguiente a un
+# cambio de version lleva las dos, y un promedio de las dos no es de ninguna.
+_FILAS_PERIODICAS = "is_periodic IS TRUE"
+
+
+def con_la_regla_vigente(sql: str) -> str:
+    """La consulta sobre signal_observation, leyendo solo las filas periodicas de la regla en vigor.
+
+    La condicion entra al ejecutar y no va escrita en cada constante: asi ninguna se queda atras al subir la version, y K95,
+    que corre el texto de BASE_RATE_SQL tal cual sobre la ventana que la ruta publica, sigue comparando lo mismo.
+    """
+    return sql.replace(_FILAS_PERIODICAS, f"{_FILAS_PERIODICAS} AND logic_version = '{SCALP_SIGNAL_LOGIC_VERSION}'")
+
+
+@dataclass(frozen=True, slots=True)
+class ReglaVigente:
+    """Desde cuando hay filas periodicas de la regla en vigor dentro de una ventana. `desde` es None si no hay ninguna."""
+
+    desde: datetime | None
+    primera: datetime | None  # la primera fila de la ventana, sea de la regla que sea
+    ultima_de_otra: datetime | None
+    seguida_desde: datetime | None  # la primera de la vigente despues de la ultima de otra
+
+    @property
+    def cubre_la_ventana(self) -> bool:
+        """La ventana ya empieza con ella: empezo a regir entonces o antes."""
+        return self.desde is not None and self.desde == self.primera
+
+    def texto(self) -> str:
+        if self.desde is None:
+            return f"regla {SCALP_SIGNAL_LOGIC_VERSION}, aun sin observaciones"
+        return (f"regla {SCALP_SIGNAL_LOGIC_VERSION} desde el {self.desde.astimezone(UTC):%Y-%m-%d %H:%M} UTC"
+                + (" o antes" if self.cubre_la_ventana else ""))
+
+
+async def regla_vigente(conn: asyncpg.Connection, symbol: str, desde: datetime, hasta: datetime) -> ReglaVigente:
+    fila = await conn.fetchrow(
+        """
+        WITH o AS (SELECT observed_at, logic_version = $4 AS vigente FROM signal_observation
+                   WHERE symbol = $1 AND is_periodic IS TRUE AND observed_at >= $2 AND observed_at < $3),
+        c AS (SELECT min(observed_at) FILTER (WHERE vigente) AS desde, min(observed_at) AS primera,
+                     max(observed_at) FILTER (WHERE NOT vigente) AS ultima_de_otra FROM o)
+        SELECT c.*, (SELECT min(observed_at) FROM o
+                     WHERE vigente AND (c.ultima_de_otra IS NULL OR observed_at > c.ultima_de_otra)) AS seguida_desde
+        FROM c
+        """,
+        symbol, desde, hasta, SCALP_SIGNAL_LOGIC_VERSION,
+    )
+    return ReglaVigente(**dict(fila))
 
 
 class ReplayIntegrityError(RuntimeError):

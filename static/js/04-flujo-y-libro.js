@@ -59,19 +59,19 @@ function renderSummary(s, scalp, cvdSwing = {}) {
   const sessions = safeArray((state.daily || {}).rows).length;
   const note = sessions ? `Últimas ${sessions} sesiones` : '';
   $('summary').replaceChildren(
-    card('Precio', money(s.price, 2), priceDirection1h(s.price_dir_1h), signClass(s.price_dir_1h), dailySeries('price_close'), `Cierre diario · ${note}`),
+    card('Precio', nivel(s.price), priceDirection1h(s.price_dir_1h), signClass(s.price_dir_1h), dailySeries('price_close'), `Cierre diario · ${note}`),
     card('CVD spot 24 h', money(s.cvd_spot_24h), 'Binance + Bybit', signClass(s.cvd_spot_24h), dailySeries('cumulative_spot'), `CVD spot acumulado · ${note}`),
-    card('Open Interest', money(s.oi), `${pct(s.oi_chg_24h_pct)} / 24 h`, signClass(s.oi_chg_24h_pct), dailySeries('oi_close'), `Open interest al cierre · ${note}`),
+    card('Open Interest', money(s.oi), `Binance · ${asNumber(s.oi_chg_24h_pct) === null ? 'cambio sin dato' : `${pct(s.oi_chg_24h_pct)} en monedas`} / 24 h`, signClass(s.oi_chg_24h_pct), dailySeries('oi_close'), `Open interest al cierre · ${note}`),
     card('Funding / liquidez', rate(s.fr_avg), `${number(scalp.spread_bps, 2)} bps · book ${scalp.book_status || 'sin datos'}`, fundingClass(s.fr_avg), dailySeries('fr_avg'), `Funding medio por sesión · ${note}`),
   );
-  $('price-context').textContent = `${money(s.price, 2)} · Δ3m ${money(s.delta_3min)}`;
+  $('price-context').textContent = `${nivel(s.price)} · Δ3m Binance ${money(s.delta_3min)}`;
 }
 function rowDL(container, name, value, cls = '') { const row = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd'); dt.textContent = name; dd.textContent = value; dd.className = cls; row.append(dt, dd); container.append(row); }
 
 function renderExecutionLevels(scalp) {
   const levels = $('levels');
   levels.replaceChildren();
-  rowDL(levels, 'VWAP sesión', money(scalp.session_vwap, 2), 'neutral');
+  rowDL(levels, 'VWAP sesión', nivel(scalp.session_vwap), 'neutral');
   // Sin basis utilizable se dice POR QUE, no se pinta un guion mudo.
   rowDL(levels, 'Basis perp-spot',
     scalp.basis_bps === null || scalp.basis_bps === undefined
@@ -89,7 +89,7 @@ function renderExecutionLevels(scalp) {
   // No es un "imbalance" en -1..+1: es la fraccion bid/(bid+ask), 0-1 centrada en 0.5.
   const bidShare = asNumber(scalp.imbalance_l5);
   rowDL(levels, 'Bid share L1/L5/L10 (0-1)', `${number(scalp.imbalance_l1, 2)} / ${number(scalp.imbalance_l5, 2)} / ${number(scalp.imbalance_l10, 2)}`, bidShare === null ? 'neutral' : signClass(bidShare - .5));
-  rowDL(levels, 'OI 15m', nd(scalp.oi_chg_15m_pct, pct), signClass(scalp.oi_chg_15m_pct));
+  rowDL(levels, 'OI 15m (monedas)', nd(scalp.oi_chg_15m_pct, pct), signClass(scalp.oi_chg_15m_pct));
   const liqMedida = scalp.liquidations_measured === true;
   rowDL(levels, 'Liquidaciones 5m (L/S)',
     liqMedida ? `${money(scalp.long_liq_5m)} / ${money(scalp.short_liq_5m)}` : 'N/D · feed no medido',
@@ -202,9 +202,25 @@ function initDiffToggle() {
   box.addEventListener('change', apply);
   apply();
 }
+// PAN-3: donde acaban las ventanas de hasta un minuto. El servidor las corta en el último tramo de 5 s que tienen los dos mercados y no
+// en la hora de la lectura; `*_end_gap_seconds` va de la lectura al INICIO de ese tramo, y es el mismo en los dos cuando están ancladas.
+function finVentanasCortas(rows) {
+  const cortas = safeArray(rows).filter(r => ['15s', '30s', '1m'].includes(r.window));
+  if (!cortas.length) return 'Sin dato: la matriz no ha contestado.';
+  const lectura = Date.parse(cortas[0].as_of);
+  const huecos = cortas.flatMap(r => [asNumber(r.spot_end_gap_seconds), asNumber(r.futures_end_gap_seconds)]);
+  if (huecos.includes(null) || Number.isNaN(lectura)) return '15 s, 30 s y 1 min: sin dato reciente de spot, de futuros o de los dos.';
+  const hora = ms => `${new Date(ms).toISOString().slice(11, 19)}Z`;
+  const atras = Math.max(...huecos) - 5;
+  if (atras > 30 || Math.min(...huecos) !== atras + 5) {
+    return `A 15 s, 30 s y 1 min les falta el final: spot y futuros no tienen a la vez ningún tramo de los últimos 30 s (lectura de las ${hora(lectura)}).`;
+  }
+  return `15 s, 30 s y 1 min acaban a las ${hora(lectura - atras * 1000)}, ${number(atras, 0)} s antes de la lectura: en el último tramo de 5 s que ya tienen spot y futuros.`;
+}
 function renderDeltaMatrix(rows) {
   const body = $('delta-matrix');
   body.replaceChildren();
+  $('delta-fin-note').textContent = finVentanasCortas(rows);
   const verDiff = !!($('show-diff') && $('show-diff').checked);
   for (const r of safeArray(rows)) {
     const tr = document.createElement('tr');
@@ -216,6 +232,13 @@ function renderDeltaMatrix(rows) {
     // ejemplo con el que Alejandro pidio separar los dos vocabularios.
     const statusCell = td(tr, coverage, complete ? 'estado-ok' : 'estado-aviso');
     statusCell.title = `Spot: ${r.spot_source || 'sin fuente'} · lag ${number(r.spot_end_gap_seconds, 0)} s`;
+    // PAN-3: por qué una corta es parcial aunque el colector esté vivo; y cuándo una entera lleva segundos perdonados. Lo decide app/flujo_ventana.py.
+    const con = razon => [['spot', r.spot_coverage_reason], ['futuros', r.futures_coverage_reason]].filter(x => x[1] === razon).map(x => x[0]).join(' y ');
+    if (['15s', '30s', '1m'].includes(r.window) && con('internal_gap')) {
+      statusCell.title += ` · falta algún tramo de 5 s en ${con('internal_gap')}, y no consta que fuera silencio: no se da cifra`;
+    }
+    if (con('silence_unconfirmed')) statusCell.title += ` · callada al final en ${con('silence_unconfirmed')}, sin una operación detrás que lo pruebe: no se da cifra`;
+    if (complete && con('agg_minutes_short')) statusCell.title += ` · le faltan segundos en ${con('agg_minutes_short')}: el 2 % de la ventana, como mucho`;
     // Lo direccional son las DOS patas y su cuadrante. El diferencial spot-futuros no lo es
     // (medido: su signo es el del CVD de futuros invertido en 93-94% de las sesiones), asi
     // que baja a columna de auditoria, sin color y oculta por defecto.
@@ -300,11 +323,24 @@ function orderbookNote(freshness, filas) {
   if (estado === 'fresh') return `${filas} venue${filas === 1 ? '' : 's'} · ${antiguedad}`;
   return 'No hay lectura del libro: el servidor no respondio o no declara su frescura';
 }
+// PAN-1 · ESTO NO ES UN MURO. Es a que distancia del precio medio esta el MAYOR de los diez primeros niveles, y en BTC
+// los diez caben en un dolar: siempre salia pegado al precio. A menos de dos ticks no hay nada que ver, y se dice. El
+// tick del perpetuo es el mismo en Binance y Bybit para estas tres monedas; de otra no se sabe, y no se cuenta en ticks.
+const TICK_PERPETUO = { BTCUSDT: 0.1, ETHUSDT: 0.01, SOLUSDT: 0.01 };
+function mayorDeDiez(fila, distancia) {
+  const d = asNumber(distancia);
+  if (d === null) return 'sin dato';
+  const medio = asNumber(fila.mid_px);
+  const tick = TICK_PERPETUO[String(fila.symbol || '').split('_')[0]];
+  const ticks = medio && tick ? Math.round(d / 100 * medio / tick * 10) / 10 : null;  // en medios ticks: un decimal sobra
+  if (ticks !== null && ticks < 2) return 'pegado al precio: nada que ver';
+  return `a ${number(d, 4)}%${ticks === null ? '' : ` (${number(ticks, 1)} ticks)`}`;
+}
 function renderOrderbook(result) {
   const body = $('orderbook-body');
   body.replaceChildren();
   const filas = safeArray(result.rows);
-  for (const r of filas) { const tr = document.createElement('tr'); td(tr, r.exchange, ''); td(tr, nd(r.spread_bps, v => `${number(v, 2)} bps`), 'neutral'); imbalanceCell(tr, r.imbalance_l1); imbalanceCell(tr, r.imbalance_l5); imbalanceCell(tr, r.imbalance_l10); td(tr, pct(r.wall_up_pct), 'neutral'); td(tr, pct(r.wall_down_pct), 'neutral'); body.append(tr); }
+  for (const r of filas) { const tr = document.createElement('tr'); td(tr, r.exchange, ''); td(tr, nd(r.spread_bps, v => `${number(v, 2)} bps`), 'neutral'); imbalanceCell(tr, r.imbalance_l1); imbalanceCell(tr, r.imbalance_l5); imbalanceCell(tr, r.imbalance_l10); td(tr, mayorDeDiez(r, r.wall_up_pct), 'neutral'); td(tr, mayorDeDiez(r, r.wall_down_pct), 'neutral'); body.append(tr); }
   const nota = $('orderbook-note');
   if (!nota) return;
   const fresco = result.freshness && result.freshness.status === 'fresh';
@@ -325,9 +361,10 @@ function renderLiquidations(result) {
     // QUE VENUES CUBRE LA FILA, dicho y no supuesto. Hasta el 2026-08-31 esta tabla mezclaba
     // dos fuentes: 1m/5m/15m traian binance y bybit, y 30m/1h/4h solo binance, con las mismas
     // columnas y sin nada que lo dijera. Ya salen las seis de la misma fuente; el rotulo
-    // existe para que volver a mezclarlas no pueda pasar desapercibido.
+    // existe para que volver a mezclarlas no pueda pasar desapercibido. Con una bolsa sin escuchar no
+    // hay cifra y el motivo va delante; con las dos y ni un evento es 0, y dice calma (TAB-1).
     const venues = safeArray(r.venues);
-    tr.title = venues.length ? `Cubre ${venues.join(' + ')}` : 'Cobertura de venues no declarada';
+    tr.title = [r.reason, venues.length ? `Cubre ${venues.join(' + ')}` : r.reason ? '' : 'Cobertura de venues no declarada'].filter(Boolean).join(' · ');
     [[r.window, ''],
      [longV === null ? 'Sin dato' : money(longV), longV === null ? 'neutral' : 'negative'],
      [shortV === null ? 'Sin dato' : money(shortV), shortV === null ? 'neutral' : 'positive'],

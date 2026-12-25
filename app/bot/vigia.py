@@ -18,7 +18,7 @@ coinalyze-bot (en systemd 257 salta en CADA caida: BOT2.r1.onfailure en hechos.t
   informe  el semanal de la semana ISO, pasado su lunes a las 13:30Z (con la causa que dejo 143 si no llego)
   bybit    (remate 7) con Bybit activo y el bot latiendo, el ultimo tic de Bybit COMPLETO de hace <= BYBIT_MIN minutos: si
            la identidad o cualquier paso revienta cada minuto, el latido sigue y sin esto nadie lo veria. (Remate 8) sin
-           ningun tic, pasados BYBIT_MIN del arranque, tambien; y solo se da por resuelto con un tic completo reciente
+           ningun tic, o sin haber podido leer la clave que tiene (BOT-1), pasados BYBIT_MIN del arranque, tambien; y solo se da por resuelto con un tic completo reciente
   recupera (DATOS B) el latido del recuperador de huecos (scripts/recupera_huecos.py, RECUPERA_LATIDO): que late cada
            <= RECUPERA_MAX_MIN, y que ningun hueco recuperable sin recuperar se quede con < RECUPERA_RELOJ_H horas antes
            de salir del horizonte de la fuente. Sin el fichero (no instalado o ilegible), sin juzgar
@@ -68,7 +68,7 @@ from app.bot.informativas import (
     por_latido,
     vence,
 )
-from app.bot.servicio import PARTE_HORA_UTC, Telegram, js, semana_iso
+from app.bot.servicio import PARTE_HORA_UTC, SIN_CLAVE, Telegram, js, semana_iso
 from app.datos import bot as B
 
 LATIDO_MIN = 5
@@ -98,7 +98,7 @@ DISCO_FASES = 7
 DISCO_HOLGURA = timedelta(minutes=30)
 POOL_PCT = 80
 ARCHIVO_MIN_GB = 100
-NODO_MAX_H = 36  # el nodo copia cada dia: 36 h sin un .enc nuevo es una copia perdida con margen
+NODO_MAX_H = 36  # el nodo copia cada dia a las 18:30Z: llega a las 34 h sin que falle nada, y 26 sonaria a diario (CER-2)
 NODO_MUDO_H = 3  # la tarea del nodo escribe cada hora: tres sin llegar
 EXTERNO_ATRASO_H = 36  # las dos copias son diarias: a las 36 h se perdio una pasada
 EXTERNO_MIN_GB = 20
@@ -125,25 +125,29 @@ ORDERFLOW_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = 'BTC' AND ts
 #                 HEALTHZ_MIN min sin que ninguno la diga corta se cierra, y lo que queda es healthz
 #   api           sin respuesta HTTP en API_PASADAS pasadas seguidas
 #   unidad:<u>    failed, o inactive INACTIVA_MIN min seguidos: el despliegue para las unidades solo mientras aplica el
-#                 esquema (deploy/140/deploy-coinalyze stop_services .. start_services). coinalyze-bot ya lo dice «unidad»
+#                 esquema (deploy/140/deploy-coinalyze stop_services .. start_services). coinalyze-bot ya lo dice «unidad».
+#                 La que esta parada y APAGADA (deshabilitada o enmascarada) lo esta a proposito: no es una falta (VEL-2)
 #   reinicios:<u> NRestarts sube REINICIOS_N o mas dentro de REINICIOS_VENTANA (las muestras, en estado.json)
 #   memoria:<u>   MemoryCurrent >= MEMORIA_PCT % de MemoryMax, solo en las que tienen tope (MemoryMax=infinity: no se juzga)
 #   memoria_host  MemAvailable < HOST_DISPONIBLE_PCT % de MemTotal, o SwapFree < HOST_SWAP_PCT % de SwapTotal
 #   despliegue    resultado revertido o critico en ultimo-despliegue.json: una vez por ts; critico, otra vez cada
-#                 DESPLIEGUE_REPITE mientras no llegue otro resultado (repite())
+#                 DESPLIEGUE_REPITE mientras no llegue otro resultado (repite()). Y «en-curso» MAS de EN_CURSO_MIN min desde la
+#                 ultima vez que la orden lo escribio (su ts, UTC con Z; lo repite al reiniciar y al cerrar): una vez por ts (VEL-2)
 UNIDADES = ("coinalyze-api", "coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily", "coinalyze-libro",
-            "coinalyze-orderflow", "coinalyze-bot", "postgresql@17-main", "nginx")
+            "coinalyze-orderflow", "coinalyze-derivados", "coinalyze-bot", "postgresql@17-main", "nginx")
 HEALTHZ_MIN = 15
 CICLOS_INGESTA = ("ingest:metrics_5m", "ingest:ohlcv_1m")
 API_PASADAS = 2
 INACTIVA_MIN = 10
+APAGADA = ("disabled", "masked", "masked-runtime")  # como harness/bin/puerta72
+EN_CURSO_MIN = 30
 REINICIOS_N, REINICIOS_VENTANA = 3, timedelta(hours=1)
 MEMORIA_PCT = 85
 HOST_DISPONIBLE_PCT, HOST_SWAP_PCT = 10, 25
 DESPLIEGUE_REPITE = timedelta(hours=6)
 DESPLIEGUE = pathlib.Path("/var/lib/coinalyze/ultimo-despliegue.json")  # lo escribe deploy-coinalyze (write_result), 644
 MEMINFO = pathlib.Path("/proc/meminfo")
-SHOW = ("LoadState", "ActiveState", "SubState", "Result", "NRestarts", "MemoryCurrent", "MemoryMax")
+SHOW = ("LoadState", "ActiveState", "SubState", "Result", "NRestarts", "MemoryCurrent", "MemoryMax", "UnitFileState")
 SIN_TOKEN = "sin API_INTERNAL_TOKEN en el entorno de la unidad: no pregunto a la API"
 
 
@@ -194,6 +198,13 @@ def problemas(ahora: datetime, unidad: dict | None, monitor: str | None, base_er
         out["latido"] = "el bot no ha latido nunca"
     elif ahora - latido > timedelta(minutes=latido_min):
         out["latido"] = f"el bot no late desde hace {int((ahora - latido).total_seconds() // 60)} min (ultimo {latido:%H:%MZ})"
+    elif isinstance(bybit, dict) and not bybit.get("activo") and not bybit.get("leida") and bybit.get("error") != SIN_CLAVE:
+        # (BOT-1) tiene clave y desde que arranco no ha podido ni leer sus permisos: no mira posiciones y nadie lo ha dicho. Una
+        # clave que Bybit juzgo y no vale trae «leida», y el bot ya lo aviso al juzgarla
+        arranque = _hora(bybit.get("arranque"))
+        if arranque and ahora - arranque > timedelta(minutes=BYBIT_MIN):
+            out["bybit"] = (f"el bot late pero no lee posiciones desde que arranco hace {int((ahora - arranque).total_seconds() // 60)} min"
+                            f" ({arranque:%H:%MZ}): {bybit.get('error') or 'aun no ha leido la clave de Bybit'}; ni avisos de stop ni evaluaciones")
     elif isinstance(bybit, dict) and bybit.get("activo"):  # late, pero ¿lee Bybit entero?
         tic, arranque = _hora(bybit.get("tic")), _hora(bybit.get("arranque"))
         if tic and ahora - tic > timedelta(minutes=BYBIT_MIN):
@@ -286,7 +297,7 @@ def recuerda(ahora: datetime, ojos: dict, previa: dict | None) -> dict:
     for u, d in (ojos.get("unidades") or {}).items():
         if not isinstance(d, dict):
             continue
-        if d.get("ActiveState") == "inactive":
+        if d.get("ActiveState") == "inactive" and d.get("UnitFileState") not in APAGADA:
             inactiva[u] = _desde(ahora, inactiva.get(u))
         else:
             inactiva.pop(u, None)
@@ -353,6 +364,10 @@ def _ojos(ahora: datetime, o: dict, m: dict) -> dict:
             f"despliegue {r['resultado'].upper()} ({r.get('ts')}): candidato {str(r.get('candidato'))[:12]}, anterior"
             f" {str(r.get('anterior'))[:12]}: {limpia(str(r.get('motivo')))[:200]}"
             + (f" · tolerados: {', '.join(map(str, r['tolerados']))[:200]}" if isinstance(r.get("tolerados"), list) and r["tolerados"] else ""))
+    elif isinstance(r, dict) and r.get("resultado") == "en-curso" and ahora - (t := _hora(r["ts"])) > timedelta(minutes=EN_CURSO_MIN):
+        out[f"despliegue:en-curso:{r['ts']}"] = (
+            f"despliegue A MEDIAS desde las {t:%Y-%m-%d %H:%MZ}: candidato {str(r.get('candidato'))[:12]}, anterior {str(r.get('anterior'))[:12]}:"
+            f" {limpia(str(r.get('motivo')))[:500]}")
     return out
 
 
@@ -377,6 +392,8 @@ def sin_leer_ojos(o: dict | None) -> dict:
         out["memoria_host"] = f"memoria_host: no puedo leer {MEMINFO}"
     if not isinstance(o.get("despliegue"), dict):
         out["despliegue"] = f"despliegue: {o.get('causa_despliegue')}"
+    elif o["despliegue"].get("resultado") == "en-curso":  # aun no se sabe como acaba: lo ya avisado de otro no se da por resuelto
+        out["despliegue"] = f"despliegue: hay una orden sin acabar ({o['despliegue'].get('ts')})"
     return out
 
 
@@ -876,14 +893,15 @@ def lee_meminfo(f: pathlib.Path) -> dict | None:
 
 
 def lee_despliegue(f: pathlib.Path) -> tuple[dict | None, str | None]:
-    """El desenlace del ultimo despliegue (deploy-coinalyze write_result), o (None, causa)."""
+    """El desenlace del ultimo despliegue (deploy-coinalyze write_result), «en-curso» si no ha acabado (open_result), o (None, causa)."""
     try:
         r = json.loads(f.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None, f"no existe {f}"
     except (OSError, ValueError) as e:
         return None, f"no puedo leer {f} ({type(e).__name__})"
-    if not isinstance(r, dict) or r.get("resultado") not in ("ok", "revertido", "critico") or not r.get("ts"):
+    if not isinstance(r, dict) or r.get("resultado") not in ("ok", "revertido", "critico", "en-curso") or not r.get("ts") \
+            or r["resultado"] == "en-curso" and not getattr(_hora(r["ts"]), "tzinfo", None):
         return None, f"{f} sin un resultado legible"
     return r, None
 
@@ -1132,8 +1150,8 @@ async def mira_fuentes(db, ahora: datetime, previo: dict, tapados: set, desplieg
     except (TimeoutError, OSError, ValueError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
         print(f"CAUSA=VIGIA_FUENTES {nombra(e)}", flush=True)
         m = _memoria(previa)
-    # un despliegue que acabo «ok» no da otro aviso (_ojos solo cuenta revertido y critico): lo que calle con el, a su plazo
-    d = _hora(despliegue.get("ts")) if despliegue and despliegue.get("resultado") != "ok" else None
+    # un despliegue que acabo «ok» no da otro aviso, y el que sigue «en-curso» puede acabar asi: lo que calle con ellos, a su plazo
+    d = _hora(despliegue.get("ts")) if despliegue and despliegue.get("resultado") in ("revertido", "critico") else None
     m = sigue_fuentes(ahora, m, lectura, tapados, d if d and d.tzinfo else None,
                       (ts, arranque) if ts and arranque and ts < arranque else None)
     # sin base ya lo dice su aviso («base»): aqui solo lo que fallo con ella contestando
@@ -1171,7 +1189,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
             bybit = bybit | {"arranque": await db.fetchval("SELECT estado->>'arranque' FROM bot_estado WHERE clave = 'bot'")}
         parte_hoy = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'parte' AND (ts AT TIME ZONE 'UTC')::date = $1)",
                                       ahora.date())
-        informe_semana = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1)", sem)
+        informe_semana = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1 AND enviada)", sem)
     except (TimeoutError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
         base_error = nombra(e)
     vistos = await lee_ojos(entorno, http) if ojos else None
@@ -1196,7 +1214,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         try:
             tipo, cuando = k.split(":", 1)
             sql = ("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'parte' AND (ts AT TIME ZONE 'UTC')::date = $1::date)" if tipo == "parte"
-                   else "SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1)")
+                   else "SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1 AND enviada)")
             if await db.fetchval(sql, datetime.strptime(cuando, "%Y-%m-%d").date() if tipo == "parte" else cuando):
                 llegados.add(k)
         except (ValueError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:

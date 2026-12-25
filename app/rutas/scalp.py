@@ -19,10 +19,8 @@ from app.scalp_logic import (
     EXECUTION_PROFILES,
     as_float,
     compute_scalp_summary,
-    delta_matrix,
     execution_assessment,
     execution_cost,
-    market_impact,
     resolve_matrix_as_of,
     scalp_context,
 )
@@ -35,6 +33,7 @@ from app.scalp_logic import (
 from app.scalp_logic import (
     scalp_liquidations as scalp_liquidations_read,
 )
+from app.ventana_corta import matriz
 
 router = APIRouter()
 
@@ -80,7 +79,8 @@ async def scalp_delta_matrix(request: Request, symbol: str) -> list[dict[str, An
     ]
     async with request.app.state.pool.acquire() as conn:
         as_of = await resolve_matrix_as_of(conn)
-        return await delta_matrix(conn, selected, windows, as_of)
+        # PAN-3: hasta el minuto, la ventana acaba en el ultimo tramo de 5 s que ya han servido los dos mercados
+        return await matriz(conn, selected, windows, as_of)
 
 
 @router.get("/api/scalp/execution-cost")
@@ -255,7 +255,6 @@ async def scalp_alerts(request: Request, symbol: str) -> dict[str, Any]:
     async with request.app.state.pool.acquire() as conn:
         as_of = await resolve_matrix_as_of(conn)
         ctx = await scalp_context(conn, selected, as_of)
-        impact = await market_impact(conn, selected, as_of)
     summary = compute_scalp_summary(ctx)
     alerts: list[dict[str, Any]] = []
     if summary["state"] != "No Trade":
@@ -312,16 +311,21 @@ async def scalp_alerts(request: Request, symbol: str) -> dict[str, Any]:
                 "detail": detail,
             }
         )
-    alerts.extend(statistical_alerts(summary, impact))
+    alerts.extend(statistical_alerts(summary))
     return {"symbol": selected, "alerts": alerts}
 
 
-def statistical_alerts(summary: dict[str, Any], impact: dict[str, Any]) -> list[dict[str, Any]]:
+def statistical_alerts(summary: dict[str, Any]) -> list[dict[str, Any]]:
     """Avisos que solo tienen sentido contra la distribucion historica, no contra un umbral.
 
     Una alerta por valor absoluto ("delta > X USD") se dispara sola en un activo liquido y no
     salta nunca en uno fino. Estas comparan cada lectura con SU propia distribucion medida, y
     por eso callan si no hay baseline en vez de inventar un umbral.
+
+    El impacto de /api/market-impact NO avisa ni en «extremo» (CAB-1). Su aviso no podia saltar: pedia una ventana entera y no lo estaba
+    nunca. Con la ventana entera saltaria de 41 a 46 veces al dia por moneda (7 dias de la muestra), con un neto
+    de mediana del 2,4 al 3,5 % de lo negociado, y en la ventana siguiente el precio se mueve lo mismo que siempre: no dice que el
+    libro este fino. La banda se lee en el panel.
     """
     out: list[dict[str, Any]] = []
     absorption = summary.get("absorption_context") or {}
@@ -334,23 +338,6 @@ def statistical_alerts(summary: dict[str, Any], impact: dict[str, Any]) -> list[
                 "detail": (
                     f"|delta|/volumen={summary.get('absorption_delta_ratio')} "
                     f"(z robusto {absorption.get('robust_z')}, n={absorption.get('sample_count')})"
-                ),
-            }
-        )
-    for window in impact.get("windows", []):
-        band = (window.get("context") or {}).get("band")
-        # Solo los extremos de liquidez: 'alto' aparece por definicion el 5-10% del tiempo.
-        if band != "extremo" or not window.get("coverage_complete"):
-            continue
-        out.append(
-            {
-                "priority": "P2",
-                "side": "OBSERVAR",
-                "message": f"Impacto de mercado extremo en {window['window']}",
-                "detail": (
-                    f"{window['impact_bps_per_musd']} bps por millon "
-                    f"(z robusto {(window.get('context') or {}).get('robust_z')}): "
-                    f"{window.get('reading')}"
                 ),
             }
         )

@@ -131,9 +131,10 @@ def test_una_edad_negativa_no_es_fresca_y_los_bordes_son_0_y_75_s():
         assert lh.junta(lado, "b", D("10"), D("77510"), t0, ahora) == (None if fuera else lado), edad
 
 
-async def test_una_fila_antigua_fechada_en_el_instante_previsto_conserva_sus_niveles(conn, previsto):
+async def test_una_fila_antigua_fechada_en_el_instante_previsto_conserva_sus_niveles(conn, monkeypatch, previsto):
     """Las guardadas antes de L45 (ts < ts_libro) no se reescriben. El rango las juzga en la hora de su libro, que viaja al
     lado de ts. La ultima foto a un corte anterior a su libro sigue sin darlos."""
+    monkeypatch.setattr(lec, "L45_EN_PRODUCCION", en(previsto, 0.001))  # REV-3: antigua es la guardada antes de L45, no la que cae en la rejilla
     f = lh.parsea(OKX, cuerpo((previsto * 1000) + 1003))
     await conn.execute(lh.HONDA_SQL, *lh.fila(OKX, f, previsto, (D(99900), D(100100)), D(100000), "x"))
     r = await lec.honda(conn, symbol="BTC", venues=None, desde=lec.iso(en(previsto, 0)), hasta=lec.iso(en(previsto, 60)))

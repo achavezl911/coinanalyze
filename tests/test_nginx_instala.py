@@ -23,7 +23,8 @@ def test_el_verbo_esta_en_la_puerta_y_en_su_cabecera():
     assert re.search(r'^    \[123\]:nginx-instala\) nginx_instala "\$\{@:2\}" ;;$', texto, re.M)
     assert "nginx-instala" in texto[:texto.index("set -euo pipefail")]
     # LOG-1-R: la puerta solo nombra un reinicio, el del bot, en la linea que le dice al operador como hacerlo
-    assert re.findall(r"^.*systemctl restart.*$", texto, re.M) == [
+    # CAB-2 (CER1-N12): y journal-instala, que reinicia journald para que tome su tope
+    assert [x for x in re.findall(r"^.*systemctl restart.*$", texto, re.M) if "systemd-journald" not in x] == [
         "    echo 'Las conexiones abiertas siguen como estaban. Para que el bot lo tome: systemctl restart coinalyze-bot'"]
     assert not re.search(r'"restart"', texto)
 
@@ -273,3 +274,23 @@ def test_la_puerta_no_tiene_errores_de_sintaxis_ni_un_programa_que_no_compile():
     assert subprocess.run(["bash", "-n", PUERTA], capture_output=True).returncode == 0
     programa = PUERTA.read_text().split("<<'PY' || rc=$?\n", 1)[1].split("\nPY\n", 1)[0]
     compile(programa, "nginx-instala", "exec")
+
+
+@pytest.mark.parametrize("lecturas", [1, 2, 3, 4])
+def test_deshacer_vuelve_a_la_ultima_aunque_cambie_el_segundo_al_nombrarla(b, lecturas):  # noqa: F811
+    """La copia se nombra con la hora y se ordena por su nombre. Un reloj que pasa de segundo tras tantas lecturas: la segunda copia tiene que
+    seguir detras de la primera (salio en la CI del 2026-12-25: --deshace volvia a la primera)."""
+    reloj = """
+import time as _t
+_v = [{antes}] * {lecturas} + [{antes} + 200_000]  # ns
+_gm = _t.gmtime
+_t.time_ns = lambda: _v.pop(0) if len(_v) > 1 else _v[0]
+_t.gmtime = lambda s=None: _gm(_t.time_ns() / 1e9 if s is None else s)
+"""
+    base = 1_800_000_000 * 10**9
+    b.llama("--escribe", preludio=reloj.format(antes=base + 500_000_000, lecturas=lecturas))
+    puesto = b.vivo.read_bytes()
+    b.release(REPO.replace("proxy_read_timeout 30s", "proxy_read_timeout 45s"), "b" * 40)
+    b.llama("--escribe", preludio=reloj.format(antes=base + 999_900_000, lecturas=lecturas))
+    b.llama("--deshace", "--escribe")
+    assert b.vivo.read_bytes() == puesto, sorted(f.name for f in b.copias.iterdir())

@@ -112,6 +112,8 @@ async def test_lo_dicen_las_dos_lecturas_y_la_cifra_sigue_en_null(conn, monkeypa
     class Diario:
         """daily_data lee columnas que esta tabla de prueba no tiene: la consulta de las sesiones va doblada; la otra, de verdad."""
         async def fetch(self, sql, *a):
+            if "data_gap" in sql:  # REV-3: que sesiones calla un hueco; aqui, ninguna
+                return []
             return await conn.fetch(sql, *a) if sql is d.PRIMERA_LIQ_SQL else filas[::-1]
     r = await comun.daily_data(Diario(), SIMBOLO, 30)
     assert r["coverage_note"].endswith(" " + dice) and [x["long_liq_usd"] for x in r["rows"]] == [None, None, 5.0]

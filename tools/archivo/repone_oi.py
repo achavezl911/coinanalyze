@@ -61,7 +61,6 @@ import sys
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
 import zipfile
 from collections import Counter, defaultdict
 from collections.abc import Iterable
@@ -82,6 +81,7 @@ import prepara_reparacion as pr  # noqa: E402
 import repara_diario as rd  # noqa: E402
 
 from app.config import FUTURES_PAIR_MAP  # noqa: E402
+from scripts import techo_red  # noqa: E402
 
 Para, Cambio = rd.Para, rd.Cambio
 CINCO = timedelta(minutes=5)
@@ -173,11 +173,6 @@ def de_clave(clave: str) -> tuple[str, datetime]:
 # ----------------------------------------------------------------- lo publico
 
 
-def _pide(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=60) as r:  # noqa: S310 - las direcciones fijas de arriba
-        return r.read()
-
-
 def ficheros(tabla: str, par: str, dia: date) -> dict[str, str]:
     """nombre -> direccion de lo que hace falta para las fotos de un dia. En orden: la huella de Binance, antes."""
     if tabla == "open_interest":
@@ -216,7 +211,7 @@ def _ya_esta(fichero: Path, par: str) -> bool:
         return False
 
 
-def baja(carpeta: Path, series: Iterable[Serie], dias: Iterable[date], pide=_pide, espera=time.sleep) -> int:
+def baja(carpeta: Path, series: Iterable[Serie], dias: Iterable[date], pide=techo_red.pide, espera=time.sleep) -> int:
     """Lo que falte, cada fichero con su nombre solo cuando esta entero. Bybit contesta a veces un error con un 200: se
     pide otra vez, y lo que no es una respuesta buena y entera no se guarda: a la quinta, Para."""
     n = 0
@@ -438,7 +433,7 @@ def lee_vecinos(tabla: str, fichero: Path) -> dict[str, dict[datetime, dict[str,
     return salida
 
 
-def extrae(args: argparse.Namespace, *, pide=_pide) -> int:
+def extrae(args: argparse.Namespace, *, pide=techo_red.pide) -> int:
     desde, hasta, hoy = args.desde, args.hasta, datetime.now(UTC).date()  # el fichero de un dia sale cuando se cierra
     vecinos = {t: lee_vecinos(t, f) for t, f in args.vecinos}
     series = [(t, s) for t in vecinos for s in rd.SIMBOLOS]
@@ -553,12 +548,31 @@ def _por_serie(claves: Iterable[tuple[str, str, datetime]]) -> Buckets:
     return salida
 
 
+async def _falsas(conn: asyncpg.Connection, tramos: dict[str, tuple[str, str, datetime, datetime]], cuentas: dict[str, tuple[int, int]],
+                  ) -> set[str]:
+    """REV4-N4: de los resumenes que dicen tener todas sus muestras, los que no las tienen. Su cuenta (`cuentas`: las que dice y las que
+    tocan) sale de las filas que hay en la tabla, y entre ellas las hay a deshora: en punto son menos. Con parte del dia ya purgado las
+    filas no llegan a la cuenta guardada, y entonces el resumen, que se midio antes, es bueno."""
+    malas = set()
+    for clave, (dice, tocan) in cuentas.items():
+        tabla, symbol, desde, hasta = tramos[clave]
+        consulta = ("SELECT count(*) AS todas, count(*) FILTER (WHERE ts = date_bin('5 minutes', ts, 'epoch')) AS en_punto FROM open_interest "
+                    "WHERE symbol=$1 AND interval='5min' AND ts >= $2 AND ts < $3")
+        if tabla == "oi_bybit":
+            consulta = ("SELECT count(*) AS todas, count(*) FILTER (WHERE ts = date_bin('5 minutes', ts, 'epoch')) AS en_punto FROM oi_bybit "
+                        "WHERE symbol=$1 AND interval='5min' AND ts >= $2 AND ts < $3")
+        f = await conn.fetchrow(consulta, symbol, desde, hasta)
+        if f["en_punto"] < tocan and f["todas"] >= dice:
+            malas.add(clave)
+    return malas
+
+
 async def _guardadas(conn: asyncpg.Connection, tabla: str, symbol: str, desde: datetime, hasta: datetime) -> dict[datetime, tuple]:
     consulta = ("SELECT ts, oi_open, oi_high, oi_low, oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' "
-                "AND ts >= $2 AND ts < $3")
+                "AND ts >= $2 AND ts < $3 AND ts = date_bin('5 minutes', ts, 'epoch')")
     if tabla == "oi_bybit":
         consulta = ("SELECT ts, oi_open, oi_high, oi_low, oi_close FROM oi_bybit WHERE symbol=$1 AND interval='5min' "
-                    "AND ts >= $2 AND ts < $3")
+                    "AND ts >= $2 AND ts < $3 AND ts = date_bin('5 minutes', ts, 'epoch')")
     return {f["ts"]: tuple(f[c] for c in CAMPOS) for f in await conn.fetch(consulta, symbol, desde, hasta)}
 
 
@@ -638,9 +652,10 @@ async def _oi_de_sesion(conn: asyncpg.Connection, clave: str) -> dict[str, Any]:
         await prueba.rollback()
 
 
-def _cambios(tabla: str, clave: str, viejo: dict | None, nuevo: dict, columnas: tuple[str, ...], fuente: str) -> list[Any]:
+def _cambios(tabla: str, clave: str, viejo: dict | None, nuevo: dict, columnas: tuple[str, ...], fuente: str, falso: bool = False) -> list[Any]:
+    """`falso`: con el, tambien lo que queda igual. Su cuenta mala puede salir la misma, y al deshacer la fila vuelve entera."""
     return [Cambio(0, tabla, clave, c, viejo[c] if viejo else None, nuevo[c], fuente)
-            for c in columnas if nuevo[c] is not None and (viejo is None or viejo[c] != nuevo[c])]
+            for c in columnas if nuevo[c] is not None and (viejo is None or falso or viejo[c] != nuevo[c])]
 
 
 async def _huecos(conn: asyncpg.Connection, tabla: str, symbol: str, ts_: set[datetime], *, estados: tuple[str, ...],
@@ -706,9 +721,12 @@ async def repone(conn: asyncpg.Connection, barras: list[Barra], sha256: str, *, 
         faltan = _por_serie((b.tabla, b.symbol, b.ts) for b in nuevas)
         dias, sesiones = _dias(faltan), _sesiones(faltan)
         antes = await _resumenes(conn, dias, sesiones, bloquea=escribe)
-        enteros = [f"{t} {k}" for t, m, e in (("open_interest_daily", "samples", "expected_samples"),
-                                              ("daily_session_agg", "oi_5m_samples", "session_expected_5m_samples"))
-                   for k, f in antes[t].items() if f[e] is not None and f[m] >= f[e]]
+        enteros, falsos = [], {}
+        for t, m, e, tramos in (("open_interest_daily", "samples", "expected_samples", dias),
+                                ("daily_session_agg", "oi_5m_samples", "session_expected_5m_samples", sesiones)):
+            llenos = {k: (f[m], f[e]) for k, f in antes[t].items() if f[e] is not None and f[m] >= f[e]}
+            falsos[t] = await _falsas(conn, tramos, llenos)
+            enteros += [f"{t} {k}" for k in llenos if k not in falsos[t]]
         if enteros:
             for caso in enteros[:rd.MAX_CASOS]:
                 print(f"{caso}: su resumen ya tiene todas sus muestras")
@@ -728,15 +746,18 @@ async def repone(conn: asyncpg.Connection, barras: list[Barra], sha256: str, *, 
             cambios += [Cambio(b.linea, b.tabla, b.clave, c, None, v, fuente if c == "oi_close" else f"{APROXIMADO}: {b.fuente}")
                         for c, v in zip(CAMPOS, b.valores, strict=True)]
         if escribe and nuevas:
+            # el que contaba muestras a deshora no encoge solo: fuera, y la pasada lo hace otra vez con las que hay en punto
+            await d.quita_open_interest_daily(conn, sorted(falsos["open_interest_daily"] & dias.keys()))
             await d.rollup_open_interest_daily(conn)
             hechos = await _resumenes(conn, dias, (), bloquea=False)
             for clave in dias:
                 cambios += _cambios("open_interest_daily", clave, antes["open_interest_daily"].get(clave),
-                                    hechos["open_interest_daily"][clave], RESUMEN_DIA, "rollup_open_interest_daily")
+                                    hechos["open_interest_daily"][clave], RESUMEN_DIA, "rollup_open_interest_daily",
+                                    clave in falsos["open_interest_daily"])
             for clave, viejo in antes["daily_session_agg"].items():
                 if clave in sesiones:
                     suyos = _cambios("daily_session_agg", clave, viejo, await _oi_de_sesion(conn, clave), RESUMEN_SESION,
-                                     "compute_session")
+                                     "compute_session", clave in falsos["daily_session_agg"])
                     await rd._pon(conn, suyos, "nuevo")
                     cambios += suyos
             lote = await rd._apunta_lote(conn, sha256, cambios)
@@ -1076,7 +1097,9 @@ def escalon(bybit: dict[datetime, Foto], binance: dict[datetime, Foto], dias: It
     return dichas, malo
 
 
-def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
+def extrae_historia(args: argparse.Namespace, *, pide=techo_red.pide) -> int:
+    if args.salida.exists() or not args.salida.parent.is_dir():  # se crea al final: bajar y juzgar un anio dura horas
+        raise Para(2, f"--salida {args.salida}: tiene que ser una carpeta que no exista, dentro de una que si")
     dias = [args.desde + timedelta(days=i) for i in range((args.hasta - args.desde).days + 1)]
     guardado = _referencias(args.sesiones, args.dias)
     nuestras = lee_propias(args.propias)
@@ -1244,7 +1267,7 @@ class Cuenta:
     hechos: int = 0  # dias de open_interest_daily que no tenian resumen y salen de las barras nuevas
     identicos: int = 0  # los que ya lo tenian, y las barras dan el mismo
     completados: int = 0  # los que lo tenian de las barras vivas, o de las ultimas antes de la poda, y ganan las que les faltaban
-    rechazados: list[str] = field(default_factory=list)  # los que no se escriben
+    rechazados: dict[str, str] = field(default_factory=dict)  # «tabla symbol/dia» -> por que no se escribe
     sesiones: int = 0
     huecos: int = 0
     lote: int | None = None
@@ -1326,7 +1349,7 @@ async def _un_lote(conn: asyncpg.Connection, lote: list[Dia], sha256: str, por_d
         elif suyo == resume(vivas) or (not vivas and suyo == resume(dict(sorted(x.barras.items())[-f["samples"]:]))):
             cuenta.completados += 1
         else:
-            cuenta.rechazados.append(f"{x.tabla} {x.clave}: el resumen guardado ({f['samples']} muestras) no es el que sale de sus barras")
+            cuenta.rechazados[f"{x.tabla} {x.clave}"] = f"el resumen guardado ({f['samples']} muestras) no es el que sale de sus barras"
             continue
         caben.append(x)
     todos, lote = lote, caben
@@ -1434,10 +1457,11 @@ async def repone_historia(conn: asyncpg.Connection, dias: list[Dia], sha256: str
             raise
         tarda = time.monotonic() - empieza
         peor = max(peor, tarda)
-        for x in lote:
-            por_delante[x.tabla, x.symbol] |= x.barras.keys() | {_medianoche(x.dia)}
+        for x in lote:  # las barras de un dia que no se escribe no llenan la sesion que comparte con el de antes (FIN1-N9)
+            por_delante[x.tabla, x.symbol] |= {_medianoche(x.dia)} | (set() if f"{x.tabla} {x.clave}" in c.rechazados else x.barras.keys())
         suma.filas += c.filas
-        for campo in ("estaban", "sin_dato", "hechos", "identicos", "completados", "rechazados", "sesiones", "huecos"):
+        suma.rechazados |= c.rechazados
+        for campo in ("estaban", "sin_dato", "hechos", "identicos", "completados", "sesiones", "huecos"):
             setattr(suma, campo, getattr(suma, campo) + getattr(c, campo))
         filas = c.filas.total()
         puestos += bool(filas)
@@ -1452,7 +1476,7 @@ async def repone_historia(conn: asyncpg.Connection, dias: list[Dia], sha256: str
     print(f"{'repuestas' if escribe else 'repondria'}: {suma.filas.total()} filas en {puestos} lotes; ya_estaban={suma.estaban} "
           f"sin_dato={suma.sin_dato}; resumenes diarios nuevos={suma.hechos}, identicos={suma.identicos}, completados={suma.completados}; sesiones "
           f"sin OI que se llenan={suma.sesiones}; huecos cerrados={suma.huecos}" + (f"; el lote mas largo, {peor:.2f} s" if escribe else ""))
-    sin_escribir = suma.rechazados + [f"{x.tabla} {x.clave}: {x.fuente}" for x in vacios]
+    sin_escribir = [f"{que}: {por}" for que, por in suma.rechazados.items()] + [f"{x.tabla} {x.clave}: {x.fuente}" for x in vacios]
     for x in sin_escribir:
         print(f"NO SE ESCRIBE {x}")
     if sin_escribir:

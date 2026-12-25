@@ -18,8 +18,10 @@ from app import orderflow_lectura
 from app.config import SIMBOLO_POR_NOMBRE, SUPPORTED_SYMBOLS, activo_pedido, get_settings
 from app.daily_agg import liquidaciones_que_faltan
 from app.data_gaps import GapRequirement, blocking_requirement_keys
-from app.interpretation import daily_flow_read, motivo_sin_racha
+from app.interpretation import daily_flow_read, motivo_sin_racha, racha_diaria
+from app.metrics import sesiones_con_hueco
 from app.scalp_logic import as_float
+from app.signal_replay import con_la_regla_vigente, regla_vigente
 
 SETTINGS = get_settings()
 
@@ -230,31 +232,39 @@ async def daily_data(
 
     `enmascara` anula en las filas lo que un hueco declarado invalida, y corre ANTES de concluir: la racha, la lectura
     rapida y las dos clasificaciones de la fila salen de la fila ya enmascarada, nunca de una cifra que la misma
-    respuesta calla.
+    respuesta calla. Los percentiles tampoco: ordenan solo las sesiones que se sirven, tambien las de fuera de `days`, asi
+    que las que calla un hueco no entran en el orden (REV-3), con o sin `enmascara`: quien enmascara despues lee los mismos.
     """
+    historia = await conn.fetch(
+        "SELECT session_date FROM daily_session_agg WHERE symbol=$1 AND ($2::date IS NULL OR session_date <= $2)",
+        symbol, through_session_date)
+    calladas = await sesiones_con_hueco(conn, symbol, [h["session_date"] for h in historia])
     rows = await conn.fetch(
         """
         WITH spot_hist AS (
           SELECT session_date, percent_rank() OVER (ORDER BY cvd_spot_usd) * 100 AS pct_spot
           FROM daily_session_agg
           WHERE symbol=$1 AND cvd_spot_usd IS NOT NULL
-            AND ($3::date IS NULL OR session_date <= $3)
+            AND ($3::date IS NULL OR session_date <= $3) AND session_date <> ALL($4::date[])
         ), diff_hist AS (
           SELECT session_date, percent_rank() OVER (ORDER BY cvd_diff_usd) * 100 AS pct_diff
           FROM daily_session_agg
           WHERE symbol=$1 AND cvd_diff_usd IS NOT NULL
-            AND ($3::date IS NULL OR session_date <= $3)
+            AND ($3::date IS NULL OR session_date <= $3) AND session_date <> ALL($4::date[] || $5::date[])
         ), selected AS (
           SELECT * FROM daily_session_agg
           WHERE symbol=$1 AND ($3::date IS NULL OR session_date <= $3)
           ORDER BY session_date DESC LIMIT $2
-        ), segmented AS (
-          SELECT selected.*,
-                 SUM(CASE WHEN cvd_spot_usd IS NULL THEN 1 ELSE 0 END)
-                   OVER (ORDER BY session_date) AS spot_gap_group,
-                 SUM(CASE WHEN cvd_diff_usd IS NULL THEN 1 ELSE 0 END)
-                   OVER (ORDER BY session_date) AS diff_gap_group
+        ), dated AS (  -- una fecha SIN FILA reinicia el acumulado igual que un NULL: la regla de DAILY_HISTORY_QUERY (TAB-1, F9)
+          SELECT selected.*, COALESCE(session_date - lag(session_date) OVER (ORDER BY session_date) > 1, false) AS after_absent
           FROM selected
+        ), segmented AS (
+          SELECT dated.*,
+                 SUM(CASE WHEN cvd_spot_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+                   OVER (ORDER BY session_date) AS spot_gap_group,
+                 SUM(CASE WHEN cvd_diff_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+                   OVER (ORDER BY session_date) AS diff_gap_group
+          FROM dated
         )
         SELECT s.session_date,s.symbol,s.cvd_spot_usd,s.cvd_fut_usd,s.cvd_diff_usd,
                s.cvd_fut_2v_usd,s.cvd_diff_2v_usd,s.cvd_fut_2v_minutes,
@@ -275,6 +285,7 @@ async def daily_data(
                       PARTITION BY s.spot_gap_group ORDER BY s.session_date) END AS cumulative_spot,
                round(dh.pct_diff::numeric,0)::float8 AS cvd_diff_percentile,
                round(sh.pct_spot::numeric,0)::float8 AS cvd_spot_percentile,
+               sh.pct_spot AS cvd_spot_rank,
                CASE
                  WHEN s.cvd_spot_usd IS NULL OR s.cvd_fut_usd IS NULL THEN 'sin_dato'
                  WHEN s.cvd_spot_usd = 0 OR s.cvd_fut_usd = 0 THEN 'neutral'
@@ -302,7 +313,7 @@ async def daily_data(
         LEFT JOIN diff_hist dh USING (session_date)
         ORDER BY s.session_date
         """,
-        symbol, days, through_session_date,
+        symbol, days, through_session_date, calladas["spot_trades"], calladas["ohlcv_1min"],
     )
     values = records(rows)
     if enmascara is not None:
@@ -313,18 +324,10 @@ async def daily_data(
                     row[clasificacion] = "sin_dato"
     # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana (LR5-N3).
     measured = bool(values) and as_float(values[-1].get("cvd_spot_usd")) is not None
-    streak: int | None = 0 if measured else None
-    for row in reversed(values if measured else []):
-        spot = as_float(row.get("cvd_spot_usd"))
-        if spot is None or spot == 0:
-            break
-        sign = 1 if spot > 0 else -1
-        if streak == 0:
-            streak = sign
-        elif (streak > 0 and sign > 0) or (streak < 0 and sign < 0):
-            streak += sign
-        else:
-            break
+    streak = racha_diaria(values) if measured else None
+    quick_read = daily_flow_read(values)
+    for row in values:  # el rango sin redondear es para decidir el cuartil; se sirve el redondeado
+        row.pop("cvd_spot_rank", None)
     return {
         "symbol": symbol,
         "streak": streak,
@@ -338,7 +341,7 @@ async def daily_data(
         ),
         "temporal_semantics": "mutable_current_projection",
         "knowledge_time_replay": False,
-        "quick_read": daily_flow_read(values),
+        "quick_read": quick_read,
         "sources": DAILY_SOURCES,
         "coverage_note": (
             "session_coverage_version=NULL significa legacy/unverified. En v1/v2 cada pata se publica "
@@ -450,6 +453,7 @@ def declara_ventana(
 _PERSISTENCIA_CACHE: dict[str, tuple[float, dict]] = {}
 PERSISTENCIA_TTL_S = 300
 PERSISTENCIA_DIAS = 30
+PERSISTENCIA_MIN_EPISODIOS = 30  # con menos, «pocos casos» y cuantos: el minimo con que los estudios juzgan un grupo
 
 PERSISTENCIA_SQL = """
 WITH u AS (
@@ -486,18 +490,26 @@ async def scalp_persistence(conn: asyncpg.Connection, symbol: str) -> dict[str, 
 
     `p90_no_accionable` viaja al lado a proposito: es el CONTROL. Si los dos lados salieran
     igual de cortos, el sujeto seria el muestreo y no la señal, y esta cifra no se sostendria.
+
+    SOLO LA REGLA EN VIGOR (OJO6-09): si empezo a regir dentro de los 30 dias, `dias` dice los que lleva y no 30.
     """
     ahora = time.monotonic()
     hit = _PERSISTENCIA_CACHE.get(symbol)
     if hit and ahora - hit[0] < PERSISTENCIA_TTL_S:
         return hit[1]
-    fila = await conn.fetchrow(PERSISTENCIA_SQL, symbol, PERSISTENCIA_DIAS)
-    if fila is None or fila["episodios"] in (None, 0):
+    hasta = datetime.now(UTC)
+    regla = await regla_vigente(conn, symbol, hasta - timedelta(days=PERSISTENCIA_DIAS), hasta)
+    dias: float = PERSISTENCIA_DIAS
+    if regla.desde is not None and not regla.cubre_la_ventana:  # hacia abajo: esos dias no llegan a la regla anterior
+        dias = int((hasta - regla.desde).total_seconds() / 86400 * 1000) / 1000
+    fila = await conn.fetchrow(con_la_regla_vigente(PERSISTENCIA_SQL), symbol, PERSISTENCIA_DIAS)
+    episodios = int(fila["episodios"])  # un COUNT: siempre hay fila y siempre hay numero
+    if episodios < PERSISTENCIA_MIN_EPISODIOS:
         # CERO EPISODIOS NO ES UNA PERSISTENCIA DE CERO: es que no se pudo medir.
         out = {
             "available": False,
-            "motivo": "sin episodios accionables en la ventana",
-            "dias": PERSISTENCIA_DIAS,
+            "motivo": f"pocos casos: {episodios} episodios accionables y hacen falta {PERSISTENCIA_MIN_EPISODIOS} · {regla.texto()}",
+            "dias": dias,
             "as_of": datetime.now(UTC).isoformat(),
         }
     else:
@@ -506,11 +518,11 @@ async def scalp_persistence(conn: asyncpg.Connection, symbol: str) -> dict[str, 
             "mediana_min": int(fila["mediana"]),
             "p90_min": int(fila["p90"]),
             "maximo_min": int(fila["maximo"]),
-            "episodios": int(fila["episodios"]),
+            "episodios": episodios,
             "minutos_muestra": int(fila["minutos_muestra"]),
             "p90_no_accionable_min": (None if fila["p90_no_accionable"] is None
                                       else int(fila["p90_no_accionable"])),
-            "dias": PERSISTENCIA_DIAS,
+            "dias": dias,
             "as_of": datetime.now(UTC).isoformat(),
             "etiqueta": f"mediana {int(fila['mediana'])} min · p90 {int(fila['p90'])} min",
         }

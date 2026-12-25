@@ -67,12 +67,12 @@ function renderDeltaProfile(result) {
     const clase = delta === null ? 'sin-dato' : (delta >= 0 ? 'up' : 'down');
     const bar = svgEl('rect', { x: PROFILE_BAR_X, y: y + 1, width, height: PROFILE_ROW_HEIGHT - 2, class: `profile-bar ${clase}${row.thin ? ' thin' : ''}` });
     const tip = document.createElementNS(PROFILE_NS, 'title');
-    tip.textContent = `${money(row.price, 2)} · ${money(volume)} (${number(row.share_pct, 2)}% del total) · delta ${delta === null ? 'N/D' : money(delta)} (${number(row.delta_share_pct, 2)}% del nivel)`;
+    tip.textContent = `${nivel(row.price)} · ${money(volume)} (${number(row.share_pct, 2)}% del total) · delta ${delta === null ? 'N/D' : money(delta)} (${number(row.delta_share_pct, 2)}% del nivel)`;
     bar.append(tip);
     svg.append(bar);
     if (index % labelEvery === 0) {
       const label = svgEl('text', { x: PROFILE_LABEL_X, y: y + PROFILE_ROW_HEIGHT - 1, class: 'profile-price' });
-      label.textContent = money(row.price, 2);
+      label.textContent = nivel(row.price);
       svg.append(label);
     }
   });
@@ -97,8 +97,8 @@ function renderDeltaProfile(result) {
   container.append(svg);
 
   const netShare = asNumber(result.net_delta_share_pct);
-  rowDL(stats, 'POC', money(result.poc, 2), 'neutral');
-  rowDL(stats, 'Área de valor 70%', `${money(vaLow, 2)} – ${money(vaHigh, 2)}`, 'neutral');
+  rowDL(stats, 'POC', nivel(result.poc), 'neutral');
+  rowDL(stats, 'Área de valor 70%', `${nivel(vaLow)} – ${nivel(vaHigh)}`, 'neutral');
   rowDL(stats, 'Volumen de la ventana', money(result.total_volume_usd), 'neutral');
   rowDL(stats, 'Delta neto', `${money(result.net_delta_usd)} (${pct(netShare)})`, signClass(result.net_delta_usd));
   rowDL(stats, 'Niveles delgados', number(rows.filter(r => r.thin).length, 0), 'neutral');
@@ -134,7 +134,7 @@ function liqProfileRow(price, longV, shortV, events, scale) {
   row.className = 'liq-row';
   const label = document.createElement('span');
   label.className = 'liq-price';
-  label.textContent = money(price, 2);
+  label.textContent = nivel(price);
   const track = document.createElement('div');
   track.className = 'liq-track';
   for (const [side, value] of [['long', longV], ['short', shortV]]) {
@@ -206,7 +206,7 @@ function liqProfileMark(price) {
   mark.className = 'liq-row liq-mark';
   const label = document.createElement('span');
   label.className = 'liq-price';
-  label.textContent = money(price, 2);
+  label.textContent = nivel(price);
   const line = document.createElement('div');
   line.className = 'liq-mark-line';
   const tag = document.createElement('span');
@@ -216,6 +216,22 @@ function liqProfileMark(price) {
   return mark;
 }
 
+// PAN-1 · CUANTOS RECHAZOS SON DE ESTE LADO. Una zona junta los rechazos por arriba y por abajo: «SOPORTE FUERTE, 5
+// rechazos» salia con los cinco como resistencia. Un soporte rechaza en los minimos; una resistencia, en los maximos. Los
+// puntos no cambian; la palabra FUERTE pide al menos uno del propio lado.
+function rechazosPorLado(zone, cls) {
+  const [abajo, arriba] = [asNumber(zone.low_rejections), asNumber(zone.high_rejections)];
+  const propios = cls === 'support' ? abajo : arriba;
+  const fuerte = String(zone.difficulty).toLowerCase() === 'fuerte';
+  const cuantos = `${number(zone.touches, 0)} rechazos`;
+  const lados = [`${abajo} como soporte`, `${arriba} como resistencia`];
+  return {
+    palabra: !fuerte || propios > 0 ? String(zone.difficulty).toUpperCase() : propios === null ? 'LADO SIN DATO' : 'SIN RECHAZO PROPIO',
+    corto: abajo === null || arriba === null ? 'lado sin dato' : `${propios} de ${abajo + arriba} de su lado`,  // en la linea del grafico
+    texto: abajo === null || arriba === null ? `${cuantos}, de qué lado sin dato`
+      : `${cuantos}: ${(cls === 'support' ? lados : lados.reverse()).join(', ')}`,
+  };
+}
 function renderBarrierZone(label, zone, cls) {
   const card = document.createElement('article');
   card.className = `barrier-zone ${cls}`;
@@ -224,7 +240,8 @@ function renderBarrierZone(label, zone, cls) {
   const name = document.createElement('span');
   name.textContent = label;
   const strength = document.createElement('strong');
-  strength.textContent = zone ? `${String(zone.difficulty).toUpperCase()} ${number(zone.score, 0)}/100` : 'SIN NIVEL';
+  const lados = zone && rechazosPorLado(zone, cls);
+  strength.textContent = zone ? `${lados.palabra} ${number(zone.score, 0)}/100` : 'SIN NIVEL';
   heading.append(name, strength);
   card.append(heading);
   if (!zone) {
@@ -235,11 +252,11 @@ function renderBarrierZone(label, zone, cls) {
   }
   const price = document.createElement('div');
   price.className = 'barrier-price';
-  price.textContent = `${money(zone.low, 2)} – ${money(zone.high, 2)}`;
+  price.textContent = `${nivel(zone.low)} – ${nivel(zone.high)}`;
   const reading = document.createElement('p');
   // reaction_atr es la MEDIANA de las reacciones (interpretation.py), no lo que hizo cada
   // toque: la mitad de los rechazos se quedaron por debajo de esa cifra.
-  reading.textContent = `${number(zone.touches, 0)} rechazos; reacción mediana de ${number(zone.reaction_atr, 2)} ATR con ${number(zone.volume_multiple, 2)}x el volumen normal. Distancia ${number(zone.distance_pct, 2)}%.`;
+  reading.textContent = `${lados.texto}; reacción mediana de ${number(zone.reaction_atr, 2)} ATR con ${number(zone.volume_multiple, 2)}x el volumen normal. Distancia ${number(zone.distance_pct, 2)}%.`;
   const refs = zone.volume_reference_usd || {};
   const volume = document.createElement('small');
   const parts = [];
@@ -270,7 +287,9 @@ function renderBarriers(result) {
   const effort = document.createElement('p');
   const multiple = asNumber(live.volume_multiple_15m);
   const volumeState = multiple === null ? 'sin referencia' : multiple >= 1.5 ? 'alto' : multiple >= 1 ? 'normal' : 'bajo';
-  effort.textContent = `Esfuerzo 15m ${volumeState}: ${money(live.volume_15m_usd)} (${number(live.volume_multiple_15m, 2)}x normal). Presión de ruptura arriba ${number(live.breakout_up_score, 0)}/100; abajo ${number(live.breakdown_score, 0)}/100. Absorción: ${live.absorption_15m || 'ninguna'}.`;
+  const tramo = live.window_start && live.window_end ? ` de ${String(live.window_start).slice(11, 16)} a ${String(live.window_end).slice(11, 16)} UTC` : '';
+  const esfuerzo = multiple === null && live.reason ? live.reason : `${volumeState}${tramo}: ${money(live.volume_15m_usd)} (${number(live.volume_multiple_15m, 2)}x normal)`;
+  effort.textContent = `Esfuerzo 15m ${esfuerzo}. Presión de ruptura arriba ${number(live.breakout_up_score, 0)}/100; abajo ${number(live.breakdown_score, 0)}/100. Absorción: ${live.absorption_15m || 'sin dato'}.`;
   const cases = document.createElement('ul');
   for (const text of [
     `LONG: ${result.long_case.breakout || result.long_case.rejection || 'sin nivel'}; exigir cierre y retest.`,
@@ -289,7 +308,8 @@ function renderBarriers(result) {
     renderBarrierZone('RESISTENCIA', result.nearest_resistance, 'resistance'),
   );
   const sub = $('barrier-sub');
-  if (sub) { const delta = asNumber(live.delta_ratio_15m); sub.textContent = `Precio ${money(result.current_price, 2)} · delta 15m ${delta === null ? '—' : pct(delta * 100, 1)} · book ${number(live.book_imbalance_l5, 2)}`; }
+  const hora = /de las (\d{2}:\d{2}) UTC\.$/.exec(String(result.warning || ''));  // la de la vela de la que sale el precio
+  if (sub) { const delta = asNumber(live.delta_ratio_15m); sub.textContent = `Precio ${nivel(result.current_price)}${hora ? ` (${hora[1]} UTC)` : ''} · delta 15m ${delta === null ? '—' : pct(delta * 100, 1)} · book ${number(live.book_imbalance_l5, 2)}`; }
 }
 
 function horizonCard({ name, time, action, side, thesis, trigger, invalidation, metric, baseRate, link, linkText }) {

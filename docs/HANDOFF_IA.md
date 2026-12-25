@@ -12,8 +12,8 @@ incertidumbre, se dice.
 Dashboard interno de microestructura y scalping para perpetuos **BTC, ETH y SOL**. Corre en
 el **LXC 140 (`coinalyze-final`)** del Proxmox `<IP_PROXMOX>`, IP interna `<IP_INTERNA>`.
 
-- Código: `/opt/coinalyze` (los servicios corren **directo del árbol**, con
-  `WorkingDirectory=/opt/coinalyze`; el `scripts/update.sh` legado además hacía `pip install` en el venv; se
+- Código: `/opt/coinalyze/current`, que apunta a `releases/<sha>`: de ahí corren los servicios. El árbol
+  viejo sigue en `/opt/coinalyze` y no lo ejecuta nadie: editarlo no cambia nada (el `scripts/update.sh` legado además hacía `pip install` en el venv; se
   retiró, D-03: ver §5.1).
 - Config: `/etc/coinalyze/coinalyze.env` (systemd `EnvironmentFile`).
 - Servicios: `coinalyze-{api,ingest,ws,scalp,daily}` + `nginx` + `coinalyze-ai-bridge`.
@@ -61,7 +61,7 @@ acumulación / distribución / "solo cambió la magnitud".
 |---|---|---|
 | `daily_session_agg` | **infinita** (`DAILY_SESSION_RETENTION_DAYS=0`) | ~390 sesiones/símbolo desde 2025-07-09. **Es la única historia larga.** |
 | `daily_verdict` | infinita | veredictos del modelo, desde 2026-08-02 |
-| `ohlcv` 1min, OI, funding, `spot_trades_agg` | 14 días | detalle intradía |
+| `ohlcv` 1min, OI, funding, `spot_trades_agg` | 365 días en producción (`HARD_DATA_RETENTION_DAYS`; sin ponerla, 14) | detalle intradía |
 | `ohlcv` daily | **730 días** | memoria estructural/análogos de 2 años; ~2,200 filas para 3 símbolos |
 | `ohlcv` 5min | **400 días** | fuente compacta para pivotes 4h; no se infla a 2 años innecesariamente |
 | `futures_trades_agg` | **168 h** (`SCALP_MINUTE_RETENTION_HOURS`) | subido a propósito para que el job diario cubra una sesión de 24 h |
@@ -137,6 +137,15 @@ bloques, con 90 sesiones de `daily_history` cada uno.
 | `max` | 90 | sí | JSON completo para revisión manual |
 
 ## 5. Trampas ya pisadas — no las repitas
+
+- **Las cuentas de precio viven en `app/medidas_precio.py` (MOT-1)**, sin base de datos: rango verdadero, ATR, compresión,
+  volatilidad realizada, área de valor, perfil y cuadrante. `app/scalp_logic.py` las importa con sus nombres de antes. Tres
+  cosas que ya salieron mal: (1) una media de lo que haya no es un ATR(14), ni la raíz de los minutos de un año vale para un
+  retorno que duró una hora; (2) `if v:` tira el cero medido: se pregunta `is not None`; (3) el área de valor se crece desde
+  el POC: los cubos mayores, estén donde estén, encerraban el 91 % del volumen con el rótulo del 70 %.
+- **Dos cambios que se cruzan se miden en el mismo tramo.** Una barra se rotula por su inicio: la de OI de las 11:50 cierra a
+  las 11:55, como la vela de 1 min de las 11:54. Anclar cada pata en su última fila cambiaba el cuadrante de 5 min en el
+  39 % de las lecturas.
 
 1. **`scripts/update.sh` se retiró (D-03): se despliega solo con `gh workflow run
    deploy-production.yml`.** El que se ejecutaba era el de `/opt/coinalyze`. Ese guion ya borró

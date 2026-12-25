@@ -1,5 +1,6 @@
 # VIGIA 143 (fase 1 · T5 B · P14) · juzga la serie de healthz que 143 ya capta (harness/estado/healthz-serie.jsonl) y
-# avisa por Telegram: 140_mudo, vigia_parado, healthz_largo, captura_parada, fuera_nodo, verify_noche, copia_vieja y, por
+# avisa por Telegram: 140_mudo, vigia_parado, healthz_largo, captura_parada, fuera_nodo, verify_noche, copia_vieja,
+# sin_medir:<check> (tres noches sin medir), reloj y, por
 # cada unidad de 143 que instala instala.sh (menos esta y, desde 2026-12-21, menos coinalyze-bot-semanal, que instala.sh
 # deja APAGADO por orden del dueno hasta que el bot quede arreglado: vuelve con el informe), unidad_fallo:<u> y
 # unidad_vieja:<u> (L17; tools/vigia143.py, su CONTRATO). Credenciales PROPIAS de 143 en /etc/coinalyze-143/aviso.env
@@ -8,12 +9,12 @@
 # escribe su estado en /var/lib/coinalyze-vigia143.
 # L17-R1: en 143 el bus del sistema rechaza el uid dinamico (medido con systemd-run): el estado de las unidades lo saca
 # el ExecStartPre de root (prefijo «+»: sin sandbox, systemctl de root va por el socket privado de PID 1, sin bus) con
-# una orden FIJA de solo lectura (las 12 unidades, 6 .service y 6 .timer, y las 7 propiedades a mano, iguales a
+# una orden FIJA de solo lectura (las 16 unidades, 8 .service y 8 .timer, y las 7 propiedades a mano, iguales a
 # NOMBRES y PROPS del vigia: tests/test_vigia143_foto.py), entorno vaciado (env -i: nada de aviso.env llega a root) y tope de 35 s; espera hasta
 # 24 s a que acabe una corrida de libretas en curso (L17-R3: su timer sale 2 min 30 s antes que este: solo una corrida
 # larga llega hasta aqui) y escribe la foto en el
 # RuntimeDirectory (0700 del usuario dinamico: solo el vigia la lee; se borra al parar). Prefijo «-»: si falla, el vigia
-# corre igual y sin foto (o con una vieja o cortada) deja las 12 claves sin juzgar. Lo instala deploy/143/instala.sh.
+# corre igual y sin foto (o con una vieja o cortada) deja las 16 claves sin juzgar. Lo instala deploy/143/instala.sh.
 [Unit]
 Description=Coinalyze vigia de 143: avisa si 140 calla, si su vigia se para o si la captura de 143 se detiene
 After=network-online.target
@@ -36,6 +37,8 @@ ExecStartPre=-+/usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C TZ=UTC SYSTEMD_PAGER=
   coinalyze-diario-dia.service coinalyze-diario-dia.timer \
   coinalyze-k01b.service coinalyze-k01b.timer \
   coinalyze-verify-noche.service coinalyze-verify-noche.timer \
+  coin-copia-dato.service coin-copia-dato.timer \
+  coin-liq-evento.service coin-liq-evento.timer \
   >/run/coinalyze-vigia143/unidades.show'
 ExecStart=/usr/bin/python3 -I /opt/coinalyze-143/current/tools/vigia143.py
 DynamicUser=yes

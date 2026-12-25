@@ -68,7 +68,7 @@ def test_1_ningun_timer_de_143_tiene_un_instante_del_vigia_y_solo_una_ventana_lo
         ins, acc = _ventana(f.stem)
         assert not ins & vigia, f.stem
         dentro[f.stem] = sorted({t for t in vigia for i in ins if i <= t < i + acc})
-    assert len(dentro) == 7
+    assert len(dentro) == 9  # CER-2: con coin-copia-dato y coin-liq-evento
     # la de diario-dia es [00:07:00, 00:08:00) y contiene las 00:07:30: por eso AccuracySec=1s en el vigia
     assert {u: d for u, d in dentro.items() if d} == {"coinalyze-diario-dia": [7 * 60 + 30]}
 

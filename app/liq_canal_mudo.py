@@ -88,12 +88,15 @@ SELECT a.hora, v.exchange, a.usd, coalesce(e.n, 0) AS eventos
   FROM agg a CROSS JOIN unnest($4::text[]) AS v(exchange)
   LEFT JOIN ev e ON e.exchange = v.exchange AND e.hora = a.hora
  WHERE a.usd >= $5 AND coalesce(e.n, 0) <= $6
-   AND NOT EXISTS (
-         SELECT 1 FROM data_gap d
-          WHERE d.feed = 'liquidations' AND d.exchange = v.exchange AND d.symbol = ANY($3::text[])
-            AND d.start_ts < a.hora + interval '1 hour' AND d.end_ts > a.hora
-            -- un cubo mudo (abajo) no tapa su hora: declara 5 min, y si la hora entera fue muda le falta el resto
-            AND NOT (d.detection_source = $8 AND d.end_ts - d.start_ts < interval '1 hour'))
+   -- OJO3-03: solo se salta la hora que los huecos cubren ENTERA, moneda a moneda. Un corte de 2 min, el hueco de una sola moneda
+   -- o un cubo mudo (abajo) no dicen nada del resto: con ellos la hora contaba como oida, y nadie reabria el canal.
+   AND EXISTS (
+         SELECT 1 FROM unnest($3::text[]) AS s(symbol)
+          WHERE NOT coalesce((
+                SELECT range_agg(tstzrange(d.start_ts, d.end_ts)) @> tstzrange(a.hora, a.hora + interval '1 hour')
+                  FROM data_gap d
+                 WHERE d.feed = 'liquidations' AND d.exchange = v.exchange AND d.symbol = s.symbol
+                   AND d.start_ts < a.hora + interval '1 hour' AND d.end_ts > a.hora), false))
  ORDER BY a.hora, v.exchange"""
 
 # Sin mirar el latido del barrido: una suma a la que le falta una fila solo puede quedarse corta, asi que lo que ya llega al
@@ -163,8 +166,8 @@ async def horas_mudas(
     ahora: datetime,
     symbols: Sequence[str],
 ) -> list[HoraMuda]:
-    """Las horas CERRADAS de [desde, hasta) que se escribirian: agregado >= UMBRAL, 0 eventos en el venue y ninguna
-    fila de liquidaciones de ese venue que ya toque la hora (el collector_outage del latido, o esta misma).
+    """Las horas CERRADAS de [desde, hasta) que se escribirian: agregado >= UMBRAL, 0 eventos en el venue y alguna moneda a la
+    que los huecos de ese venue (el collector_outage del latido, o esta misma fila) no le cubren la hora entera (OJO3-03).
 
     Las tres cosas, sobre los mismos `symbols` (Z2-13): con varios colectores, el hueco de uno no dice nada del canal
     de otro, y con el filtro por venue a secas el segundo ni declaraba su hora ni reconectaba."""
@@ -177,7 +180,7 @@ async def horas_mudas(
     if ini >= fin:
         return []
     filas = await conn.fetch(HORAS_SQL, ini, fin, list(symbols), list(VENUES), UMBRAL_AGREGADO_USD, EVENTOS_MUDO,
-                             ORIGEN, FUENTE)
+                             ORIGEN)
     return [HoraMuda(f["hora"], f["exchange"], float(f["usd"]), int(f["eventos"])) for f in filas]
 
 

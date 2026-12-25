@@ -35,6 +35,29 @@ function simbolo(activo) {
  * `pedir` no convierte un fallo en un dato: devuelve un sobre con `ok:false` y el motivo,
  * y quien pinta decide como decirlo. Un 422 disfrazado de dato viejo es peor que el 422.
  * ------------------------------------------------------------------------- */
+/* UNA PETICION TIENE UN PLAZO (CAB-1): sin el, la que se queda colgada no falla nunca y su panel no se vuelve a pedir. nginx corta
+ * a los 30 s. Vencido es un fallo mas: quien pinta lo dice, con la hora de la ultima respuesta, y su reloj la vuelve a pedir. */
+const PLAZO_S = 35;
+let _respondioMs = null; // la ultima vez que contesto la API, con lo que fuera
+async function pideRed(url, opciones) {
+  const plazo = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(PLAZO_S * 1000) } : {};
+  const r = await fetch(url, Object.assign({}, opciones, plazo));
+  _respondioMs = Date.now();
+  return r;
+}
+/* Un despliegue de la API corta las conexiones ~1-2 s: un solo reintento a los 2 s. Al que agoto el plazo no: ya lo pedira su reloj. */
+async function pideOtraVez(url, opciones) {
+  try { return await pideRed(url, opciones); } catch (e) {
+    if (e && e.name === 'TimeoutError') throw e;
+    await new Promise((ok) => setTimeout(ok, 2000));
+    return pideRed(url, opciones);
+  }
+}
+function motivoDeRed(e) {
+  const que = e && e.name === 'TimeoutError' ? 'sin respuesta en ' + PLAZO_S + ' s' : 'transporte: ' + (e && e.message ? e.message : e);
+  return que + (_respondioMs === null ? '' : ' · sin noticias de la API desde las ' + new Date(_respondioMs).toISOString().slice(11, 19) + ' UTC');
+}
+
 async function pedir(ruta, params) {
   const url = new URL(ruta, window.location.origin);
   Object.keys(params || {}).forEach((k) => {
@@ -42,7 +65,7 @@ async function pedir(ruta, params) {
   });
   const t0 = (window.performance || Date).now();
   try {
-    const r = await fetch(url.toString(), { credentials: 'same-origin' });
+    const r = await pideRed(url.toString(), { credentials: 'same-origin' });
     const ms = (window.performance || Date).now() - t0;
     if (!r.ok) {
       let detalle = '';
@@ -60,7 +83,7 @@ async function pedir(ruta, params) {
       ok: false,
       estado: 'error',
       http: 0,
-      motivo: 'transporte: ' + (e && e.message ? e.message : e),
+      motivo: motivoDeRed(e),
       ms,
       ruta: url.pathname,
     };

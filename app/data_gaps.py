@@ -503,6 +503,7 @@ async def reconcile_cadence_coverage(
     detection_source: str,
     source_response_buckets: Iterable[datetime] | None = None,
     omitir_ya_declarados: bool = False,
+    guardados: Iterable[datetime] = (),
 ) -> CadenceCoverage:
     """Record missing cadence and recover only when every expected bucket is proven.
 
@@ -529,6 +530,10 @@ async def reconcile_cadence_coverage(
     recupero y vuelve a faltar tiene que bloquear otra vez. Y SOLO si la cobertura es
     COMPLETA -start_ts <= inicio AND end_ts >= fin-: con un solape parcial se apunta, que
     duplicar de mas es un ruido visible y callar de menos es perdida muda otra vez.
+
+    ``guardados`` son los buckets que la tabla YA tiene (OJO3-07), cuando ``observations`` es solo la respuesta de esta pasada.
+    Lo guardado no nos falta aunque la respuesta se lo salte: ni se declara ni se reabre, y cierra lo que estuviera apuntado.
+    La cobertura que se devuelve sigue siendo la de las observaciones, como con la captura propia.
     """
     start, end = _validated_window(start, end)
     if cadence <= timedelta(0):
@@ -569,11 +574,13 @@ async def reconcile_cadence_coverage(
     # Un bucket que rellenamos con nuestra captura (L62) no nos falta aunque la respuesta siga sin traerlo: ni se vuelve a
     # apuntar ni se reabre su fila. La cobertura que se devuelve sigue siendo la de las observaciones: es lo que contesto
     # la fuente, y con ella se juzga su silencio.
-    tenidos, por_declarar = present, missing_windows
+    tenidos = present | {b for item in guardados if start <= (b := _aware_utc(item, "stored bucket")) < end}
+    por_declarar = missing_windows if len(tenidos) == len(present) else tuple(
+        missing_cadence_windows(tenidos, start=start, end=end, cadence=cadence))
     serie = next((s for s in (*SERIES_CAPTURA.values(), *SERIES_PUBLICAS.values())
                   if (s.feed, s.exchange, s.market, s.granularity) == (feed, exchange, market, granularity)), None)
     leidas: dict[int, asyncpg.Record] = {}
-    if missing_windows and serie is not None:
+    if por_declarar and serie is not None:
         # Antes que los buckets propios: lo que se rellene despues de esta lectura, o sale en ellos o cambia su fila.
         leidas = {f["id"]: f for f in await conn.fetch(
             f"{_FILA_LEIDA} WHERE feed=$1 AND feed_class='cadence' AND exchange=$2 AND market=$3 AND symbol=$4"  # noqa: S608
@@ -582,7 +589,7 @@ async def reconcile_cadence_coverage(
             feed, exchange, market, symbol, granularity, detection_source, start, end)}
         propios = (await buckets_de_captura(conn, serie, [symbol], start, end)).get(symbol, set())
         if propios:
-            tenidos = present | propios
+            tenidos |= propios
             por_declarar = tuple(missing_cadence_windows(tenidos, start=start, end=end, cadence=cadence))
 
     omitidos = 0
@@ -1401,7 +1408,8 @@ class SerieCaptura:
     ``precio``, la columna es una cantidad y la barra se pasa a dinero con el ultimo precio del bucket (barra_con_precio).
 
     ``publica`` (PROV-1): no sale de derivados_vivo sino de lo que publica la bolsa; ``columna`` es el campo publicado. De esas
-    solo se rellenan filas abiertas: lo que ya se archivo no se toca."""
+    una fila archivada porque el proveedor contesto sin ella se rellena si la trae su fichero diario, que se mira INTENTOS_FICHERO veces
+    (CER-1)."""
 
     tabla: str
     feed: str
@@ -1598,12 +1606,15 @@ class AdaptadorCaptura:
 
 # Las filas que puede cerrar el relleno: las que siguen abiertas y las que se archivaron porque la fuente contesto sin el
 # bucket. Una fila sin la cadencia de la serie no se toca.
-_CANDIDATAS_CAPTURA_SQL = """
+INTENTOS_FICHERO = 3  # DG.INTENTO_FICHERO_SQL los cuenta; despues la fila se queda archivada, con el motivo
+
+_CANDIDATAS_CAPTURA_SQL = f"""
 SELECT id, symbol, start_ts, end_ts, status, detection_source, detected_at, resolved_at, resolution_reason, recovery_metadata
 FROM data_gap
 WHERE feed=$1 AND exchange=$2 AND market=$3 AND granularity=$4 AND symbol = ANY($5::text[])
   AND feed_class='cadence' AND evidence_type='missing_interval' AND expected_cadence=$6
-  AND (status='unresolved' OR ($9 AND status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence'))
+  AND (status='unresolved' OR (status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence'
+       AND ($9 OR coalesce((recovery_metadata->'fichero_publico'->>'intentos')::int, 0) < {INTENTOS_FICHERO})))
   AND end_ts > $7 AND start_ts < $8
 ORDER BY symbol, start_ts, id
 """

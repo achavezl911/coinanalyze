@@ -155,8 +155,8 @@ def _libro_bybit(u: int, tipo: str, hondo: int, par: str = "BTCUSDT") -> str:
 
 
 def _op_binance(i: int) -> str:
-    return json.dumps({"stream": "btcusdt@trade", "x": RELLENO, "data": {
-        "e": "trade", "s": "BTCUSDT", "p": "81000.1", "q": "0.5", "T": int(time.time() * 1000), "m": False, "t": i}})
+    return json.dumps({"stream": "btcusdt@aggTrade", "x": RELLENO, "data": {
+        "e": "aggTrade", "s": "BTCUSDT", "p": "81000.1", "q": "0.5", "T": int(time.time() * 1000), "m": False, "a": i}})
 
 
 async def _lee_tarde(monkeypatch, quien: str, mensajes: list[str]) -> tuple:

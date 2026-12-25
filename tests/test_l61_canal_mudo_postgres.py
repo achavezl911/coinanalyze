@@ -77,28 +77,38 @@ def test_uno_cae_y_el_otro_despues(con_base):  # noqa: F811
 
 
 @pytest.mark.parametrize(("desde", "hasta", "tapa"), [
-    (-HORA, 0 * HORA, False), (-HORA, US, True), (HORA - US, HORA, True), (HORA, HORA + US, False)])
+    (-HORA, 0 * HORA, False), (-HORA, US, False), (HORA - US, HORA, False), (HORA, HORA + US, False),
+    (0 * HORA, HORA, True), (-HORA, HORA + US, True), (US, HORA, False), (0 * HORA, HORA - US, False)])
 def test_solo_tapa_un_hueco_propio_y_dentro_de_la_hora(con_base, desde, hasta, tapa):  # noqa: F811
+    """OJO3-03: tapa el que cubre la hora ENTERA; antes bastaba un microsegundo dentro de ella."""
     async def caso(b: Base) -> None:
         ahora, hora = await _hora_muda(b)
         await _hueco(b, BTC, hora + desde, hora + hasta)
-        # LR5: el agregado va entero en el primer cubo. Si el hueco no lo toca, tapa la hora y no el cubo, mudo por si solo
-        cubo = not (desde < mudo.CUBO and hasta > timedelta(0))
-        assert await mudo.vuelta(b.conn, ahora=ahora, symbols=UNO) == (
-            {"bybit"} if tapa and not cubo else {"binance", "bybit"})
+        assert await mudo.vuelta(b.conn, ahora=ahora, symbols=UNO) == ({"bybit"} if tapa else {"binance", "bybit"})
         assert len(await b.conn.fetch("SELECT 1 FROM data_gap WHERE detection_source=$1 AND exchange='binance'"
                                       " AND end_ts - start_ts = $2", mudo.FUENTE, HORA)) == (0 if tapa else 1)
         assert await mudo.vuelta(b.conn, ahora=ahora, symbols=DOS) == set(mudo.VENUES)  # el ajeno nunca tapa
     con_base(caso)
 
 
-def test_un_solo_proceso_juzga_como_siempre(con_base):  # noqa: F811
-    """Con todos los simbolos en un proceso, el hueco de cualquiera de ellos sigue tapando la hora entera."""
+def test_un_solo_proceso_juzga_moneda_a_moneda(con_base):  # noqa: F811
+    """OJO3-03: con todos los simbolos en un proceso, el hueco de uno ya no tapa la hora de los otros, aunque sea entero."""
     async def caso(b: Base) -> None:
         ahora, hora = await _hora_muda(b)
-        await _hueco(b, SOL, hora, hora + US)
+        await _hueco(b, SOL, hora, hora + HORA)
+        assert await mudo.vuelta(b.conn, ahora=ahora, symbols=SIMBOLOS) == {"binance", "bybit"}
+        assert await _mudos(b) == [(s, v) for s in SIMBOLOS for v in mudo.VENUES]
+        assert await mudo.vuelta(b.conn, ahora=ahora, symbols=SIMBOLOS) == set()
+    con_base(caso)
+
+
+def test_los_huecos_de_todos_a_trozos_que_se_tocan_tapan_la_hora(con_base):  # noqa: F811
+    async def caso(b: Base) -> None:
+        ahora, hora = await _hora_muda(b)
+        for s in SIMBOLOS:
+            await _hueco(b, s, hora - HORA, hora + mudo.CUBO)
+            await _hueco(b, s, hora + mudo.CUBO, hora + HORA)
         assert await mudo.vuelta(b.conn, ahora=ahora, symbols=SIMBOLOS) == {"bybit"}
-        assert await _mudos(b) == [(s, "bybit") for s in SIMBOLOS]
     con_base(caso)
 
 

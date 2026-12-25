@@ -354,7 +354,6 @@ DATOS = {  # clave de EDADES_MAX_S -> (lo que se planta, las salidas que la leen
 def _entradas() -> list[tuple[str, str]]:
     hz = db.healthz_required_max_ages()
     return ([("EDADES_MAX_S", k) for k in db.EDADES_MAX_S]
-            + [("AI_CONTEXT_HEARTBEAT_MAX_AGES", k) for k in db.AI_CONTEXT_HEARTBEAT_MAX_AGES]
             + [("HEARTBEAT_MAX_AGES", k) for k in db.HEARTBEAT_MAX_AGES if k in hz])
 
 
@@ -402,7 +401,8 @@ async def test_t14b_b_healthz_y_data_confidence_siguen_a_la_tabla(monkeypatch, h
             despues = await lee(salida, conn)
         if despues == antes:
             fallos.append(f"{tabla}[{clave}] -> {salida}: {antes!r} no cambia")
-    assert len(casos) == 24  # 11 entradas: 4 + 2 de las dos tablas de edades, 5 de HEARTBEAT_MAX_AGES en healthz
+    # 9 entradas: 4 de EDADES_MAX_S y 5 de HEARTBEAT_MAX_AGES; ws y scalp mueven ahora healthz y data_confidence (PAN4-N4)
+    assert len(casos) == 24
     assert not fallos, "\n".join(fallos)
 
 
@@ -493,7 +493,7 @@ async def test_t14b_c_las_cifras_no_cambian(monkeypatch, healthz, confianza):
     espia(ai_context)
     sano = dict.fromkeys(REQUERIDOS, 0.0)
     assert (await confianza(_Conn(sano, snapshot_lag=180.0, book_lag=30.0)))["status"] == "ok"
-    assert vistos == [{"ws": 180.0, "scalp": 180.0, "ingest": 420.0, "ingest:ohlcv_1m": 180.0,
+    assert vistos == [{"ws": 90.0, "scalp": 90.0, "ingest": 420.0, "ingest:ohlcv_1m": 180.0,
                        "ingest:metrics_5m": 420.0}]
     assert (await confianza(_Conn(sano, snapshot_lag=180.5, book_lag=30.0)))["status"] == "degraded"
     assert (await confianza(_Conn(sano, snapshot_lag=180.0, book_lag=30.5)))["status"] == "degraded"
@@ -559,8 +559,10 @@ COLECTORES = ("ingest", "ws_collector", "scalp_collector", "daily_agg", "orderfl
 @pytest.mark.parametrize("modulo", COLECTORES)
 def test_cada_colector_arranca_el_guardian_antes_del_pool_y_marca_progreso(modulo):
     fuente = (REPO / "app" / f"{modulo}.py").read_text()
+    assert "def guardian(" not in fuente, "una sola implementacion (C3)"
+    if modulo == "daily_agg":  # su orden manual (--acorta-retencion) coge el cerrojo por su cuenta y va antes: aqui se juzga el servicio
+        fuente = fuente[fuente.index("async def run("):]
     assert ".arranca()" in fuente, f"{modulo} no arranca el guardian"
     arranca = fuente.index(".arranca()")
     assert arranca < fuente.index("await acquire_service_lock(") < fuente.index("await create_pool(")
     assert ".progreso(" in fuente, f"{modulo} no marca progreso"
-    assert "def guardian(" not in fuente, "una sola implementacion (C3)"

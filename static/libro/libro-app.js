@@ -30,6 +30,7 @@ const RUTA_CINTA = '/api/orderflow/cinta';
 const RUTA_PERFIL = '/api/orderflow/perfil';
 const RUTA_HONDA = '/api/libro/honda';
 const RUTA_HUELLA = '/api/orderflow/footprint';
+const HUELLA_TOPE = 1500; // app/orderflow_lectura.py TOPE_VELAS
 const HUELLA_RETRASO_S = 10; // cuanto despues del borde de minuto se vuelve a pedir el footprint en vivo
 // LA CAPA HONDA EN VIVO (149 B r1): cada HONDA_CADA_S (en su rejilla, HONDA_RETRASO_S despues) se pide lo nuevo
 const HONDA_EN_VIVO = true;
@@ -93,12 +94,13 @@ async function carga() {
   // borde de minuto, SIEMPRE los dos (fuera de borde, o sin hasta, contesta 422): desde al borde por debajo, hasta al
   // de por encima; lo que cae fuera de la ventana del mapa no se pinta
   const q = { symbol: VISTA.activo, venues: venues.join(','), hasta: w.hasta };
-  const hDesde = isoZ(Math.floor(Date.parse(w.desde) / 60000) * 60000);
   const hHasta = isoZ(Math.ceil(Date.parse(w.hasta) / 60000) * 60000);
+  // (PAG-1 F4) sin pasar de lo que la ruta sirve de una vez (HUELLA_TOPE velas): con 3d daba 422 y no habia ninguna
+  const hDesde = isoZ(Math.max(Math.floor(Date.parse(w.desde) / 60000) * 60000, Date.parse(hHasta) - HUELLA_TOPE * 60000));
   // campana 150: las liquidaciones (las sueltas de /api/orderflow/indicadores), con la ventana y solo si estan encendidas
   const lw = VISTA.liq ? ventanaLiq(w) : null;
   const [sobre, honda, huella, liq] = await Promise.all([
-    pedir(RUTA_FOTOS, Object.assign({ desde: w.desde, paso: VISTA.paso, cada: w.cada }, q)),
+    pedir(RUTA_FOTOS, Object.assign({ desde: w.desde, paso: LIBRO_PASO[VISTA.activo], cada: w.cada }, q)), // PAG-1 F1: al paso guardado
     pedir(RUTA_HONDA, Object.assign({ desde: isoZ(Date.parse(w.desde) - HONDA_RANCIA_S * 1000) }, q)),
     pedir(RUTA_HUELLA, Object.assign({}, q, { desde: hDesde, hasta: hHasta, marco: '1m', paso: VISTA.paso, unidad: 'base' })),
     lw ? pedir(RUTA_LIQ, { symbol: VISTA.activo, desde: lw.desde, hasta: lw.hasta, marco: lw.marco }) : null,
@@ -111,11 +113,13 @@ async function carga() {
   } else {
     const asOf = Date.parse(sobre.datos.as_of);
     DESFASE = asOf - Date.now();
-    MODELO = { activo: VISTA.activo, familia: VISTA.familia, venues, N: venues.length, paso: sobre.datos.paso,
+    const fotos = agrupaFotos(sobre.datos, VISTA.paso);
+    MODELO = { activo: VISTA.activo, familia: VISTA.familia, venues, N: venues.length, paso: fotos.paso,
+               pasoFino: LIBRO_PASO[VISTA.activo],
                cada: w.cada, unidad: VISTA.unidad, desde: w.desde, hasta: w.hasta, asOfMs: asOf,
                fijo: !!VISTA.hasta, aviso: sobre.datos.aviso,
-               columnas: columnasDeFotos(sobre.datos, venues, w.columnas, asOf), ahora,
-               huella: huella.ok ? { desde: hDesde, hasta: hHasta, velas: huella.datos.velas || [] } : null,
+               columnas: columnasDeFotos(fotos, venues, w.columnas, asOf), ahora,
+               huella: huella.ok ? { desde: hDesde, hasta: hHasta, velas: fechaVelas(huella.datos) } : null,
                huellaUltimo: Date.parse(hHasta) - 60000,
                huellaFallo: huella.ok ? null : 'el footprint respondió ' + (huella.http || 'nada') };
     if (lw) MODELO.liq = modeloLiq(liq.ok ? liq.datos.sueltas : null, lw);
@@ -138,27 +142,50 @@ async function carga() {
   }));
 }
 
-/* Lo que la base no habia escrito al pedir la historia (su ultimo minuto, «sin escribir aun»): se pide UNA vez mas
- * cuando ya tiene que estar escrito, y sus columnas se sustituyen por las de la base. */
-function recuperaPendientes(mia) {
-  const pend = MODELO.columnas.filter((c) => c.estado === 'pendiente');
-  if (!pend.length) return;
+/* (PAG-1 F3) cada vela del footprint con la hora de SU respuesta: su estado se juzga contra ella (estadoVela). */
+function fechaVelas(d) {
+  const t = Date.parse(d.as_of);
+  return (d.velas || []).map((v) => Object.assign({ asOfMs: t }, v));
+}
+
+/* Lo que la base no habia escrito al pedir la historia (su ultimo minuto, «sin escribir aun») y lo que el vivo no vio
+ * (PAG-1 F8: los instantes que se salto o en los que no tenia ningun libro): se pide cuando ya tiene que estar escrito,
+ * y sus columnas se sustituyen por las de la base. Una vuelta a la vez, por trozos que caben en el tope de la ruta; si
+ * falla se vuelve a pedir, cada vez mas despacio (15, 30, 60... hasta 300 s), mientras siga en la ventana. Lo mismo si la base
+ * contesta que siguen sin escribir: el reloj de este ordenador va por delante (con el websocket nadie corrige DESFASE) y,
+ * sin esa pausa, se pedia cada segundo hasta que la hora de verdad lo alcanzara. */
+function recuperaPendientes(mia, fallos) {
+  if (VIVO.recupera && VIVO.recupera === mia) return;
+  const todas = MODELO.columnas.filter((c) => c.estado === 'pendiente');
+  if (!todas.length) return;
+  const trozo = Math.max(1, Math.floor(LIBRO_TOPE_FOTOS / MODELO.venues.length)) * MODELO.cada * 1000;
+  const pend = todas.filter((c) => c.ts - todas[0].ts < trozo);
+  VIVO.recupera = mia;
   const desde = pend[0].ts;
   const hasta = pend[pend.length - 1].ts + MODELO.cada * 1000;
   const espera = Math.floor((hasta - 1) / 60000) * 60000 + 60000 + (LIBRO_ESCRITO_S + 3) * 1000 - ahora();
+  const sigue = (n) => {
+    VIVO.recupera = null;
+    recuperaPendientes(mia, n);
+  };
   setTimeout(async () => {
     if (mia !== CARGA || !MODELO) return;
     const sobre = await pedir(RUTA_FOTOS, { symbol: MODELO.activo, venues: MODELO.venues.join(','), desde: isoZ(desde),
-                                            hasta: isoZ(hasta), paso: MODELO.paso, cada: MODELO.cada });
+                                            hasta: isoZ(hasta), paso: MODELO.pasoFino || MODELO.paso, cada: MODELO.cada });
     apuntar(sobre);
-    if (mia !== CARGA || !MODELO || !sobre.ok) return;
+    if (mia !== CARGA || !MODELO) return;
+    if (!sobre.ok) {
+      sigue((fallos || 0) + 1);
+      return;
+    }
     const inst = pend.map((c) => c.ts);
-    const nuevas = new Map(columnasDeFotos(sobre.datos, MODELO.venues, inst, Date.parse(sobre.datos.as_of))
+    const nuevas = new Map(columnasDeFotos(agrupaFotos(sobre.datos, MODELO.paso), MODELO.venues, inst, Date.parse(sobre.datos.as_of))
       .map((c) => [c.ts, c]));
     MODELO.columnas = MODELO.columnas.map((c) => nuevas.get(c.ts) || c);
     if (HONDA_EN_VIVO && MODELO.honda && MODELO.honda.pinta) MODELO.honda = rejuntaHonda(desde);
     EL_MAPA.actualiza();
-  }, Math.max(1000, espera));
+    sigue([...nuevas.values()].some((c) => c.estado === 'pendiente') ? (fallos || 0) + 1 : 0);
+  }, Math.max(1000, espera, fallos ? Math.min(300, 15 * 2 ** (fallos - 1)) * 1000 : 0));
 }
 
 /* ------------------------------------------------------------------ el vivo */
@@ -293,21 +320,25 @@ function programaColumna() {
     const tope = 2 * Math.ceil((LIBRO_VENTANAS[VISTA.ventana] * 60) / MODELO.cada);
     const tl = Math.max(t, Math.floor(ahora() / c) * c); // (libro r1, M1) el instante de rejilla en que SE LEE el libro
     if (!ultima || tl > ultima.ts) {
-      // lo que un despertar tardio se salto entra como HUECO: el indice (xDe) y el tiempo (xT) vuelven a coincidir
+      // lo que un despertar tardio se salto (o cruzo mientras viajaba la primera carga) entra en su sitio -el indice (xDe)
+      // y el tiempo (xT) vuelven a coincidir- como PENDIENTE: que la pagina no lo viera no dice que nadie lo escuchara
+      // (PAG-1 F8). Lo dice la base, a la que se le pide; lo mismo si en este instante no habia ningun libro vivo
       const x0 = ultima ? Math.max(ultima.ts + c, tl - tope * c) : tl;
-      for (let x = x0; x < tl; x += c) MODELO.columnas.push({ ts: x, estado: 'hueco', origen: 'vivo', suma: null, libros: [] });
-      MODELO.columnas.push({ ts: tl, estado: suma ? 'foto' : 'hueco', origen: 'vivo', suma, libros: vivos });
+      for (let x = x0; x < tl; x += c) MODELO.columnas.push({ ts: x, estado: 'pendiente', origen: 'vivo', suma: null, libros: [] });
+      MODELO.columnas.push({ ts: tl, estado: suma ? 'foto' : 'pendiente', origen: 'vivo', suma, libros: vivos });
       const sobra = MODELO.columnas.length - tope;
       if (sobra > 0) MODELO.columnas.splice(0, sobra);
       if (HONDA_EN_VIVO && MODELO.honda && MODELO.honda.pinta) MODELO.honda = rejuntaHonda(x0);
       EL_MAPA.actualiza();
+      recuperaPendientes(CARGA);
     }
     programaColumna();
   }, Math.max(0, t - ahora()));
 }
 
 /* EL FOOTPRINT EN VIVO (149 B r1): cada minuto CERRADO se vuelve a pedir, desde el ultimo minuto pedido (el que estaba
- * en curso, o el primero que fallo) hasta el borde de minuto siguiente; sus velas sustituyen a las que tenia de ese
+ * en curso, o el primero que fallo) y al menos los TRES ultimos (PAG-1 F3: el colector escribe a los 10 s y corrige a los
+ * 70: leido una sola vez, un minuto entero se quedaba a medias) hasta el borde de minuto siguiente; sus velas sustituyen a las que tenia de ese
  * desde en adelante, y las de antes de la primera columna del mapa se tiran: el volumen de debajo y el perfil de lo
  * negociado siguen al mapa. Cada respuesta procesada se cuenta en `recibidos.huella`. */
 function programaHuella() {
@@ -320,14 +351,16 @@ function programaHuella() {
 
 async function lateHuella(mia, t) {
   if (!MODELO || MODELO.fijo || window.LIBRO_HITOS.congelado) return;
-  const desde = Math.min(MODELO.huellaUltimo, t - 60000);
   const hasta = t + 60000;
+  // sin pasar de las 1500 velas de la ruta (HUELLA_TOPE): una pestana dormida 25 h pedia de mas, y ya siempre (PAG-1)
+  const desde = Math.max(Math.min(MODELO.huellaUltimo, t - 180000), hasta - 1500 * 60000);
   const sobre = await pedir(RUTA_HUELLA, { symbol: MODELO.activo, venues: MODELO.venues.join(','), desde: isoZ(desde),
                                           hasta: isoZ(hasta), marco: '1m', paso: MODELO.paso, unidad: 'base' });
   apuntar(sobre);
   if (MODELO && MODELO.liq) await lateLiq(mia, desde, hasta);
   if (mia !== CARGA || !MODELO || window.LIBRO_HITOS.congelado) return;
   window.LIBRO_HITOS.recibidos.huella += 1;
+  if (t < MODELO.huellaUltimo) return; // una respuesta que llega despues de otra mas nueva
   if (!sobre.ok) {
     MODELO.huellaFallo = 'el footprint respondió ' + (sobre.http || 'nada');
     EL_MAPA.actualiza(); // (libro r1, M2) el aviso se pinta aunque quede la huella de antes
@@ -338,8 +371,10 @@ async function lateHuella(mia, t) {
     const ts = Date.parse(v.ts);
     return ts < desde && ts >= primera;
   }) : [];
-  MODELO.huella = { desde: isoZ(Math.max(primera, MODELO.huella ? Date.parse(MODELO.huella.desde) : desde)),
-                    hasta: isoZ(hasta), velas: viejas.concat(sobre.datos.velas || []) };
+  const sigue = MODELO.huella && Date.parse(MODELO.huella.hasta) >= desde; // sin un tramo sin pedir en medio
+  MODELO.huella = { desde: isoZ(Math.max(primera, sigue ? Date.parse(MODELO.huella.desde) : desde)),
+                    hasta: isoZ(hasta), velas: viejas.concat((sobre.datos.velas || [])
+                      .map((v) => Object.assign({ asOfMs: Date.parse(sobre.datos.as_of) }, v))) };
   MODELO.huellaUltimo = t;
   MODELO.huellaFallo = null;
   EL_MAPA.actualiza();
@@ -347,7 +382,9 @@ async function lateHuella(mia, t) {
 
 /* LAS LIQUIDACIONES (campana 150). La ventana de la ruta, en borde de su marco (1m si cabe en TOPE_VELAS, si no 5m:
  * el marco solo cambia las series, no las sueltas); en vivo, cada minuto, el tramo nuevo con el footprint (no hay gesto
- * que pida). Lo que la ruta no cubre va en sinDato (flujo-liq.js) y lo dice la ficha. */
+ * que pida). Lo que la ruta no cubre va en sinDato (flujo-liq.js) y lo dice la ficha.
+ * (PAG-1 F4) `pide` es la UNICA marca de lo que falta por pedir: el primer instante que ninguna respuesta ha cubierto. Un
+ * tramo que fallo sigue SIN DATO y se vuelve a pedir, entero, con el siguiente latido, hasta que una respuesta lo cubra. */
 const RUTA_LIQ = '/api/orderflow/indicadores';
 
 function ventanaLiq(w) {
@@ -362,29 +399,38 @@ function modeloLiq(sueltas, lw) {
   const a = Date.parse(lw.desde);
   const b = Date.parse(lw.hasta);
   const [eventos, sinPrecio] = parteLiq(sobreUmbralLiq(eventosLiq(sueltas)));
-  return { sueltas, desde: lw.desde, hasta: lw.hasta, eventos, sinPrecio,
+  return { sueltas, desde: lw.desde, hasta: lw.hasta, eventos, sinPrecio, pide: sueltas ? b - 60000 : a,
            sinDato: sinDatoLiq(sueltas, a, b), cascadas: cascadasLiq(eventosLiq(sueltas), sueltas && sueltas.cascada) };
 }
 
-async function lateLiq(mia, desde, hasta) {
-  const sobre = await pedir(RUTA_LIQ, { symbol: MODELO.activo, desde: isoZ(desde), hasta: isoZ(hasta), marco: '1m' });
+async function lateLiq(mia, desdeHuella, hastaHuella) {
+  let desde = Math.min(desdeHuella, MODELO.liq.pide);
+  let hasta = hastaHuella;
+  let marco = '1m';
+  if (hasta - desde > 1440 * 60000) {
+    // el marco no cambia las sueltas: con 5m caben 5 dias; mas atras, sin dato (y lo dice)
+    const w = ventanaLiq({ desde: isoZ(Math.max(desde, hasta - 7000 * 60000)), hasta: isoZ(hasta) });
+    [desde, hasta, marco] = [Date.parse(w.desde), Date.parse(w.hasta), w.marco];
+  }
+  const turno = MODELO.turnoLiq = (MODELO.turnoLiq || 0) + 1;
+  const sobre = await pedir(RUTA_LIQ, { symbol: MODELO.activo, desde: isoZ(desde), hasta: isoZ(hasta), marco });
   apuntar(sobre);
   if (mia !== CARGA || !MODELO || !MODELO.liq || window.LIBRO_HITOS.congelado) return;
-  const v = MODELO.liq.sueltas;
+  if (turno < (MODELO.turnoLiqVale || 0)) return; // llega despues de otra que se pidio mas tarde y cubria lo mismo
+  const L = MODELO.liq;
   const n = sobre.ok ? sobre.datos.sueltas : null;
-  if (!v || !n) {
-    // sin lo viejo o sin lo nuevo: lo que falte lo dice sinDato (el tramo nuevo, «la ruta no trajo»)
-    const sin = MODELO.liq.sinDato.concat(n ? [] : [{ desde, hasta, motivo: 'la ruta no trajo las liquidaciones' }]);
-    MODELO.liq = Object.assign({}, MODELO.liq, { hasta: isoZ(hasta), sinDato: sin });
+  const fin = Math.max(hasta, Date.parse(L.hasta));
+  if (!n) {
+    const sin = [{ desde, hasta, motivo: 'la ruta no trajo las liquidaciones' }];
+    MODELO.liq = Object.assign({}, L, { hasta: isoZ(fin), pide: Math.min(L.pide, desde), sinDato: juntaSinDato(L.sinDato, sin, desde, hasta) });
     // las cascadas que la pagina ya tenia siguen; las del tramo nuevo no se saben y el tramo lo dice sinDato
     return;
   }
-  const junta = Object.assign({}, v, {
-    eventos: v.eventos.filter((e) => Date.parse(e.ts) < desde).concat(n.eventos),
-    truncada: v.truncada || n.truncada,
-    huecos: v.huecos.concat(n.huecos.filter((h) => !v.huecos.some((x) => JSON.stringify(x) === JSON.stringify(h)))),
-  });
-  MODELO.liq = modeloLiq(junta, { desde: MODELO.liq.desde, hasta: isoZ(hasta) });
+  MODELO.turnoLiqVale = turno;
+  // lo que quede sin pedir entre lo que habia y este tramo (una pestana dormida mas de 5 dias) sigue sin dato
+  const medio = Date.parse(L.hasta) < desde ? [{ desde: Date.parse(L.hasta), hasta: desde, motivo: 'no se pidió: fuera del tope de la ruta' }] : [];
+  MODELO.liq = Object.assign(modeloLiq(L.sueltas ? juntaSueltas(L.sueltas, n, desde, hasta) : n, { desde: L.desde, hasta: isoZ(fin) }),
+                             { sinDato: juntaSinDato(L.sinDato.concat(medio), sinDatoLiq(n, desde, hasta), desde, hasta) });
 }
 
 /* LA CAPA HONDA EN VIVO (149 B r1). Las fotos recibidas se guardan por venue|ts (la ultima respuesta manda); al llegar
@@ -498,7 +544,10 @@ async function lateSesion(mia) {
   if (mia !== CARGA || window.LIBRO_HITOS.congelado) return;
   window.LIBRO_HITOS.recibidos.perfil += 1;
   if (sobre.ok) {
-    CINTA.perfil = { dia, niveles: sobre.datos.niveles || [] };
+    // (PAG-1 F11) lo que le falta al dia, con el margen con que se escribe el ultimo minuto; entero, nada que decir
+    const c = sobre.datos.cobertura;
+    const faltan = minutosPerdidos(c, Date.parse(dia + 'T00:00:00Z'), t, Date.parse(sobre.datos.as_of) || ahora());
+    CINTA.perfil = Object.assign({ dia, niveles: sobre.datos.niveles || [] }, faltan ? { faltan, esperados: c.minutos_esperados } : {});
     CINTA.perfilFallo = null;
   } else {
     CINTA.perfilFallo = 'HTTP ' + sobre.http;
@@ -518,6 +567,7 @@ function paraVivo() {
   if (VIVO.tic !== null) clearInterval(VIVO.tic);
   VIVO.reintento = VIVO.columna = VIVO.huella = VIVO.honda = VIVO.tic = null;
   VIVO.pidiendoHonda = false;
+  VIVO.recupera = null;
   if (VIVO.ws) {
     const ws = VIVO.ws;
     VIVO.ws = null;
@@ -618,6 +668,10 @@ function pintaEstado(pidiendo) {
   if (VIVO.fallo && !VISTA.hasta) {
     linea(noSe('error', 'vivo: HTTP ' + VIVO.fallo.http + ' · ' + (VIVO.fallo.motivo || '')))
       .setAttribute('data-estado', 'error');
+  }
+  if (CINTA.perfilFallo && !VISTA.hasta) {
+    linea(noSe('error', 'máximo y mínimo de la sesión: el perfil respondió ' + CINTA.perfilFallo
+      + (CINTA.perfil ? ' (se ve el de antes)' : ''))).setAttribute('data-estado', 'error');
   }
   if (MODELO && !MODELO.columnas.some((c) => c.estado === 'foto')) {
     linea(noSe('nulo', 'la ventana no tiene ni una foto de esta familia: no hay libro que pintar'))

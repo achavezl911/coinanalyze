@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 import asyncpg
 
-from app import conexiones
+from app import conexiones, minuto_entero
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
 from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import (
@@ -73,7 +73,8 @@ def latest_closed_session_date(now_utc: datetime | None = None) -> date:
 # session_bounds() y por fuente; 0 sigue significando una medicion cuyo neto fue cero.
 # Que se cuenta depende de la fuente: velas, OI y funding, sus filas; el flujo 2v (spot y
 # futuros), los SEGUNDOS escuchados (covered_seconds), porque un minuto a medias tambien
-# deja su fila. El umbral es el mismo, 95 %.
+# deja su fila. El umbral es el mismo, 95 %. CAP-6: en el flujo 2v falta solo el segundo que no oyo
+# ninguna de las dos capturas; el que perdio el colector y orderflow tiene entero sale de el.
 SESSION_MIN_COVERAGE_RATIO = 0.95
 SESSION_COVERAGE_VERSION = 2
 DAILY_VERDICT_SNAPSHOT_VERSION = 1
@@ -81,26 +82,34 @@ LIQUIDATION_COVERAGE_VERSION = 1
 # UNA ETIQUETA, UNA REGLA. v5 (2026-12-22) lee distinto que v4 en scalp_logic: niveles y velas con un solo corte
 # exacto; delta anulado por una perdida declarada, cubos de 5 s cerrados y absorcion neutral que no confirma ni
 # contradice; fuerza relativa con k+1 cierres y juzgada sin redondear; ni un empate de pivotes ni una ausencia cuentan
-# como lectura medida. Ninguna fila v4 se recalcula ni se re-etiqueta. AL SUBIRLA OTRA VEZ: la lista Y la pareja con el
-# regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check (sql/schema.sql); con la lista sola la base
-# rechaza la fila y el ciclo diario se para.
-DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v5"
-DAILY_VERDICT_LOGIC_VERSION_ANTERIOR = "daily-verdict-v4"
+# como lectura medida. v6 (2026-12-24) son tres reglas nuevas en una etiqueta, porque ninguna habia llegado a produccion. Dos de PAN-1:
+# la estructura de 1d y 3d sale de barras de sesiones con su maximo y su minimo, y la que el cierre ya rompio no vota; y el funding vota
+# SHORT solo por encima de la tasa base. Una de PAN-2: el montaje guardado (setup_id, setup_state, setup_confidence) juzga el cambio de
+# interes abierto de 24 h en MONEDAS, sin el precio. Y de TAB-1: la racha y la pendiente se cortan en la fecha que no esta, un dato ausente
+# no es una condicion que no se cumple, y una meseta es un giro. Ninguna fila anterior se recalcula ni se re-etiqueta.
+# AL SUBIRLA OTRA VEZ: la lista Y la pareja con el regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check
+# (sql/schema.sql); con la lista sola la base rechaza la fila y el ciclo diario se para. v6 esta en las dos desde
+# CAB-1, y solo con el regimen 3 (PAN1-N1, PAN2-N2): con el 2, o con una nota sin decir su regimen, la base rechaza la fila.
+DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v6"
+DAILY_VERDICT_LOGIC_VERSION_ANTERIOR = "daily-verdict-v5"
 DAILY_VERDICT_OUTCOME_VERSION = 1
 DAILY_VERDICT_OUTCOME_HORIZONS = (7, 14)
 # De que versiones se siguen escribiendo los resultados pendientes. Un veredicto v4 vence a +7 y +14 sesiones, cuando la
 # version en vigor ya es otra: mirando solo la vigente, los que faltaban al subir a v5 no se escribirian nunca. El
 # resultado cuelga de su snapshot_id y lleva por tanto la version de SU veredicto. Al subir la version se SUMA aqui.
-DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS = ("daily-verdict-v4", "daily-verdict-v5")
+DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS = (
+    "daily-verdict-v4", DAILY_VERDICT_LOGIC_VERSION_ANTERIOR, DAILY_VERDICT_LOGIC_VERSION)
 
 
 def versiones_de_veredicto(pedida: str | None = None) -> list[str]:
-    """Que versiones sirve un lector, por orden: la pedida sola; sin pedir ninguna, la vigente y luego la anterior.
+    """Que versiones sirve un lector, por orden: la pedida sola; sin pedir ninguna, la vigente y luego las anteriores.
 
-    La anterior solo RELLENA: entra mientras la vigente tenga menos sesiones que las pedidas (el LIMIT de la consulta
-    va detras de este orden). Son dos reglas distintas: cada fila lleva su logic_version y ninguna tasa junta las dos.
+    Las anteriores solo RELLENAN: entran mientras la vigente tenga menos sesiones que las pedidas (el LIMIT de la consulta
+    va detras de este orden). Van todas las que aun reciben resultados y no solo la de antes: v5 duro dos sesiones, y con
+    ella sola el panel perdia de golpe las de v4. Son reglas distintas: cada fila lleva su logic_version y ninguna tasa
+    las junta.
     """
-    return [pedida] if pedida is not None else [DAILY_VERDICT_LOGIC_VERSION, DAILY_VERDICT_LOGIC_VERSION_ANTERIOR]
+    return [pedida] if pedida is not None else list(reversed(DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS))
 
 
 def sesiones_por_version(filas: list[dict[str, Any]], versiones: list[str]) -> dict[str, int]:
@@ -126,10 +135,40 @@ def vela_de_cierre(session_date_value: date) -> datetime:
     return session_bounds(session_date_value)[1] - timedelta(minutes=1)
 
 
+def _flujo_de_futuros(podado: str | None = None) -> str:
+    """Los minutos de futuros de una sesion: $1 el simbolo de la tabla, $2 el de orderflow, [$3, $4) la sesion."""
+    return minuto_entero.suma_de_sesion("fut2v", """
+  SELECT ts, exchange, buy_vol_usd AS compra, sell_vol_usd AS venta, LEAST(COALESCE(covered_seconds, 0), 60) AS seg
+  FROM futures_trades_agg
+  WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts < $4 AND (exchange <> 'combined' OR venue_count=2)
+""", "$2", minuto_entero.FUTUROS, "$3", "$4", podado)
+
+
+def _institucional(activo: str, ini: str, fin: str) -> str:
+    """El institucional del contado de una sesion y sobre cuantos minutos se sumo. `podado`: la retencion ya paso por su principio."""
+    return f"""inst AS (
+  SELECT
+    SUM(inst_buy_usd - inst_sell_usd) AS inst_delta,
+    COUNT(*)::int AS minutes,
+    {segundos_cubiertos_sql()}::int AS seconds,
+    NOT EXISTS (SELECT 1 FROM spot_trades_agg WHERE symbol={activo} AND exchange='combined' AND venue_count=2 AND interval='1min'
+                   AND ts < {ini}) AS podado
+  FROM spot_trades_agg
+  WHERE symbol={activo} AND exchange='combined' AND venue_count=2 AND interval='1min'
+    AND ts >= {ini} AND ts < {fin}
+)"""
+
+
 def _consulta_sesion() -> str:
     # En una funcion y no en una constante f-string: el generador de ARQUITECTURA/ solo ve
     # las lecturas de una f-string si esta dentro de una funcion.
-    cubiertos = segundos_cubiertos_sql()
+    # CAP-6: los dos flujos de dos mercados se suman minuto a minuto con las dos capturas (minuto_entero.suma_de_sesion). El
+    # institucional del contado sale solo de nuestras filas: orderflow no reparte por tamano con ese umbral.
+    contado = minuto_entero.suma_de_sesion("spot", """
+  SELECT ts, exchange, buy_vol_usd AS compra, sell_vol_usd AS venta, LEAST(COALESCE(covered_seconds, 0), 60) AS seg
+  FROM spot_trades_agg
+  WHERE symbol=$2 AND interval='1min' AND ts >= $3 AND ts < $4 AND (exchange <> 'combined' OR venue_count=2)
+""", "$2", minuto_entero.CONTADO, "$3", "$4")
     return f"""
 WITH fut AS (
   SELECT
@@ -144,27 +183,22 @@ WITH fut AS (
   FROM ohlcv
   WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts < $4
 ),
+{_flujo_de_futuros()},
+{contado},
 fut2v AS (
-  SELECT
-    SUM(buy_vol_usd - sell_vol_usd) AS cvd_fut_2v,
-    COUNT(*)::int AS minutes,
-    {cubiertos}::int AS seconds
-  FROM futures_trades_agg
-  WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
-    AND ts >= $3 AND ts < $4
+  SELECT SUM(compra - venta ORDER BY ts) AS cvd_fut_2v, COUNT(*)::int AS minutes, COALESCE(SUM(seg), 0)::int AS seconds,
+         COUNT(*) FILTER (WHERE de_orderflow)::int AS de_orderflow
+  FROM fut2v_minutos
 ),
 spot AS (
-  SELECT
-    -- Ausencia de filas = NULL. COALESCE(...,0) fabricaba una sesion spot neutral.
-    SUM(buy_vol_usd - sell_vol_usd) AS cvd_spot,
-    SUM(inst_buy_usd - inst_sell_usd) AS inst_delta,
-    COUNT(*)::int AS minutes,
-    {cubiertos}::int AS seconds
-  FROM spot_trades_agg
-  WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min'
-    AND ts >= $3 AND ts < $4
+  -- Ausencia de filas = NULL. COALESCE(...,0) fabricaba una sesion spot neutral.
+  SELECT SUM(compra - venta ORDER BY ts) AS cvd_spot, COUNT(*)::int AS minutes, COALESCE(SUM(seg), 0)::int AS seconds
+  FROM spot_minutos
 ),
+{_institucional("$2", "$3", "$4")},
 oi AS (
+  -- REV4-N5: el OI y el funding, solo con las marcas en punto de su rejilla de 5 min. Una muestra a 12:01 no es la de las 12:00 ni la de
+  -- las 12:05: contada, tapaba a una que faltaba y daba por cubierta una sesion que no llegaba al 95 %.
   SELECT
     (array_agg(oi_open ORDER BY ts ASC))[1] AS oi_open,
     (array_agg(oi_close ORDER BY ts DESC))[1] AS oi_close,
@@ -172,7 +206,7 @@ oi AS (
     MIN(oi_low) AS oi_low,
     COUNT(*)::int AS samples
   FROM open_interest
-  WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4
+  WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4 AND ts = date_bin('5 minutes', ts, 'epoch')
 ),
 liq AS (
   -- Feed de eventos: no hay COALESCE. Cero no se deduce de ausencia de eventos persistidos.
@@ -183,21 +217,75 @@ liq AS (
 fr AS (
   SELECT AVG(fr_close) AS fr_avg, COUNT(*)::int AS samples
   FROM funding_rate
-  WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4
+  WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4 AND ts = date_bin('5 minutes', ts, 'epoch')
 )
 SELECT fut.cvd_fut, fut.price_open, fut.price_close, fut.samples,
        fut.price_high, fut.price_low, fut.volume_usd, fut.tx_count,
-       fut2v.cvd_fut_2v, fut2v.minutes AS fut_2v_minutes, fut2v.seconds AS fut_2v_seconds,
-       spot.cvd_spot, spot.inst_delta, spot.minutes AS spot_2v_minutes,
-       spot.seconds AS spot_2v_seconds,
+       fut2v.cvd_fut_2v, fut2v.minutes AS fut_2v_minutes, fut2v.seconds AS fut_2v_seconds, fut2v.de_orderflow AS fut_2v_de_orderflow,
+       spot.cvd_spot, spot.minutes AS spot_2v_minutes, spot.seconds AS spot_2v_seconds,
+       inst.inst_delta, inst.minutes AS inst_minutes, inst.seconds AS inst_seconds, inst.podado AS inst_podado,
        oi.oi_open, oi.oi_close, oi.oi_high, oi.oi_low, oi.samples AS oi_5m_samples,
        liq.long_liq, liq.short_liq,
        fr.fr_avg, fr.samples AS funding_5m_samples
-FROM fut CROSS JOIN fut2v CROSS JOIN spot CROSS JOIN oi CROSS JOIN liq CROSS JOIN fr
+FROM fut CROSS JOIN fut2v CROSS JOIN spot CROSS JOIN inst CROSS JOIN oi CROSS JOIN liq CROSS JOIN fr
 """
 
 
 SESSION_QUERY = _consulta_sesion()
+
+
+def _consulta_flujo() -> str:
+    # CAP-6: la misma suma, contada para el pasado (scripts/sesiones_repone.py --flujo). $5: hasta donde la poda se llevo ya las
+    # filas de cobertura de 60 s.
+    return f"""
+WITH {_flujo_de_futuros("$5::timestamptz")}
+SELECT SUM(compra - venta ORDER BY ts) AS cvd, COUNT(*)::int AS minutos, COALESCE(SUM(seg), 0)::int AS segundos,
+       COUNT(*) FILTER (WHERE de_orderflow)::int AS de_orderflow,
+       COALESCE(array_agg(ts ORDER BY ts) FILTER (WHERE seg = 60), ARRAY[]::timestamptz[]) AS enteros
+  FROM fut2v_minutos
+"""
+
+
+FLUJO_SQL = _consulta_flujo()
+# Las cifras de una sesion que salen de futures_trades_agg. cvd_diff_2v_usd es GENERATED: va sola.
+FLUJO_DE_SESION = ("cvd_fut_2v_usd", "cvd_fut_2v_minutes")
+
+
+async def flujo_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date, podado: datetime) -> dict[str, Any]:
+    """El flujo de futuros de dos mercados de una sesion como lo suma compute_session, sin escribir nada: `cvd` (None si la cobertura no
+    llega), `minutos`, `de_orderflow` (cuantos salen de el), y `sin`, los minutos que ninguna de las dos capturas tiene enteros."""
+    start, end = session_bounds(session_date_value)
+    esperados = _expected_session_samples(start, end, 60)
+    f = await conn.fetchrow(FLUJO_SQL, symbol, WS_SYMBOL_MAP[symbol], start, end, podado)
+    enteros = set(f["enteros"])
+    return {"cvd": f["cvd"] if _coverage_complete(f["segundos"], esperados * 60) else None, "minutos": f["minutos"],
+            "segundos": f["segundos"], "de_orderflow": f["de_orderflow"],
+            "sin": [t for i in range(esperados) if (t := start + i * timedelta(minutes=1)) not in enteros]}
+
+
+def _consulta_institucional() -> str:
+    return f"""
+WITH {_institucional("$1", "$2", "$3")}
+SELECT inst_delta, minutes, seconds, podado FROM inst
+"""
+
+
+INSTITUCIONAL_SQL = _consulta_institucional()
+
+
+async def institucional_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date) -> dict[str, Any]:
+    """El institucional de una sesion como lo suma compute_session, sin escribir nada: `inst` (None si la cobertura no llega), `minutos`
+    y `podado`, si la retencion ya paso por su principio."""
+    start, end = session_bounds(session_date_value)
+    f = await conn.fetchrow(INSTITUCIONAL_SQL, WS_SYMBOL_MAP[symbol], start, end)
+    completa = _coverage_complete(f["seconds"], _expected_session_samples(start, end, 60) * 60)
+    return {"inst": f["inst_delta"] if completa else None, "minutos": f["minutes"], "podado": f["podado"]}
+
+
+async def futuros_podados(conn: asyncpg.Connection, symbol: str, inicio: datetime) -> bool:
+    """Si la retencion ya paso por el principio de esa sesion: futures_trades_agg no guarda nada de antes de `inicio`."""
+    return not await conn.fetchval("""SELECT EXISTS (SELECT 1 FROM futures_trades_agg
+        WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min' AND ts < $2)""", symbol, inicio)
 
 
 PRIMERA_LIQ_SQL = """
@@ -261,8 +349,9 @@ async def compute_session(
     funding_samples = int(row["funding_5m_samples"] or 0)
 
     complete_futures = _coverage_complete(futures_minutes, expected_minutes)
-    # El flujo 2v se acredita por segundos escuchados; sus filas se guardan aparte, como cuenta.
+    # El flujo 2v se acredita por los segundos que oyo alguna de las dos capturas; sus minutos se guardan aparte, como cuenta.
     complete_spot = _coverage_complete(int(row["spot_2v_seconds"] or 0), expected_minutes * 60)
+    complete_inst = _coverage_complete(int(row["inst_seconds"] or 0), expected_minutes * 60)
     complete_futures_2v = _coverage_complete(int(row["fut_2v_seconds"] or 0), expected_minutes * 60)
     complete_oi = _coverage_complete(oi_samples, expected_5m)
     complete_funding = _coverage_complete(funding_samples, expected_5m)
@@ -285,8 +374,14 @@ async def compute_session(
     tx_count = int(row["tx_count"]) if complete_futures and row["tx_count"] is not None else None
 
     cvd_spot = row["cvd_spot"] if complete_spot else None
-    inst_delta = row["inst_delta"] if complete_spot else None
+    inst_delta = row["inst_delta"] if complete_inst else None
     cvd_fut_2v = row["cvd_fut_2v"] if complete_futures_2v else None
+    # CAP-6: con sus filas ya podadas la suma sale de orderflow, y puede acertar menos que la que se hizo con las dos capturas. Una sesion
+    # que aun se rehace por otro dato se queda con la suya; la cambia, si la vela dice que mejora, coin-op repone-sesiones --flujo.
+    if row["fut_2v_de_orderflow"] and await futuros_podados(conn, symbol, start) and (suya := await conn.fetchrow(
+            "SELECT cvd_fut_2v_usd, cvd_fut_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2 "
+            "AND session_coverage_version IN (1,2) AND cvd_fut_2v_usd IS NOT NULL", symbol, session_date_value)):
+        cvd_fut_2v, futures_2v_minutes = suya
 
     oi_open = row["oi_open"] if complete_oi else None
     oi_close = row["oi_close"] if complete_oi else None
@@ -310,10 +405,10 @@ async def compute_session(
           session_coverage_version,session_expected_minutes,futures_ohlcv_minutes,
           spot_2v_minutes,session_expected_5m_samples,oi_5m_samples,funding_5m_samples,
           liquidation_coverage_version,liquidation_observed_at,
-          liquidation_source_start_at,liquidation_source_cutoff_at,created_at,updated_at
+          liquidation_source_start_at,liquidation_source_cutoff_at,inst_2v_minutes,created_at,updated_at
         ) VALUES(
           $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-          $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,clock_timestamp(),clock_timestamp()
+          $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,clock_timestamp(),clock_timestamp()
         )
         ON CONFLICT(symbol,session_date) DO UPDATE SET
           -- Si la fila previa es legacy/unverified, EXCLUDED (incluso NULL) manda. Solo una
@@ -323,7 +418,9 @@ async def compute_session(
           -- MENOS filas que las guardadas manda lo guardado; con las mismas (un minuto corregido)
           -- o mas, lo nuevo. Una cuenta guardada NULL (solo cabe en legacy) vale 0.
           -- Los dos cierres (price_close, oi_close) quedan fuera: la purga borra por el principio
-          -- y su fila es la ultima; ademas price_close tiene que seguir a la vela del cierre firme.
+          -- y su fila es la ultima; ademas price_close tiene que seguir a la vela del cierre firme. REV4-N2: si el cierre
+          -- que entra con menos filas es otro, el maximo y el minimo guardados se ensanchan con los de ahora: sin eso el
+          -- cierre podia quedar fuera del recorrido de su propia sesion. GREATEST y LEAST no cuentan los NULL.
           cvd_spot_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.spot_2v_minutes<daily_session_agg.spot_2v_minutes
             THEN COALESCE(daily_session_agg.cvd_spot_usd,EXCLUDED.cvd_spot_usd)
@@ -336,8 +433,13 @@ async def compute_session(
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.cvd_fut_usd,daily_session_agg.cvd_fut_usd)
             ELSE EXCLUDED.cvd_fut_usd END,
+          -- CAP-6: los minutos del institucional son los de nuestras filas, que pueden ser menos que los del CVD. REV4-N1: por eso
+          -- lleva su cuenta, y se compara con ella. NULL es una fila de antes de guardarla: si la retencion no paso aun por el
+          -- principio de la sesion ($33), lo de ahora no puede tener menos minutos que entonces y manda; si paso, no se sabe
+          -- cuantos eran, y la cifra guardada solo la cambia quien llegue a los del CVD, que nunca son menos.
           inst_delta_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-              AND EXCLUDED.spot_2v_minutes<daily_session_agg.spot_2v_minutes
+              AND EXCLUDED.inst_2v_minutes<COALESCE(daily_session_agg.inst_2v_minutes,
+                CASE WHEN $33::boolean THEN daily_session_agg.spot_2v_minutes END)
             THEN COALESCE(daily_session_agg.inst_delta_usd,EXCLUDED.inst_delta_usd)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.inst_delta_usd,daily_session_agg.inst_delta_usd)
@@ -379,13 +481,15 @@ async def compute_session(
             ELSE EXCLUDED.volume_usd END,
           price_high=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
-            THEN COALESCE(daily_session_agg.price_high,EXCLUDED.price_high)
+            THEN GREATEST(COALESCE(daily_session_agg.price_high,EXCLUDED.price_high),
+              CASE WHEN EXCLUDED.price_close IS DISTINCT FROM daily_session_agg.price_close THEN EXCLUDED.price_high END)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.price_high,daily_session_agg.price_high)
             ELSE EXCLUDED.price_high END,
           price_low=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
-            THEN COALESCE(daily_session_agg.price_low,EXCLUDED.price_low)
+            THEN LEAST(COALESCE(daily_session_agg.price_low,EXCLUDED.price_low),
+              CASE WHEN EXCLUDED.price_close IS DISTINCT FROM daily_session_agg.price_close THEN EXCLUDED.price_low END)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.price_low,daily_session_agg.price_low)
             ELSE EXCLUDED.price_low END,
@@ -400,19 +504,22 @@ async def compute_session(
             THEN daily_session_agg.short_liq_usd ELSE EXCLUDED.short_liq_usd END,
           oi_high=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.oi_5m_samples<daily_session_agg.oi_5m_samples
-            THEN COALESCE(daily_session_agg.oi_high,EXCLUDED.oi_high)
+            THEN GREATEST(COALESCE(daily_session_agg.oi_high,EXCLUDED.oi_high),
+              CASE WHEN EXCLUDED.oi_close IS DISTINCT FROM daily_session_agg.oi_close THEN EXCLUDED.oi_high END)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.oi_high,daily_session_agg.oi_high)
             ELSE EXCLUDED.oi_high END,
           oi_low=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.oi_5m_samples<daily_session_agg.oi_5m_samples
-            THEN COALESCE(daily_session_agg.oi_low,EXCLUDED.oi_low)
+            THEN LEAST(COALESCE(daily_session_agg.oi_low,EXCLUDED.oi_low),
+              CASE WHEN EXCLUDED.oi_close IS DISTINCT FROM daily_session_agg.oi_close THEN EXCLUDED.oi_low END)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.oi_low,daily_session_agg.oi_low)
             ELSE EXCLUDED.oi_low END,
           tx_count=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
-            THEN COALESCE(daily_session_agg.tx_count,EXCLUDED.tx_count)
+            -- REV4-N1: sin COALESCE. repone-sesiones la deja en NULL con los minutos del fichero publico: una suma de menos no es la suya.
+            THEN daily_session_agg.tx_count
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.tx_count,daily_session_agg.tx_count)
             ELSE EXCLUDED.tx_count END,
@@ -439,6 +546,15 @@ async def compute_session(
             WHEN daily_session_agg.session_coverage_version IN (1,2) AND EXCLUDED.cvd_spot_usd IS NULL
             THEN GREATEST(COALESCE(daily_session_agg.spot_2v_minutes,0),EXCLUDED.spot_2v_minutes)
             ELSE EXCLUDED.spot_2v_minutes END,
+          inst_2v_minutes=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND daily_session_agg.inst_delta_usd IS NOT NULL
+              AND (EXCLUDED.inst_delta_usd IS NULL
+                OR EXCLUDED.inst_2v_minutes<COALESCE(daily_session_agg.inst_2v_minutes,
+                  CASE WHEN $33::boolean THEN daily_session_agg.spot_2v_minutes END))
+            THEN daily_session_agg.inst_2v_minutes
+            WHEN daily_session_agg.session_coverage_version IN (1,2) AND EXCLUDED.inst_delta_usd IS NULL
+            THEN GREATEST(daily_session_agg.inst_2v_minutes,EXCLUDED.inst_2v_minutes)
+            ELSE EXCLUDED.inst_2v_minutes END,
           session_expected_5m_samples=EXCLUDED.session_expected_5m_samples,
           oi_5m_samples=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN GREATEST(COALESCE(daily_session_agg.oi_5m_samples,0),EXCLUDED.oi_5m_samples)
@@ -470,22 +586,23 @@ async def compute_session(
         liquidation_observation.observed_at if liquidation_observation else None,
         liquidation_observation.source_start_at if liquidation_observation else None,
         liquidation_observation.source_cutoff_at if liquidation_observation else None,
+        int(row["inst_minutes"] or 0), row["inst_podado"],
     )
     return True
 
 
-# Las tres cifras de una sesion que salen de spot_trades_agg. cvd_diff_usd y cvd_diff_2v_usd son GENERATED: van solas.
-SPOT_DE_SESION = ("cvd_spot_usd", "inst_delta_usd", "spot_2v_minutes")
+# Las cifras de una sesion que salen de spot_trades_agg, cada una con su cuenta. cvd_diff_usd y cvd_diff_2v_usd son GENERATED: van solas.
+SPOT_DE_SESION = ("cvd_spot_usd", "inst_delta_usd", "spot_2v_minutes", "inst_2v_minutes")
 
 
 async def pon_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date, cvd: float | None,
-                             inst: float | None, minutos: int | None, en: datetime) -> str:
+                             inst: float | None, minutos: int | None, inst_minutos: int | None, en: datetime) -> str:
     return await conn.execute(
         """
-        UPDATE daily_session_agg SET cvd_spot_usd=$3, inst_delta_usd=$4, spot_2v_minutes=$5, updated_at=$6
+        UPDATE daily_session_agg SET cvd_spot_usd=$3, inst_delta_usd=$4, spot_2v_minutes=$5, inst_2v_minutes=$6, updated_at=$7
         WHERE symbol=$1 AND session_date=$2
         """,
-        symbol, session_date_value, cvd, inst, minutos, en,
+        symbol, session_date_value, cvd, inst, minutos, inst_minutos, en,
     )
 
 
@@ -493,10 +610,10 @@ async def rehace_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_d
     """Las cifras de contado de una sesion YA guardada, con los minutos que hay ahora (scripts/spot_repone.py).
 
     Las calcula compute_session, con sus reglas de cobertura y de no perder una cifra completa, en un punto de retorno que
-    se deshace: de la fila solo cambian las tres de contado, y las demas (velas, OI, funding, liquidaciones) se quedan como
+    se deshace: de la fila solo cambian las de contado (SPOT_DE_SESION), y las demas (velas, OI, funding, liquidaciones) se quedan como
     estaban aunque su fuente haya cambiado. False, sin tocar nada, si la sesion no tiene fila o la fila es anterior a la
     cuenta de cobertura."""
-    leida = "SELECT cvd_spot_usd,inst_delta_usd,spot_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2"
+    leida = "SELECT cvd_spot_usd,inst_delta_usd,spot_2v_minutes,inst_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2"
     if not await conn.fetchval(
         "SELECT session_coverage_version IN (1,2) FROM daily_session_agg WHERE symbol=$1 AND session_date=$2",
         symbol, session_date_value,
@@ -533,7 +650,7 @@ async def pon_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: 
           session_expected_5m_samples=n.session_expected_5m_samples, oi_5m_samples=n.oi_5m_samples,
           funding_5m_samples=n.funding_5m_samples, liquidation_coverage_version=n.liquidation_coverage_version,
           liquidation_observed_at=n.liquidation_observed_at, liquidation_source_start_at=n.liquidation_source_start_at,
-          liquidation_source_cutoff_at=n.liquidation_source_cutoff_at, updated_at=n.updated_at
+          liquidation_source_cutoff_at=n.liquidation_source_cutoff_at, inst_2v_minutes=n.inst_2v_minutes, updated_at=n.updated_at
         FROM jsonb_populate_record(NULL::daily_session_agg, $3::jsonb) AS n
         WHERE d.symbol=$1 AND d.session_date=$2
         """,
@@ -563,27 +680,32 @@ async def _cierre_por_corregir(
     )
 
 
+async def _por_rehacer(conn: asyncpg.Connection, symbol: str, session_date_value: date, offset: int) -> bool:
+    """Si la pasada de cada hora vuelve a calcular esa sesion, a `offset` de la ultima cerrada (dentro de las que mira)."""
+    # NO BASTA CON SABER SI LA FILA EXISTE: hace falta saber si esta COMPLETA.
+    # Antes se preguntaba `SELECT 1` y se saltaba toda fila existente de mas de dos
+    # dias, asi que una sesion calculada mientras su fuente iba a medias quedaba
+    # congelada para siempre. Las tres del 2026-08-28 decian «219 de 288» con la fuente
+    # ya completa a una consulta de distancia, y el panel lo repetia.
+    fila = await conn.fetchrow(
+        """
+        SELECT (cvd_spot_usd IS NULL OR cvd_fut_usd IS NULL OR price_open IS NULL
+                OR oi_open IS NULL OR fr_avg IS NULL OR cvd_fut_2v_usd IS NULL
+                OR long_liq_usd IS NULL) AS incompleta
+        FROM daily_session_agg WHERE symbol=$1 AND session_date=$2
+        """,
+        symbol,
+        session_date_value,
+    )
+    return fila is None or offset < 2 or fila["incompleta"] or await _cierre_por_corregir(conn, symbol, session_date_value)
+
+
 async def backfill(conn: asyncpg.Connection, symbols: tuple[str, ...], lookback: int) -> int:
     latest = latest_closed_session_date()
     inserted = 0
     for offset in range(lookback):
         session_date_value = latest - timedelta(days=offset)
         for symbol in symbols:
-            # NO BASTA CON SABER SI LA FILA EXISTE: hace falta saber si esta COMPLETA.
-            # Antes se preguntaba `SELECT 1` y se saltaba toda fila existente de mas de dos
-            # dias, asi que una sesion calculada mientras su fuente iba a medias quedaba
-            # congelada para siempre. Las tres del 2026-08-28 decian «219 de 288» con la fuente
-            # ya completa a una consulta de distancia, y el panel lo repetia.
-            fila = await conn.fetchrow(
-                """
-                SELECT (cvd_spot_usd IS NULL OR cvd_fut_usd IS NULL OR price_open IS NULL
-                        OR oi_open IS NULL OR fr_avg IS NULL OR cvd_fut_2v_usd IS NULL
-                        OR long_liq_usd IS NULL) AS incompleta
-                FROM daily_session_agg WHERE symbol=$1 AND session_date=$2
-                """,
-                symbol,
-                session_date_value,
-            )
             # Pasadas sus dos oportunidades solo se revisa lo que quedo incompleto. Una fila
             # completa no se toca: recalcularla no puede mejorarla.
             #
@@ -598,9 +720,7 @@ async def backfill(conn: asyncpg.Connection, symbols: tuple[str, ...], lookback:
             # falte la ultima, y su price_close es provisional. Si la vela firme llega despues
             # de esas dos pasadas la fila se rehace una vez: el resultado del veredicto la
             # espera (materialize_daily_verdict_outcomes).
-            if fila is not None and offset >= 2 and not fila["incompleta"] and not (
-                await _cierre_por_corregir(conn, symbol, session_date_value)
-            ):
+            if not await _por_rehacer(conn, symbol, session_date_value, offset):
                 continue
             if await compute_session(conn, symbol, WS_SYMBOL_MAP[symbol], session_date_value):
                 inserted += 1
@@ -923,6 +1043,9 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection, dias: tuple[date,
     El coste es un GROUP BY sobre lo que quepa en la retencion: con 90 dias son ~78 k filas
     y 540 de salida. Es mas barato que ohlcv 'daily', que ya se guarda para siempre.
 
+    SOLO CUENTAN LAS MARCAS EN PUNTO de la rejilla de 5 min (REV4-N4). Una muestra a las 23:56 ni cuenta ni cierra: contada,
+    tapaba la que faltaba a mediodia, el dia decia 288 de 288 y la reposicion no lo tocaba por estar entero.
+
     EL DIA EN CURSO NO SE ESCRIBE. Un dia abierto tiene un oi_close que todavia va a
     cambiar, y una fila que se reescribe sola no es un resumen: es una copia con retraso.
 
@@ -955,7 +1078,7 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection, dias: tuple[date,
               $2,
               now()
             FROM {tabla}
-            WHERE interval='5min'
+            WHERE interval='5min' AND ts = date_bin('5 minutes', ts, 'epoch')
               AND (ts AT TIME ZONE 'UTC')::date < (now() AT TIME ZONE 'UTC')::date{solo}
             GROUP BY 1,2
             ON CONFLICT (symbol,source,day) DO UPDATE SET
@@ -1083,6 +1206,54 @@ async def retencion_senales(
         LOGGER.info("signal_retencion meses=%s filas=%d lotes=%d", sorted(borrados), filas, lotes)
 
 
+# OPE1-N1 · Una pasada no se lleva de golpe mas dias de los que explica un dia corriente. La pasada es horaria: lo normal son una
+# o dos fechas por tabla (la hora que cruza el corte, y la medianoche). Con la maquina parada cinco dias se juntan siete (cinco
+# dias y las dos horas que tarda la primera pasada con poda tocan siete fechas). Mas de siete no lo hace el tiempo: lo hace una
+# retencion acortada, por una mano o por un guion, y los minimos de la configuracion (365 -> 14, 90 -> 30, 1500 -> 400) quitan
+# decenas. Se cuentan FECHAS CON FILAS y no filas ni la distancia a la mas vieja: vale igual para una tabla rala, y una fila suelta
+# de hace anos no para la poda.
+PODA_MAX_FECHAS = 7
+
+# Que retencion corta cada una, y la primera fila que se iria desde un instante. La MISMA condicion que su DELETE.
+PODA_PRIMERA = {
+    "ohlcv 1min": ("hard", "SELECT ts FROM ohlcv WHERE interval='1min' AND ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "ohlcv 5min": ("htf", "SELECT ts FROM ohlcv WHERE interval='5min' AND ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "ohlcv 4hour": ("htf", "SELECT ts FROM ohlcv WHERE interval='4hour' AND ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "open_interest": ("hard", "SELECT ts FROM open_interest WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "oi_bybit": ("hard", "SELECT ts FROM oi_bybit WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "funding_rate": ("hard", "SELECT ts FROM funding_rate WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "predicted_funding_rate": ("hard", "SELECT ts FROM predicted_funding_rate WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "liquidations": ("hard", "SELECT ts FROM liquidations WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "long_short_ratio": ("hard", "SELECT ts FROM long_short_ratio WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "spot_trades_agg": ("hard", "SELECT ts FROM spot_trades_agg WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "metrics_snapshot": ("snapshot", "SELECT ts FROM metrics_snapshot WHERE ts >= $1 AND ts < now() - make_interval(days => $2) ORDER BY ts LIMIT 1"),
+    "daily_session_agg": ("daily", "SELECT session_date::timestamp AT TIME ZONE 'UTC' FROM daily_session_agg WHERE session_date >= ($1::timestamptz AT TIME ZONE 'UTC')::date AND session_date < (current_date - $2::int) ORDER BY session_date LIMIT 1"),
+    "daily_verdict": ("daily", "SELECT session_date::timestamp AT TIME ZONE 'UTC' FROM daily_verdict WHERE session_date >= ($1::timestamptz AT TIME ZONE 'UTC')::date AND session_date < (current_date - $2::int) ORDER BY session_date LIMIT 1"),
+}
+AJUSTE_DE = {"hard": "HARD_DATA_RETENTION_DAYS", "htf": "HTF_DATA_RETENTION_DAYS", "snapshot": "SNAPSHOT_RETENTION_DAYS",
+             "daily": "DAILY_SESSION_RETENTION_DAYS"}
+
+
+class PodaDesmedida(RuntimeError):
+    """La poda se llevaria de golpe mas de lo que explica el paso del tiempo. No se ha borrado nada."""
+
+
+async def poda_pendiente(conn: asyncpg.Connection, dias: dict[str, int], tope: int | None = None) -> dict[str, tuple[datetime, int]]:
+    """Por tabla con algo que podar, la fecha de su fila mas vieja y cuantas fechas con filas se irian; con `tope`, sin contar mas
+    alla de una de sobra. Lee: una sonda por fecha."""
+    salen: dict[str, tuple[datetime, int]] = {}
+    for tabla, (cual, sql) in PODA_PRIMERA.items():
+        if cual == "daily" and dias[cual] <= 0:
+            continue
+        desde, primera, fechas = datetime(1970, 1, 1, tzinfo=UTC), None, 0
+        while (tope is None or fechas <= tope) and (ts := await conn.fetchval(sql, desde, dias[cual])) is not None:
+            primera, fechas = primera or ts, fechas + 1
+            desde = ts.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        if primera is not None:
+            salen[tabla] = (primera, fechas)
+    return salen
+
+
 async def apply_retention(
     conn: asyncpg.Connection,
     hard_days: int,
@@ -1090,7 +1261,18 @@ async def apply_retention(
     snapshot_days: int,
     rt_hours: int,
     daily_days: int,
+    *,
+    max_fechas: int | None = PODA_MAX_FECHAS,
 ) -> None:
+    """Con `max_fechas`, si a UNA tabla le tocaria perder mas fechas de golpe no borra nada de ninguna y lanza PodaDesmedida. Sin
+    el solo la llama la orden de acortar (`acorta_retencion`), que corre una persona."""
+    if max_fechas is not None:
+        dias = {"hard": hard_days, "htf": htf_days, "snapshot": snapshot_days, "daily": daily_days}
+        fuera = {t: x for t, x in (await poda_pendiente(conn, dias, max_fechas)).items() if x[1] > max_fechas}
+        if fuera:
+            ajustes = sorted({f"{AJUSTE_DE[PODA_PRIMERA[t][0]]}:{dias[PODA_PRIMERA[t][0]]}" for t in fuera})
+            raise PodaDesmedida(f"mas de {max_fechas} fechas de golpe en {len(fuera)} tablas ({' '.join(ajustes)}) la mas vieja "
+                                f"{min(x[0] for x in fuera.values()):%F}")
     # 'daily' no se purga a proposito: son 3 filas por dia y sostienen market_memory_2y.
     await ohlcv.retencion(conn, hard_days, htf_days)
     await open_interest.retencion(conn, hard_days)
@@ -1111,6 +1293,9 @@ async def apply_retention(
             daily_days,
         )
     await apply_temporal_retention(conn, "spot_trades_realtime", rt_hours)
+
+
+PODA_PARADA = "parada:"
 
 
 async def retencion_o_aplazar(
@@ -1136,7 +1321,48 @@ async def retencion_o_aplazar(
     except asyncpg.exceptions.LockNotAvailableError as exc:
         LOGGER.warning("daily_retention_deferred reason=lock_timeout detail=%s", exc)
         return "aplazada_bloqueo"
+    except PodaDesmedida as exc:
+        LOGGER.error("daily_retention_stopped nada_borrado %s; si la retencion se acorto a proposito: python -m app.daily_agg "
+                     "--acorta-retencion (docs/OPERATIONS.md)", exc)
+        return f"{PODA_PARADA} {exc}"
     return "aplicada"
+
+
+async def acorta_retencion(escribe: bool) -> int:
+    """La orden de quien acorta una retencion a proposito: dice que se iria con la configuracion de ahora y, con `escribe`, lo borra
+    de una vez, sin el tope. Con el cerrojo de `daily`: el servicio tiene que estar parado."""
+    settings = get_settings()
+    ajustes = (settings.HARD_DATA_RETENTION_DAYS, settings.HTF_DATA_RETENTION_DAYS, settings.SNAPSHOT_RETENTION_DAYS,
+               settings.REALTIME_RETENTION_HOURS, settings.DAILY_SESSION_RETENTION_DAYS)
+    dias = dict(zip(("hard", "htf", "snapshot", "daily"), (*ajustes[:3], ajustes[4]), strict=True))
+    try:
+        lock = await acquire_service_lock(settings, "daily") if escribe else None
+    except RuntimeError as exc:
+        print(f"coinalyze-daily esta en marcha ({exc}): paralo antes. No se ha borrado nada")
+        return 1
+    # Aparte del pool: borrar meses no cabe en su statement_timeout de 20 s.
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"timezone": "UTC", "lock_timeout": "3s", "application_name": "coinalyze-daily-acorta"})
+    try:
+        pendiente = await poda_pendiente(conn, dias)
+        for tabla, (primera, fechas) in pendiente.items():
+            cual = PODA_PRIMERA[tabla][0]
+            print(f"{tabla}: {fechas} fechas con filas, desde {primera:%F %H:%MZ}, fuera de {AJUSTE_DE[cual]}={dias[cual]}")
+        if not pendiente:
+            print("nada que podar con la configuracion de ahora")
+        elif lock is None:
+            print("no se ha borrado nada: con --escribe, y coinalyze-daily parado, se borra para siempre")
+        if lock is not None:
+            async with fenced_transaction(conn, lock):
+                await apply_retention(conn, *ajustes, max_fechas=None)
+            print(f"borrado lo anterior de {len(pendiente)} tablas")
+    except asyncpg.exceptions.LockNotAvailableError:
+        print("otra sesion tiene cogida una de las tablas: no se ha borrado nada, repite la orden")
+        return 1
+    finally:
+        await conn.close()
+        if lock is not None:
+            await lock.close()
+    return 0
 
 
 # Ventanas con baseline y de que intervalo se construyen. 1min cubre hasta 1 h; por encima el
@@ -1305,8 +1531,9 @@ async def asienta(conn: asyncpg.Connection, intervalo: str, corte: datetime,
                   propias: dict[str, tuple[datetime | None, list[Any]]], recibidas: dict[str, set[datetime]]) -> int:
     """L39P-N3: ninguna vela cerrada se queda a medias detras de otra. `propias` se leyo ANTES de escribir lo del proveedor y
     `recibidas` es lo que el dio bien en esta pasada, que empezo despues de esos cierres: su vela manda. Las demas cerradas
-    -la dio mal, no la dio, o `daily` estuvo parado mas que su ventana- se guardan rehechas con nuestros minutos; y la que
-    era la ultima, si tampoco los tenemos todos, se quita, porque con otra detras pasaria por definitiva."""
+    -la dio mal, no la dio, la dio con menos volumen y la tabla no la quiso, o `daily` estuvo parado mas que su ventana- se guardan
+    rehechas con nuestros minutos; y la que era la ultima, si tampoco los tenemos todos, se quita, porque con otra detras pasaria
+    por definitiva. Salvo que este entera: la que dio cierra igual y cabe en ella, o lo prueban los minutos que si tenemos. Devuelve las que entraron: la que la tabla rechaza ni se cuenta ni se dice (REV4-N3)."""
     puestas = 0
     for symbol, (ultima, filas) in propias.items():
         if ultima is None:
@@ -1314,14 +1541,15 @@ async def asienta(conn: asyncpg.Connection, intervalo: str, corte: datetime,
         dadas = recibidas.get(symbol, set())
         nueva = max(dadas, default=ultima)
         pon = [f for f in filas if f[0] not in dadas and (f[0] < ultima or f[0] < nueva)]
-        if pon:
-            await ohlcv.upsert(conn, pon)
-            puestas += len(pon)
-        for f in pon:
+        entran = await ohlcv.pon_rehechas(conn, pon)
+        puestas += len(entran)
+        for f in entran:
             LOGGER.warning("vela_rehecha_con_nuestros_minutos interval=%s symbol=%s ts=%s", intervalo, symbol, f[0].isoformat())
         cerrada = ultima + ohlcv.DURACION[intervalo] <= corte
-        if cerrada and ultima < nueva and ultima not in dadas and all(f[0] != ultima for f in pon):
-            await ohlcv.quita(conn, symbol, intervalo, ultima)
+        if cerrada and ultima < nueva and ultima not in dadas and all(f[0] != ultima for f in pon) and not await ohlcv.terminada(
+                conn, symbol, intervalo, ultima):
+            if await ohlcv.quita(conn, symbol, intervalo, ultima) != "DELETE 1":
+                continue  # la repuesta desde el fichero de la bolsa se queda
             LOGGER.warning("vela_a_medias_quitada_sin_nuestros_minutos interval=%s symbol=%s ts=%s", intervalo, symbol,
                            ultima.isoformat())
     return puestas
@@ -1379,15 +1607,15 @@ async def cycle(
             identity = {symbol: symbol for symbol in settings.SYMBOLS}
             spot_identity = {symbol: symbol for symbol in spot_symbols}
             daily_candles = await upsert_ohlcv(
-                conn, daily_payload, identity, start_ts, end_ts, "daily", recibidas["daily"]
+                conn, daily_payload, identity, start_ts, end_ts, "daily", guardadas=recibidas["daily"]
             )
             h4_candles = await upsert_ohlcv(
-                conn, h4_payload, identity, start_4h, end_ts, "4hour", recibidas["4hour"]
+                conn, h4_payload, identity, start_4h, end_ts, "4hour", guardadas=recibidas["4hour"]
             )
             spot_candles = await upsert_ohlcv(
-                conn, spot_daily_payload, spot_identity, start_ts, end_ts, "daily", recibidas["daily"]
+                conn, spot_daily_payload, spot_identity, start_ts, end_ts, "daily", guardadas=recibidas["daily"]
             ) + await upsert_ohlcv(
-                conn, spot_h4_payload, spot_identity, start_4h, end_ts, "4hour", recibidas["4hour"]
+                conn, spot_h4_payload, spot_identity, start_4h, end_ts, "4hour", guardadas=recibidas["4hour"]
             )
             for iv in ohlcv.DURACION:
                 await asienta(conn, iv, corte, propias[iv], recibidas[iv])
@@ -1466,10 +1694,12 @@ async def cycle(
             f"cadencia_recuperada={barrido['recuperadas']},"
             f"retencion={retencion}"
         )
+        # La poda parada pone el latido, y con el /api/healthz, en degraded hasta que alguien decida: en el detalle solo no lo ve nadie.
+        estado = "degraded" if retencion.startswith(PODA_PARADA) else "ok"
         if ownership is None:
-            await heartbeat(conn, "daily", detail=heartbeat_detail)
+            await heartbeat(conn, "daily", status=estado, detail=heartbeat_detail[:500])
         else:
-            await heartbeat_owned(conn, ownership, "daily", detail=heartbeat_detail)
+            await heartbeat_owned(conn, ownership, "daily", status=estado, detail=heartbeat_detail[:500])
     LOGGER.info(
         "daily_cycle_complete daily_candles=%d h4_candles=%d inserted=%d "
         "verdicts=%d outcomes=%d",
@@ -1598,4 +1828,14 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+
+    ordenes = argparse.ArgumentParser(description="Sin argumentos, el servicio coinalyze-daily.")
+    ordenes.add_argument("--acorta-retencion", action="store_true", help="que se iria al acortar una retencion a proposito")
+    ordenes.add_argument("--escribe", action="store_true", help="con --acorta-retencion: borrarlo, con coinalyze-daily parado")
+    pedido = ordenes.parse_args()
+    if pedido.escribe and not pedido.acorta_retencion:
+        ordenes.error("--escribe va con --acorta-retencion")
+    if pedido.acorta_retencion:
+        raise SystemExit(asyncio.run(acorta_retencion(pedido.escribe)))
     asyncio.run(run())

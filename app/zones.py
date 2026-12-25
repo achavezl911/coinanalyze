@@ -26,6 +26,7 @@ from statistics import median
 from typing import Any
 
 from app.interpretation import number
+from app.oi_monedas import cambio_pct
 
 # Minimo para emitir veredicto: 12 barras de 4 h = 2 dias dentro de la zona. Por debajo, el
 # delta acumulado es demasiado ruidoso para separar absorcion de un simple paso por el nivel.
@@ -239,9 +240,7 @@ def zone_character_read(visit: dict[str, Any], baseline: dict[str, Any]) -> dict
     session_count = int(sessions.get("count") or 0)
     cvd_spot = sessions.get("cvd_spot_usd")
     oi_first, oi_last = sessions.get("oi_first"), sessions.get("oi_last")
-    oi_change_pct = (
-        (oi_last / oi_first - 1) * 100 if (oi_first and oi_last and oi_first > 0) else None
-    )
+    oi_change_pct = cambio_pct(oi_first, oi_last) if oi_last else None
     funding = sessions.get("funding_avg")
 
     median_abs_spot = baseline.get("median_abs_cvd_spot") or 0.0
@@ -406,7 +405,8 @@ def zone_character_read(visit: dict[str, Any], baseline: dict[str, Any]) -> dict
             "renormalised_over": [c["key"] for c in measurable],
             "unavailable": missing,
             "label_capped_by": label_capped_by,
-            "clocks": "delta de futuros en UTC de 4 h; CVD spot en sesión NYSE. No se suman.",
+            "clocks": "delta de futuros en UTC de 4 h; CVD spot en sesión NYSE. No se suman. El open interest va en monedas, "
+            "del cierre de la primera sesión al de la última.",
         },
         "warning": (
             "La absorción se infiere de esfuerzo agresivo contra desplazamiento de precio, no "
@@ -473,13 +473,13 @@ def _narrative(
     if funding_pct is not None:
         if funding_pct <= 20:
             lines.append(
-                f"El funding estuvo en el percentil {funding_pct:.0f} del último año: los cortos "
-                "pagaban, lo que suele preceder a rebotes por presión de cierre."
+                f"El funding estuvo en el percentil {funding_pct:.0f} del último año: bajo para su propia "
+                "historia, que no es lo mismo que negativo."
             )
         elif funding_pct >= 80:
             lines.append(
-                f"El funding estuvo en el percentil {funding_pct:.0f}: los largos pagaban, "
-                "posicionamiento amontonado al alza."
+                f"El funding estuvo en el percentil {funding_pct:.0f} del último año: alto para su propia "
+                "historia, que no es lo mismo que estar sobre la tasa base."
             )
     if character == "sin_caracter":
         lines.append(
@@ -557,6 +557,13 @@ def _atr_abs(bars: list[dict[str, Any]]) -> float | None:
         ranges.append(true_range)
         previous = close
     return median(ranges) if ranges else None
+
+
+def _precio(valor: float) -> str:
+    """Con los decimales del activo (TAB-1, F12): el paso de BTC es de 0,1, el de ETH y SOL de 0,01. En dolares enteros, un rango de SOL de
+    118.6 a 121.4 se leia [119, 121]."""
+    texto = f"{valor:,.{1 if valor >= 10_000 else 2 if valor >= 1 else 6}f}"
+    return texto.rstrip("0").rstrip(".")
 
 
 def range_validate_read(
@@ -678,7 +685,7 @@ def range_validate_read(
         narrative.append("No cumple: " + "; ".join(failed) + ".")
     if verdict != "no_es_rango":
         narrative.append(
-            f"Mientras siga siendo rango, el precio tiende a volver hacia {mid:,.0f}; los "
+            f"Mientras siga siendo rango, el precio tiende a volver hacia {_precio(mid)}; los "
             "extremos son las zonas de decisión, no el centro."
         )
     return {
@@ -698,7 +705,7 @@ def range_validate_read(
         "tests": tests,
         "narrative": narrative,
         "invalidation": (
-            f"Deja de ser rango si el precio cierra fuera de [{low:,.0f}, {high:,.0f}] y la "
+            f"Deja de ser rango si el precio cierra fuera de [{_precio(low)}, {_precio(high)}] y la "
             "volatilidad se expande por encima de 1.2x, o si deja de rotar entre los bordes."
         ),
         "method": {

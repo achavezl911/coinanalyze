@@ -26,6 +26,7 @@ Funciones puras: el estado es un dict serializable {"kv", "t", "avisos"} que el 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -154,6 +155,20 @@ def _sym(item: dict) -> str:
     return str(item.get("symbol") or item.get("asset") or "")
 
 
+def _regla(item: dict) -> str | None:
+    """La huella de la regla con que la ruta midio la estructura: el texto con que la declara. None si no lo dice."""
+    detalle = item.get("structure_detail")
+    metodo = detalle.get("state_method") if isinstance(detalle, dict) else None
+    return hashlib.sha256(metodo.encode()).hexdigest()[:16] if isinstance(metodo, str) and metodo else None
+
+
+def con_otra_regla(filas: list[dict], kv: dict) -> dict[str, str]:
+    """PAN1-N8: los activos cuya estructura se apunto con OTRA regla, o con una que no consta. Comparar la lectura de hoy
+    con aquella daria un giro que no es del mercado: esa primera lectura se apunta y no se compara."""
+    reglas = {_sym(x): r for x in filas if (r := _regla(x))}
+    return {simbolo: r for simbolo, r in reglas.items() if kv.get(f"regla:{simbolo}") != r}
+
+
 def estructuras(filas: list[dict]) -> list[dict]:
     out = []
     for item in filas:
@@ -230,9 +245,10 @@ def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: f
               reservadas: Iterable[str] = ()) -> str | None:
     """build_structural_alert (analyzer.py:401): el texto, o None. Apunta YA el flujo pasivo, como el bridge."""
     kv, t, lineas = est["kv"], est["t"], []
+    cambiadas = con_otra_regla(filas, kv)
     for s in estructuras(filas):
         antes = kv.get(f"struct:{s['symbol']}:{s['horizon']}")
-        if antes and antes != s["bias"]:
+        if antes and antes != s["bias"] and s["symbol"] not in cambiadas:
             grupo = "medio" if s["group"] == "med" else "largo"
             lineas.append(f"- {s['symbol']} · estructura {s['horizon']} ({grupo}): "
                           f"{_GIRO[s['bias']]} (patron {s['structure']}, cierre {_px(s['close'])})")
@@ -250,7 +266,12 @@ def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: f
 
 
 def registra(filas: list[dict], est: dict) -> None:
-    """record_structural_state (analyzer.py:437): la estructura de ahora es la base del siguiente giro."""
+    """record_structural_state (analyzer.py:437): la estructura de ahora es la base del siguiente giro. Si la regla cambio,
+    se olvida lo apuntado con la otra, tambien en los marcos que hoy no tienen lado."""
+    for simbolo, regla in con_otra_regla(filas, est["kv"]).items():
+        for k in [k for k in est["kv"] if k.startswith(f"struct:{simbolo}:")]:
+            del est["kv"][k]
+        est["kv"][f"regla:{simbolo}"] = regla
     for s in estructuras(filas):
         est["kv"][f"struct:{s['symbol']}:{s['horizon']}"] = str(s["bias"])
 

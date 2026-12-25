@@ -309,7 +309,8 @@ def test_un_vecino_que_el_fichero_prueba_corto_se_salta_y_no_se_toca(tmp_path, p
 
 
 @pytest.mark.parametrize("de_mas", ["trade_count = trade_count + 9",
-                                    *(f"{lado}_vol_usd = {lado}_vol_usd + 1e6, {talla}_{lado}_usd = {talla}_{lado}_usd + 1e6"
+                                    # 1e7: mas que todo un minuto de ops_de; con 1e6 cabia en la operacion que falta (dia 2026-12-28)
+                                    *(f"{lado}_vol_usd = {lado}_vol_usd + 1e7, {talla}_{lado}_usd = {talla}_{lado}_usd + 1e7"
                                       for lado in ("buy", "sell") for talla in ("inst", "mid", "retail"))])
 def test_un_vecino_con_algo_que_el_fichero_no_trae_no_se_salta_aunque_le_falte_otra_cosa(tmp_path, de_mas):
     async def corre():
@@ -666,7 +667,7 @@ def test_de_la_sesion_solo_cambian_las_cifras_de_contado(tmp_path):
                                    large_buy_usd,large_sell_usd,trade_count,covered_seconds)
                                  VALUES ($1,$2,'combined',2,'1min',1,1,0,0,2,60)""", S.SIMBOLO["BTC"],
                               S._hora(ps._inicio_ms(b.dia) // 1000))                                # hoy la cuenta de futuros saldria otra
-            fila = "SELECT to_jsonb(d) - ARRAY['cvd_spot_usd','inst_delta_usd','spot_2v_minutes','updated_at'] FROM daily_session_agg d"
+            fila = "SELECT to_jsonb(d) - ARRAY['cvd_spot_usd','inst_delta_usd','spot_2v_minutes','inst_2v_minutes','updated_at'] FROM daily_session_agg d"
             antes = await b.c.fetchval(fila)
             assert (await sesion(b.c, b.dia))[0] is None
             assert await b.repone() == 0

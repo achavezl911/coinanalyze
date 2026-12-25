@@ -50,7 +50,7 @@ function cvdDe(velas) {
   let acum = 0n;
   let origen = null;
   return velas.map((v) => {
-    if (v.estado === 'hueco') {
+    if (v.estado === 'hueco' || sinOir(v)) {
       origen = null;
       return { ts: v.ts, valor: null, origen: null };
     }
@@ -63,14 +63,20 @@ function cvdDe(velas) {
   });
 }
 
-/* El cambio de una serie de nivel de un cubo al siguiente (solo entre dos cubos CON dato y seguidos). */
-function cambiosDe(cubos, clave) {
-  return cubos.map((c, i) => {
-    const a = i ? cubos[i - 1] : null;
-    if (!a || !a.valores || !c.valores) return { ts: c.ts, valor: null };
-    const e = Math.max(decimales(a.valores[clave]), decimales(c.valores[clave]));
-    return { ts: c.ts, valor: deEntero(entero(c.valores[clave], e) - entero(a.valores[clave], e), e) };
+/* El ultimo precio a cada hora en que acaba una vela: ms -> cierre. Una vela abierta o sin cierre no acaba nada. */
+function cierresDe(velas, marcoMs) {
+  return new Map(velas.filter((v) => v.estado !== 'abierta' && Number(v.cierre) > 0)
+    .map((v) => [Date.parse(v.ts) + marcoMs, Number(v.cierre)]));
+}
+
+/* PAN-2: el cambio del interes abierto de un cubo al siguiente, en MONEDAS: cada nivel (USD) entre el ultimo precio de SU cubo. En USD
+ * la barra llevaba dentro el precio. Solo entre dos cubos COMPLETOS y seguidos con su precio; si falta algo, null y no se pinta barra. */
+function cambiosDe(cubos, cierres, cuboMs) {
+  const monedas = cubos.map((c) => {
+    const precio = cierres.get(Date.parse(c.ts) + cuboMs);
+    return c.estado === 'completo' && c.valores && precio ? Number(c.valores.oi) / precio : null;
   });
+  return cubos.map((c, i) => ({ ts: c.ts, valor: i && monedas[i] !== null && monedas[i - 1] !== null ? monedas[i] - monedas[i - 1] : null }));
 }
 
 /* La cabecera de un panel: su fuente y su alcance, tal como se escriben. */
@@ -84,7 +90,7 @@ function tituloPanel(clave, d, ctx) {
       return 'CVD · ' + ctx.familia + ' · desde ' + ctx.origen + ' (inicio de la ventana) · tras un hueco vuelve a 0';
     case 'oi':
     case 'oib':
-      return s(IND_SERIE[clave][0]).fuente + ' · ' + esc + ' · en USD · barras: su cambio';
+      return s(IND_SERIE[clave][0]).fuente + ' · ' + esc + ' · nivel en USD · barras: su cambio en monedas';
     case 'funding':
       return s('funding').fuente + ' · y el predicho (discontinuo) · ' + esc + ' · ' + s('funding').unidad;
     case 'ls':
@@ -221,10 +227,11 @@ function pintaIndicadores(g, m, i0, i1) {
       ctx.beginPath();
       ctx.rect(0, caja.arriba, g.ancho, caja.abajo - caja.arriba);
       ctx.clip();
+      if (necesita) sinPedir(ctx, caja, g, xT, IND.datos, m);
       if (clave === 'delta') pintaDelta(ctx, caja, g, m, i0, i1);
       else if (clave === 'cvd') pintaCvd(ctx, caja, g, m, i0, i1);
       else if (clave === 'liq') pintaLiq(ctx, caja, g, xT, IND.datos);
-      else pintaSerie(ctx, caja, g, xT, IND.datos, clave);
+      else pintaSerie(ctx, caja, g, xT, IND.datos, clave, cierresDe(m.velas, mMs));
       ctx.restore();
       ejeDe(ctx, caja, g, clave === 'funding' ? 4 : clave === 'ls' ? 2 : 0);
     }
@@ -289,7 +296,7 @@ function pintaDelta(ctx, caja, g, m, i0, i1) {
     const v = m.velas[i];
     const w = Math.max(1, Math.floor(g.bs * 0.86));
     const x0 = Math.round(g.x(i) - w / 2);
-    if (v.estado === 'hueco') {
+    if (v.estado === 'hueco' || sinOir(v)) {
       pintaHueco(ctx, caja, x0, x0 + w, 'hueco');
       caja.huecos[caja.huecos.length - 1].ts = v.ts;
       continue;
@@ -301,7 +308,7 @@ function pintaDelta(ctx, caja, g, m, i0, i1) {
     ctx.fillRect(x0, ya, w, Math.max(1, yb - ya));
     if (v.estado === 'incompleta' || v.estado === 'abierta') {
       ctx.setLineDash(v.estado === 'abierta' ? [2, 2] : []);
-      ctx.strokeStyle = v.estado === 'abierta' ? COLOR.eje : IND_COLOR.ambar;
+      ctx.strokeStyle = v.estado === 'abierta' && !(v.faltan > 0) ? COLOR.eje : IND_COLOR.ambar;
       ctx.strokeRect(x0 - 0.5, ya - 0.5, w + 1, Math.max(1, yb - ya) + 1);
       ctx.setLineDash([]);
     }
@@ -333,21 +340,32 @@ function pintaCvd(ctx, caja, g, m, i0, i1) {
     if (!abierto || p.origen === p.ts) ctx.moveTo(x, yy);
     else ctx.lineTo(x, yy);
     abierto = true;
-    caja.puntos.push({ ts: v.ts, x, valor: p.valor, y: yy, estado: v.estado, origen: p.origen });
+    caja.puntos.push({ ts: v.ts, x, valor: p.valor, y: yy, estado: v.estado, origen: p.origen, falta: v.faltan > 0 });
   }
   ctx.stroke();
   ctx.lineWidth = 1;
   caja.puntos.forEach((p) => {
     if (p.estado !== 'incompleta' && p.estado !== 'abierta') return;
-    ctx.fillStyle = p.estado === 'abierta' ? COLOR.eje : IND_COLOR.ambar;
+    ctx.fillStyle = p.estado === 'abierta' && !p.falta ? COLOR.eje : IND_COLOR.ambar;
     ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
     caja.marcas.push({ ts: p.ts, que: p.estado });
   });
 }
 
+/* (PAG-1 F14) lo que la pagina no pidio (mas atras del tope de la ruta): rayado, como cualquier tramo sin dato. */
+function sinPedir(ctx, caja, g, xT, d, m) {
+  const x = Math.min(g.ancho, xT(Date.parse(d.desde)));
+  const x0 = Math.max(0, xT(Date.parse(m.velas[0].ts)));
+  if (x > x0) {
+    pintaHueco(ctx, caja, x0, x, 'sin pedir');
+    caja.huecos[caja.huecos.length - 1].ts = 'antes de ' + d.desde;
+  }
+}
+
 /* Una o dos series de 5 min como ESCALONES: cada cubo, una linea horizontal de su inicio a su fin; un cubo sin dato,
- * un hueco rayado. OI y OI de Bybit llevan ademas su CAMBIO de cubo a cubo en barras (abajo, escala propia). */
-function pintaSerie(ctx, caja, g, xT, d, clave) {
+ * un hueco rayado. (PAG-1 F13) Un cubo INCOMPLETO lleva el marco ambar del de liquidaciones, y su linea (y la del que
+ * esta en curso) solo llega hasta la parte de sus puntos que hay: no sigue por donde no hay dato. OI y OI de Bybit llevan ademas su CAMBIO de cubo a cubo en barras (abajo, escala propia). */
+function pintaSerie(ctx, caja, g, xT, d, clave, cierres) {
   const cMs = d.cubo_minutos * 60000;
   const series = IND_SERIE[clave].map((k) => d.series[k]);
   const campo = { oi: 'oi', oib: 'oi', funding: 'funding', ls: 'largos' }[clave];
@@ -373,25 +391,34 @@ function pintaSerie(ctx, caja, g, xT, d, clave) {
         return;
       }
       const yy = Math.round(y(Number(c.valores[campo])) * 10) / 10;
+      const parte = parteCubo(c);
+      const xf = x0 + (x1 - x0) * parte;
+      if (c.estado === 'incompleto' && !segunda) {
+        ctx.save();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = IND_COLOR.ambar;
+        ctx.strokeRect(x0 + 0.5, caja.arriba + 0.5, Math.max(1, x1 - x0 - 1), caja.abajo - caja.arriba - 1);
+        ctx.restore();
+      }
       ctx.beginPath();
       if (ant !== null) {
         ctx.moveTo(x0, ant);
         ctx.lineTo(x0, yy);
       }
       ctx.moveTo(x0, yy);
-      ctx.lineTo(x1, yy);
+      ctx.lineTo(xf, yy);
       ctx.stroke();
-      ant = yy;
+      ant = parte === 1 ? yy : null;
       caja.puntos.push({ serie: IND_SERIE[clave][k], ts: c.ts, x0: Math.round(x0 * 10) / 10,
-                         x1: Math.round(x1 * 10) / 10, valor: c.valores[campo], y: yy, estado: c.estado });
+                         x1: Math.round(xf * 10) / 10, valor: c.valores[campo], y: yy, estado: c.estado });
     });
     ctx.setLineDash([]);
   });
   if (clave === 'oi' || clave === 'oib') {
     const s = series[0];
-    const cambios = cambiosDe(s.cubos, 'oi');
+    const cambios = cambiosDe(s.cubos, cierres, cMs);
     const vis = cambios.filter((c) => xT(Date.parse(c.ts) + cMs) > 0 && xT(Date.parse(c.ts)) < g.ancho);
-    const mx = Math.max(1, ...vis.filter((c) => c.valor !== null).map((c) => Math.abs(Number(c.valor))));
+    const mx = Math.max(0, ...vis.map((c) => Math.abs(c.valor || 0))) || 1; // monedas: un cambio de menos de 1 tambien llena su escala
     caja.escala_cambio = { max: mx, base: caja.abajo, alto: Math.round((caja.abajo - caja.arriba) * 0.35) };
     vis.forEach((c) => {
       if (c.valor === null) return;
@@ -666,5 +693,5 @@ function atiendeMandosIndicadores() {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { IND_PANELES, IND_SERIE, deEntero, cvdDe, cambiosDe, tituloPanel, panelesDe };
+  module.exports = { IND_PANELES, IND_SERIE, deEntero, cvdDe, cierresDe, cambiosDe, tituloPanel, panelesDe };
 }

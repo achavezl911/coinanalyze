@@ -8,7 +8,7 @@ Referencia operativa del entorno DEV/CI-CD (LXC 143) y del deploy a producción 
 |---|---|
 | Proxmox | `prox` <IP_PROXMOX> (PVE 9.2.2, Debian 13) |
 | DEV/CI-CD | LXC **143** `coin-cicd`, `<IP_DEV>/<PREFIJO>` vlan10, gw `<GATEWAY>`, DNS `<DNS_INTERNO>,1.1.1.1` |
-| DEV recursos | 4 vCPU / 4 GB / 2 GB swap / rootfs 30 GB en storage `local` |
+| DEV recursos | 8 vCPU / 6 GB / rootfs 69 GB (leído el 2026-12-25) |
 | Producción | LXC **140** `coinalyze-final`, `<IP_INTERNA>` vlan151 |
 | Repo | github.com/achavezl911/coinanalyze (default `main`) |
 
@@ -99,10 +99,10 @@ da la línea entera que se pega en 143, como `devops`: hace el `git archive`, lo
 | Release activo | `/opt/coinalyze/current` → `releases/<sha>` |
 | Estado del deploy | `/var/lib/coinalyze/deployment.json` |
 | Log del wrapper | `/var/log/coinalyze/deploy.log` |
-| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **quedan los 2 más recientes**, sin límite de edad (`PREDEPLOY_KEEP`, `scripts/backup.sh`, y el propio wrapper); solo vuelca el deploy que aplica esquema |
-| Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — **viven 4 días** (`BACKUP_RETENTION_DAYS`): los borra la pasada diaria (03:15 hora de 140, hasta 10 min después) que los encuentra con 5 cumplidos. Fuera del nodo quedan las 7 últimas verificadas (`tools/copia_fuera.py`); la historia larga vive en el disco del nodo |
+| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **quedan los 2 más recientes y, si no está entre ellos, el del release activo**, sin límite de edad (`PREDEPLOY_KEEP`, `scripts/backup.sh`, y el propio wrapper). Como mucho 3 en reposo, unos 17 GB (5,7 GB cada uno el 2026-12-24), y 4 mientras un despliegue vuelca. Si nada dice cuál es el activo, no se borra ninguno con nombre de release y el journal lo dice; solo vuelca el deploy que aplica esquema. En 140 suele quedar **uno, el más reciente** (visto el 2026-12-25): la tarea del nodo, cada 6 h, se lleva los demás a su disco, donde solo llega quien administra el nodo |
+| Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — **viven 4 días** (`BACKUP_RETENTION_DAYS`): los borra la pasada diaria (03:15 hora de 140, hasta 10 min después) que los encuentra con 5 cumplidos. En 140 suele quedar solo **el último** (visto el 2026-12-25): la tarea del nodo, cada 6 h, se lleva antes los demás a su disco; de ahí los trae quien administra el nodo. Fuera del nodo quedan las 7 últimas verificadas (`tools/copia_fuera.py`); la historia larga vive en el disco del nodo |
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
-| Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |
+| Qué hay puesto | `sudo -n /usr/local/sbin/deploy-coinalyze status` dice el release, los servicios y los releases que quedan; **no prueba nada**: que contesta se mira con `curl -fsS http://127.0.0.1:8000/api/healthz` en 140 |
 
 **`certificacion de señales sin una pasada entera desde hace N min`** en el latido de `scalp:0/1` (y
 `certificacion_atrasada` en el log de `coinalyze-scalp`): lleva 15 minutos o más sin acabar de mirar qué señales faltan
@@ -140,12 +140,50 @@ pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" volcado.dump
 
 # Solo la base, con sitio para una vez el fichero (en lugar de los pasos 2, 3 y 4):
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzOf - --wildcards 'database/coinalyze.dump*' > solo.dump
+
+# 5. Lo que arrancaba solo, con las unidades ya en /etc/systemd/system, la maquina vieja apagada y las del bot solo si ya tiene
+# sus claves. Sin esto todo anda hasta el siguiente corte de luz, y entonces no arranca nada. Las habilita; no las arranca
+systemctl daemon-reload
+xargs -r -d '\n' -n 1 systemctl enable < recuperado/metadata/habilitadas.txt
+# 6. El interruptor de la reposicion diaria de la cinta. Si no esta en el respaldo, estaba apagada y se queda asi
+install -d -o coinalyze -g coinalyze -m 750 /var/lib/coinalyze-cinta
+install -o coinalyze -g coinalyze -m 640 recuperado/rootfs/var/lib/coinalyze-cinta/encendida.json /var/lib/coinalyze-cinta/
 ```
 
 Así la base queda a nombre de root y vale para mirar los datos. Para que la use la aplicación tienen que existir antes del
 paso 4 los roles `coinalyze` (su clave es `PG_PASSWORD`, en `recuperado/rootfs/etc/coinalyze/coinalyze.env`),
 `coinalyze-ai` y `coinalyze_ro`, y en el paso 4 van `createdb -O coinalyze "$BASE"` y `pg_restore` sin `--no-owner` ni
-`--no-privileges`. `recuperado/rootfs` lleva `/opt`, `/etc` y `state.db`, que hay que devolver a la cuenta del puente.
+`--no-privileges`. `recuperado/rootfs` lleva `/opt`, `/etc` y `state.db`, que hay que devolver a la cuenta del puente. De
+`/etc` van lo de coinalyze, `/etc/postgresql`, `/etc/sudoers.d` y los ajustes de postgresql y de nginx en
+`/etc/systemd/system`. Va también `/var/lib/coinalyze`, las copias para deshacer, hasta un techo de 1 GiB sin comprimir y de
+lo más nuevo a lo más viejo, y solo si en el disco del respaldo quedan 2 GiB libres. La base va siempre: un fichero de estas
+piezas que no se deja leer, se borra o encoge mientras se copia se queda fuera (o va con ceros al final) y el respaldo sigue.
+`recuperado/metadata/piezas.txt` dice qué va, qué se quedó fuera y qué no vale, con su motivo, y el journal del respaldo, cuánto
+ocupa. K01b falla si falta algo de `/etc`. Los respaldos sin ese fichero son de antes y no llevan nada de esto.
+
+K01b mira también lo que **no** está en la copia: falla si falta una partición cerrada que 140 tiene, si una tabla con filas en 140 no
+está o está vacía, o si trae menos filas y no es de las que crecen por el final. De las tablas que el rol de lectura no puede contar
+(las privadas del bot) solo mira que estén. No es fallo, y se nombra, la tabla que en 140 no tiene ni una fila de antes del día de la
+copia (nació o se estrenó después) ni la partición que en 140 está vacía. Una tabla creada después de la copia y rellenada hacia atrás
+sí sale en `FALLO`: se repite la prueba con la copia siguiente. Si 140 no contesta por alguna tabla, la prueba queda **SIN JUZGAR** con su número y su
+nombre, y la línea de cada día lo repite hasta la prueba siguiente: no es un respaldo malo, es que no se pudo comparar.
+
+**No van dentro, a propósito:** `/etc/coinalyze-bot` y `/var/lib/coinalyze-bot`, que tienen las claves y los datos privados
+del bot. Sin ellos el bot no arranca: hay que volver a poner sus claves a mano y lo que tenía guardado se pierde.
+
+**Qué copia tiene cada cosa** para rehacer 140 desde cero. Los respaldos anteriores a la OPE-1 no traen `metadata/habilitadas.txt` ni el
+interruptor de la cinta.
+
+| Qué | Dónde está |
+|---|---|
+| La base, `/opt/coinalyze`, el puente y su `state.db`, `/etc/coinalyze`, el sitio de nginx con su lista de IP, sus claves y su certificado, las unidades `coinalyze-*`, `/etc/postgresql`, `/etc/sudoers.d`, los ajustes de systemd de postgresql y nginx, `/var/lib/coinalyze` (hasta 1 GiB) | respaldo cifrado |
+| Qué unidades `coin*` arrancan solas (`metadata/habilitadas.txt`) y el interruptor de la cinta (`/var/lib/coinalyze-cinta/encendida.json`) | respaldo cifrado |
+| `coin-op` y `deploy-coinalyze` de `/usr/local/sbin`, el rol `coinalyze_ro` (`deploy/140/roles.sql`), `archiva.sh`, `nodo-json.sh`; el `.venv` se vuelve a hacer con los requisitos fijados | solo el repositorio |
+| Las cuentas del sistema `coinalyze`, `coinalyze-ai` y `coinalyze_ro`; los atributos de los roles `coinalyze` y `coinalyze-ai`; la lista de paquetes; `/etc/nginx/nginx.conf`; si nginx y postgresql estaban habilitados; el acceso ssh de 143 y de los despliegues; la memoria, el disco y la red del contenedor | **ninguna copia** que el repositorio nombre |
+| `/var/lib/coin-op`, `/var/lib/coin-op-nginx`, `/var/lib/coinalyze-recupera` y el resto de `/var/lib/coinalyze-cinta` | **ninguna copia**: es estado que se rehace con el uso, salvo lo que hace falta para deshacer un `log-bot-calla` |
+| El programa del nodo que saca el cifrado de 140 y lo lleva a `/mnt/k01b/copias` | no está en el repositorio, solo quien lo lee (`tools/copia_fuera.py`) |
+| `/etc/coinalyze-bot`, `/var/lib/coinalyze-bot` | fuera a propósito, por lo dicho arriba |
+| La llave del respaldo | en 140 y con el dueño; dentro del respaldo no va |
 
 **Reponer minutos del order-flow** (140, como root). `coin-op repone-cinta --desde D --hasta D --venue V` dice
 qué haría y lo contrasta con minutos oídos enteros; con `--escribe` guarda una copia de lo que quita y repone.
@@ -233,13 +271,33 @@ coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
 
 Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan un núcleo más de una hora: las dos órdenes corren con
 `Nice=10`, por detrás de la captura en vivo. Si se corta la sesión, la corrida sigue en su unidad (`coinop-<orden>-<hora>`).
+Una orden que falla sale con su código, lo dice su diario y su unidad no se queda cargada; si se cortó la sesión, el fallo se busca con
+`journalctl -u 'coinop-*' --since today | grep -i failed`.
+
+- **Contra la vela.** `tools/minutos_cortos.sql` (solo lee) escribe esa lista con los minutos de los futuros de Binance que dicen 60 s y
+  suman menos que su vela desde el 2026-11-11: `psql -XAtq -f tools/minutos_cortos.sql > lista.tsv`. El 2026-12-24 eran tres:
+  2026-12-15T12:33, 12-20T13:09 y 12-20T21:37. De las otras bolsas no hay vela
+  guardada, y que no salgan no dice que estén enteras.
+
+Un hueco que dice «minuto sin confirmar» es de un minuto que decía 60 s: perdió cinta por su tope y la conexión se cortó en el
+siguiente. Sus operaciones oídas siguen ahí, pero no se sabe si son todas; queda en 59 s y la reposición lo toma como a los demás.
+
+**Lo que ocupan de la línea.** Las órdenes de reposición (cinta, bordes, contado, sesiones, velas), la corrida diaria y
+`coinalyze-recupera` bajan como mucho 1 MB por segundo cada una. `coin-op repone-oi` también, sin opción para cambiarlo. Una
+bajada que no acaba en 5 minutos más lo que tardaría a la cuarta parte de su techo se corta y cuenta como un fallo de la red.
+Se cambia con `--techo MEGAS` al final de la orden, de 0.1 a 10:
+`coin-op bordes-cinta --lista HUELLA --techo 0.5`. Un fichero de 158 MB tarda así 2 min 45 s como poco, y más si la bolsa contesta lejos:
+con 100 ms de ida y vuelta no se pasa de 0,8 MB/s, y con 40 ms, de 2, se pida el techo que se pida. Es prudencia, no el arreglo de los
+cortes del socket de futuros: el 2026-12-24 los hubo a las 17:53, 18:04, 18:17 y 18:23Z sin ninguna bajada en marcha. Un corte durante una
+orden no es motivo para pararla.
 
 Las celdas de los minutos enteros viven `ORDERFLOW_CELL_RETENTION_DAYS` días. Un minuto que ya no las tiene se lista y no se baja.
 
-**La cinta, sola cada día** (140, como root). `coinalyze-cinta.timer` lanza a las 14:45Z una corrida que hace lo de arriba con los tres
+**La cinta, sola cada día** (140, como root). `coinalyze-cinta.timer` lanza a las 02:45Z una corrida que hace lo de arriba con los tres
 últimos días cerrados de Binance, Bybit y OKX: compara con el fichero público los minutos que dicen 60 s, baja los cortos y repone todos los
 que faltan, con copia. Solo pide ficheros públicos, de uno en uno y con 5 s entre medias; no usa ninguna API. Coinbase, Bitget y Deribit no
-publican fichero y siguen a mano. Se instala apagada y no toca ningún día anterior al de encenderla. Antes de la primera vez, con este
+publican fichero y siguen a mano. A esa hora aún no han salido los futuros de Binance del día anterior: se reponen la noche
+siguiente. Se instala apagada y no toca ningún día anterior al de encenderla. Antes de la primera vez, con este
 release desplegado, `coin-op desplegador-instala` y `coin-op puerta-instala`: el desplegador de antes ni la para ni la vuelve a arrancar.
 
 ```bash
@@ -251,9 +309,12 @@ coin-op cinta-diaria --apaga       # si hay una corrida en marcha, la para; lo y
 
 - **Deshacer.** Primero `--apaga`: encendida, la corrida siguiente lo volvería a reponer. Después `coin-op repone-cinta` lista las copias, y
   `coin-op repone-cinta --deshace COPIA --escribe` devuelve cada una, de la más nueva a la más vieja.
-- **De una en una.** Mientras corre (de 14:45Z a 19:15Z como mucho), `repone-cinta` y `bordes-cinta` dicen que hay otra orden en marcha y no
-  hacen nada; si la orden a mano va antes, la que no hace nada es la corrida de ese día. Un despliegue la para sin dejar nada a medias y lo
-  que falte lo hace la del día siguiente, pero K138 puede salir rojo hasta que acabe.
+- **De una en una.** Mientras corre (de 02:45Z a 06:05Z como mucho), `repone-cinta` y `bordes-cinta` dicen que hay otra orden en marcha y no
+  hacen nada; si la orden a mano va antes, la que no hace nada es la corrida de ese día. Un despliegue la para sin dejar nada a medias y la
+  vuelve a lanzar al acabar.
+- **Qué noche se pierde.** Una orden de la cinta en marcha a las 02:45Z deja esa noche sin
+  corrida: no se recupera hasta la siguiente. Los futuros de Binance de un día solo se pueden reponer la segunda y la tercera noche; perdidas las dos,
+  sus minutos cortos quedan para una orden a mano.
 - **Si una bolsa frena** (403, 418 o 429), la corrida para entera y `--estado` dice «PARO». No se lanza `--seco` ni ninguna orden que baje
   ficheros en los 30 minutos siguientes: el freno es de la dirección de producción, y cada orden empieza sin saber de la anterior.
 - **Bybit.** Su fichero no numera las operaciones: vale para reponer si trae todo lo que se oyó ese día. Con un solo minuto en que traiga
@@ -275,7 +336,7 @@ Un mes de BTC o de ETH es un fichero de 500 a 1.100 MB, y leerlo ocupa un núcle
 que no es producción; no usa ninguna base ni la red:
 
 1. `python tools/archivo/repone_velas.py --lee ZIP... --en CARPETA` con los ficheros de aggTrades ya bajados: el del mes cerrado, y los de los
-   días del mes en curso. Uno que no vale lo dice y sigue con los demás; si es el de un mes, se le dan los de sus días.
+   días del mes en curso; y el `trades` de un día con un agujero (abajo), si alguna vela suya hace falta. Uno que no vale lo dice y sigue con los demás; si es el de un mes, se le dan los de sus días.
 2. `python tools/archivo/repone_velas.py --junta CARPETA` comprueba lo leído, lo deja en `CARPETA.tar` y dice su sha256, que es `$H`.
 3. Desde 143, `harness/bin/prod coin-op repone-velas --recibe --sha256 $H < CARPETA.tar`, como el de `repara-diario` (aquí el tope es 256 MiB).
 4. En 140, la prueba: baja y lee allí UNO de los ficheros, el que elija el operador (el de un día son segundos), y lo compara byte a byte con el
@@ -304,6 +365,9 @@ coin-op repone-velas --desde 2026-08-18 --hasta 2026-12-23 --intervalo ratio
   `distintas=0 faltan=0`. `ratio` no usa lo recibido: pide sus propios ficheros, que son pequeños.
 - Se para, sin escribir, si `sobran` no es 0, si en una `distinta` nuestro volumen es mayor que el de la bolsa, si un «sin juzgar» da un motivo
   que no se esperaba o si sale con 1.
+- La de `1min` mira además las de `5min`, `4hour` y `daily` y las sesiones cerradas que contienen los minutos que cambia, o que cambió en otra
+  corrida (los dice su marca), y las deja con su suma por poco que se aparten: cada grupo es un lote suyo, con su `--deshace`. Una sesión solo
+  se toca si sus dos días entran en el tramo y tiene todas sus velas; si no, la línea dice qué falta y la salida es 2.
 - Después de las cuatro de vela, K137 tiene que salir verde.
 - Después, una pasada horaria de `daily` (la hora está en `metric_baseline.updated_at`) y, con las velas ya buenas,
   `coin-op repone-sesiones` para las sesiones cerradas que las usan; al acabar, K81 en verde. `coin-op repara-diario` no sirve para esto:
@@ -321,8 +385,43 @@ Lo que se calcula con ellas: `metric_baseline`, los percentiles y las zonas sale
 pasada; las sesiones ya cerradas, con `coin-op repone-sesiones`; lo que se apuntó en su momento (señales, entradas y sus resultados,
 `metrics_snapshot`, `daily_verdict_snapshot`) se queda como se vio.
 
-Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. Las velas de ese tramo quedan sin juzgar y las que faltan siguen faltando. Y el de BTC del
+Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. La bolsa sí operó: su fichero de velas de un minuto trae ese rato, y el de operaciones sueltas (`trades`), cada operación. Y el de BTC del
 2026-06-04 salta 664 operaciones sueltas entre dos órdenes seguidas, a las 00:24:48Z: tampoco se juzgan sus velas de 4hour y daily.
+
+**Un agujero de las órdenes, desde el fichero `trades`.** Los minutos que un agujero así toca salen del `trades` del mismo día, y solo si a
+alguna vela de ese rato le hace falta: no está, se aparta de la que publica la bolsa, tiene un hueco declarado o ya la puso esta orden. Si
+no, se queda «sin juzgar» como siempre y no se pide nada más que el fichero de velas de ese día. Un minuto vale con tres cosas, y si falla
+una se queda sin juzgar y la línea dice cuál: sus operaciones suman exactamente lo que dice la vela publicada (volumen, cuenta y volumen
+comprador), juntándolas salen los minutos de fuera del agujero iguales que en las órdenes (el 99,5 %), y no le faltan más de cinco números
+de operación seguidos (`SIN_NUMERO`; que falten sueltos es lo normal en ese fichero). No se mezcla un minuto de los dos
+ficheros. La fila que queda en `data_gap` dice en `repone.trades` qué minutos salieron de él. No se prueban el primer minuto del día ni el
+último, que no tienen dentro del fichero una operación a cada lado. Leer el de BTC o el de ETH de ese día ocupa un núcleo unos 15 s y
+menos de 100 MB; con `--sha256` tiene que venir en lo recibido, y si no viene se dice.
+
+La orden de ese día lleva los dos días de la sesión que contiene las 00:03Z (de 13:30 a 13:30Z), para que también la compare:
+
+```
+coin-op repone-velas --desde 2026-10-26 --hasta 2026-10-28 --intervalo 1min
+```
+
+Lo que hace ese día, ensayado con las filas de producción del 2026-12-25: por moneda corrige la vela de las 00:02Z, que se guardó a medias, y
+pone las 28 de 00:03 a 00:30Z, que faltan todas, no solo la de las 00:03Z; en total, 87 de 1min, 25 de 5min, 9 de 4hour, 6 de daily y 3
+sesiones. Se cierran los seis huecos abiertos y los 348 archivados de ese rato, y K04 queda en verde. Sale 2 aunque todo vaya bien: la sesión
+del 26, que tiene minutos repuestos antes, empieza el 25 y se dice «sin mirar». La segunda vez no escribe nada.
+
+Un hueco declarado de esas velas no lo cierra nada solo si tiene alguna guardada dentro. `coin-op repone-velas --desde 2026-10-27 --hasta
+2026-10-28 --intervalo 1min --certifica` dice cuáles cerraría y por qué, y con `--escribe` las cierra como «la bolsa no lo tiene»: la fila
+guarda la pregunta, los ficheros con su sha256, cuándo se miró y qué contestó, y K04 la vuelve a comprobar. No escribe ninguna vela, no
+acepta un fichero al que le salten los números de orden, y si el fichero trae la vela lo dice y no cierra nada. Tampoco cierra la que la bolsa
+publica con alguna operación en su fichero de velas de un minuto: es el caso de las seis filas de ese día, que cierra la orden de arriba al poner sus velas. `--deshace LOTE --escribe`
+las vuelve a abrir. Vale para `1min` y `5min`, con más de nueve días.
+
+**Declarar un libro que se guardó parado** (140). Un libro cuya conexión sigue entregando lo de los otros, y que ya no se mueve, se guardaba
+como bueno hasta CIN1-R. Lo dice la columna `ts_libro` de `libro_minuto` (y de `libro_foto`, mientras dure): es la hora del último cambio que
+se aplicó, y en un libro parado se repite foto tras foto. `coin-op hueco-libro --desde 2026-12-15T00 --hasta 2026-12-15T03 --venue
+coinbase_spot --activo BTC` dice qué tramo declararía y con qué prueba; con `--escribe` abre el hueco (`libro_sin_cobertura`, con la prueba en
+la fila) y baja los segundos de los minutos que aún digan más de los que valen. Lo ya declarado no se repite, y un tramo que se sale de las
+horas pedidas no se escribe. `--deshace LOTE --escribe` lo devuelve como estaba.
 
 **Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
 `deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
@@ -364,6 +463,11 @@ una línea o en varias. Si no hay ninguna, o alguna no se sabe cambiar, lo dice,
 `bash /opt/coinalyze/current/scripts/configure_secrets.sh --solo-nginx`. La
 página contesta con el token nuevo cuando se reinicia la API: `sudo systemctl restart coinalyze-api`, que el guion dice al
 acabar. El bot y su vigía lo leen de sus propios ficheros de `/etc/coinalyze-bot/`, que este guion no toca.
+
+**Rotar una clave no cambia nada más (OPE-1).** Con preguntas, ENTER deja el valor que hay ahora, también en las dos listas de redes. Lo
+que no es un secreto (las retenciones, los topes, `TRUSTED_HOSTS`) solo se escribe si la clave no está en el fichero. Al acabar dice por su
+nombre qué claves ha cambiado, nunca un valor, y cuántas faltaban y ha añadido con el de fábrica; si se corta a medias, también. Antes
+devolvía `HARD_DATA_RETENTION_DAYS` a 14, y la pasada siguiente de `coinalyze-daily` borraba lo anterior.
 
 Un corte de golpe (`kill -9`) puede dejar un `.coinalyze.secretos` o `.coinalyze.env.secretos` que solo lee quien ya podía
 leer el suyo; lo quita la siguiente corrida.
@@ -446,12 +550,48 @@ Dos series no se rellenan solas, porque lo que publica la bolsa no es la cifra q
 - El interés abierto de Bybit: la apertura y el cierre de cada 5 min difieren del proveedor en 7 a 20 de cada 100 barras, y el máximo y
   el mínimo no los publica. A mano, `coin-op repone-oi`, con su fuente apuntada.
 
-Tampoco se rellena lo de otra bolsa, ni lo que ya se archivó, ni un minuto en el que a la propia Binance le faltan operaciones: el
+El proveedor deja sin publicar algún bucket suelto de la cuenta de largos y cortos, sobre todo de SOL: del 2026-12-07 al 13 dio de 259
+a 270 de los 288 de cada día (BTC y ETH, de 286 a 288). No es que se le pida pronto: se le vuelve a pedir cada 5 min durante 26 h y sigue
+contestando sin él. Esos huecos se archivan a los 5 o 10 min (`source_response_absence`) y no esperan a que se agote el plazo: en cuanto
+sale el fichero diario de Binance, la corrida siguiente los rellena con él. Lo mismo las velas archivadas. Si el fichero tampoco lo trae,
+se mira tres veces, y la fila se queda archivada con el motivo en `recovery_metadata.fichero_publico`.
+
+Tampoco se rellena lo de otra bolsa, ni un minuto en el que a la propia Binance le faltan operaciones: el
 2026-10-27 perdió las de 00:02:46 a 00:30:05, y el número de sus órdenes no salta, pero el de sus operaciones sueltas sí. El latido
 (`/var/lib/coinalyze-recupera/latido.json`) lleva `rellenados:<serie>:<fuente>`, `publico_avisos` (qué no se pudo usar y por qué),
 `publico_frenado` (Binance contestó 403, 418 o 429: esa corrida no le pide más) y, cuando el proveedor vuelve,
 `contraste_publico`: cuántas de las nuestras da iguales y cuántas distintas. La nuestra se queda. `RECUPERA_PUBLICO=0` en el entorno
 de la unidad lo apaga todo.
+
+### Lo que el proveedor no mandó (ING-1)
+
+Si falla una de las seis series del ciclo de métricas, las otras cinco se guardan. El ciclo acaba en error, como antes, no publica foto y la
+serie que falta queda declarada en `data_gap`. Pasados 150 s de ciclo no se piden más series: las que quedan salen como «no se pidio».
+
+La foto no da por actual lo viejo, lo diga o no un hueco. Con la última vela de 1 min a más de 3 minutos del corte salen sin dato el precio y
+las cifras de futuros; con la última barra de 5 min a más de 15, el interés abierto, el funding o el funding previsto, cada uno por la suya.
+
+Un cubo sin liquidaciones es normal y no se dice. Falta de verdad cuando nuestro canal en directo de Binance oyó 10.000 USD o más en el tramo sin
+filas, o cuando les faltan 24 cubos seguidos (dos horas) a las tres monedas a la vez; en cuatro meses lo más largo en calma fueron 14. Por debajo
+de 10.000 USD no se dice: el proveedor se deja algún suceso suelto (del 15 al 21 de diciembre, cinco cubos, 3.919 USD el mayor) y la suma de 24 h
+queda corta en eso. Al final de la ventana vale además, para una moneda sola, el límite de 36 del latido.
+
+- Si falta **el final**, el latido `ingest:liquidations_history` certifica solo hasta el último cubo que vino. Con 36 cubos
+  (3 h) se pone `degraded` con `missing_tail`, a la vez que `ingest:metrics_5m`: el límite de `healthz` no cambia.
+- Si falta **en medio**, hay una fila en `data_gap` con `feed='liquidations_history'`, y el latido `ingest:metrics_5m` da la alarma
+  `liquidations@binance` en la pasada que la declara. Se cierra sola si el proveedor lo trae.
+- Mientras tanto la suma de 24 h de la foto sale sin dato en las tres monedas, aunque falte en una: el certificado es una sola ventana (ING1-N9).
+
+| Línea del journal | Qué dice |
+|---|---|
+| `ingest_endpoint_failed serie=…` | esa serie no contestó; las demás se guardaron |
+| `metrica_marca_desalineada table=…` | el proveedor mandó una fila con la hora fuera de los 5 minutos; no se guardó |
+| `ratio_posiciones_vacia` | respuesta vacía a un tramo de varios cubos: se vuelve a pedir a los 10, 40, 160 y 640 min, y después se da por perdido |
+
+```sql
+SELECT symbol, start_ts, end_ts, status, detection_reason FROM data_gap
+ WHERE feed = 'liquidations_history' ORDER BY start_ts DESC LIMIT 20;
+```
 
 ### Una fuente que calla (VIG-1)
 
@@ -472,6 +612,18 @@ sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso»
 journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
 ```
 
+### El bot, cuando no lee o Telegram no recibe (BOT-1)
+
+- **Sin leer posiciones desde un arranque.** Si Bybit no deja ni leer la clave, el bot la vuelve a pedir solo (a los 1, 2, 4, 8 y
+  16 min, y luego cada 15) y `coinalyze-bot-vigia` lo dice por Telegram pasados 5 min del arranque, con el motivo. Un bot sin clave, o con
+  una que Bybit ya rechazó, sigue como antes: el aviso fue el del bot.
+- **Con la última lectura de hace más de 3 min**, `/evalua` y el escalado de una ráfaga dicen de qué hora es y no gastan, y el
+  seguimiento se para, lo dice una vez y sigue con la primera lectura buena.
+- **Una CERRADA o una CORRECCION que Telegram rechaza** sale en cuanto las acepte, una vez y en orden, también tras reiniciar. Mientras,
+  `/estado` lo lleva en sus errores. Si Telegram no contestó y no se sabe si llegó, no se repite: `/estado` dice cuál fue.
+- **`/api/posicion`** da `null` y el motivo en `funding_pagado`, `max_favor` y `max_contra` cuando no se sabe con qué tamaño o entrada estuvo
+  la posición en algún momento de su vida.
+
 ### Una operación que falta con la conexión abierta (CAP-1)
 
 Binance numera sus operaciones de una en una, en contado y en futuros, y Bybit solo las de BTC en contado. Si se salta un número, el
@@ -481,6 +633,35 @@ faltan: `operaciones_tiradas … saltada`. No se apunta en `data_gap` ni lo cuen
 
 En los futuros de Bybit no se puede ver: cada operación trae un identificador sin orden. Un minuto suyo con 60 segundos dice que la
 conexión no se cortó, no que no falte ninguna. En ETH y SOL del contado de Bybit pasa lo mismo.
+
+### Los futuros de Binance van por dos conexiones (CAP-5)
+
+`coinalyze-scalp` abre tres a Binance, y cada una se corta y vuelve por su cuenta:
+
+| conexión | trae | en el journal | en el latido `scalp` |
+|---|---|---|---|
+| operaciones | `aggTrade` de las tres monedas, por `/market/stream` | `binance_futures_… conexion=operaciones` | `trade_binance_*` |
+| libro | `depth10@100ms` (y el `forceOrder` antiguo), por `/stream` | `binance_futures_… conexion=libro` | `book_binance_*`, `binance_book_stale`, `binance_reconnects` |
+| liquidaciones | `forceOrder`, por `/market/stream` | `binance_market_…` | `market_feed_health_shard` |
+
+Hasta CAP-5 las operaciones venían de una en una (`@trade`) y por la misma conexión que el libro, y en las ráfagas la bolsa cortaba
+(`code=1006 cerro=red`), diez veces el 2026-12-24 entre las 14:50Z y las 16:08Z. La causa no está probada (CAP5-N4): lo que se sabe es que ahora
+son la tercera parte de los mensajes, que el corte del libro no toca las operaciones y que el de las operaciones cuesta un par de segundos y no
+de 8 a 15. Si tras el despliegue siguen los 1006 con `conexion=operaciones` en las ráfagas, la causa es otra. Los segundos oídos (`covered_seconds`), los
+saltos de numeración y `operaciones_tiradas` hablan solo de la de operaciones.
+
+- Tras un corte de una conexión que estaba sirviendo se vuelve a los 0,5 s (`retry=0.5s`), y si no sale se dobla: 1, 2, 4… hasta 60 (hasta 5 si
+  sirvió algo y se cortó antes de 10 s). La que no ha servido nada empieza en 5 s. En 5 minutos se abren como mucho 30 veces la de operaciones y
+  15 cada una de las otras dos: un `retry` de más de 60 s es ese freno.
+- `error=TimeoutError … conexion=operaciones` es una conexión abierta que pasó 30 s sin traer nada de ninguna moneda mientras el libro sí llegaba.
+  Vuelve a los 0,5 s, unas 10 veces en 5 minutos. Si se repite, la bolsa no entrega `aggTrade` por esa dirección; el latido dice
+  `trade_binance_*:-1s` y `degraded` mientras dure.
+- Si callan las dos, operaciones y libro, está parada la bolsa (un mantenimiento): no se corta hasta los 5 minutos (`binance_futures_canal_mudo`), como
+  antes. Un parón de hasta 3 minutos se cuenta como oído; en uno más largo sus minutos dicen 0 s, porque nadie sabe si hubo operaciones. El
+  latido dice `degraded` a los 90 s y hasta que vuelve.
+- `trade_count`, `large_buy_usd` y `large_sell_usd` de Binance en `futures_trades_agg` y `futures_trades_realtime` cuentan desde CAP-5 lo mismo
+  que orderflow y que Bybit: una orden que se cruza a un precio es una operación. Las filas de antes cuentan ejecuciones sueltas (de 2 a 7 por
+  operación) y menos volumen de grandes; se quedan como están y se podan a las 168 h (las de 5 s, a las `SCALP_TRADE_RETENTION_HOURS`). El volumen es el mismo en las dos.
 
 ### Un corte de `binance_spot` con la máquina saturada (L73S-N1)
 
@@ -593,14 +774,82 @@ serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están e
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si
 `harness/checks/rojos-explicados.tsv` trae su nombre entero, su tarea, hasta qué noche vale y la razón; la lista la
 lleva el operador y una línea caducada no explica nada. Una noche en la que más de la quinta parte de los controles no
-pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Un corte de luz puede
+pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Tampoco si a una de las tres
+noches le falta un control de los que traía el release que escribió su tabla (salen con su nombre), ni si uno acabó las tres sin
+veredicto y no tiene su línea en `harness/checks/nomed-explicados.tsv`; los que la tienen se nombran igual, también cuando la
+respuesta es «sí» («Sin medir ninguna de las tres noches: …»). Un corte de luz puede
 dejar roto un fichero del journal de 140. Al arrancar, journald lo aparta con la hora en el nombre (`…@HORA-….journal~`) y no
 escribe más en él: si lo apartó antes de lo que se pide, no puede faltar nada de ese tramo y la puerta contesta igual. Mientras
 el corte esté dentro de las 72 h, o si el fichero roto no lleva esa hora, las condiciones 1, 2, 3, 4 y 7 no se pueden contestar.
-La condición 4 (las unidades) mira además los 35 días de antes de la ventana, para saber cómo estaba cada una: con un fichero
-del journal perdido en esos 35 días no se puede contestar (rc 2), y no se da por buena. La respuesta trae el nombre del fichero;
-borrarlo lo decide el dueño. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
+La condición 4 (las unidades) lee además hasta 35 días de antes de la ventana, pero solo necesita los 15 minutos anteriores: con
+ellos sabe si un arranque fue ordenado. Lo más viejo solo decide si una unidad corría cuando la máquina se apagó después de la ventana; si
+entonces falta, no se puede contestar (rc 2) y lo dice. `--detalle` dice desde cuándo sabe el journal de las unidades. El journal de
+140 guarda 3 GB y 60 días con `coin-op journal-instala --escribe` (sin `--escribe` solo mira; `--deshace --escribe` deja lo de antes; con
+menos de 20 GiB libres se niega). Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
+
+### Lo que dice un check cuando no pudo medir (CTL-1)
+
+`VERDE` quiere decir que miró. Si una sola de sus preguntas a 140, al espejo o a GitHub no se contesta, el check sale **NO MEDIDO** y
+dice cuál fue; si además encontró algo malo, manda el rojo y lo que faltó va detrás. Un NO MEDIDO por el canal no se arregla en el
+check: se mira la línea, la clave de ssh o la carga de 140. La prueba `tests/test_ctl1_canales.py` corta una a una las preguntas de
+cada check y falla si alguno sigue en verde. Lo nuevo que puede salir en rojo por la noche:
+
+- K18 `…(ya_no_esta_en_produccion)` y K104 `TABLA QUE YA NO ESTA`: una tabla entera falta en 140. Si se quitó a propósito, K18 la lleva
+  en `RETIRADAS` y K104 deja de pedirla al quitar su línea de `K104-tablas.tsv`; hasta entonces sigue en rojo cada noche.
+- K81 `falta SOL`: la sesión recién congelada no tiene la fila de una de las tres monedas, o la viva sigue sin ella dos horas después.
+- K80 `sobra N %`: la matriz sirve más de lo que se liquidó. K98 `por debajo del minimo`: queda menos de 1 GiB, haya o no suelo medido.
+- K119 `candidata ACTIVA y parada`: el cursor de la sombra va más de una hora por detrás de la cinta.
+- K125 `falta daemon-reload`: el fichero de la unidad es el bueno y systemd sigue con el de antes.
+
+El aviso del vigía de 143 sale ahora en los mensajes que hagan falta, de 4.000 caracteres como mucho, y solo da por dicho lo que se
+entregó. Si lleva tres pasadas sin poder leer la serie de healthz lo dice una vez (`serie_ilegible`), y otra al volver a leerla.
+
+### Checks que llevan noches sin medir, y el reloj (CER-2)
+
+El vigía de 143 avisa cuando un check lleva **tres noches seguidas sin dar veredicto** (`sin_medir:<check>`), con lo que dijo la
+última. No cuenta la noche en que su línea empieza por `SIN OCASION`: miró todo lo que había y lo que él mide no ha ocurrido (una
+parada, un despliegue parcial, un corte). Tampoco avisa si `harness/checks/nomed-explicados.tsv` trae su nombre entero, su tarea,
+hasta qué noche vale y la razón: es la misma forma que `rojos-explicados.tsv`, y una línea caducada no explica nada. Una noche que no
+llegó a correr ni suma ni corta la cuenta.
+
+`reloj` avisa si el error del reloj de 143 **puede** pasar de 2 s, o si el núcleo lo da por no sincronizado. Es un límite, no una
+medida: el núcleo lo sube despacio mientras nadie corrige la hora. 140, 143 y el nodo comparten ese reloj.
+
+`coin-copia-dato` (00:50Z) y `coin-liq-evento` (00:40Z) copian cada día a `/mnt/k01b` lo que 140 poda: el libro por minuto, el flujo
+por minuto y por hora, las velas de 4 h y las liquidaciones por suceso. Desde CER-2 las instala `deploy/143/instala.sh` y se vigilan
+como las demás unidades: avisan si fallan, y a las 49 h de la última buena. Para un solo día: `coin-copia-dato.sh todo AAAA-MM-DD`
+y `coin-liq-evento.sh AAAA-MM-DD`, en `/opt/coinalyze-143/current/deploy/143`.
+
+Desde la OPE-1 cada noche miran también hacia atrás y copian los días que falten: 4 del libro (140 guarda 3: el tercero sale sin sus primeros
+50 minutos y el cuarto suele haberse perdido), 28 del flujo por minuto (guarda 30), y 30 del flujo por hora, las velas y las liquidaciones.
+Un día del flujo que 140 reescribió después de copiarlo (una reposición de la cinta, o deshacerla) se rehace mientras 140 lo tenga entero;
+la copia de antes queda como `….anterior` hasta que la nueva está leída y con su sha256. Si la nueva trae menos de 9 filas de cada 10, la
+de antes no se borra: se queda como `….mas-filas-<hora>` y sale una `FALLA`, una vez. Un día del que 140 ya no tiene nada sale como
+`FALLA` una noche, queda marcado con un fichero `….sin-filas` y no vuelve a avisar. «ok» quiere decir fichero escrito y leído otra vez.
+
+En `docs/HALLAZGOS.tsv`, `curado` es un hallazgo con su código y su prueba que nadie ha visto aún funcionar en producción; el motivo
+dice qué falta por ver, y pasa a `cerrado` al verse.
+
+## Acortar una retención a propósito (OPE-1)
+
+La pasada de cada hora de `coinalyze-daily` no borra de golpe más de **siete fechas con filas** de una tabla. Lo normal son una o dos, y cinco
+días con la máquina parada dan como mucho siete. Si a una sola tabla le tocan más, no borra nada de ninguna, deja en su latido
+`retencion=parada: …` con el ajuste que lo pide, y el latido y `healthz` quedan en `degraded` hasta que alguien decida. Vale para
+`HARD_DATA_RETENTION_DAYS`, `HTF_DATA_RETENTION_DAYS`, `SNAPSHOT_RETENTION_DAYS` y `DAILY_SESSION_RETENTION_DAYS`. También salta si la máquina
+estuvo parada más de cinco días: entonces la orden es la misma. Si el ajuste no lo cambió nadie a propósito, se devuelve a su valor, se
+reinicia `coinalyze-daily` y no se ha perdido nada.
+
+Para acortarla de verdad, con el valor nuevo ya en `/etc/coinalyze/coinalyze.env`, como root en 140:
+
+```bash
+acorta() { systemd-run --pipe --wait -q -p User=coinalyze -p WorkingDirectory=/opt/coinalyze/current \
+  -p EnvironmentFile=/etc/coinalyze/coinalyze.env .venv/bin/python -m app.daily_agg --acorta-retencion "$@"; }
+acorta                                  # solo dice qué se iría: tabla, fechas y desde cuándo
+systemctl stop coinalyze-daily
+acorta --escribe                        # lo borra. No tiene vuelta: solo queda en los respaldos
+systemctl start coinalyze-daily
+```
 
 ## Reparar filas viejas de los resúmenes diarios
 
@@ -778,9 +1027,23 @@ medición acumulada, entera.
 - Timezone: `America/Mexico_City`. onboot=1.
 - Backup del contenedor: `vzdump 143` desde Proxmox (storage `local`).
 
+## Lo que se queda como está
+
+Decisiones y hechos que ningún código va a cambiar. Cada uno tiene su línea en `docs/HALLAZGOS.tsv` como `limite`.
+
+- **Libro perdido (apagon-4):** ninguna bolsa publica la historia de su libro con la profundidad que guardamos: un rato sin libro no se repone nunca.
+- **Corte de luz (apagon-7):** que el equipo siga encendido sin corriente depende de su alimentación, no del programa.
+- **Cinta de Coinbase, Bitget y Deribit (CIN3-N1):** no publican un fichero diario: sus minutos cortos solo se reponen a mano, con `coin-op repone-cinta`,
+  mientras su API los guarda. Pedírselo cada día saldría de la misma dirección que la captura en vivo.
+- **Libro quieto (L73T-N4):** un libro hondo sin cambios con la conexión viva cuenta sus segundos hasta los 75 s; un minuto quieto es un cero medido.
+- **Combinada con un mercado corto (CAP4-N8):** con un mercado rehecho y el otro corto, la fila combinada guarda la suma de antes y dice menos de 60 s.
+- **Vuelta atrás (CAP7-N5):** reinicia las tres capturas seguidas: ese minuto queda corto en las tres, y dice sus segundos.
+- **Marcos 1d, 3d y 9d (PAN1-N5):** empiezan de nuevo tras una sesión que falta: 9d necesita 72 sesiones seguidas para tener lado y, hasta entonces, dice sin dato.
+- **Número de operaciones (CAP5-N3):** `fut_trades` de una ventana que cruza el cambio de canal de CAP-5 suma ejecuciones sueltas y operaciones juntas; el volumen y el delta son los mismos.
+
 ## Troubleshooting
 
-- **CI en cola y no arranca:** el runner está caído → `systemctl status github-runner` en LXC 143.
+- **CI de un PR en cola y no arranca:** la corre el runner `ucs-pruebas`, en el servidor de pruebas: se mira allí. El de LXC 143 (`systemctl status github-runner`) solo despliega: si es un despliegue lo que no arranca, es ese.
 - **Deploy falla en smoke:** el wrapper ya hizo rollback; revisa `/var/log/coinalyze/deploy.log`
   y `journalctl -u coinalyze-api -n 120` en prod.
 - **`gh`/git “not logged in” como devops:** la config vive en `~devops/.config/gh`; re-`gh auth login`.
@@ -788,6 +1051,37 @@ medición acumulada, entera.
   reescribir el archivo sin BOM.
 - **El clasificador de auto-mode** bloquea acciones salientes/mutaciones (git push, gh api,
   deploy): ejecútalas tú en `ssh coin-cicd` o añade una regla de permiso.
+
+## Lo que cuesta un despliegue (CAP-7)
+
+`coinalyze-ws` (contado) y `coinalyze-scalp` (futuros) oyen las mismas operaciones que `coinalyze-orderflow`, y el minuto que se les corta
+lo rehacen de él (CAP-4, más abajo). El 2026-12-24 a las 20:03Z cayeron los tres a la vez: un minuto sin fila en el contado, otros cortos,
+y las ventanas de 15 minutos a 1 hora «sin dato» hasta que los dejaron atrás. Desde el desplegador de CAP-7, sin cambio de esquema:
+
+1. Se reinicia `coinalyze-orderflow`, y todo lo demás del plan que no sea ws ni scalp.
+2. Se espera a que orderflow tenga en la base un minuto entero de los que empezaron después: de 70 a 135 s, y 230 s como mucho.
+3. Se reinician ws y scalp, y después va el smoke, como siempre.
+
+- **Cuánto tarda de más**: esos 70 a 135 s; nunca más de 4 minutos. Solo si el plan trae orderflow y alguna de las otras dos.
+- **Qué se pierde**: en contado y futuros, nada: a los 5 minutos de acabar todos sus minutos dicen 60 s. orderflow paga el suyo, uno o dos
+  minutos con unos 50 s: a él no se lo rehace nadie.
+- **Qué se ve en la pantalla**: las ventanas de 3 a 30 minutos dicen «sin dato» de 3 a 4 minutos, desde que se reinician ws y scalp hasta que
+  se rehace su minuto; la de 1 hora sigue con cifra. El 24 de diciembre, sin esto, la de 15 minutos estuvo unos 16 sin dato y la de 1 hora, una hora.
+- **Si orderflow no llega** (no corre, o a los 230 s no tiene un minuto entero), ws y scalp se reinician sin él. Lo dicen
+  `deploy.log` («WARNING: orderflow …») y el motivo de `deployment.json` y de `ultimo-despliegue.json`. El minuto puede quedarse corto.
+- **Si la orden muere esperando** (kill -9, la máquina) nadie queda parado, pero sí dos releases en marcha: `ultimo-despliegue.json` se queda en
+  «en-curso» y lo dice. Lo cierra la siguiente orden, deploy o rollback.
+- **Mientras se espera** corren dos releases. ws y scalp siguen escribiendo con el de antes y las tablas son las mismas: por aquí solo va un
+  despliegue que no cambia `sql/schema.sql`. Es lo que ya pasa con cada servicio que un despliegue no reinicia.
+- **Una vuelta atrás no espera**: reinicia todo seguido.
+- **Con cambio de esquema** se para todo, se aplica y se arranca: ninguna captura oye mientras tanto. El minuto en que se para y el
+  minuto en que se vuelve quedan cortos, y los de en medio, sin fila.
+- **Un reinicio de systemd, del guardián o a mano** no tiene orden. ws y scalp guardan al parar el minuto en curso con los segundos que
+  oyeron, así que no queda sin fila, y si orderflow siguió en pie lo rehacen. Para reiniciar los tres a mano: orderflow, dos minutos y
+  medio, y los otros dos. Un proceso que muere sin aviso (SIGKILL, falta de memoria) no guarda nada: se pierden los tres minutos que tenía en
+  memoria, y CAP-4 los rehace si orderflow los oyó.
+
+Este desplegador no llega con el release: hay que instalarlo en 140 (`coin-op desplegador-instala`, [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ## El minuto rehecho con lo que oyó orderflow (CAP-4)
 
@@ -799,10 +1093,177 @@ vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y
 - En el journal: `minuto_rehecho tabla=… 48 s, compra y venta …; orderflow, entero, …` por cada fila, y `minuto_sin_rehacer` una vez por la
   que no se puede (oímos más que orderflow, o en el contado su cinta no trae todas las operaciones).
 - Si orderflow tiene cortado el minuto siguiente no se rehace, y no lo dice: con un corte detrás, su 60 ha sido falso (9 de 17 del
-  2026-12-17 al 21). K92 y K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan con él.
-- Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros aún no tienen verbo (CAP4-N3).
-- En los futuros de Binance, `trade_count` y `large_*` de un minuto rehecho son cotas por abajo: aquí se cuentan operaciones y orderflow las recibe juntas (aggTrade). La cuenta es la de las oídas más las que
-  faltan según la numeración de la bolsa, y al menos una más si falta volumen. Las grandes son las que se oyeron. El volumen es exacto.
-- Una operación junta de Binance a caballo de dos minutos cae entera en uno donde quien las cuenta una a una la parte:
+  2026-12-17 al 21). K92 y la comparación de las dos capturas de K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan
+  con él. Lo ve la vela: K108 sale en rojo si un minuto de `binance_usdm` que dice 60 no llega al 99 % del volumen de la suya.
+- El minuto siguiente tiene que traer además alguna operación, y el cero de un mercado que calla necesita que en ese minuto se oyera a otra moneda
+  por la misma conexión (CAP-8). El 2026-12-03 Bybit se quedó muda a las 21:22Z: orderflow dio por enteros ese minuto, con 12.214 de 42.384
+  operaciones de BTC, y el siguiente, con ninguna de 65.397. Mientras no se pruebe, la fila combinada no se escribe; si el minuto siguiente se
+  cierra entero más tarde, nace en una pasada posterior de la misma hora.
+- Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros, con
+  `coin-op repone-sesiones --flujo` (abajo).
+- La cuenta y las grandes de un minuto rehecho son las de orderflow, también en los futuros de Binance desde CAP-5. Si su cinta no trae todas las
+  operaciones, las grandes de futuros son las que se oyeron. En el minuto que escribió la versión de antes la cuenta es la suya y una más.
+- Qué garantiza `covered_seconds = 60` en una fila rehecha: el volumen de compra y de venta, y la cuenta. De las grandes de futuros
+  (`large_buy_usd`, `large_sell_usd` de `futures_trades_agg`) no garantiza nada: pueden ser una cota por abajo y la fila no lo dice. No las lee nadie;
+  `tests/test_ven1_cuentas.py` se pone en rojo si alguien empieza. Las de las filas de 5 s, que son las de `/api/stream`, no se rehacen.
+- Hasta CAP-5 una operación junta de Binance a caballo de dos minutos caía entera en uno en orderflow y aquí partida: en esas filas
   el volumen de un minuto suelto puede separarse varios puntos entre las dos capturas sin que falte nada, y lo que sobra en uno es lo que
   falta en el de al lado. K108 no la cuenta; lo demás, si pasa de 3 minutos en 24 h por mercado y moneda, sale en rojo.
+
+### Lo que falta al final de una ventana de flujo (CAP-8)
+
+`app/flujo_ventana.py` juzga las ventanas de CVD, delta, absorción y las dos matrices. Que otra moneda hable prueba que la conexión vivía, no que
+esta callara. Lo que falta al final es una de estas cuatro cosas:
+
+| Qué es | Qué lo prueba | Qué se sirve |
+|---|---|---|
+| Silencio confirmado | una operación suya detrás, aunque sea posterior al corte, o el total del minuto con 60 s y ni una operación más | la cifra, entera |
+| Silencio inferido | solo que se oía a otra moneda | sin cifra: `silence_unconfirmed` |
+| Captura perdida | no se oyó a nadie, o a una bolsa sola, o el total dice menos de 60 s | sin cifra: `internal_gap` o `agg_minutes_short` |
+| Fila que aún puede llegar | es de los 30 s anteriores a la lectura | la cifra; `end_gap_seconds` dice cuánto falta |
+
+El silencio inferido solo sale en una lectura de una hora pasada, o si la respuesta tarda más de 5 s: en vivo esos 30 s no se piden. La serie de una
+bolsa sola lo da también en vivo mientras la otra está cortada, si calla un cubo (CAP8-N5).
+
+El total del minuto no ve que se calle una sola moneda con la conexión viva: dice 60 s porque se oía a otra, hasta que lleva 180 s sin operar. Con él,
+esa pérdida pasa por silencio confirmado (CAP8-N4).
+
+### Lo que se oyó y no se pudo guardar (CAP-9)
+
+Todo lo que llega de una bolsa queda escrito o queda declarado en `data_gap`. Qué se ve en cada caso:
+
+| En el journal | De quién | Qué pasó | Qué queda |
+|---|---|---|---|
+| `libro_commit_sin_respuesta` | libro | la base guardó el minuto y la respuesta se perdió | el minuto, una vez; no hay que hacer nada |
+| `libro_minuto_apartado` | libro | la base rechaza ese minuto por lo que lleva | hueco `source_failure` de un minuto por serie; los demás entran. El latido dice `degraded` y `escritor=aparta` los dos minutos siguientes. Con más de uno, mirar la traza que va detrás |
+| `libro_reloj_atras` | libro | el reloj del servidor retrocedió más de 5 s | no se fotografía hasta que vuelve a su sitio. Hueco `collector_outage` de todo ese rato, y los minutos ya escritos en él dejan de decir 60 s. Mirar `timedatectl` |
+| `libro_huecos_sin_declarar` | libro | la base no aceptó uno de esos huecos | se repite cada segundo |
+| `liquidation_stop_lost` | scalp | al parar, la base no aceptó en 10 s las liquidaciones pendientes | hueco `collector_outage` por moneda y bolsa. Si delante no hay más que `scalp_drain_failed`, tampoco se pudo declarar y solo quedan esas dos horas del log |
+| `liquidation_unreadable` | scalp | una liquidación sin precio, cantidad, lado o fecha, o leída más de 120 s tarde | hueco `source_failure` de un segundo |
+| `opciones_oi_foto_sin_escribir` | ingesta | la base no guardó la foto de opciones | se vuelve a pedir a los 1, 3 y 10 minutos |
+
+- Una operación ilegible de orderflow ya no se lleva el mensaje entero. Suma uno en `mal_formados` del latido, como antes, y además su minuto dice
+  59 s y se declara. Si `mal_formados` crece sin parar, la bolsa cambió su formato.
+- Derivados: `el OI de la respuesta es de mas de 60 s antes que su marca` en el motivo de un hueco es que Binance contesta con un interés abierto
+  que ya no se mueve. En los trimestrales el plazo es de 3 horas: esa hora es la de su última operación, y un domingo pasan más de una
+  sin ninguna sin que falle nada.
+- Una foto de opciones con un grupo sin filas útiles sale `parcial` (o `error`) con `ninguna fila util` en `detalle`; antes salía `ok`.
+- `completos_desde`, en `/api/libro/cobertura` y `/api/orderflow/cobertura`, es desde cuándo se guardan los minutos completos
+  (`LIBRO_RETENTION_DAYS` y `ORDERFLOW_CELL_RETENTION_DAYS`): los esperados se cuentan desde ahí, y los cortos de antes siguen en `filas`.
+  De una serie más joven que eso, desde su primer minuto (CAP-10); con varias bolsas es el de la más antigua, y cada una lleva sus
+  `minutos_esperados`.
+- `/api/orderflow/grandes-ahora` dice `FALTA DATO`, con los importes en `null`, en una ventana sin una sola operación de la moneda en la cinta.
+
+Al parar, `coinalyze-scalp` tiene 30 s de systemd y a los 25 corta sus conexiones con la base. Con la base sana las liquidaciones pendientes son
+un `INSERT` a la vez que los minutos. Con la tabla cerrada: hasta 10 s de cerrar las tareas, 10 de intentarlo y lo que cueste declararlo.
+
+### El umbral de «orden grande» (CAP-10)
+
+`ORDERFLOW_UMBRAL_7_DIAS=1` en `/etc/coinalyze/coinalyze.env`, y reiniciar `coinalyze-orderflow`, hace que el umbral se calibre con los últimos 7 días
+completos de los 14 anteriores, aunque no sean seguidos. Viene **apagado**: con los tres días de cinta medidos, lo que se pinta como grande o muy grande
+cambia más de un 20 %. Sin esa línea manda la regla de siempre, la semana natural entera, que también calibra (y mueve lo mismo) el primer lunes en
+que la tenga.
+
+- Completo es el 98 % (V-12) de los USD de `orderflow_minuto` en el histograma y de los segundos oídos, en perp y en spot.
+- `orderflow_umbral_dias` en el journal dice qué días usa y cuáles deja fuera y por qué; con menos de 7, `el umbral sigue como estaba`.
+- `orderflow_umbral_nuevo` es el cambio. Apagarlo después no lo deshace: la fila nueva sigue vigente.
+- Una lectura cuyo rango cruza un cambio lo dice al final de `regla`, con los dos importes y la hora.
+- `/api/orderflow/tamanos` dice en `fuente` los días cortos: los que tienen al menos un 0,5 % menos que los minutos, porque se reparó un hueco.
+
+La tarjeta «tasa base» se cuenta una vez por hora en `coinalyze-api` (`vigila_tasa_base`), con 120 s de plazo, y dice a qué hora. Tras un reinicio
+está sin dato hasta que acaba la primera. Si una cuenta falla queda la anterior, lo dice y se repite a los 5 minutos (`signal_base_rate_failed`).
+
+### Hasta dónde llega cada fuente (VEN-1)
+
+Una ventana más larga que las filas de 5 s se sirve en dos trozos: lo cerrado, con los totales de 1 min y su cuenta de segundos (V-12, 98 %), y
+la cola, con las filas de 5 s, juzgada minuto a minuto. La costura es el último total. Se le pregunta a la base por bolsa (`_principios`) y no a
+lo que se acaba de leer, porque lo leído depende de qué otras ventanas se pidan:
+
+- El último total de las dos bolsas, si acabó antes del corte y entre él y la primera fila de 5 s no queda ningún minuto. Si no lo hay, el de la
+  bolsa que se mira: con una parada, la otra se juzga con lo suyo.
+- Si tampoco lo hay, la ventana sale sin cifra. Lo de entre medias no lo guarda nadie.
+- La cola se lee desde ese total, esté donde esté, y como mínimo la última hora.
+
+Hasta VEN-1 se leía solo la última hora. Con los totales parados más de 57 minutos y las filas de 5 s llegando, 8 h salía `agg_minutes_missing` pedida
+sola o con 5m, 15m, 1h y 4h, y entera con su cifra si se pedía también 3 h; a 4 h le pasaba lo mismo junto a 8 h. Se callaba una cifra buena; nunca
+se dio una mala. En producción no llegó a pasar: del 2026-11-18 al 12-25 los totales solo faltaron más de una hora el 12-19 (19:00-22:02Z) y el 12-22
+(09:59-12:06Z), con todos los servicios parados, y entonces tampoco había filas de 5 s.
+
+## Cuando cambia la regla de la señal (SEN-1)
+
+La tarjeta «tasa base», la supervivencia y la persistencia se miden solo con las observaciones de la regla que se escribe hoy
+(`SCALP_SIGNAL_LOGIC_VERSION`). Tras instalar una versión nueva la cuenta empieza de cero, y es lo esperado:
+
+- la tarjeta dice «pocos casos: N bloques de 60 min …» con la regla y su fecha, hasta tener 30 bloques con su resultado. Son 30 horas
+  distintas con alguna señal accionable y cumplida: un día y pico como poco, y más si hay pocas señales;
+- la persistencia dice «pocos casos: N episodios …» hasta tener 30, y su `dias` son los que lleva la regla, con decimales;
+- nada se borra: las filas de antes siguen guardadas y los informes por versión las leen.
+
+`scripts/calibrate_signals.py` lee `scalp_signal_snapshot`, que no guarda la versión. La fecha del cambio la saca de `signal_observation` y
+corta ahí cada moneda; la salida y `signal_rule` del informe dicen dónde cortó, o que el cambio no consta y las filas
+pueden ser de reglas distintas.
+
+Un manifiesto nuevo del walk-forward se congela con el spec 5, el de la señal v3 (la orden entera está en `docs/SIGNAL_WALK_FORWARD.md`).
+Los manifiestos ya congelados no cambian.
+
+Si se vuelve a una versión anterior y luego otra vez a la nueva dentro de los 30 días, las dos reglas quedan intercaladas. La tarjeta sigue
+bien, y K90 y K95 cuentan tambien solo la regla en vigor (SEN1-N12). Los dos dicen NO MEDIDO mientras la tarjeta diga «pocos
+casos», y K95 hasta que haya 100 bloques, unos cuatro dias.
+
+## Lo que dicen /flujo, /libro y /terminal cuando falta dato (PAG-1)
+
+Ninguna de estas frases es una avería de la página: es dato que no hay. Lo que hay que mirar es la captura (`/api/orderflow/cobertura`).
+
+- `/flujo`, vela en curso con marca ámbar «en curso · faltan n/N»: n minutos-venue ya pasados que no se escucharon. Un minuto se echa en
+  falta a los 30 s de cerrarse (se escribe a los 10). El CVD de sesión con marco ámbar arrastra esa falta.
+- `/flujo`, celda de CVD vacía con una sesión que no cae en borde de vela (`eeuu` en 1h, 4h y 1d): la página pide el delta de la sesión a
+  `/api/orderflow/sesiones` (una petición por cada 7 sesiones, solo con la fila del CVD encendida). Sin él no hay cifra; se vuelve a pedir
+  cada 60 s. La sesión en curso la tiene cuando cierra la vela de su apertura (y 90 s más).
+- `/flujo`, panel con marco ámbar y línea a medias: el cubo está incompleto y la línea ocupa la parte de sus puntos que hay, no su hora.
+  Rayado a la izquierda, con la página abierta más de 21 h en 1m: más atrás del tope de la ruta (1.500 velas); recargar no lo trae.
+- `/flujo`, cinta: tras más de 60 min oculta sale un 422 durante unos 10 s y se recarga sola la última hora, una vez.
+- `/libro`, «PARCIAL»: ese nivel solo se conoce en parte al paso guardado; no se pinta ni se suma. Con un paso mayor que el guardado sale
+  sobre todo en las columnas del vivo, donde acaba el libro y empieza la capa honda: al recargar se completa.
+- `/libro`, volumen de debajo: rayado, nadie escuchó ese minuto; raya ámbar arriba, se escuchó a medias. El aviso cuenta los dos.
+- `/libro`, «sin escribir aún» en columnas viejas: la página no las vio y las está pidiendo; si la ruta falla insiste a los 15, 30, 60…
+  hasta 300 s. Solo pasa a HUECO cuando la base contesta que no la tiene. Con el reloj del ordenador adelantado, igual.
+- `/terminal`, «FALTA DATO en n de 24 horas»: horas de `orderflow_orden_hecha` sin sumar; las cifras son de las otras. La hora recién cerrada
+  se suma a los ~11 min: hasta 20 min después dice «aún no está sumada», que no es una falta.
+
+## Las sesiones que se sumaron con minutos cortos (CAP-6)
+
+`cvd_fut_2v_usd` y `cvd_spot_usd` de `daily_session_agg` se suman minuto a minuto con las dos capturas: un minuto que la tabla del colector
+tiene corto, o no tiene, sale de orderflow si orderflow lo prueba entero, a él y al minuto siguiente. Un 60 de orderflow con el siguiente
+cortado no prueba nada: su suma entra solo si de la del colector se oyó menos, y ese minuto cuenta como corto. Es la misma prueba en el
+colector, en la suma, en la orden y en K81: `entero_sql` de `app/minuto_entero.py`. Lo de antes se rehace una vez:
+
+1. `coin-op repone-sesiones --desde 2026-11-11 --hasta AAAA-MM-DD --flujo` solo mira: una línea por sesión que cambiaría, con lo guardado y lo
+   que daría, cuántos minutos salen de orderflow y cuáles no tiene enteros ninguna captura. No usa la red. También dice los minutos de
+   `futures_trades_agg` de la última semana (la tabla guarda 168 h) que rehace, con la misma cuenta que el colector.
+2. Con `--escribe`, lo hace: un mes, un lote, con su copia en la misma carpeta que las demás de `repone-sesiones`. La segunda vez,
+   `cambiadas=0`. Sale con 2 si alguna sesión se queda «sin probar»: su cifra no se toca.
+3. `coin-op repone-sesiones --deshace LOTE` (y `--escribe`) devuelve las filas, los minutos y los huecos de ese lote, o nada si algo cambió después.
+
+La misma orden cierra los huecos de `futures_trades` que ya no lo son: con todos sus minutos enteros en una de las dos capturas y contados en la
+cifra de sus sesiones, pasan a repuestos y `/api/daily` deja de tapar esa cifra. Cada hueco abierto del tramo sale en una línea, con lo que le
+falta si se queda. Los de las últimas 24 horas se quedan siempre: tapan también las ventanas cortas.
+
+Una cifra guardada solo se cambia si los minutos sin probar llevan como mucho el 1 % del volumen de la sesión y si la nueva acierta más. Eso
+lo dicen las velas de 1 min de Binance sumadas a lo de Bybit: la línea «se queda» da las tres cifras y la duda, y con ella no hay nada que
+hacer. Las de noviembre suelen quedarse, porque se sumaron con la tabla entera y orderflow estaba más corto. Donde no había cifra vale la
+regla de siempre, el 95 % de los segundos. Las sesiones que la pasada de cada hora aún rehace se dicen y no se escriben aquí: salen con la
+misma cuenta. Pero cuando la retención ya se llevó sus filas de `futures_trades_agg` la pasada no cambia una cifra que ya hay.
+La misma orden vuelve a sumar `inst_delta_usd` de `spot_trades_agg` (REV4-N1): tras `repone-spot`, una sesión en la que otro minuto solo lo
+tenía orderflow se quedaba con el institucional de antes. `inst_2v_minutes` dice con cuántos minutos se sumó; sin dato, es una fila anterior a
+esa cuenta: si la retención aún no pasó por ella se cambia, y si pasó, se queda y se dice.
+K81 compara las siete últimas con la suma de orderflow, y dice las que no puede juzgar: orderflow no prueba enteros los minutos que llevan
+más del 1 % del volumen, o no hay cifra guardada.
+Las señales, las entradas y el veredicto del día que usaron esos minutos se quedan como se vieron: es lo que se supo entonces. Antes de esto, los minutos de orderflow tienen que estar repuestos
+(`bordes-cinta`, `repone-cinta`): si no, saldrán «sin probar».
+
+`coin-op repone-cinta --ordenes` busca las horas repuestas antes de que las órdenes vinieran con el minuto: dicen que están sumadas y casi no
+tienen órdenes grandes. Si los minutos sin las suyas llevan la mitad o más del volumen de la hora, `--escribe` pone en su marca que se
+perdieron, y las rutas de órdenes grandes la dan sin dato. Con menos, la deja sumada y apunta
+en `orderflow_orden_hecha.falta` qué parte del volumen le falta: las tres rutas la enseñan en `horas_a_medias`. Vacía quiere decir que nadie
+la ha medido, no que esté entera. Su copia se llama `repone-…-ordenes-DÍA.jsonl.gz` y
+se deshace con `coin-op repone-cinta --deshace`.

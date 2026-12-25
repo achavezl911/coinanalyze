@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import subprocess
 import urllib.parse
 import uuid
@@ -19,6 +18,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 from borra_base import borra_base
+from cluster_propio import cluster  # noqa: F401 -- la fixture
 
 RAIZ = Path(__file__).resolve().parents[1]
 ESQUEMA = (RAIZ / "sql" / "schema.sql").read_text(encoding="utf-8")
@@ -46,10 +46,10 @@ def _corre(coro):
 
 
 @pytest.fixture(scope="module")
-def banco():
-    dsn = os.environ.get("TEST_DATABASE_URL")
-    if not dsn:
-        pytest.skip("TEST_DATABASE_URL is not configured")
+def banco(cluster):  # noqa: F811
+    """CTL1: contra un Postgres propio y desechable, donde si se pueden crear roles. Con el de la CI, que solo crea bases, estas seis se
+    saltaban siempre, y nadie las corria en otro sitio."""
+    dsn = cluster.dsn()
     suf = uuid.uuid4().hex[:10]
     ro, du, base = f"ro_{suf}", f"du_{suf}", f"rol_lectura_{suf}"
     # Solo se borra lo que se creo: en PostgreSQL 16+ DROP ROLE IF EXISTS pide CREATEROLE aunque el rol no exista,

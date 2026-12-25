@@ -6,6 +6,12 @@ cada bolsa tiene la suya o se la oyo callar la ventana entera (COMB1, app/escuch
   - esta la de una bolsa y falta la del total: de la otra no se sabe nada. No es un cero;
   - no hay ninguna de las tres: callaron las dos o no se oyo a ninguna. Lo dicen los de al lado (`_callan`).
 
+LO QUE FALTA AL FINAL (CAP-8). Que otra moneda hable prueba que la conexion vivia, no que esta callara. Son cuatro cosas y se dicen distinto:
+  - silencio confirmado: detras hay una operacion suya, o el total del minuto dice 60 s y no trae ni una mas. Entera, y es un cero medido;
+  - silencio inferido: se oia a otra moneda y detras no hay nada suyo. No es entera: silence_unconfirmed;
+  - captura perdida: no se oyo a nadie, o a una bolsa sola, o el total dice menos de 60 s. No es entera: internal_gap o agg_minutes_short;
+  - fila que aun puede llegar: los MARGEN segundos de antes de la lectura no se piden. Se sirve, y end_gap_seconds dice cuanto falta.
+
 LA REGLA. Un minuto cerrado con su total de 1 min sale de el si dice 60 segundos; y de las filas de 5 s, si juntas tienen ya todas sus
 operaciones, que es lo que prueba que lo que falta es silencio. Con menos de 60 es corto, aunque esten las doce: un corte de 3 s deja una
 fila corta y no la quita. Sin total -aun no escrito, o que no se pudo escribir- hace falta que cada fila de 5 s este o que se pruebe
@@ -43,10 +49,10 @@ ORIGEN = datetime.fromisoformat("2000-01-01T00:00:00+00:00")
 MARGEN = timedelta(seconds=REALTIME_STALE_SECONDS)
 # Dos bolsas calladas a la vez mas que esto no se creen: es lo que el colector le cree a una moneda (180 s).
 CALLADAS = int(CALLADA_MONEDA_S) // 5
-# Por encima de LARGA se mira antes hasta donde llegan las filas de 5 s; de lo que no alcanzan basta leer la ultima hora.
+# Por encima de LARGA se mira antes hasta donde llegan las filas de 5 s; de lo que no alcanzan basta leer la ultima hora, o desde el ultimo total.
 LARGA, COLA = 4 * 3600, 3600
 # De peor a mejor sabido, con las palabras que ya usaba la respuesta (scalp_logic._flow_coverage_reason).
-RAZONES = ("span_incomplete", "internal_gap", "agg_minutes_missing", "agg_coverage_unknown", "agg_minutes_short")
+RAZONES = ("span_incomplete", "internal_gap", "silence_unconfirmed", "agg_minutes_missing", "agg_coverage_unknown", "agg_minutes_short")
 
 
 def evento_hasta(corte: str) -> str:
@@ -76,6 +82,7 @@ class Ventana:
 class _Serie:
     lo: datetime | None = None
     hi: datetime | None = None
+    hasta: datetime | None = None  # el ultimo total, si las filas de 5 s lo alcanzan
     filas: dict[datetime, tuple[int, int]] = field(default_factory=dict)  # minuto -> filas de 5 s, operaciones
     totales: dict[datetime, tuple[int, float | None]] = field(default_factory=dict)  # minuto -> operaciones, segundos oidos
     faltan: dict[datetime, str] = field(default_factory=dict)  # minuto cerrado que no se sabe -> por que
@@ -138,33 +145,36 @@ class Juicio:
         lados = int(CALLADA_MONEDA_S) // 60
         return sorted({m + i * MINUTO for m in minutos for i in range(-lados, lados + 1)})
 
-    def _callan(self, cubo: datetime) -> bool:
+    def _callan(self, cubo: datetime) -> bool | None:
         """¿Un cubo sin ninguna fila de esta moneda es silencio de las dos bolsas? Lo es si a las dos se las oia -otra moneda tiene ahi su
         total- y el tramo mudo tiene a cada lado un cubo con total: las operaciones llegan en orden, y tras la siguiente no queda ninguna
-        por llegar. Con una bolsa sin total a un lado, la otra venia tarde o cortada. Detras del ultimo que se pide no se mira."""
+        por llegar. Con una bolsa sin total a un lado, la otra venia tarde o cortada: False, se perdio.
+        None: al final, sin una operacion suya detras, el silencio solo se infiere (CAP-8). La que lo prueba puede ser posterior al corte: en
+        una lectura del pasado ya esta escrita, como lo esta el total de su minuto. Dice que callaba; sumar, no suma nada."""
         tope, mudos = max(self._ultimo(TOTAL) or self.debe, self.debe), 0
         for t, paso in ((cubo, -CUBO), (cubo + CUBO, CUBO)):
-            while t <= tope:
-                fila = self.cubos.get(t)
-                if fila is not None and fila["total"]:
-                    break
+            while (fila := self.cubos.get(t)) is None or not fila["total"]:
                 mudos += 1
                 if fila is None or fila["binance"] or fila["bybit"] or mudos > CALLADAS:  # None: ahi no se oyo a nadie
-                    return False
+                    return None if t > tope else False
                 t += paso
         return True
 
-    def _estan(self, bolsa: str, desde: datetime, hasta: datetime) -> bool:
-        """De un minuto, o de un trozo suyo: ¿esta cada cubo de [desde, hasta), o se prueba que en el que falta no hubo operaciones?"""
+    def _que_falta(self, bolsa: str, desde: datetime, hasta: datetime) -> str | None:
+        """De un minuto, o de un trozo suyo: None si esta cada cubo de [desde, hasta) o se prueba que en el que falta no hubo operaciones.
+        Si no, internal_gap, o silence_unconfirmed si todo lo que falta es un silencio que solo se infiere."""
         if self._completo(bolsa, _al_minuto(desde)):
-            return True
+            return None
+        inferido = None
         for cubo in self._pide(bolsa, desde, hasta):
             fila = self.cubos.get(cubo)
             if fila is not None and (fila["total"] or (bolsa != TOTAL and fila[bolsa])):
                 continue
-            if not self._callan(cubo):
-                return False
-        return True
+            if (callan := self._callan(cubo)) is False:
+                return "internal_gap"
+            if callan is None:
+                inferido = "silence_unconfirmed"
+        return inferido
 
     def decide(self, bolsa: str = TOTAL) -> None:
         """Cada minuto cerrado, una vez: sirven sus filas de 5 s, sirve su total, o no se sabe."""
@@ -178,8 +188,8 @@ class Juicio:
                 entero = m in ceros and ceros[m][1] is not None and ceros[m][1] >= 60
                 if bolsa != TOTAL and not operaciones and entero:
                     continue  # esta el total y la suya no: callaba
-                if not self._estan(bolsa, m, m + MINUTO):
-                    x.faltan[m] = "agg_minutes_missing" if total_hi and m <= total_hi else "internal_gap"
+                if falta := self._que_falta(bolsa, m, m + MINUTO):
+                    x.faltan[m] = "agg_minutes_missing" if total_hi and m <= total_hi else falta
             elif total[1] is None:
                 x.faltan[m] = "agg_coverage_unknown"
             else:
@@ -192,18 +202,20 @@ class Juicio:
         """La que acaba en el corte. Lo que no llena un minuto -su principio, y el minuto en curso- solo lo pueden dar las filas de 5 s."""
         x, inicio, ultimo = self.series[bolsa], self.corte - timedelta(seconds=segundos), self._ultimo(bolsa)
         alcanza = x.lo is not None and x.lo <= inicio
-        if ultimo is None or ultimo < self.corte - MARGEN:
+        # y si lo ultimo que se sabe es de antes de su principio, no se ha leido nada de ella: el margen de la cola no es un silencio probado
+        if ultimo is None or ultimo < max(self.corte - MARGEN, inicio):
             return Ventana(alcanza, False, (), "span_incomplete")
         if not alcanza:  # lo cerrado lo juzga la cuenta de segundos de sus totales
-            if not (hasta := self._ultimo_total(TOTAL)):
+            if x.hasta is None:
                 return Ventana(False, False, (), "agg_minutes_missing")
-            inicio = max(inicio, hasta + MINUTO)
-        en_curso, primero = _al_minuto(self.corte), _al_minuto(inicio)
+            inicio = max(inicio, x.hasta + MINUTO)
+        # el milisegundo: un corte puesto justo antes de un borde (app/ventana_corta.py) no mete en la ventana el minuto de antes
+        en_curso, primero = _al_minuto(self.corte), _al_minuto(inicio + timedelta(milliseconds=1))
         razones, faltan_s = [], 0
         if primero < inicio:
             # a su minuto le falta algo: sin total, puede ser fuera de la ventana; con el, no se sabe donde
             falta = primero < en_curso and (primero in x.del_total or primero in x.faltan)
-            if falta and (primero in x.totales or not self._estan(bolsa, inicio, primero + MINUTO)):
+            if falta and (primero in x.totales or self._que_falta(bolsa, inicio, primero + MINUTO)):
                 razones.append("agg_minutes_short" if primero in x.cortos else x.faltan.get(primero, "internal_gap"))
             if primero in x.cortos:  # y con todo lo que se oyo: le faltan esos segundos, o los que caen dentro de la ventana
                 faltan_s = min(x.cortos[primero], ceil((primero + MINUTO - inicio).total_seconds()))
@@ -212,8 +224,8 @@ class Juicio:
         if faltan_s and not cobertura_suficiente(segundos - faltan_s, segundos):
             razones.append("agg_minutes_short")
         razones += [razon for m, razon in x.faltan.items() if m >= primero]
-        if not self._estan(TOTAL if en_curso not in self.malos else bolsa, max(inicio, en_curso), self.corte):
-            razones.append("internal_gap")
+        if cola := self._que_falta(TOTAL if en_curso not in self.malos else bolsa, max(inicio, en_curso), self.corte):
+            razones.append(cola)
         if razones:
             return Ventana(alcanza, False, (), min(razones, key=RAZONES.index))
         return Ventana(alcanza, True, tuple(m for m in x.del_total if m >= primero) if alcanza else (), "agg_minutes_short" if faltan_s else None, faltan_s)
@@ -233,11 +245,11 @@ async def _cubos(conn: asyncpg.Connection, juicio: Juicio, bolsas: Sequence[str]
                bool_or(s.symbol=$1 AND s.exchange='combined') AS total  -- las tres en falso: la fila es de otra moneda
         FROM unnest($2::timestamptz[]) AS m(minuto) CROSS JOIN unnest($3::text[],$4::text[]) AS s(symbol,exchange) CROSS JOIN LATERAL (
           SELECT r.ts FROM {juicio.tabla} r WHERE r.symbol=s.symbol AND r.exchange=s.exchange AND (s.exchange <> 'combined' OR r.venue_count=2)
-            AND r.ts >= m.minuto AND r.ts < m.minuto+interval '1 minute' AND r.ts <= $5
+            AND r.ts >= m.minuto AND r.ts < m.minuto+interval '1 minute'  -- y los de detras del corte: solo dicen si callaba (_callan)
           ORDER BY r.ts LIMIT 12  -- las que caben; y sin el, el plan generico recorre los cubos de todas las monedas: 80 ms en vez de 1
         ) t GROUP BY t.ts
         """,
-        juicio.symbol, dudosos, [s for s, _ in propias], [e for _, e in propias], juicio.cerrado,
+        juicio.symbol, dudosos, [s for s, _ in propias], [e for _, e in propias],
     ):
         juicio.cubos[f["ts"]] = f
 
@@ -311,13 +323,23 @@ async def _lee(conn: asyncpg.Connection, juicio: Juicio, segundos: Sequence[int]
             juicio.sumas[n] = {"delta": uno, "volume": dos, "trades": operaciones, "source_rows": del_total}
 
 
-async def _principios(conn: asyncpg.Connection, juicio: Juicio) -> datetime | None:
-    """Donde empiezan las filas de 5 s de cada serie; devuelve el primero."""
+async def _principios(conn: asyncpg.Connection, juicio: Juicio) -> None:
+    """Donde empiezan las filas de 5 s de cada serie y, para lo que no alcanzan, su ultimo total: `hasta` el lo cerrado, y detras las filas. Si
+    entre ese total y la primera fila queda algo, no lo guarda nadie y no hay `hasta`. Se le pregunta a la base y no a lo leido, que depende de
+    que mas se pida: 8 h decian una cosa solas y otra con 3 h en cuanto los totales llevaban mas de una hora sin salir (VEN-1)."""
     for f in await conn.fetch(
-        f"SELECT e.exchange,(SELECT MIN(ts) FROM {juicio.tabla} WHERE symbol=$1 AND exchange=e.exchange AND (exchange <> 'combined' OR venue_count=2)"
-        " AND ts <= $3) AS lo FROM unnest($2::text[]) AS e(exchange)", juicio.symbol, list(juicio.series), juicio.corte):
-        juicio.series[f["exchange"]].lo = f["lo"]
-    return min((serie.lo for serie in juicio.series.values() if serie.lo), default=None)
+        f"""
+        SELECT e.exchange,r.lo,(
+          SELECT MAX(ts) FROM {MINUTO_DE[juicio.tabla]} WHERE symbol=$1 AND exchange=e.exchange AND (exchange <> 'combined' OR venue_count=2)
+            AND interval='1min' AND ts >= r.lo-interval '1 minute' AND ts <= $3::timestamptz-interval '1 minute') AS hasta
+        FROM unnest($2::text[]) AS e(exchange) CROSS JOIN LATERAL (
+          SELECT MIN(ts) AS lo FROM {juicio.tabla} WHERE symbol=$1 AND exchange=e.exchange AND (exchange <> 'combined' OR venue_count=2) AND ts <= $3) r
+        """, juicio.symbol, list(juicio.series), juicio.corte):
+        serie = juicio.series[f["exchange"]]
+        serie.lo, serie.hasta = f["lo"], f["hasta"]
+    x = juicio.series[TOTAL]
+    for serie in juicio.series.values():  # un cubo del total dice algo de las dos bolsas; lo de una sola vale donde el total no llega
+        serie.lo, serie.hasta = min(filter(None, (serie.lo, x.lo)), default=None), x.hasta or serie.hasta
 
 
 async def juzga(
@@ -332,12 +354,15 @@ async def juzga(
     juicio.series.update({b: _Serie() for b in bolsas})
     x = juicio.series[TOTAL]
     if max(segundos, default=0) > LARGA:  # lo que no alcanzan no se lee: de ello solo se mira la cola, lo que aun no tiene total
-        lo = await _principios(conn, juicio)
+        await _principios(conn, juicio)
+        lo, pedidas = min((serie.lo for serie in juicio.series.values() if serie.lo), default=None), len(segundos)
         segundos = [s for s in segundos if lo and corte - timedelta(seconds=s) >= lo]
         largo = max(*segundos, COLA, 0)
+        if len(segundos) < pedidas:
+            largo = max(largo, *(int((corte - serie.hasta).total_seconds()) for serie in juicio.series.values() if serie.hasta), 0)
     else:
         largo = max(segundos, default=0)
-    principio = desde_minuto(corte, largo)
+    principio, lo = desde_minuto(corte, largo), x.lo
     if leido is None:
         await _lee(conn, juicio, segundos, principio, hueco, sumar)
     else:
@@ -347,6 +372,7 @@ async def juzga(
             x.filas[minuto] = (n + 1, van + operaciones)
         x.lo, x.hi = min((ts for ts, _ in leido.filas), default=None), max((ts for ts, _ in leido.filas), default=None)
         x.totales = {ts: (operaciones, oidos) for ts, operaciones, oidos in leido.totales}
+    x.lo = min(filter(None, (lo, x.lo)), default=None)
     for serie in juicio.series.values():
         serie.lo = min(serie.lo or x.lo, x.lo) if x.lo else serie.lo
     if x.lo is None or any(corte - timedelta(seconds=s) < x.lo for s in segundos):  # o no alcanzan, o hay un hueco justo antes

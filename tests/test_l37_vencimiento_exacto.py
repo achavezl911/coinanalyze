@@ -136,7 +136,8 @@ def test_la_lectura_de_hoy_exige_sus_91_fechas_y_ni_una_mas(serie, atras, dispon
     elif not disponible:
         falta = filas[-1]["session_date"] - atras * DIA  # L37-P: el motivo dice que sesion falta
         assert leido == {"available": False,
-                         "reason": f"La ventana contiene datos incompletos: falta la fila de la sesión {falta}."}
+                         "reason": f"La ventana contiene datos incompletos: falta la fila de la sesión {falta}."
+                         f" Vuelve con la sesión {falta + 4 * DIA} si las que faltan por llegar vienen enteras."}
 
 
 def test_dos_fechas_ausentes_seguidas_y_separadas(serie):

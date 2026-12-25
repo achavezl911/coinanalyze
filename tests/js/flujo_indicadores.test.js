@@ -40,10 +40,22 @@ test('el CVD es exacto, empieza en la primera vela y tras un hueco vuelve a 0 (n
   assert.strictEqual(I.deEntero(0n, 3), '0');
 });
 
-test('el cambio de una serie de nivel solo existe entre dos cubos con dato', () => {
-  const cubos = [{ ts: 'a', valores: { oi: '100.5' } }, { ts: 'b', valores: { oi: '99.25' } }, { ts: 'c', valores: null },
-                 { ts: 'd', valores: { oi: '101' } }];
-  assert.deepStrictEqual(I.cambiosDe(cubos, 'oi').map((x) => x.valor), [null, '-1.25', null, null]);
+// PAN-2: el cambio va en monedas. Antes restaba los USD servidos y la barra llevaba dentro el precio.
+test('el cambio del OI va en monedas y solo existe entre dos cubos completos, seguidos y con el precio de su final', () => {
+  const T0 = Date.parse('2026-12-24T10:00:00Z');
+  const ts = (min) => new Date(T0 + min * 60000).toISOString();
+  // velas de 1 min y cubos de 5: el precio de un cubo es el cierre de la vela que acaba con el
+  const cierre = { 4: '100', 9: '110', 14: '110', 19: '110', 24: '120', 29: '130' };
+  const velas = Object.entries(cierre).map(([m, c]) => ({ ts: ts(Number(m)), cierre: c, estado: m === '29' ? 'abierta' : 'completa' }));
+  velas.push({ ts: ts(8), cierre: '999', estado: 'completa' }); // una vela de en medio no da el precio del cubo
+  const cierres = I.cierresDe(velas, 60000);
+  const cubo = (min, oi, estado = 'completo') => ({ ts: ts(min), estado, valores: oi === null ? null : { oi } });
+  const cubos = [cubo(0, '1000'), cubo(5, '1089'), cubo(10, null, 'hueco'), cubo(15, '1100'), cubo(20, '1320'), cubo(25, '1430')];
+  // 10 monedas, 9,9 (en USD subia 89), hueco, 10, 11, y el ultimo sin cierre: su vela sigue abierta
+  assert.deepStrictEqual(I.cambiosDe(cubos, cierres, 300000).map((x) => x.valor === null ? null : Number(x.valor.toFixed(9))),
+    [null, -0.1, null, null, 1, null]);
+  cubos[1].estado = 'en_curso'; // le faltan puntos: su ultimo nivel no es el del final del cubo
+  assert.strictEqual(I.cambiosDe(cubos, cierres, 300000)[1].valor, null);
 });
 
 test('la cinta: el filtro por omision de P2 por activo, y el precio hasta donde llego la orden', () => {

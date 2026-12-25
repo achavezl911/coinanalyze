@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `orderflow_paso` — `sql/schema.sql:3284`, 2 columnas
+- `orderflow_paso` — `sql/schema.sql:3185`, 2 columnas
   - **PENDIENTE · ninguna funcion del arbol la escribe con SQL literal.**
     O la llena algo fuera de `app/` (migracion, colector externo, carga manual),
     o el SQL se construye en ejecucion y el analisis estatico no lo ve.
@@ -49,21 +49,21 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.libro_lectura.ultimo` — `app/libro_lectura.py:706`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.libro_lectura.ultimo` — `app/libro_lectura.py:835`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:146`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.libro_lectura._escalera` — `app/libro_lectura.py:541`
-- `app.libro_lectura.mensaje` — `app/libro_lectura.py:558`
-- `app.libro_lectura.parametros` — `app/libro_lectura.py:569`
-- `app.libro_lectura.paso_de` — `app/libro_lectura.py:82`
-- `app.libro_lectura.reagrega` — `app/libro_lectura.py:94`
-- `app.libro_lectura.venues_de` — `app/libro_lectura.py:72`
-- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:84`
-- `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:109`
-- `app.orderflow_lectura.texto` — `app/orderflow_lectura.py:62`
+- `app.libro_lectura._escalera` — `app/libro_lectura.py:670`
+- `app.libro_lectura.mensaje` — `app/libro_lectura.py:687`
+- `app.libro_lectura.parametros` — `app/libro_lectura.py:698`
+- `app.libro_lectura.paso_de` — `app/libro_lectura.py:83`
+- `app.libro_lectura.reagrega` — `app/libro_lectura.py:95`
+- `app.libro_lectura.venues_de` — `app/libro_lectura.py:73`
+- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:87`
+- `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:112`
+- `app.orderflow_lectura.texto` — `app/orderflow_lectura.py:65`
 
 </details>
 
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:162` | una funcion de su cierre |
 | 422 | — | `app/rutas/libro.py:144` | el propio handler |
 
 ## Superficie · quien la consume (medido)

@@ -63,7 +63,8 @@ async def _se_sabe(c, alm) -> None:
 async def test_el_minuto_que_perdio_cinta_y_se_acorta_baja_y_nadie_lo_da_por_entero(esquema, k04, monkeypatch):  # noqa: F811
     _, c = esquema
     alm = await _calla(c)
-    assert (await _minutos(c, "ETH"))[1] == 60 and (0, 2, "queue_full", TOPE) in await _huecos(c, "ETH")
+    # CER-1: el 0 comprobo que sus celdas estan enteras (el 1 tambien se oyo entero) y el 1 no (el 2 aun no lo esta): cada uno en su fila
+    assert (await _minutos(c, "ETH"))[1] == 60 and {(0, 1, "queue_full", TOPE), (1, 2, "queue_full", TOPE)} <= set(await _huecos(c, "ETH"))
     assert k04()[0] == 0
     await _se_sabe(c, alm)
     assert (await _minutos(c, "ETH"))[1] == 54
@@ -71,7 +72,7 @@ async def test_el_minuto_que_perdio_cinta_y_se_acorta_baja_y_nadie_lo_da_por_ent
     d = await lec.cobertura(c, symbol="ETH", desde=lec.iso(_t(1)), hasta=lec.iso(_t(2)), venues=V)
     [v] = d["venues"]
     assert (v["completos"], v["segundos"]) == (0, 54), v
-    for sql, args in ((lec.COBERTURA_SQL.format(vela="0"), ()), (lec.COBERTURA_PERIODO_SQL.format(minutos=1), (_t(1), 24 * 60 * MIN))):
+    for sql, args in ((lec.COBERTURA_SQL.format(vela="0"), ()), (lec.COBERTURA_PERIODO_SQL.format(minutos=1), ([_t(1)], [_t(1) + 24 * 60 * MIN]))):
         f = await c.fetchrow(sql, "ETH", [V], _t(1), _t(2), *args)
         assert (f["completos"], f["segundos"]) == (0, 54)
     assert _t(1) not in [f["ts"] for f in await c.fetch(R.PREVIOS_SQL, V, "ETH", _t(2), 10)]
@@ -85,7 +86,7 @@ async def test_el_minuto_que_perdio_cinta_y_se_acorta_baja_y_nadie_lo_da_por_ent
     consulta = p72.q_cobertura("orderflow", int(borde.M) + 60, int(borde.M) + 120)[0].replace("$$", "'")
     assert (V, "ETH", 54) in [(x["venue"], x["symbol"], x["s"]) for x in await c.fetch(consulta)]
     # el hueco dice lo que habria dicho de saberse al cerrar, y K04 lo sostiene
-    assert await _huecos(c, "ETH") == [(1, 2, "disconnect", SIN), (0, 2, "queue_full", SIN)]
+    assert sorted(await _huecos(c, "ETH")) == [(0, 1, "queue_full", TOPE), (1, 2, "disconnect", SIN), (1, 2, "queue_full", SIN)]
     rc, texto = k04()
     assert rc == 0 and texto.startswith("VERDE"), texto
     # los otros activos, con sus 60 s y su cinta perdida: como estaban

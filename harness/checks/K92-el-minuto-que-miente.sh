@@ -80,7 +80,8 @@
 # LOS TRES ESTADOS, con los tres rc que hay y ni uno mas:
 #   ROJO   VIVO · algun minuto miente dentro de la ventana.
 #   VERDE  REMITIDO Y PROBADO · ninguno miente Y hubo >= K ocasiones que podian exhibirlo.
-#   NOMED  CALLADO SIN PROBAR · ninguno miente pero las ocasiones son menos de K.
+#   NOMED  SIN OCASION · CALLADO SIN PROBAR · ninguno miente pero las ocasiones son menos de K. Su PRIMERA linea empieza por
+#          SIN OCASION (CER-2): se miro todo lo que habia, y el aviso de los checks que llevan noches sin medir no lo cuenta.
 # K tiene un SUELO de 7 ocasiones, que es una constante del fichero y NO una variable de
 # entorno: con menos de 7 ocasiones independientes no se distingue un arreglo de una racha.
 # A una ocasion por semana medida, este check tarda semanas en poder firmar un verde. Es el
@@ -164,7 +165,7 @@ esac
 # desde ahi el tope es invisible-, y se cuentan en 140 con un awk que ademas ya filtra: una
 # sola orden, ni una redireccion (bin/prod deniega '>').
 TOPE_N=${K92_TOPE_N:-2000}
-paradas=$("$PROD" "journalctl -u $UNIT --since '-$DIAS days' --utc -o short-iso-precise --no-hostname -n $TOPE_N | awk '{n++} /Stopping|Started/{print} END{printf \"K92TOTAL %d\\n\", n+0}'" 2>&1); rc=$?
+paradas=$("$PROD" "journalctl -u $UNIT --since '-$DIAS days' --utc -o short-iso-precise --no-hostname -n $TOPE_N | awk '{n++} /Stopping|Started|Main process exited/{print} END{printf \"K92TOTAL %d\\n\", n+0}'" 2>&1); rc=$?
 if [ "$rc" != "0" ]; then
   echo "NO MEDIDO: no se pudo leer el journal (rc=$rc): $(printf '%s' "$paradas" | tail -1 | cut -c1-110)"
   exit 2
@@ -182,22 +183,28 @@ fi
 # `Started` detras es una ventana que sigue abierta -el colector no ha vuelto- y no se
 # juzga: sin final no hay segundos caidos que exigir. Un `Started` sin `Stopping` delante
 # es el arranque de la maquina y tampoco abre ventana.
+# UNA CAIDA NO ESCRIBE `Stopping` (CTL1): escribe `Main process exited`, y sin el la parada que nadie ordeno no entraba en la
+# muestra. Detras de un `Stopping` esa misma linea es el final de la parada, y no abre otra.
 ventanas=$(printf '%s\n' "$paradas" | python3 -c '
 import re, sys
-RE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?)\S*\s.*?(Stopping|Started)")
-ini, out, abiertas = None, [], 0
+RE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?)\S*\s.*?(Stopping|Started|Main process exited)")
+ini, out, abiertas, caida = None, [], 0, False
 for l in sys.stdin:
     m = RE.match(l)
     if not m:
         continue
     t, que = m.group(1), m.group(2)
-    if que == "Stopping":
-        if ini is not None:
+    if que == "Main process exited":
+        if ini is None:
+            ini, caida = t, True
+    elif que == "Stopping":
+        if ini is not None and not caida:
             abiertas += 1
-        ini = t
+        if ini is None or not caida:
+            ini, caida = t, False
     elif ini is not None:
         out.append(f"{ini} {t}")
-        ini = None
+        ini, caida = None, False
 if ini is not None:
     abiertas += 1
 print(abiertas)
@@ -249,7 +256,7 @@ fi
 if [ "$n_par" -eq 0 ]; then
   # CERO VENTANAS NO ES CERO DEFECTOS: es que no hay con que medir. Sin ventana no hay
   # segundos caidos, y sin segundos caidos este check no tiene sujeto.
-  echo "NO MEDIDO: ninguna ventana Stopping->Started de $UNIT en $DIAS dias: sin sujeto que medir"
+  echo "SIN OCASION: ninguna ventana Stopping->Started de $UNIT en $DIAS dias: sin sujeto que medir"
   exit 2
 fi
 
@@ -375,6 +382,10 @@ SUELO=7
 # el journal solo alcanzo 3.8 es la mitad silenciosa del mismo defecto que el guardia de arriba.
 arco_desde=$(printf '%s\n' "$pares" | head -1 | cut -c1-19)
 arco_hasta=$(printf '%s\n' "$pares" | tail -1 | awk '{print $2}' | cut -c1-19)
+# La primera linea es la unica que sale en la tabla de la noche: si no hay veredicto, dice por que.
+if [ -z "$mentirosos" ] && [ "$ocasiones" -lt "$SUELO" ]; then
+  echo "SIN OCASION: $ocasiones de las $SUELO paradas que hacen falta; ningun minuto miente en $TABLA"
+fi
 echo "transporte: $n_lineas lineas de journal con -n $TOPE_N (el tope NO mordio) · paradas vistas de $arco_desde a $arco_hasta"
 echo "poblacion: $sujetos minuto(s) tocados por $n_par ventana(s) en $DIAS dias · de esas ventanas, $n_cruzan cruzan el borde del minuto · $ocasiones minuto(s) sospechoso(s) CON fila (las ocasiones que pueden exhibirlo)"
 
@@ -397,7 +408,7 @@ if [ "$ocasiones" -ge "$SUELO" ]; then
   echo "  ESTO NO DICE QUE NADIE LO ARREGLARA. Dice que la ocasion se dio bastantes veces y no aparecio."
   exit 0
 fi
-echo "NO MEDIDO (CALLADO SIN PROBAR): ningun minuto miente, pero solo hubo $ocasiones ocasion(es) que podian exhibirlo y hacen falta $SUELO."
+echo "CALLADO SIN PROBAR: ningun minuto miente, pero solo hubo $ocasiones ocasion(es) que podian exhibirlo y hacen falta $SUELO."
 echo "  Los $sujetos minutos tocados NO son prueba: $((sujetos - ocasiones)) de ellos no podian exhibir el defecto ni existiendo."
 echo "  NO es verde: un verde por falta de ocasion es un verde no ganado. NO es rojo: no se ha visto mentir a nadie."
 exit 2

@@ -35,7 +35,7 @@ async def base():
         CREATE TEMP TABLE liquidations (ts timestamptz, symbol text, interval text, long_liq float8, short_liq float8);
         CREATE TEMP TABLE open_interest (ts timestamptz, symbol text, interval text, oi_close float8);
         CREATE TEMP TABLE futures_trades_agg (ts timestamptz, symbol text, interval text, exchange text,
-            buy_vol_usd float8, sell_vol_usd float8);
+            buy_vol_usd float8, sell_vol_usd float8, covered_seconds smallint);
         CREATE TEMP TABLE spot_trades_agg (LIKE futures_trades_agg)""")
     try:
         yield c
@@ -157,7 +157,7 @@ async def test_diferencial_fuera_del_ultimo_medio_segundo_no_cambia_nada(base):
                            99 - rng.random(), 100 + rng.random(), rng.random(), 1 + rng.random())
         for tabla in ("futures_trades_agg", "spot_trades_agg"):
             for ex in ("binance", "combined"):
-                await base.execute(f"INSERT INTO {tabla} VALUES ($1, 'S', '1min', $2, $3, $4)", t, ex,
+                await base.execute(f"INSERT INTO {tabla} VALUES ($1, 'S', '1min', $2, $3, $4, 60)", t, ex,
                                    rng.random() * 1e6, rng.random() * 1e6)
         if k % 5 == 0:
             await base.execute("INSERT INTO liquidations VALUES ($1, 'S', '5min', $2, $3)", t, rng.random(), rng.random())

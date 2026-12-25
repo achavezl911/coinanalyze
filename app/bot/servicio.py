@@ -35,7 +35,7 @@ import asyncpg
 import httpx
 
 from app import conexiones
-from app.bot import auditor, calc, calidad, historial, llm, vidas
+from app.bot import al_dia, auditor, calc, calidad, historial, llm, vidas
 from app.bot import bybit as bb
 from app.bot import centinela as cen
 from app.bot import estructura as est
@@ -48,11 +48,13 @@ from app.bot.errores import limpia, nombra, texto_error
 from app.datos import bot as B
 
 log = logging.getLogger("app.bot")
+SIN_CLAVE = "sin BYBIT_API_KEY/BYBIT_API_SECRET"  # estado.bybit.error de un bot sin clave: no leer es lo suyo (vigia)
 VEREDICTOS = ("A FAVOR", "EN CONTRA", "NO EVALUABLE")
 PARTE_HORA_UTC = calidad.PARTE_HORA_UTC  # 13: 07:00 en Ciudad de Mexico; vive en calidad, que cuenta los partes que tocaban
 # lo de bot_estado que solo el bot sabe y carga() recupera: sin cargar no se escribe encima (remate 9)
 GUARDADO = ("libro", "cursor_cierres", "errores_cierres", "cierres_pendientes", "correcciones_pendientes",
-            "clave_avisada", "estructura", "seguimiento")
+            "clave_avisada", "estructura", "seguimiento", "cierres_dichos",
+            "centinela_desde")
 UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegram avisa una vez al cruzar cada uno (R10)
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
 RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de la lectura ligera (AV-LIQ R5)
@@ -345,6 +347,7 @@ def espera_429(r: httpx.Response) -> float:
 
 class Telegram:
     no_antes = 0.0  # hasta cuando pidio Telegram no mandar nada (429)
+    codigo = None  # el HTTP del ultimo rechazo
 
     def __init__(self, token: str, chat: str, http: httpx.AsyncClient):
         self.url, self.chat, self.http, self.offset, self.ajenos = f"https://api.telegram.org/bot{token}", str(chat), http, 0, 0
@@ -357,7 +360,7 @@ class Telegram:
             if r.status_code != 200:
                 log.warning("CAUSA=TELEGRAM_%s sendMessage no entrego%s", r.status_code,
                             " (token invalido)" if r.status_code == 401 else "")
-                ok = False
+                ok, self.codigo = False, r.status_code
                 if r.status_code == 429:
                     self.no_antes = max(self.no_antes, time.time() + espera_429(r))
         return ok
@@ -382,7 +385,7 @@ class Telegram:
         return out
 
 
-class Bot:
+class Bot(al_dia.AlDia):
     def __init__(self, entorno: dict, db, http: httpx.AsyncClient):
         e = entorno
         self.e, self.db, self.http = e, db, http
@@ -401,7 +404,8 @@ class Bot:
         self.evaluando: set = set()
         self.intentos: dict = {}  # id -> evaluaciones intentadas; proxima_eval: id -> cuando se puede volver a intentar
         self.proxima_eval: dict = {}
-        self.avisados: set = set()  # (symbol:side:updatedTime, tipo) de cada aviso de seguridad (remate 7: sin la identidad)
+        self.avisados: set = set()  # (clave_aviso, tipo) de cada aviso de seguridad entregado
+        self.avisado_en: dict = {}  # el mismo par -> updatedTime de la posicion entonces: de que vida era (al_dia.ya_avisado)
         self.rearme_stop: dict = {}  # clave:entrada -> vuelta del aviso del stop en BENEFICIO (AVISOS R1, H1)
         self.fallidos: set = set()  # los que Telegram no entrego: se reintentan, y van al registro una sola vez (B1)
         self.vigia_retraso: dict = {}  # activo -> clave del retraso en curso (B2); avisados_vigia: las entregadas
@@ -413,6 +417,7 @@ class Bot:
         self.suspensas: set = set()  # claves en suspenso por una excepcion de la identidad (nada pagado sobre ellas)
         self.cierres_pendientes: dict = {}  # id -> resultado que la base aun no apunto (remate 7: CERRADA una vez)
         self.correcciones_pendientes: dict = {}  # id|orden -> la CORRECCION de una cifra que la base aun no apunto (remate 8)
+        self.por_decir, self.pausa_dicha, self.cierres_dichos = False, None, {"desde": int(time.time() * 1e6), "ids": {}}  # al_dia.py
         self.clave_avisada: dict = {}  # expiredAt de la clave -> umbrales de UMBRALES_CLAVE ya avisados (R10)
         self.cargado = True  # (remate 8) False si carga() fallo al arrancar: la seguridad sigue y se reintenta cada tic
         self.cargando = asyncio.Lock()
@@ -441,7 +446,7 @@ class Bot:
             "arranque": ahora_iso(), "version": os.path.basename(os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))),
             "telegram": "ok" if self.tg else "sin Telegram (faltan TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID)",
             "bybit": {"activo": False, "solo_lectura": None, "ip_ok": None, "ips": None, "dias_clave": None, "expira": None,
-                      "error": None if self.bybit else "sin BYBIT_API_KEY/BYBIT_API_SECRET"},
+                      "error": None if self.bybit else SIN_CLAVE},
             "anthropic": {"clave": bool(e.get("ANTHROPIC_API_KEY")), "tope_usd": self.tope, "esfuerzo": self.esfuerzo},
             "datos": None, "api": None, "validacion": None, "informe": None, "errores": {},
         }
@@ -536,27 +541,30 @@ class Bot:
                 "SELECT tipo, symbol, (extract(epoch FROM minuto)::bigint / 60)::int FROM bot_evento"
                 " WHERE tipo IN ('rafaga', 'clase') AND minuto >= now() - interval '2 days'"):
             self.vistos.add((t, a, m))
-        # el PRIMER veredicto de cada posicion (el registrado antes del resultado; un /evalua a mano no lo pisa: bug 5)
-        for i, v, p, ms, f, vd, aud, ll in await self.db.fetch(
-                "SELECT DISTINCT ON (posicion) posicion, veredicto, detalle->'posicion', (extract(epoch FROM ts) * 1000)::bigint,"
-                " detalle->>'fuente', veredicto_decide, detalle->'auditor', detalle->>'llamada'"
-                " FROM bot_evaluacion e WHERE tipo = 'veredicto' AND ts >= now() - interval '30 days'"
-                " AND detalle->>'motivo' LIKE 'posicion nueva%'"
-                " AND NOT EXISTS (SELECT 1 FROM bot_evaluacion c WHERE c.tipo = 'cierre' AND c.posicion = e.posicion)"
-                " ORDER BY posicion, ts"):
-            self.evaluadas[i] = {"veredicto": v, "posicion": json.loads(p) if isinstance(p, str) else p, "visto": ms,
-                                 "apertura": calidad.apertura(v, f, vd, aud, ll)}  # lo que se sabia al abrir (AUDITOR R2)
-        # (symbol:side:updatedTime, tipo) de cada aviso de seguridad; los de R5 (sin «visto»), por la posicion que guardaron
-        self.avisados = {(i, t) for i, t in await self.db.fetch(
+        # (clave_aviso, tipo) de cada aviso de seguridad; los de R5 (sin «visto»), por la posicion que guardaron. Sin limite de
+        # dias: de que vida es cada uno lo dice su updatedTime (BOT-1), y una posicion puede durar meses
+        self.avisado_en = al_dia.avisos_dados(await self.db.fetch(
             "SELECT coalesce(detalle->>'visto', (detalle->'entradas'->'posicion'->>'clave') || ':'"
-            " || (detalle->'entradas'->'posicion'->>'actualizada')), tipo FROM bot_evento"
-            " WHERE tipo IN ('stop', 'liquidacion', 'sin_stop') AND enviada AND ts >= now() - interval '30 days'") if i}
+            " || (detalle->'entradas'->'posicion'->>'actualizada')), tipo, detalle->'entradas'->'posicion'->>'actualizada',"
+            " (extract(epoch FROM ts) * 1000)::bigint FROM bot_evento WHERE tipo IN ('stop', 'liquidacion', 'sin_stop') AND enviada"))
+        self.avisados = set(self.avisado_en)
         e = await self.db.fetchrow("SELECT extract(epoch FROM ts)::bigint t, estado FROM bot_estado WHERE clave = 'bot'")
         self.desde_minuto = int(e["t"]) // 60 if e else None
         try:
             guardado = (json.loads(e["estado"]) if isinstance(e["estado"], str) else e["estado"]) if e else None
         except ValueError:
             guardado = "ilegible"
+        # el PRIMER veredicto de cada posicion (el registrado antes del resultado; un /evalua a mano no lo pisa: bug 5): de los ultimos
+        # 30 dias, y de cualquier fecha si su vida sigue en el libro (BOT-1: no se evalua otra vez por ser vieja)
+        for i, v, p, ms, f, vd, aud, ll in await self.db.fetch(
+                "SELECT DISTINCT ON (posicion) posicion, veredicto, detalle->'posicion', (extract(epoch FROM ts) * 1000)::bigint,"
+                " detalle->>'fuente', veredicto_decide, detalle->'auditor', detalle->>'llamada'"
+                " FROM bot_evaluacion e WHERE tipo = 'veredicto' AND (ts >= now() - interval '30 days' OR posicion = ANY($1::text[]))"
+                " AND detalle->>'motivo' LIKE 'posicion nueva%'"
+                " AND NOT EXISTS (SELECT 1 FROM bot_evaluacion c WHERE c.tipo = 'cierre' AND c.posicion = e.posicion)"
+                " ORDER BY posicion, ts", al_dia.vidas_del_libro(guardado)):
+            self.evaluadas[i] = {"veredicto": v, "posicion": json.loads(p) if isinstance(p, str) else p, "visto": ms,
+                                 "apertura": calidad.apertura(v, f, vd, aud, ll)}  # lo que se sabia al abrir (AUDITOR R2)
         filas = [{"orden": o, "symbol": s, "q": q, "e": en, "x": x, "pnl": pnl, "b": vidas.hora_fila(c, ms),
                   "h": vidas.hora_fila(c, ms, tarde=True)}
                  for o, s, q, en, x, pnl, ms, c in await self.db.fetch(
@@ -596,6 +604,7 @@ class Bot:
         pend = guardado.get("cierres_pendientes") if isinstance(guardado, dict) else None
         self.cierres_pendientes = {i: x for i, x in pend.items() if i in self.evaluadas and isinstance(x, dict) and "pnl" in x
                                    and "ordenes" in x and "nota" in x} if isinstance(pend, dict) else {}
+        await self.restaura_al_dia(guardado)
         self.restaura_estructura(guardado.get("estructura") if isinstance(guardado, dict) else None)
         x = seg.restaura(guardado.get("seguimiento") if isinstance(guardado, dict) else None)
         if x is not None:
@@ -605,7 +614,7 @@ class Bot:
             if isinstance(av, dict) else {}
         self.parte_hoy = await self.db.fetchval("SELECT max((ts AT TIME ZONE 'UTC')::date) FROM bot_evento WHERE tipo = 'parte'")
         self.informes_enviados = {r[0] for r in await self.db.fetch(
-            "SELECT detalle->>'semana' FROM bot_evento WHERE tipo = 'informe' AND ts >= now() - interval '60 days'")}
+            "SELECT detalle->>'semana' FROM bot_evento WHERE tipo = 'informe' AND enviada AND ts >= now() - interval '60 days'")}
         # MARGEN R2: solo las validaciones hechas en AISLADO (calc.vigente); las de antes, sin modo, se quedan en la base
         for v in await self.db.fetch("SELECT DISTINCT ON (detalle->>'symbol') detalle, (ts AT TIME ZONE 'UTC')::date d"
                                      " FROM bot_evento WHERE tipo = 'validacion' AND detalle->>'modo_margen' = 'aislado'"
@@ -652,7 +661,8 @@ class Bot:
         propio = {"libro": self.libro.estado(), "cursor_cierres": self.cursor_cierres, "errores_cierres": pendientes,
                   "cierres_pendientes": self.cierres_pendientes,
                   "correcciones_pendientes": self.correcciones_pendientes, "clave_avisada": self.clave_avisada,
-                  "estructura": self.estructura, "seguimiento": self.seguimiento}
+                  "estructura": self.estructura, "seguimiento": self.seguimiento, "cierres_dichos": self.cierres_dichos,
+                  "centinela_desde": self.desde_minuto}
         for k in GUARDADO:
             if self.cargado:
                 self.estado[k] = propio[k]
@@ -684,6 +694,8 @@ class Bot:
         self.sin_confirmar = False
         if ok:
             self.bien("sendMessage")
+        else:  # (BOT-1) un rechazo por codigo tambien se ve en /estado; al journal ya lo llevo Telegram.manda
+            self.anota("TELEGRAM", f"TELEGRAM_{self.tg.codigo}: sendMessage no entrego", "sendMessage", al_journal=False)
         return ok
 
     # ---------- laboratorio y Opus ----------
@@ -759,18 +771,18 @@ class Bot:
         # BOT-SEGURIDAD B2: cada activo con SU «hasta» (antes, el del mas atrasado para los tres)
         hasta = {a: (max(f) + 1 if f else dias[0] - cen.CALIENTA) for a, f in filas.items()}
         hhmm = lambda m: datetime.fromtimestamp(m * 60, UTC).strftime("%H:%MZ")  # noqa: E731
-        peor = min(hasta.values())
-        self.estado["datos"] = {"ultima_vela": hhmm(peor - 1), "retraso_min": ahora - peor,
-                                "activos": {a: {"ultima_vela": hhmm(h - 1), "retraso_min": ahora - h} for a, h in hasta.items()}}
-        await self.vigila_retraso(hasta, ahora)
+        # (BOT-1) sin velas en lo que se mira no se sabe la hora de la ultima: None, y el retraso es «mas de»
+        activos = {a: {"ultima_vela": hhmm(h - 1) if filas[a] else None, "retraso_min": ahora - h} for a, h in hasta.items()}
+        self.estado["datos"] = activos[min(hasta, key=hasta.get)] | {"activos": activos}
+        await self.vigila_retraso(hasta, ahora, [a for a in hasta if not filas[a]])
         for dia in dias:
             for r in cen.rafagas_del_dia(filas, dia, hasta):
                 await self.rafaga(r, ahora, filas)
-        self.desde_minuto = ahora - 15
+        self.desde_minuto = al_dia.minuto_visto(desde, ahora, filas)  # (BOT-1) no mas alla de las velas que han llegado
         if all(filas.values()):
             self.bien("velas")
 
-    async def vigila_retraso(self, hasta: dict, ahora: int):
+    async def vigila_retraso(self, hasta: dict, ahora: int, sin_velas=()):
         """(B2) Un aviso UNICO por activo cuando el retraso de sus velas pasa de RETRASO_AVISO min: su clave es el activo y
         la ultima vela que tenia al pasarse; no se repite hasta que vuelva a ir al dia. Solo cuenta como dado si se entrega."""
         for a, h in hasta.items():
@@ -780,11 +792,12 @@ class Bot:
             clave = self.vigia_retraso.setdefault(a, f"retraso:{a}:{h - 1}")
             if clave in self.avisados_vigia:
                 continue
-            txt = (f"{a[:-4]}: velas de 1 min con {ahora - h} min de retraso (la ultima, "
-                   f"{datetime.fromtimestamp((h - 1) * 60, UTC).strftime('%H:%MZ')}): sin ellas no veo sus rafagas")
+            cuanto = f"mas de {ahora - h} min de retraso" if a in sin_velas else (
+                f"{ahora - h} min de retraso (la ultima, {datetime.fromtimestamp((h - 1) * 60, UTC).strftime('%H:%MZ')})")
+            txt = f"{a[:-4]}: velas de 1 min con {cuanto}: sin ellas no veo sus rafagas"
             if await self.manda(txt):
                 self.avisados_vigia.add(clave)
-                await self.evento("vigia", a, h - 1, True, detalle={"clave": clave, "texto": txt, "retraso_min": ahora - h})
+                await self.evento("vigia", a, None if a in sin_velas else h - 1, True, detalle={"clave": clave, "texto": txt, "retraso_min": ahora - h})
 
     async def rafaga(self, r: dict, ahora: int, filas: dict):
         a, m, u = r["activo"], r["minuto"], cen.UMBRALES
@@ -797,9 +810,11 @@ class Bot:
             entradas = fuente | {"velas": {a: tramo(a, m - u.W - u.BASE, m)}}
             await self.evento("rafaga", a, m, fresca and await self.manda(cen.texto_rafaga(r)), lado=r["lado"],
                               detalle=det | {"entradas": entradas})
-            p = next((p for p in self.pos.values() if p["symbol"] == a), None)
-            if fresca and p:
-                self.lanza(self.escala(p, cen.texto_rafaga(r)), f"escala {a}")
+            ps, vieja = [p for p in self.pos.values() if p["symbol"] == a], self.lectura_vieja()
+            if fresca and vieja and (ps or not (self.clave_rechazada() or self.aun_sin_leer())):  # (BOT-1) no se paga por lo que no se sabe
+                await self.manda(f"ESCALADO {a}: no evaluable: {vieja}")
+            elif fresca and ps:
+                self.lanza(self.escala(ps[0], cen.texto_rafaga(r), *ps[1:]), f"escala {a}")
         if r["clase"] and ("clase", a, m) not in self.vistos:
             self.vistos.add(("clase", a, m))
             fresca = ahora - m <= 10 + u.DECIDE
@@ -807,13 +822,17 @@ class Bot:
             await self.evento("clase", a, m, fresca and await self.manda(cen.texto_clase(r)), lado=r["lado"], clase=r["clase"],
                               detalle=det | {"clase_min": r["clase_min"], "entradas": entradas})
 
-    async def escala(self, p: dict, alerta: str):
+    async def escala(self, p: dict, alerta: str, *otras: dict):
+        """`otras`: las demas abiertas de la misma moneda (cobertura) a las que tambien toca la alerta: van en la MISMA llamada."""
+        quien, suyas = p["symbol"], [p, *otras]
+        if sum(x["symbol"] == quien for x in self.pos.values()) > 1:  # (BOT-1) con las dos abiertas, se dice de cual se habla
+            quien += " " + " y ".join("LARGO" if x["lado"] > 0 else "CORTO" for x in suyas)
         try:
             ctx, dec = await self.sobre(p["symbol"])
         except LookupError as e:
-            return await self.manda(f"ESCALADO {p['symbol']}: {e}")
-        r = await self.opus("escala", mensaje("ESCALA", alerta=alerta, posicion=p, dec=dec, ctx=ctx))
-        await self.manda(f"ESCALADO {p['symbol']} (propuesta, no orden):\n{r['texto'] or r['error']}")
+            return await self.manda(f"ESCALADO {quien}: {e}")
+        r = await self.opus("escala", mensaje("ESCALA", alerta=alerta, posicion=suyas if otras else p, dec=dec, ctx=ctx))
+        await self.manda(f"ESCALADO {quien} (propuesta, no orden):\n{r['texto'] or r['error']}")
 
     # ---------- C2 y el historial de Bybit ----------
     async def lee_clave(self):
@@ -892,6 +911,7 @@ class Bot:
             await self.avisa_bybit()
         await self.avisa_caducidad()
         await self.caduca_veredicto()
+        await self.di_cierres()  # (BOT-1) aqui y no abajo: lo que falta por decir no espera a que Bybit conteste
         if not self.estado["bybit"]["activo"]:
             return
         try:
@@ -961,6 +981,7 @@ class Bot:
         # solo lo que ESTA lectura ensena y no esta en suspenso (I5: nada pagado sobre una ausente, cerrada o en suspenso)
         self.pos = {i: vistas[c] | {"id": i} | ({"reapertura": r["notas"][i]} if i in r["notas"] else {})
                     for i, c in r["presentes"].items() if c in vistas and c not in self.suspensas}
+        disparados += await self.seguridad([p for p in lista if p["clave"] in r["presentes"].values()], de_antes=True)
         for i, p in list(self.pos.items()):
             try:
                 if i not in self.validadas:
@@ -1047,18 +1068,19 @@ class Bot:
             k = self._pos_stop(p)
             self.rearme_stop[k] = self.rearme_stop.get(k, 0) + 1
 
-    async def seguridad(self, lista: list) -> list:
+    async def seguridad(self, lista: list, de_antes: bool = False) -> list:
         """LOS AVISOS DE SEGURIDAD -sin stop, stop cerca, liquidacion cerca- sobre la lectura cruda, una vez por clave_aviso y
         tipo, cada posicion en su try (remate 8: una que hacia lanzar a alertas_posicion callaba a las demas en ese tic).
         -> [(clave, tipo, texto)] de los que salieron (para el ESCALADO de las vidas presentes). El stop en BENEFICIO no
-        escala (AVISOS R1, H1): la perdida que el escalado pagado quiere evitar ya no existe."""
+        escala (AVISOS R1, H1): la perdida que el escalado pagado quiere evitar ya no existe.
+        de_antes (BOT-1): la segunda mirada del tic, con el libro ya al dia: solo los avisos dados a OTRA vida (al_dia.ya_avisado)."""
         disparados = []
         for p in lista:
             try:
                 self.rearma_stop(p)
                 for tipo, txt in cen.alertas_posicion(p):
                     visto = self.clave_aviso(p, tipo)
-                    if (visto, tipo) in self.avisados:
+                    if self.ya_avisado(p, visto, tipo) or de_antes and (visto, tipo) not in self.avisados:
                         continue
                     if tipo == "sin_stop":
                         txt = f"{p['symbol']} {'LARGO' if p['lado'] > 0 else 'CORTO'} sin stop puesto"
@@ -1066,7 +1088,7 @@ class Bot:
                     # va al registro una vez (enviada = false), y carga() solo da por avisados los entregados
                     ok = await self.manda(f"{cen.LEYENDA.split(' · ')[0]} · {txt}")
                     if ok:
-                        self.avisados.add((visto, tipo))
+                        self.da_por_avisado(p, visto, tipo)
                     elif (visto, tipo) in self.fallidos:
                         continue
                     else:
@@ -1251,7 +1273,8 @@ class Bot:
     async def evalua(self, p: dict, motivo: str):
         """AUDITOR R1: el mensaje EMPIEZA por la linea del auditor (app/bot/auditor.py), siempre, tambien con Opus o el
         sobre caidos o el INSERT fallido; el dictamen va en detalle.auditor del MISMO INSERT (la tabla sigue solo-anadir)."""
-        v_dec, dec, ctx, texto, liq, horas, llamada = "NO EVALUABLE", {}, {}, None, "", {"posicion": ahora_iso()}, None
+        v_dec, dec, ctx, texto, liq, llamada = "NO EVALUABLE", {}, {}, None, "", None
+        horas = {"posicion": al_dia.hora(p["visto"]) if p.get("visto") else self.bybit_leida}  # la de la LECTURA (BOT-1)
         v_opus, de_opus, t_aud = None, "NO EVALUABLE (no se le pregunto)", datetime.now(UTC)
         if p.get("liquidacion"):  # MARGEN R1: Opus y la linea de la liquidacion saben si va en cruzado o aislado
             p = p | await self.modo_margen(p)
@@ -1357,13 +1380,8 @@ class Bot:
         self.bien("registro cierre")
         self.evaluadas.pop(i, None)
         self.cierres_pendientes.pop(i, None)
-        if ya:
-            return
-        sym, lado = i.split(":")[:2]
-        resultado = "sin puntuar" if pnl is None else f"{pnl:+.2f} USD"
-        await self.manda(f"CERRADA {sym} {'LARGO' if lado == 'Buy' else 'CORTO'}: {resultado} · el veredicto era {v}"
-                         f" -> {'sin puntuar' if acierto is None else ('ACIERTO' if acierto else 'FALLO')}"
-                         f"\n{calidad.linea_cierre(m)}" + (f"\n{res['nota']}" if res["nota"] else ""))
+        self.por_decir = True  # la CERRADA sale de su fila (BOT-1), tambien si la fila entro y la base no llego a contestarlo
+        await self.di_cierres()
 
     async def apertura_de(self, i: str, v: str, db) -> dict:
         """Lo que se sabia al abrir una vida ya cerrada (para su correccion): la medicion de su primer cierre (R2) o, si es
@@ -1410,14 +1428,8 @@ class Bot:
             return self.anota("BASE", f"no registro la correccion de {i} (la reintento): {type(e).__name__}", "registro correccion")
         self.bien("registro correccion")
         self.correcciones_pendientes.pop(k, None)
-        if ya:
-            return
-        sym, lado = i.split(":")[:2]
-        anterior = "sin puntuar" if c["pnl_antes"] is None else f"{c['pnl_antes']:+.2f}"
-        nueva = "sin puntuar" if c["pnl"] is None else f"{c['pnl']:+.2f} USD"
-        await self.manda(f"CORRECCION {sym} {'LARGO' if lado == 'Buy' else 'CORTO'}: {anterior} -> {nueva}"
-                         f" · el veredicto era {v} -> {'sin puntuar' if acierto is None else ('ACIERTO' if acierto else 'FALLO')}"
-                         f"\n{calidad.linea_cierre(m)}\n{c['nota']}")
+        self.por_decir = True
+        await self.di_cierres()
 
     # ---------- C3, C5 ----------
     async def calcula(self, texto: str) -> str:
@@ -1496,10 +1508,10 @@ class Bot:
         mal = s.get("fuentes_mal") or {}  # (VIG-1) la que falla: desde cuando, y no la edad de su latido
         fuentes = ", ".join(f"{k} {mal.get(k) or edad(x)}" for k, x in f.items()) if isinstance(f, dict) else f
         datos = s["datos"]
-        velas = f"velas 1 min: la ultima {datos['ultima_vela']} ({datos['retraso_min']} min de retraso)" if isinstance(datos, dict) else f"velas 1 min: {datos}"
+        velas = f"velas 1 min: {al_dia.ultima_vela(datos, 'la ultima ', ' de retraso')}" if isinstance(datos, dict) else f"velas 1 min: {datos}"
         atras = {a[:-4]: x for a, x in (datos.get("activos") or {}).items() if x["retraso_min"] > RETRASO_AVISO} if isinstance(datos, dict) else {}
         if atras:  # (B2) cada activo atrasado, con su ultima vela
-            velas += " · ATRASADAS: " + ", ".join(f"{a} {x['ultima_vela']} ({x['retraso_min']} min)" for a, x in atras.items())
+            velas += " · ATRASADAS: " + ", ".join(f"{a} {al_dia.ultima_vela(x)}" for a, x in atras.items())
         dias = b.get("dias_clave")
         caduca = f"la clave caduca en {dias} dias ({b['expira']})" if dias is not None and b.get("expira") else "caducidad de la clave: sin dato"
         bybit = (f"clave sin verificar desde {b['sin_verificar']} · {caduca}" if b["activo"] and b.get("sin_verificar") else
@@ -1649,9 +1661,11 @@ class Bot:
         f = os.path.join(self.informes, f"{sem}.txt")
         if not self.cargado or sem in self.informes_enviados or not os.path.exists(f):  # (remate 9: los enviados, de carga())
             return
-        self.informes_enviados.add(sem)  # marcado ANTES de avisar (bug 4)
         texto = pathlib.Path(f).read_text(encoding="utf-8").strip()
-        enviada = await self.manda(f"INFORME SEMANAL {sem}\n{texto}")
+        enviada, _ = await self._manda_sin_repetir(f"INFORME SEMANAL {sem}\n{texto}")
+        if not enviada and self.tg:
+            return  # (BOT-1) se reintenta al minuto siguiente
+        self.informes_enviados.add(sem)  # tras enviarlo y ANTES de registrarlo (bug 4)
         await self.evento("informe", None, None, enviada, detalle={"semana": sem, "texto": texto, "fichero": f})
 
     # ---------- las ordenes ----------
@@ -1665,6 +1679,8 @@ class Bot:
                     return f"no evaluable: Bybit apagado en el bot ({self.estado['bybit']['error']})"
                 if not self.cargado:  # (remate 9) sin estado no se sabe de que vida es ninguna posicion: no se paga
                     return "no evaluable: el estado del bot no esta cargado (lo reintento cada minuto); los avisos de seguridad siguen"
+                if vieja := self.lectura_vieja():
+                    return f"no evaluable: {vieja}"
                 ps = [p for p in self.pos.values() if p["symbol"] == activo_de(texto, p["symbol"])]
                 for p in ps:
                     await self.evalua(p, "a peticion")
@@ -1861,7 +1877,7 @@ class Bot:
         (SEGUIMIENTO ...) y se cuenta en bot_estado; NO se manda ni va a bot_evento. Lo de solo registro (absorcion, grandes de contado, rango de 4 h) va
         siempre solo al journal. Solo lectura: ninguna ruta de ordenes."""
         c = self.seguimiento_c
-        if c.modo == "apagado":
+        if c.modo == "apagado" or await self.seguimiento_en_pausa():
             return
         ahora = time.time()
         for ev in await seg.tic(self.db, self.bybit_ultima or [], self.seguimiento, self.seguimiento_cache, ahora):

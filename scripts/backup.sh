@@ -25,7 +25,12 @@ BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-4}
 # intentos al dia de ~3.6 GB cada uno, 11 volcados dentro de su vida llenaron el disco de 140 al
 # 100 % el 2026-11-23 y un despliegue revirtio por «No space left on device». Y por edad, una
 # semana sin desplegar borraba tambien el del release activo.
+# OPE1-N6: y ademas el del release ACTIVO, aunque no este entre esos 2 (dos intentos que fallan dejan dos mas nuevos que el): es la
+# base de antes del esquema que corre. En reposo hay como mucho PREDEPLOY_KEEP + 1 = 3 (5,7 GB cada uno el 2026-12-24: 17 GB) y uno
+# mas mientras un despliegue vuelca. Cual es el activo lo dice `current`, y si no, deployment.json.
 PREDEPLOY_KEEP=${PREDEPLOY_KEEP:-2}
+RELEASE_ACTUAL=${RELEASE_ACTUAL:-/opt/coinalyze/current}
+ESTADO_DEPLOY=${ESTADO_DEPLOY:-/var/lib/coinalyze/deployment.json}
 # Al menos 1: con 0 la poda se llevaria el volcado del release que corre.
 [[ $PREDEPLOY_KEEP =~ ^[1-9][0-9]*$ ]] || { echo "PREDEPLOY_KEEP invalido: $PREDEPLOY_KEEP" >&2; exit 1; }
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
@@ -47,16 +52,36 @@ podar_clase() {
 
 # Los volcados PRE-DESPLIEGUE, solos. Separada porque es la unica poda que puede correr antes de
 # saber si el respaldo de hoy sale: estos no los escribe este script y no son el respaldo diario.
-# Quedan los $PREDEPLOY_KEEP mas nuevos por mtime; cada borrado deja su linea en stderr (journal).
+# Quedan los $PREDEPLOY_KEEP mas nuevos por mtime y el mas nuevo del release activo; cada borrado deja su linea en stderr (journal).
+release_activo() {
+  local r
+  r=$(readlink -f -- "$RELEASE_ACTUAL" 2>/dev/null) || r=
+  r=${r##*/}
+  [[ $r =~ ^[0-9a-f]{40}$ ]] || r=$(sed -nE 's/^[[:space:]]*"commit": "([0-9a-f]{40})",?$/\1/p' "$ESTADO_DEPLOY" 2>/dev/null | head -n 1) || r=
+  printf '%s' "$r"
+}
+
 podar_predeploy() {
-  local n=0 linea f
+  local n=0 linea f nombre activo suyo=
+  activo=$(release_activo)
   while IFS= read -r -d '' linea; do
     f=${linea#* }
+    nombre=${f##*/}
     n=$((n + 1))
+    if [[ -n $activo && -z $suyo && $nombre == predeploy-"$activo"-* ]]; then
+      suyo=$nombre
+      ((n <= PREDEPLOY_KEEP)) || echo "poda predeploy: se queda $nombre (puesto $n): es el del release activo" >&2
+      continue
+    fi
     if ((n <= PREDEPLOY_KEEP)); then
       continue
     fi
-    echo "poda predeploy: borro $(basename -- "$f") (puesto $n, se quedan $PREDEPLOY_KEEP)" >&2
+    # Sin saber cual es el activo, uno con nombre de release puede ser el suyo: no se borra, y se dice.
+    if [[ -z $activo && $nombre =~ ^predeploy-[0-9a-f]{40}- ]]; then
+      echo "poda predeploy: NO borro $nombre (puesto $n): ni $RELEASE_ACTUAL ni $ESTADO_DEPLOY dicen cual es el release activo" >&2
+      continue
+    fi
+    echo "poda predeploy: borro $nombre (puesto $n, se quedan $PREDEPLOY_KEEP y el del release activo)" >&2
     # El `.sha256` va aunque hoy el wrapper no lo escriba: si algun dia lo escribe, se poda con su
     # volcado en vez de quedarse huerfano acumulandose, que es como empezo este defecto.
     rm -f -- "$f" "$f.sha256"
@@ -95,6 +120,12 @@ done
   echo "Falta la llave de respaldo: $BACKUP_KEY_FILE" >&2
   exit 1
 }
+# CAB-2 (N26): openssl toma como llave la PRIMERA linea. Vacia, cifraria con una llave que cualquiera tiene.
+llave_vale() { head -n 1 -- "$1" | LC_ALL=C grep -q '[^[:space:]]'; }
+llave_vale "$BACKUP_KEY_FILE" || {
+  echo "La primera linea de la llave de respaldo esta vacia, y es la que se usa: $BACKUP_KEY_FILE. No se hace ningun respaldo." >&2
+  exit 1
+}
 
 mkdir -p "$BACKUP_DIR"
 # Antes de empezar se podan SOLO los pre-despliegue: si solo se podara al final, un respaldo que
@@ -127,6 +158,11 @@ RAIZ=/
 # tar pide el tamano de cada fichero ANTES que sus bytes y pg_dump no lo sabe hasta acabar: el volcado va en trozos
 # numerados de este tamano, que se llenan en memoria (es la memoria que gasta el empaquetador, mas la de Python).
 TROZO_BYTES=$((32 * 1024 * 1024))
+# Lo mas que ocupan, sin comprimir, las copias para deshacer de /var/lib/coinalyze (CER-2): nadie las borra y crecen. De lo mas
+# nuevo a lo mas viejo; lo que no cabe se queda fuera y lo dice metadata/piezas.txt y el journal, con su tamano.
+TECHO_DESHACER=$((1024 * 1024 * 1024))
+# Y solo si despues queda este sitio en el disco del respaldo: es el de Postgres, y la base va antes que estas copias.
+SITIO_DESHACER=$((2 * 1024 * 1024 * 1024))
 
 VERSIONES=$(
   echo "generated_at=$STAMP"
@@ -166,29 +202,50 @@ pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" volcado.dump
 # Solo la base, con sitio para una vez el fichero (en lugar de los pasos 2, 3 y 4):
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzOf - --wildcards 'database/coinalyze.dump*' > solo.dump
 
+# 5. Lo que arrancaba solo, con las unidades ya en /etc/systemd/system, la maquina vieja apagada y las del bot solo si ya tiene
+# sus claves. Sin esto todo anda hasta el siguiente corte de luz, y entonces no arranca nada. Las habilita; no las arranca
+systemctl daemon-reload
+xargs -r -d '\n' -n 1 systemctl enable < recuperado/metadata/habilitadas.txt
+# 6. El interruptor de la reposicion diaria de la cinta. Si no esta en el respaldo, estaba apagada y se queda asi
+install -d -o coinalyze -g coinalyze -m 750 /var/lib/coinalyze-cinta
+install -o coinalyze -g coinalyze -m 640 recuperado/rootfs/var/lib/coinalyze-cinta/encendida.json /var/lib/coinalyze-cinta/
+
 Asi la base queda a nombre de root y vale para mirar los datos. Para que la use la aplicacion tienen que existir antes del
 paso 4 los roles coinalyze (su clave es PG_PASSWORD, en recuperado/rootfs/etc/coinalyze/coinalyze.env), coinalyze-ai y
 coinalyze_ro, y en el paso 4 van createdb -O coinalyze "$BASE" y pg_restore sin --no-owner ni --no-privileges.
 recuperado/rootfs lleva /opt, /etc y /var/lib/coinalyze-ai-bridge/state.db: a este ultimo hay que devolverle su dueno, la
-cuenta del puente.
+cuenta del puente. De /etc van lo de coinalyze, /etc/postgresql, /etc/sudoers.d y los ajustes de postgresql y de nginx en
+/etc/systemd/system. Va tambien /var/lib/coinalyze, las copias para deshacer, hasta un techo: recuperado/metadata/piezas.txt
+dice que va, que se quedo fuera y que no vale. Los respaldos sin ese fichero son de antes y no llevan nada de esto.
+
+NO VAN DENTRO, a proposito: /etc/coinalyze-bot y /var/lib/coinalyze-bot, que tienen las claves y los datos privados del bot.
+Sin ellos el bot no arranca: hay que volver a poner sus claves a mano y lo que tenia guardado se pierde.
+
+NO VAN DENTRO y no hay otra copia que el repositorio nombre: las cuentas del sistema (coinalyze, coinalyze-ai, coinalyze_ro), los
+atributos de los roles coinalyze y coinalyze-ai de Postgres, la lista de paquetes instalados, /etc/nginx/nginx.conf, si nginx y
+postgresql estaban habilitados, el acceso ssh de 143 y de los despliegues, y la memoria, el disco y la red del contenedor. La tabla
+de que copia tiene cada cosa esta en docs/OPERATIONS.md, «Qué copia tiene cada cosa».
 RESTORE
 )
 
 # empaqueta: el tar, por su salida. Lanza pg_dump el mismo para saber su rc: si muere a medias, aqui se sale mal, y con
 # pipefail cae toda la tuberia y la trampa quita el .tmp. MANIFEST.sha256 va el ultimo: sale de lo que se ha escrito.
 empaqueta() {
-  VERSIONES="$VERSIONES" RESTAURA="$RESTAURA" python3 - "$RAIZ" "$TROZO_BYTES" <<'PY_EMPAQUETA'
+  VERSIONES="$VERSIONES" RESTAURA="$RESTAURA" python3 - "$RAIZ" "$TROZO_BYTES" "$TECHO_DESHACER" \
+    "$SITIO_DESHACER" "$BACKUP_DIR" <<'PY_EMPAQUETA'
 import fnmatch
 import glob
 import hashlib
 import os
+import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tarfile
 import time
 
-RAIZ, TROZO = sys.argv[1], int(sys.argv[2])
+RAIZ, TROZO, TECHO, SITIO, DESTINO = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 EXCLUYE = (".venv", ".pytest_cache", ".ruff_cache", "__pycache__", "*.pyc", "build", "backup.key")
 ARBOLES = ("/opt/coinalyze", "/opt/coinalyze-ai-bridge", "/etc/coinalyze", "/etc/coinalyze-ai-bridge")
 SUELTOS = (
@@ -197,6 +254,10 @@ SUELTOS = (
     "/etc/nginx/coinalyze.crt", "/etc/nginx/coinalyze.key", "/etc/systemd/system/coinalyze-*",
 )
 STATE_DB = "/var/lib/coinalyze-ai-bridge/state.db"
+# CER-2: sin esto la maquina se rehacia de memoria. Lo del bot (/etc/coinalyze-bot, /var/lib/coinalyze-bot) NO va: son claves.
+MAQUINA = ("/etc/postgresql", "/etc/sudoers.d", "/etc/systemd/system/postgresql*.d", "/etc/systemd/system/nginx*.d")
+DESHACER = "/var/lib/coinalyze"
+CINTA = "/var/lib/coinalyze-cinta/encendida.json"
 
 tar = tarfile.open(fileobj=sys.stdout.buffer, mode="w|", bufsize=1 << 20, copybufsize=1 << 20,
                    format=tarfile.GNU_FORMAT)
@@ -227,6 +288,25 @@ class Resumen:
         self.h.update(b)
         self.n += len(b)
         return b
+
+
+class Remendado:
+    """Un fichero grande de las piezas segun se copia. Su tamano ya esta escrito en el tar: si encoge o deja de leerse, lo que
+    falta va con ceros y `roto` dice por que. Asi se pierde ese fichero y no el respaldo."""
+
+    def __init__(self, f):
+        self.f, self.roto = f, None
+
+    def read(self, n):
+        b = b""
+        if self.roto is None:
+            try:
+                b = self.f.read(n)
+                if len(b) < n:
+                    self.roto = "no vale: encogio mientras se copiaba y acaba en ceros"
+            except OSError as exc:
+                self.roto = f"no vale: dejo de leerse ({type(exc).__name__}) y acaba en ceros"
+        return b + bytes(n - len(b))
 
 
 def mete(ti, f):
@@ -264,8 +344,9 @@ def carpeta(ruta):
     tar.members.clear()
 
 
-def nodo(ruta, excluye=()):
-    """Un fichero, un enlace o una carpeta con todo lo suyo, tal como esta."""
+def nodo(ruta, excluye=(), pierde=None):
+    """Un fichero, un enlace o una carpeta con todo lo suyo, tal como esta. Con `pierde` (las piezas de la maquina), lo que no
+    se deje copiar se le dice a el, con su motivo, y se sigue; sin el, no hay respaldo."""
     if any(fnmatch.fnmatchcase(os.path.basename(ruta), patron) for patron in excluye):
         return
     tar.inodes.clear()  # dos nombres del mismo fichero van enteros los dos, cada uno con su sha256
@@ -281,18 +362,131 @@ def nodo(ruta, excluye=()):
             else:
                 del datos
                 f.seek(0)
-                mete(ti, f)
+                g = f if pierde is None else Remendado(f)
+                mete(ti, g)
+                if pierde is not None and g.roto:
+                    pierde(ruta, g.roto)
     elif ti.isdir():
         carpeta(ruta)
-        contenido(ruta, excluye)
+        contenido(ruta, excluye, pierde)
     else:
         tar.addfile(ti)
         tar.members.clear()
 
 
-def contenido(ruta, excluye=()):
+def contenido(ruta, excluye=(), pierde=None):
     for nombre in sorted(os.listdir(real(ruta))):
-        nodo(f"{ruta}/{nombre}", excluye)
+        if pierde is None:
+            nodo(f"{ruta}/{nombre}", excluye)
+        else:
+            intenta(f"{ruta}/{nombre}", pierde)
+
+
+def intenta(ruta, pierde):
+    """Una pieza con todo lo suyo. -> si ha ido. Lo que no se deja leer se queda fuera, con su motivo, y no se lleva por delante
+    el respaldo de la base; que se rompa la tuberia por la que sale el tar, si."""
+    try:
+        carpeta(os.path.dirname(ruta))
+        nodo(ruta, (), pierde)
+    except BrokenPipeError:
+        raise
+    except FileNotFoundError:
+        pierde(ruta, "fuera: se borro mientras se copiaba")
+    except OSError as exc:
+        pierde(ruta, f"fuera: no se pudo leer ({type(exc).__name__})")
+    else:
+        return True
+    return False
+
+
+def pesa(ruta):
+    """(bytes, mtime mas reciente) de un fichero o de una carpeta entera; lo que se borre entretanto o no se lea no cuenta."""
+    total, ultimo = 0, 0.0
+    for d, _, nombres in [("", [], [real(ruta)]), *os.walk(real(ruta))]:
+        for f in nombres:
+            try:
+                st = os.lstat(os.path.join(d, f))
+            except OSError:
+                continue
+            if stat.S_ISREG(st.st_mode):  # la fecha de una carpeta es la de su ultimo cambio de nombres, no la de lo copiado
+                ultimo = max(ultimo, st.st_mtime)
+                total += st.st_size
+    return total, ultimo
+
+
+def deshacer(dice):
+    """/var/lib/coinalyze: primero sus ficheros sueltos (lo desplegado) y luego cada lote, del mas nuevo al mas viejo, sin pasar
+    del techo ni comerse el sitio de la base. Un lote va entero o no va."""
+    sueltos, lotes = [], []
+    for nombre in sorted(os.listdir(real(DESHACER))):
+        r = f"{DESHACER}/{nombre}"
+        if os.path.isdir(real(r)) and not os.path.islink(real(r)):
+            try:
+                lotes += [f"{r}/{x}" for x in sorted(os.listdir(real(r)))]
+            except OSError as exc:
+                dice(r, f"fuera: no se pudo leer ({type(exc).__name__})", 0)
+        else:
+            sueltos.append(r)
+    medidos = {r: pesa(r) for r in sueltos + lotes}
+    carpeta(DESHACER)
+    libre = shutil.disk_usage(DESTINO).free - SITIO  # el volcado ya esta escrito
+    van = 0
+    for r in sueltos + sorted(lotes, key=lambda x: -medidos[x][1]):
+        n = medidos[r][0]
+        if van + n > min(TECHO, libre):
+            dice(r, "fuera: no cabe en el techo" if van + n > TECHO else "fuera: queda poco sitio en el disco", n)
+        elif intenta(r, lambda ruta, por: dice(ruta, por, 0)):
+            van += n
+    return van, sum(n for n, _ in medidos.values())
+
+
+def piezas():
+    """Lo que hace falta para rehacer la maquina, y metadata/piezas.txt: <ruta> TAB <va | fuera: motivo | no vale: motivo> TAB
+    <bytes>. Va detras del volcado y nada de aqui lo tumba. El journal lleva los nombres, nunca el contenido, y como mucho 20."""
+    lineas, mal = [], 0
+
+    def dice(ruta, estado, n):
+        nonlocal mal
+        lineas.append(f"{ruta}\t{estado}\t{n}\n".encode("utf-8", "surrogateescape"))
+        if estado != "va":
+            mal += 1
+            if mal <= 20:
+                print(f"respaldo: {ruta!r} {estado}" + (f" ({n} bytes)" if n else ""), file=sys.stderr)
+
+    for patron in MAQUINA:
+        halladas = ["/" + os.path.relpath(x, RAIZ) for x in sorted(glob.glob(real(patron)))]
+        for ruta in halladas:
+            if intenta(ruta, lambda r, por: dice(r, por, 0)):
+                dice(ruta, "va", pesa(ruta)[0])
+        if not halladas:
+            dice(patron, "fuera: no esta en esta maquina", 0)
+    if os.path.isdir(real(DESHACER)):
+        try:
+            van, hay = deshacer(dice)
+            dice(DESHACER, "va", van)
+            print(f"respaldo: {DESHACER} ocupa {hay} bytes y van {van} (techo {TECHO})", file=sys.stderr)
+        except BrokenPipeError:
+            raise
+        except OSError as exc:
+            dice(DESHACER, f"fuera: no se pudo leer ({type(exc).__name__})", 0)
+    else:
+        dice(DESHACER, "fuera: no esta en esta maquina", 0)
+    if mal > 20:
+        print(f"respaldo: y {mal - 20} mas que no van: metadata/piezas.txt, dentro del respaldo", file=sys.stderr)
+    mete_bytes("metadata/piezas.txt", b"".join(lineas))
+
+
+def arranque():
+    """metadata/habilitadas.txt: las unidades coin* que arrancan solas, una por linea, de los enlaces de *.wants y *.requires. Y el
+    interruptor de la cinta. OPE1-N4: iban las unidades y no que estuvieran habilitadas."""
+    enlaces = [x for tipo in ("wants", "requires") for x in glob.glob(real(f"/etc/systemd/system/*.{tipo}/coin*")) if os.path.islink(x)]
+    nombres = sorted({os.path.basename(x) for x in enlaces})
+    mete_bytes("metadata/habilitadas.txt", "".join(f"{x}\n" for x in nombres).encode("utf-8", "surrogateescape"))
+    print(f"respaldo: {len(nombres)} unidades coin* habilitadas en metadata/habilitadas.txt", file=sys.stderr)
+    if not os.path.lexists(real(CINTA)):
+        print(f"respaldo: {CINTA} no esta: la reposicion diaria de la cinta esta apagada", file=sys.stderr)
+        return
+    intenta(CINTA, lambda ruta, por: print(f"respaldo: {ruta!r} {por}", file=sys.stderr))
 
 
 def volcado():
@@ -356,6 +550,8 @@ for patron in SUELTOS:
             nodo(ruta)
 if os.path.isfile(real(STATE_DB)):
     state_db()
+arranque()
+piezas()
 mete_bytes("metadata/versions.txt", os.environb[b"VERSIONES"] + b"\n")
 mete_bytes("MANIFEST.sha256", "".join(linea(n, manifiesto[n]) for n in sorted(manifiesto)).encode("utf-8", "surrogateescape"))
 tar.close()

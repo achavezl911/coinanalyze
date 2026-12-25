@@ -23,7 +23,7 @@ Handler `orderflow_cinta` · `app/rutas/orderflow.py:66` (cuerpo hasta la 77) ·
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:179 |
+| `as_of` | literal en app/rutas/comun.py:181 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -44,13 +44,13 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:168`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:170`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:146`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
 
 </details>
 
@@ -66,8 +66,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:178` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:162` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:180` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -77,7 +77,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K112-banco.py:160`, `harness/checks/K113-raton.py:414`, `harness/checks/K113-raton.py:451`, `harness/checks/K113-raton.py:964` _(+1)_ | `harness/checks/K111-banco.py:255`, `harness/checks/K113-raton.py:412` |
+| **checks** | `harness/checks/K112-banco.py:146`, `harness/checks/K113-raton.py:417`, `harness/checks/K113-raton.py:454`, `harness/checks/K113-raton.py:1014` _(+1)_ | `harness/checks/K111-banco.py:255`, `harness/checks/K113-raton.py:415` |
 | **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:133`, `tests/js/terminal_escalera.test.js:248`, `tests/test_k113_carrera_del_vivo.py:35` _(+2)_ | — |
 
 **No la llama el panel**, pero si 11 linea(s) de codigo fuera de el.

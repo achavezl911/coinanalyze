@@ -122,6 +122,10 @@ def filas_de(resumen: Iterable[Any], currency: str, ts: datetime) -> tuple[list[
     return filas, saltadas
 
 
+class SinEscribir(Exception):
+    """La foto llego y la base no la guardo (la causa va en __cause__)."""
+
+
 def hora_de_foto(ahora: datetime) -> datetime:
     """El ts de la foto: la hora en curso y su minuto de foto. Un reintento en la misma hora cae en el mismo ts."""
     return ahora.astimezone(UTC).replace(minute=0, second=0, microsecond=0) + timedelta(minutes=MINUTO_FOTO)
@@ -151,8 +155,8 @@ async def foto(
 ) -> dict[str, Any]:
     """Una foto: baja los tres grupos de uno en uno, reescribe en UNA transaccion las filas de esa hora de los grupos que
     llegaron y deja la fila de opciones_oi_foto. Un grupo que falla no tumba a los demas ni lanza; tras un freno de la
-    fuente no se pide ninguno mas. `previa`: lo que devolvio el intento anterior de esta hora; solo se pide lo que le falto,
-    y la fila de la foto cuenta los dos."""
+    fuente no se pide ninguno mas. Un grupo que llega sin una sola fila util es un grupo que fallo (CAP-9). `previa`: lo que
+    devolvio el intento anterior de esta hora; solo se pide lo que le falto, y la fila de la foto cuenta los dos."""
     t0 = time.perf_counter()
     ts = hora_de_foto(ahora or datetime.now(UTC))
     propio = client is None
@@ -180,6 +184,10 @@ async def foto(
             errores.append(f"{currency}: {type(res).__name__}: {res}"[:160])
             continue
         f, s = filas_de(res, currency, ts)
+        if not f:  # CAP-9: BTC, ETH y las lineales tienen OI siempre: sin una fila util no es una foto, se vuelve a pedir
+            sin.append(currency)
+            errores.append(f"{currency}: ninguna fila util ({len(res)} recibidas, {s} ilegibles)")
+            continue
         filas.extend(f)
         saltadas += s
         liquidacion, prefijos = GRUPOS[currency]
@@ -188,18 +196,24 @@ async def foto(
     en_total = len(filas) + (previa["filas"] if previa else 0)
     saltadas += previa["saltadas"] if previa else 0
     detalle = "; ".join(errores)[:500]
-    async with pool.acquire() as conn:
-        async with fenced_transaction(conn, ownership):
-            for liquidacion, symbols in hechos:
-                await conn.execute("DELETE FROM opciones_oi WHERE ts = $1 AND liquidacion = $2 AND symbol = ANY($3)",
-                                   ts, liquidacion, symbols)
-            if filas:
-                await conn.executemany(INSERT_SQL, filas)
-            segundos = time.perf_counter() - t0
-            await conn.execute(FOTO_SQL, ts, estado, en_total, saltadas, segundos, detalle)
+    freno = any(_es_freno(r) for r in resultados)
+    try:
+        async with pool.acquire() as conn:
+            async with fenced_transaction(conn, ownership):
+                for liquidacion, symbols in hechos:
+                    await conn.execute("DELETE FROM opciones_oi WHERE ts = $1 AND liquidacion = $2 AND symbol = ANY($3)",
+                                       ts, liquidacion, symbols)
+                if filas:
+                    await conn.executemany(INSERT_SQL, filas)
+                segundos = time.perf_counter() - t0
+                await conn.execute(FOTO_SQL, ts, estado, en_total, saltadas, segundos, detalle)
+    except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as exc:
+        if freno:
+            raise  # a un freno no se le insiste, tampoco porque fallara la base
+        raise SinEscribir from exc
     resultado = {"ts": ts, "estado": estado, "filas": en_total, "saltadas": saltadas,
                  "segundos": round(segundos, 3), "errores": errores, "faltan": sin,
-                 "freno": any(_es_freno(r) for r in resultados)}
+                 "freno": freno}
     if estado == "ok":
         LOGGER.info("opciones_oi_foto ts=%s filas=%d saltadas=%d segundos=%.2f", ts, en_total, saltadas, segundos)
     else:
@@ -219,16 +233,24 @@ async def foto_de_la_hora(
 ) -> dict[str, Any]:
     """La foto de la hora en curso, con sus reintentos. El ts es siempre el de la hora en que se tomo: si al volver ya es otra
     hora no se pide, porque seria una foto de esta puesta con la hora de aquella. `hecha` dice el instante de verdad. `tope`: desde ese
-    minuto no se reintenta."""
-    r = await foto(pool, settings, ownership=ownership, ahora=reloj(), client=client)
-    for segundos in ESPERAS_S:
-        if not r["faltan"] or r["freno"]:
+    minuto no se reintenta. Si lo que fallo fue la base (CAP-9), se repite igual: esa hora no la da nadie despues, y escribirla dos veces
+    la deja igual."""
+    ahora = reloj()
+    ts, r, fallo = hora_de_foto(ahora), None, None
+    for segundos in (*ESPERAS_S, None):
+        try:
+            r, fallo = await foto(pool, settings, ownership=ownership, ahora=ahora, client=client, previa=r), None
+        except SinEscribir as exc:
+            fallo = exc
+            LOGGER.warning("opciones_oi_foto_sin_escribir ts=%s error_type=%s", ts, type(exc.__cause__).__name__)
+        if segundos is None or r and not fallo and (not r["faltan"] or r["freno"]):
             break
         await espera(segundos)
         ahora = reloj()
-        if hora_de_foto(ahora) != r["ts"] or ahora.minute >= tope:
+        if hora_de_foto(ahora) != ts or ahora.minute >= tope:
             break
-        r = await foto(pool, settings, ownership=ownership, ahora=ahora, client=client, previa=r)
+    if fallo:
+        raise fallo.__cause__
     return r
 
 

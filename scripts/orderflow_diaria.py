@@ -1,6 +1,6 @@
 """CIN-3 · LA CINTA, CADA DIA: los minutos del order-flow que quedaron cortos se reponen solos con el fichero publico de su dia.
 
-Lo lanza coinalyze-cinta.timer (deploy/140), a las 14:45Z. Mira los DIAS ultimos dias cerrados de las seis bolsas que publican uno (el dia
+Lo lanza coinalyze-cinta.timer (deploy/140), a las 02:45Z. Mira los DIAS ultimos dias cerrados de las seis bolsas que publican uno (el dia
 de OKX va de 16:00Z a 16:00Z), no solo ayer: lo que un dia no se pudo hacer, por la red, la luz o un fichero que no habia salido, se hace al siguiente.
 
 USO (en 140 lo llama coin-op cinta-diaria; corre como el servicio):
@@ -17,7 +17,7 @@ Un dia comparado entero no se vuelve a bajar, salvo que le quede algun minuto co
 LO QUE NO TOCA: ningun dia anterior al de `encendida.json`, ninguna hora podada, ningun minuto que el servicio aun pueda reescribir.
 
 SOLO FICHEROS PUBLICOS (Ficheros, abajo). La captura en vivo sale por la misma direccion: aqui no se le pide nada a ninguna API, ni la vela.
-Una bajada cada vez, PAUSA_S entre una y otra, y al primer 403, 418 o 429 de cualquiera se acaba la corrida. Sin la vela, un minuto lo prueba:
+Una bajada cada vez, con su techo (techo_red.py), PAUSA_S entre una y otra, y al primer 403, 418 o 429 de cualquiera se acaba la corrida. Sin la vela, un minuto lo prueba:
   - Binance y OKX numeran cada operacion: un salto deja sus minutos sin probar, y no se escriben;
   - los ficheros de Bybit no lo dicen. Valen si contienen TODO lo que se oyo ese dia: con un solo minuto guardado que el fichero no traiga
     entero, de ese fichero no se escribe nada.
@@ -68,7 +68,7 @@ COPIAS = Path(os.environ.get("CINTA_COPIAS", str(R.CARPETA_COPIAS)))
 DIAS = 3
 CONTRASTE = 5                     # minutos enteros de antes de cada hueco, los de orderflow_repone
 PAUSA_S = 5.0                     # desde que acaba una bajada hasta que se pide la siguiente
-LIMITE_S = 3 * 3600               # pasado, no se empieza nada mas; lo que falte, al dia siguiente
+LIMITE_S = 105 * 60               # pasado, no se empieza nada mas; lo que falte, al dia siguiente. Los controles de la noche van a las 06:20Z
 FRENOS = (403, 418, 429)
 ATASCO = timedelta(hours=72)      # un minuto corto que sigue asi con su dia cerrado hace esto ya no lo va a arreglar esta corrida
 MEMORIA = timedelta(days=28)      # lo que se mira hacia atras buscando atascados: las celdas duran 30 dias
@@ -445,8 +445,9 @@ async def corrida(db: Any, red: Any, desde: datetime | None, ahora: datetime, *,
             "memoria_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024}
 
 
-async def _corre(dsn: str | None, desde: datetime | None, *, escribe: bool, log: Callable[[str], None], ahora: datetime | None = None) -> dict:
-    urllib.request.install_opener(urllib.request.build_opener(_SinDesvio))
+async def _corre(dsn: str | None, desde: datetime | None, *, escribe: bool, log: Callable[[str], None], ahora: datetime | None = None,
+                 techo: float = R.TR.MEGAS) -> dict:
+    R.TR.instala(techo, _SinDesvio)
     async with R._conexion(dsn) as db:
         return await corrida(db, Ficheros(), desde, ahora or datetime.now(UTC), escribe=escribe, log=log)
 
@@ -477,6 +478,7 @@ def main() -> int:
     que.add_argument("--estado", action="store_true")
     que.add_argument("--marca-encendida", action="store_true", help="desde hoy a las 00:00Z; si ya lo estaba, no cambia la fecha")
     que.add_argument("--marca-apagada", action="store_true")
+    R.TR.argumento(ap)
     args = ap.parse_args()
     if args.estado:
         print(dice_estado())
@@ -501,7 +503,7 @@ def main() -> int:
             if args.seco:
                 if desde is None:
                     print("apagada: se mira como si no lo estuviera. Al encenderla no tocara ningun dia anterior a ese")
-                print("ensayo, no se escribe nada: " + linea(asyncio.run(_corre(args.dsn, desde, escribe=False, log=print))))
+                print("ensayo, no se escribe nada: " + linea(asyncio.run(_corre(args.dsn, desde, escribe=False, log=print, techo=args.techo))))
                 return 0
             with (CARPETA / "detalle.log").open("w", encoding="utf-8") as f:
                 def log(x: str) -> None:
@@ -509,7 +511,7 @@ def main() -> int:
                     f.flush()
 
                 try:
-                    latido = asyncio.run(_corre(args.dsn, desde, escribe=True, log=log))
+                    latido = asyncio.run(_corre(args.dsn, desde, escribe=True, log=log, techo=args.techo))
                 except Exception as e:           # la base que se reinicia, un disco lleno: una linea aqui y la traza en el detalle
                     log(traceback.format_exc())
                     print(f"cinta-diaria: NO ACABO ({type(e).__name__}); lo hecho vale y lo demas queda para la siguiente. La traza, en detalle.log")

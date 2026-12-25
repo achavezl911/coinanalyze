@@ -111,7 +111,7 @@ def test_el_manifiesto_cubre_todas_las_unidades_de_140_y_sus_fuentes_existen() -
     # Todo fichero de unidad de deploy/140 esta en el manifiesto (una unidad nueva no se queda sin instalar).
     fuentes = {s for s, _ in m}
     for p in Path("deploy/140").rglob("*"):
-        if p.match("deploy/140/postgresql/*.conf"):  # El dueno los instala en conf.d de Postgres.
+        if p.match("deploy/140/postgresql/*.conf") or p.match("deploy/140/journald/*.conf"):  # Los de Postgres los instala el dueno; el de journald, coin-op journal-instala (CAB-2).
             assert str(p) not in fuentes, p
         elif p.suffix in (".service", ".timer", ".conf"):
             assert str(p) in fuentes, p

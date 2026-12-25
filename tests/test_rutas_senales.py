@@ -262,11 +262,11 @@ def test_el_comparador_la_base_contra_este_arbol_y_una_diferencia_plantada(capsy
 
 # ----------------------------------------------------------------------------------------------------------- (c)
 PARCHES = {  # fichero de pruebas: [(el parche en el modulo nuevo, el mismo parche devuelto a app.api)]
-    "test_pr22_cvd_semantics.py": [('monkeypatch.setattr(rutas_scalp, "delta_matrix", fake_delta)',
-                                    'monkeypatch.setattr(api, "delta_matrix", fake_delta)'),
+    "test_pr22_cvd_semantics.py": [('monkeypatch.setattr(ventana_corta, "delta_matrix", fake_delta)\n    result = await rutas_scalp.scalp_delta_matrix(',
+                                    'monkeypatch.setattr(api, "delta_matrix", fake_delta)\n    result = await rutas_scalp.scalp_delta_matrix('),
                                    ('monkeypatch.setattr(rutas_scalp, "resolve_matrix_as_of", fixed_as_of)',
                                     'monkeypatch.setattr(api, "resolve_matrix_as_of", fixed_as_of)')],
-    "test_p1_timeframes_and_spot.py": [("    rutas_scalp.delta_matrix = fake_delta_matrix",
+    "test_p1_timeframes_and_spot.py": [("    ventana_corta.delta_matrix = fake_delta_matrix",
                                         "    api_module.delta_matrix = fake_delta_matrix")],
 }
 CASOS_PARCHE = [(f, i) for f, cambios in sorted(PARCHES.items()) for i in range(len(cambios))]

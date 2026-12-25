@@ -190,7 +190,10 @@ async def test_estructura_con_velas_viejas_y_con_todas(conn):
     r = await market_structure(conn, BTC, CORTE)
     assert [c["bias"] for c in r["layers"]] == ["alcista", "neutral", "alcista"] and r["alignment"] == "mixto"
     await conn.executemany("INSERT INTO open_interest(ts,symbol,interval,oi_open,oi_high,oi_low,oi_close) VALUES($1,$2,'5min',$3,$3,$3,$3)",
-                           [(CORTE - 4 * HORA, BTC, 100.0), (CORTE - 10 * MIN, BTC, 110.0)])
+                           [(CORTE - 4 * HORA - 10 * MIN, BTC, 100.0), (CORTE - 10 * MIN, BTC, 110.0)])  # REV-1: a 4 h justas
+    # PAN-2: con el precio de cada barra, que el OI se mide en monedas
+    await conn.executemany("INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) "
+                           "VALUES($1,$2,'5min',100,100,100,100,1,0.5,1,1)", [(CORTE - 4 * HORA - 10 * MIN, BTC), (CORTE - 10 * MIN, BTC)])
     r = await market_structure(conn, BTC, CORTE)
     assert [c["bias"] for c in r["layers"]] == ["alcista"] * 3 and r["alignment"] == "alineado_alcista"
 
@@ -256,15 +259,17 @@ async def _tasa(c, hace: timedelta, valor: float) -> None:
 
 
 @pytest.mark.parametrize(("hace", "valor", "regimen"), [
-    (5 * MIN, 0.01, "longs pagan (sesgo largo apalancado)"), (5 * MIN, -0.01, "shorts pagan (sesgo corto)"),
+    # PAN-1: la tasa base (0,01 % por 8 h) la paga el largo aunque nadie empuje; el sesgo empieza por encima de ella.
+    (5 * MIN, 0.01, "longs pagan la tasa base (0.01 %) o menos: sin sesgo"), (5 * MIN, 0.0101, "longs pagan (sesgo largo apalancado)"),
+    (5 * MIN, -0.01, "shorts pagan (sesgo corto)"),
     (5 * MIN, 0.0, "neutro"),                    # un cero cobrado es un cero
-    (9 * DIA, 0.01, None),                       # existe, y es de hace nueve dias
-    (8 * HORA - 5 * MIN, 0.0, "neutro"), (8 * HORA + 10 * MIN, 0.0, None)])  # a un lado y a otro de su periodo de 8 h
+    # TAB-1 (F6): pasado el limite de su serie (15 min desde que empieza la barra) ya no es la actual: sin tasa ni regimen, pero con su hora
+    (10 * MIN, 0.0, "neutro"), (15 * MIN + timedelta(minutes=5), 0.01, None), (8 * HORA - 5 * MIN, 0.0, None), (9 * DIA, 0.01, None)])
 async def test_funding(conn, hace, valor, regimen):
     assert (await funding_context(conn, BTC))["regime"] is None
     await _tasa(conn, hace, valor)
     r = await funding_context(conn, BTC)
-    assert (r["regime"], r["current_pct"]) == (regimen, valor)
+    assert (r["regime"], r["current_pct"]) == (regimen, None if regimen is None else valor) and r["current_ts"] is not None
 
 
 # --------------------------------------------------------------------------------------------- fila 9 · tension macro
@@ -424,7 +429,6 @@ async def test_el_aviso_no_inventa_un_lado(monkeypatch, largo, corto, estado, la
 
     monkeypatch.setattr(rutas_scalp, "resolve_matrix_as_of", nada)
     monkeypatch.setattr(rutas_scalp, "scalp_context", nada)
-    monkeypatch.setattr(rutas_scalp, "market_impact", nada)
     monkeypatch.setattr(rutas_scalp, "compute_scalp_summary", lambda _c: {
         "long_score": largo, "short_score": corto, "state": estado, "reason": "x", "absorption": None, "book_status": "ok"})
     peticion = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(pool=_Pool(None))))

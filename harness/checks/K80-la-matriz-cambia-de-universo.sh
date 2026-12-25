@@ -168,8 +168,12 @@ python3 -c "import sys; sys.exit(0 if float('$DESVIO')<=15 else 1)" || {
 # --- A · consecuencia: lo que la ruta SIRVE contra el total de los dos venues.
 FALLOS=""; COMPARADAS=0; PEOR=0; PEOR_TXT=""
 for S in $SIMBOLOS; do
-  PAYLOAD=$("$B/bin/api" "/api/scalp/liquidations?symbol=$S" 2>/dev/null)
+  PAYLOAD=$("$B/bin/api" "/api/scalp/liquidations?symbol=$S" 2>/dev/null) || PAYLOAD=""
   [ -n "$PAYLOAD" ] || { echo "NO MEDIDO: /api/scalp/liquidations no contesto para $S"; exit 2; }
+  # cortada o que no es JSON no es «sin dato»: es que no se pudo leer
+  printf '%s' "$PAYLOAD" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null \
+    || { echo "NO MEDIDO: /api/scalp/liquidations de $S no se deja leer como JSON"; exit 2; }
+  [ -n "${PRIMERO:-}" ] || PRIMERO=$PAYLOAD
   for VENTANA in 30m 1h 4h; do
     SEG=$(case "$VENTANA" in 30m) echo 1800;; 1h) echo 3600;; 4h) echo 14400;; esac)
     SERVIDO=$(printf '%s' "$PAYLOAD" | python3 -c "
@@ -183,7 +187,9 @@ for f in m:
 " 2>/dev/null)
     REAL=$("$B/bin/prodsql" "
       SELECT round((SUM(notional_usd))::numeric,2) FROM liquidations_realtime
-      WHERE symbol='$S' AND ts >= now()-($SEG * interval '1 second')" 2>/dev/null | tr -d ' ' | head -1)
+      WHERE symbol='$S' AND ts >= now()-($SEG * interval '1 second')" 2>/dev/null) || {
+      echo "NO MEDIDO: 140 no contesto cuanto se liquido en los dos venues en $VENTANA de $S"; exit 2; }
+    REAL=$(printf '%s\n' "$REAL" | tr -d ' ' | head -1)
     case "$REAL" in ''|*[!0-9.]*) continue ;; esac
     python3 -c "import sys; sys.exit(0 if float('$REAL')>1000 else 1)" || continue  # rafagas: arco sin importe no prueba nada
     COMPARADAS=$((COMPARADAS+1))
@@ -198,9 +204,11 @@ for f in m:
       PEOR=100; PEOR_TXT="$VENTANA de ${S%%USDT*} (sin dato sobre $REAL USD)"
       continue
     }
-    HUECO=$(python3 -c "print(round(100.0*(float('$REAL')-float('$SERVIDO'))/float('$REAL'),1))")
+    # EN LOS DOS SENTIDOS (CTL1 F9): servir el doble -el agregado sumado encima del directo- tampoco cuadra
+    HUECO=$(python3 -c "print(round(100.0*abs(float('$REAL')-float('$SERVIDO'))/float('$REAL'),1))")
+    COMO=$(python3 -c "print('sobra' if float('$SERVIDO') > float('$REAL') else 'falta')")
     python3 -c "import sys; sys.exit(0 if float('$HUECO')>$UMBRAL else 1)" && {
-      FALLOS="${FALLOS:+$FALLOS · }$VENTANA de ${S%%USDT*} sirve $SERVIDO con $REAL en los dos venues (falta $HUECO %)"
+      FALLOS="${FALLOS:+$FALLOS · }$VENTANA de ${S%%USDT*} sirve $SERVIDO con $REAL en los dos venues ($COMO $HUECO %)"
       python3 -c "import sys; sys.exit(0 if float('$HUECO')>float('$PEOR') else 1)" && { PEOR=$HUECO; PEOR_TXT="$VENTANA de ${S%%USDT*}"; }
     }
   done
@@ -211,7 +219,8 @@ done
 }
 
 # --- B · la respuesta tiene que declarar QUE VENUES cubre cada fila.
-DECLARA=$("$B/bin/api" "/api/scalp/liquidations?symbol=BTCUSDT_PERP.A" 2>/dev/null | python3 -c "
+# Se lee de la respuesta que ya se pidio: preguntar otra vez hacia ROJO de una segunda llamada fallida.
+DECLARA=$(printf '%s' "$PRIMERO" | python3 -c "
 import json,sys
 try: m = json.load(sys.stdin).get('matrix') or []
 except Exception: sys.exit(0)

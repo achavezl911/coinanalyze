@@ -8,22 +8,22 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`desde_minuto`](#desde-minuto) | 254 | 19 | **0** | 11 ↑ | **19** |
-| [`juzga`](#juzga) | 323 | 19 | **0** | 11 ↑ | **19** |
-| [`_al_minuto`](#-al-minuto) | 86 | 19 | **0** | 0 | **19** |
-| [`_cubos`](#-cubos) | 222 | 19 | **0** | 0 | **19** |
-| [`_lee`](#-lee) | 265 | 19 | **0** | 0 | **19** |
-| [`_por_bolsa`](#-por-bolsa) | 366 | 19 | **0** | 0 | **19** |
-| [`_principios`](#-principios) | 314 | 19 | **0** | 0 | **19** |
-| [`evento_hasta`](#evento-hasta) | 52 | 19 | **0** | 0 | **19** |
-| [`flujo`](#flujo) | 417 | 12 | **0** | 11 ↑ | **12** |
-| [`suma`](#suma) | 394 | 19 | **0** | 0 | **19** |
-| [`ultimo_cubo`](#ultimo-cubo) | 59 | 19 | **0** | 0 | **19** |
-| [`totales`](#totales) | 259 | 3 | **0** | 0 | **3** |
+| [`desde_minuto`](#desde-minuto) | 266 | 19 | **0** | 11 ↑ | **19** |
+| [`juzga`](#juzga) | 345 | 19 | **0** | 11 ↑ | **19** |
+| [`_al_minuto`](#-al-minuto) | 93 | 19 | **0** | 0 | **19** |
+| [`_cubos`](#-cubos) | 234 | 19 | **0** | 0 | **19** |
+| [`_lee`](#-lee) | 277 | 19 | **0** | 0 | **19** |
+| [`_por_bolsa`](#-por-bolsa) | 392 | 19 | **0** | 0 | **19** |
+| [`_principios`](#-principios) | 326 | 19 | **0** | 0 | **19** |
+| [`evento_hasta`](#evento-hasta) | 58 | 19 | **0** | 0 | **19** |
+| [`flujo`](#flujo) | 443 | 12 | **0** | 11 ↑ | **12** |
+| [`suma`](#suma) | 420 | 19 | **0** | 0 | **19** |
+| [`ultimo_cubo`](#ultimo-cubo) | 65 | 19 | **0** | 0 | **19** |
+| [`totales`](#totales) | 271 | 3 | **0** | 0 | **3** |
 
 ## desde_minuto
 
-`app/flujo_ventana.py:254` · clave completa `app.flujo_ventana.desde_minuto`
+`app/flujo_ventana.py:266` · clave completa `app.flujo_ventana.desde_minuto`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -96,7 +96,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## juzga
 
-`app/flujo_ventana.py:323` · clave completa `app.flujo_ventana.juzga`
+`app/flujo_ventana.py:345` · clave completa `app.flujo_ventana.juzga`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -169,7 +169,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _al_minuto
 
-`app/flujo_ventana.py:86` · clave completa `app.flujo_ventana._al_minuto`
+`app/flujo_ventana.py:93` · clave completa `app.flujo_ventana._al_minuto`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -210,7 +210,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cubos
 
-`app/flujo_ventana.py:222` · clave completa `app.flujo_ventana._cubos`
+`app/flujo_ventana.py:234` · clave completa `app.flujo_ventana._cubos`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -251,7 +251,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _lee
 
-`app/flujo_ventana.py:265` · clave completa `app.flujo_ventana._lee`
+`app/flujo_ventana.py:277` · clave completa `app.flujo_ventana._lee`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -292,7 +292,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _por_bolsa
 
-`app/flujo_ventana.py:366` · clave completa `app.flujo_ventana._por_bolsa`
+`app/flujo_ventana.py:392` · clave completa `app.flujo_ventana._por_bolsa`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -333,7 +333,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _principios
 
-`app/flujo_ventana.py:314` · clave completa `app.flujo_ventana._principios`
+`app/flujo_ventana.py:326` · clave completa `app.flujo_ventana._principios`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -374,7 +374,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## evento_hasta
 
-`app/flujo_ventana.py:52` · clave completa `app.flujo_ventana.evento_hasta`
+`app/flujo_ventana.py:58` · clave completa `app.flujo_ventana.evento_hasta`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -415,7 +415,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## flujo
 
-`app/flujo_ventana.py:417` · clave completa `app.flujo_ventana.flujo`
+`app/flujo_ventana.py:443` · clave completa `app.flujo_ventana.flujo`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -481,7 +481,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## suma
 
-`app/flujo_ventana.py:394` · clave completa `app.flujo_ventana.suma`
+`app/flujo_ventana.py:420` · clave completa `app.flujo_ventana.suma`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -522,7 +522,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ultimo_cubo
 
-`app/flujo_ventana.py:59` · clave completa `app.flujo_ventana.ultimo_cubo`
+`app/flujo_ventana.py:65` · clave completa `app.flujo_ventana.ultimo_cubo`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -563,7 +563,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## totales
 
-`app/flujo_ventana.py:259` · clave completa `app.flujo_ventana.totales`
+`app/flujo_ventana.py:271` · clave completa `app.flujo_ventana.totales`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 

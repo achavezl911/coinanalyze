@@ -62,7 +62,7 @@ async def test_future_binance_book_is_dropped_and_requests_resync(
                 "data": {
                     "e": "depthUpdate",
                     "s": "BTCUSDT",
-                    "E": reception_ms + 1,
+                    "E": reception_ms + 2_001,  # CAB-2: hasta 2 s, como las operaciones
                     "b": [["100", "2"]],
                     "a": [["101", "2"]],
                 },
@@ -94,7 +94,7 @@ async def test_future_bybit_book_is_dropped_and_requests_resync(
             {
                 "topic": "orderbook.50.BTCUSDT",
                 "type": "snapshot",
-                "ts": reception_ms + 1,
+                "ts": reception_ms + 2_001,
                 "data": {
                     "u": 11,
                     "seq": 101,
@@ -261,8 +261,8 @@ def test_pr24_versions_change_only_evidence_and_daily_logic() -> None:
     # written under regime logic 3. La v6 se queda con su regimen 2 en el mapa
     # congelado: subir el escritor NO reinterpreta lo publicado.
     assert SIGNAL_EVIDENCE_VERSION == 7
-    assert DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v5"
-    assert SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v2"
+    assert DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v6"
+    assert SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v3"
     assert SIGNAL_SAMPLING_VERSION == 1
     assert REPLAY_CONTEXT_VERSION == 1
     # K62/K64: subio a 3 el 2026-08-30, CON la evidencia 7 y con las tres

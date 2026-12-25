@@ -45,7 +45,7 @@ mapfile -t UNI < <(printf '%s\n' "${DST[@]}" | sed 's#\.d/.*##' | sort -u)
 # 2 · los sha de los dos lados y lo que systemd cree de cada unidad
 cmd="echo INICIO; sha256sum"
 for i in "${!SRC[@]}"; do cmd+=" $UD/${DST[$i]} $CUR/${SRC[$i]}"; done
-cmd+="; echo SHOW; systemctl show -p Id,Restart,DropInPaths ${UNI[*]}; echo FIN"
+cmd+="; echo SHOW; systemctl show -p Id,Restart,DropInPaths,NeedDaemonReload ${UNI[*]}; echo FIN"
 out=$(TODO=1 "$PROD" "$cmd" 2>/dev/null)
 if ! printf '%s\n' "$out" | grep -xF FIN >/dev/null; then
   echo "NO MEDIDO: 140 no contesto (sin FIN) a sha256sum/systemctl show.$MARCA"; exit 2
@@ -66,7 +66,9 @@ for i in "${!SRC[@]}"; do
   fi
 done
 # Un bloque de show por unidad; el orden de las lineas es el de systemd, no el de -p.
-while IFS=$'\t' read -r id restart drop; do
+while IFS=$'\t' read -r id restart recarga drop; do
+  # El fichero es el del release y systemd sigue con el de antes (CTL1): nadie hizo daemon-reload
+  [ "$recarga" != yes ] || malas+=("$id: systemd corre con la unidad de antes (falta daemon-reload)")
   for p in $drop; do
     printf '%s\n' "${DST[@]}" | grep -xF "${p#$UD/}" >/dev/null && [ "${p#$UD/}" != "$p" ] \
       || malas+=("$id: drop-in fuera del manifiesto $p")
@@ -75,8 +77,8 @@ while IFS=$'\t' read -r id restart drop; do
     malas+=("$id: Restart=$restart")
   fi
 done < <(printf '%s\n' "$show" | awk -F= '
-  /^Id=/ {id=substr($0,4)} /^Restart=/ {r=substr($0,9)} /^DropInPaths=/ {d=substr($0,13)}
-  /^$|^FIN$/ { if (id!="") print id "\t" r "\t" d; id=""; r=""; d="" }')
+  /^Id=/ {id=substr($0,4)} /^Restart=/ {r=substr($0,9)} /^DropInPaths=/ {d=substr($0,13)} /^NeedDaemonReload=/ {n=substr($0,18)}
+  /^$|^FIN$/ { if (id!="") print id "\t" (r==""?"-":r) "\t" (n==""?"-":n) "\t" d; id=""; r=""; d=""; n="" }')
 
 n=${#SRC[@]}
 if [ "${#malas[@]}" -gt 0 ]; then

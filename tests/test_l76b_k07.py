@@ -64,7 +64,8 @@ def test_el_resumen_se_lee_en_el_run_del_pr(tmp_path):
 def test_un_main_que_si_ejecuto_las_pruebas_dice_lo_de_siempre(tmp_path):
     rc, sale = _corre(tmp_path, F_MARCAS="", F_LOG=_log(), F_LOG_PR="", F_PR="")
     assert rc == 0 and sale == ("ci.yml define TEST_DATABASE_URL y el ultimo CI de main paso 5800 tests saltando 3, "
-                               "ninguno de la base y todos en la lista de su commit (3 lineas)\n"), sale
+                               "ninguno de la base y todos en la lista de su commit (3 lineas) · su commit no esta en este clon: "
+                               "solo se le exige el suelo fijo de 1200\n"), sale
 
 
 @pytest.mark.parametrize(("cambia", "motivo"), [

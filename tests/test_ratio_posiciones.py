@@ -62,9 +62,11 @@ def _limpio():
         yield
         return
     rp._perdidos.clear()
+    rp._vacios.clear()
     rp._pausa_hasta = 0.0
     yield
     rp._perdidos.clear()
+    rp._vacios.clear()
     rp._pausa_hasta = 0.0
 
 

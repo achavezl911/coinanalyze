@@ -12,6 +12,8 @@ paso idempotente que sustituye el CHECK de una base existente solo si no admite 
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import os
 import re
 import subprocess
@@ -23,38 +25,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
-# El schema.sql de main (b460c4c) sale del de la rama: sin el bloque de ESTRUCTURA R2 y con la lista vieja. La CI
-# clona con profundidad 1 (sin b460c4c): donde el objeto existe, test_main_es_b460c4c comprueba que son los mismos bytes.
-# Tambien sin el bloque final del rol de lectura (F1 X2), posterior a b460c4c.
-MAIN_SQL = re.sub(r"-- ESTRUCTURA R2 >>>.*?-- <<< ESTRUCTURA R2\n", "", SCHEMA_SQL, flags=re.S).replace(
-    "'validacion', 'vigia', 'estructura')),", "'validacion', 'vigia')),")
-MAIN_SQL = re.sub(r"\n\n-- ROL LECTURA >>>.*?-- <<< ROL LECTURA\n", "", MAIN_SQL, flags=re.S)
-# Y sin el flujo por minuto (N1): su bloque y su linea en las cuatro listas de tablas gestionadas.
-MAIN_SQL = re.sub(r"-- N1 >>>\n.*?-- <<< N1\n\n", "", MAIN_SQL, flags=re.S).replace("        'orderflow_minuto',\n", "")
-# Y sin la escalera por minuto (T35).
-MAIN_SQL = re.sub(r"-- T35 >>>\n.*?-- <<< T35\n\n", "", MAIN_SQL, flags=re.S).replace("        'libro_minuto',\n", "")
-# Y sin la reposicion del libro (L67): igual que T35.
-MAIN_SQL = re.sub(r"-- L67 >>>\n.*?-- <<< L67\n\n", "", MAIN_SQL, flags=re.S).replace("        'libro_reposicion',\n", "")
-# Y sin el OI de opciones (T34): igual que N1.
-MAIN_SQL = re.sub(r"-- T34 >>>\n.*?-- <<< T34\n\n", "", MAIN_SQL, flags=re.S).replace("        'opciones_oi',\n", "")
-# Y sin las ordenes grandes (T41 PR-1): igual que N1.
-MAIN_SQL = re.sub(r"-- T41 >>>\n.*?-- <<< T41\n\n", "", MAIN_SQL, flags=re.S).replace("        'orderflow_orden',\n", "")
-# Y sin el ratio de posiciones (T41 PR-4): no particionada, solo su bloque.
-MAIN_SQL = re.sub(r"-- T41PR4 >>>\n.*?-- <<< T41PR4\n\n", "", MAIN_SQL, flags=re.S)
-# Y sin el histograma de tamanos y el umbral (T41 PR-2): no particionadas, solo su bloque.
-MAIN_SQL = re.sub(r"-- T41PR2 >>>\n.*?-- <<< T41PR2\n\n", "", MAIN_SQL, flags=re.S)
-MAIN_SQL = re.sub(r"-- T14A >>>\n.*?-- <<< T14A\n", "", MAIN_SQL, flags=re.S)
-# Y sin los derivados en vivo (T30a): igual que N1.
-MAIN_SQL = re.sub(r"-- T30A >>>\n.*?-- <<< T30A\n\n", "", MAIN_SQL, flags=re.S).replace("        'derivados_vivo',\n", "")
-# Y sin el uso de las rutas marcadas (T20): no particionada, solo su bloque.
-MAIN_SQL = re.sub(r"-- T20 >>>\n.*?-- <<< T20\n\n", "", MAIN_SQL, flags=re.S)
-# Y sin la copia de las cifras reparadas a mano (LREP): su bloque, y el certificado de liquidaciones sin la version 2.
-MAIN_SQL = re.sub(r"-- LREP >>>\n.*?-- <<< LREP\n\n", "", MAIN_SQL, flags=re.S).replace(
-    "AND liquidation_coverage_version IS NOT NULL AND liquidation_coverage_version IN (1,2)\n", "AND liquidation_coverage_version = 1\n").replace(
-    "proves the whole session; 2=rebuilt later from our own 5 minute series (reparacion_diaria), not certified.'",
-    "proves the whole session.'")
-# Y sin la segunda hora del libro combinado (L31): una columna, solo su bloque.
-MAIN_SQL = re.sub(r"-- L31 >>>\n.*?-- <<< L31\n", "", MAIN_SQL, flags=re.S)
+# El schema.sql de main de entonces, entero y como era. Hasta el 2026-12-25 salia del de la rama deshaciendo a mano cada bloque
+# posterior: cada cambio del esquema pedia otra linea aqui, y olvidarla ponia en rojo la CI sin que nada estuviera mal.
+VIEJO = ROOT / "tests/fixtures/schema_b460c4c.sql.gz"
+VIEJO_SHA256 = "bd86947d3dd469080726471734cd3ec465783640cb8c02046bf5502fe7a5d97a"
+MAIN_SQL = gzip.decompress(VIEJO.read_bytes()).decode("utf-8")
 # PR 28: b460c4c aun creaba los tres indices de senales.
 INDICES_ANTERIORES = {
     "signal_outcome_horizon_status_idx": """SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_horizon_status_idx
@@ -73,24 +48,6 @@ def repone_indices(sql):
     return sql
 
 
-MAIN_SQL = repone_indices(MAIN_SQL)
-MAIN_SQL = re.sub(r"-- T11b >>>.*?-- <<< T11b\n\n", "", MAIN_SQL, flags=re.S)
-MAIN_SQL = re.sub(r"-- T11b guarda >>>.*?-- <<< T11b guarda\n", "", MAIN_SQL, flags=re.S)
-# Y sin la regla del cierre de la vela en el disparador de entrada_registro (L51, Z2-22).
-MAIN_SQL = re.sub(r" {4}-- L51 cierre >>>\n.*?-- <<< L51 cierre\n", "", MAIN_SQL, flags=re.S)
-# Y sin la cadencia positiva de data_gap (L51, Z2-23).
-MAIN_SQL = re.sub(r"-- L51 cadencia >>>\n.*?-- <<< L51 cadencia\n\n", "", MAIN_SQL, flags=re.S)
-# Y sin la lista de swing_components en daily_verdict (L26-V).
-MAIN_SQL = re.sub(r"-- L26V componentes >>>\n.*?-- <<< L26V componentes\n\n", "", MAIN_SQL, flags=re.S)
-# Y sin daily-verdict-v5 en el CHECK de procedencia del veredicto (L26-V): la lista, la pareja y su comentario.
-MAIN_SQL = re.sub(r" {4}-- L26-V: .*?\n( {4}OR \()", r"\1", MAIN_SQL, count=1, flags=re.S)
-for _nuevo, _viejo in (
-    ("'daily-verdict-v4','daily-verdict-v5')\n    OR regime", "'daily-verdict-v4')\n    OR regime"),
-    ("logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND", "logic_version = 'daily-verdict-v4' AND"),
-    ("'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, or a completely",
-     "'Daily verdict v2/v3/v4 requires regime logic v2 or a completely"),
-):
-    MAIN_SQL = MAIN_SQL.replace(_nuevo, _viejo)
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual
@@ -147,26 +104,12 @@ async def _checks_de_tipo(c: asyncpg.Connection) -> list[tuple[str, str]]:
     return [(f["conname"], f["d"]) for f in filas if re.search(r"\btipo\b", f["d"])]
 
 
-# L56-R: la version 2 del resultado (la siembra y el brazo de la visibilidad 3 en los dos CHECK, sus dos sitios cada uno).
-def sin_l56r(sql: str) -> str:
-    sql = re.sub(r"-- L56-E guarda >>>.*?-- <<< L56-E guarda\n\n", "", sql, flags=re.S)
-    sql = re.sub(r"-- L56-R: la siembra corre UNA vez.*?ON CONFLICT DO NOTHING\.\n", "", sql, flags=re.S)
-    sql = sql.replace("  2\nFROM signal_observation AS obs", "  1\nFROM signal_observation AS obs")
-    sql = re.sub(r"WHERE \((obs\.is_periodic OR \(.*?\))\)\n  AND NOT EXISTS \(SELECT 1 FROM signal_outcome\)\n", r"WHERE \1\n", sql)
-    sql = re.sub(r" +-- L56-R: la v3 es [^\n]*\n", "", sql).replace("NOT IN (1, 2, 3)", "NOT IN (1, 2)")
-    sql = re.sub(r" +OR \(\n +visibility_version = 3\n.*?\n +\)\n", "", sql, flags=re.S)
-    sql = re.sub(r" +OR \(visibility_version = 3 AND outcome_version = 2\)\n", "", sql)
-    return sql.replace("; v3 freezes evidence 7 with outcome 2.", ".").replace("; v3 certifies only outcome_version 2;", ";")
-
-
-MAIN_SQL = sin_l56r(MAIN_SQL)
-# Y sin lo que el bot lee para vigilar sus fuentes (VIG-1). Letra por letra, sin comodin: con una tabla o un permiso de mas en
-# ese GRANT el bloque ya no casa, no se quita, y caen test_el_grant_de_vig1 (tambien en la CI, sin historia) y test_main_es_b460c4c.
+# Lo que el bot lee para vigilar sus fuentes (VIG-1), letra por letra: con una tabla o un permiso de mas en ese GRANT cae
+# test_el_grant_de_vig1.
 VIG1 = """        -- VIG-1: lo que leen el vigia y /estado para decir que una fuente informativa calla (app/bot/informativas.py).
         -- Sin esto no avisan de ninguna: las cuatro son de solo lectura para el bot, y K119 no las mira.
         GRANT SELECT ON pipeline_heartbeat, orderflow_cobertura, libro_cobertura, derivados_vivo TO "coinalyze-ai";
 """
-MAIN_SQL = MAIN_SQL.replace(VIG1, "")
 
 
 def test_el_grant_de_vig1_es_solo_lectura_y_de_cuatro_tablas():
@@ -174,10 +117,10 @@ def test_el_grant_de_vig1_es_solo_lectura_y_de_cuatro_tablas():
 
 
 def test_main_es_b460c4c():
+    assert hashlib.sha256(MAIN_SQL.encode("utf-8")).hexdigest() == VIEJO_SHA256
     r = subprocess.run(["git", "-C", str(ROOT), "show", "b460c4c:sql/schema.sql"], capture_output=True, text=True)
-    if r.returncode != 0:
-        pytest.skip("b460c4c no esta en este clon (la CI clona con profundidad 1)")
-    assert r.stdout == MAIN_SQL
+    if r.returncode == 0:  # un clon de profundidad 1 no lo tiene
+        assert r.stdout == MAIN_SQL
 
 
 async def test_a_base_nueva_admite_estructura(conn):

@@ -249,4 +249,5 @@ def test_el_frontend_no_pinta_cero_donde_no_hay_dato() -> None:
 
 def test_una_latencia_desconocida_no_se_pinta_sana() -> None:
     bloque = JS[JS.index("function renderQuality"):JS.index("function renderFeedQuality")]
-    assert "lag === null || lag > 120" in bloque
+    # PAN-4 (N2): contra el limite de SU colector y no 120 s para todos; sin edad, o sin limite, sigue sin pintarse sana
+    assert "edad === null || limite === null || edad > limite ? 'estado-aviso'" in bloque
