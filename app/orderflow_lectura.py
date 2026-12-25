@@ -27,6 +27,7 @@ from app.orderflow import (
     VENUES_SPOT,
     carga_config,
 )
+from app.orderflow_juicio import CUADRE_TAMANO_SQL
 from app.sesiones_plaza import SESIONES, en_utc
 
 MARCOS = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
@@ -1486,6 +1487,20 @@ def _varios_umbrales(usados: list[Any]) -> str:
             "se suma como una sola medida") if cambios else ""
 
 
+CORTO_MIN = Decimal("0.005")  # los dias enteros de la muestra (2026-12-11 y 12) se quedan hasta un 0,4 % por debajo
+
+
+def _dias_cortos(cuadre: list[Any], sumados: list[date]) -> str:
+    """CAP-10 · detras de la fuente: los dias sumados cuyo histograma no tiene lo que orderflow_minuto."""
+    por: dict[date, list[str]] = {}
+    for f in cuadre:
+        if f["dia"] in sumados and f["minuto"] - f["histograma"] >= CORTO_MIN * f["minuto"] > 0:
+            falta = _redondea((f["minuto"] - f["histograma"]) * 100 / f["minuto"], Decimal("0.1")).replace(".", ",")
+            por.setdefault(f["dia"], []).append(f"{falta} % de {'spot' if f['spot'] else 'perp'}")
+    return (". Dias cortos: " + "; ".join(f"al {d.isoformat()} le falta el {' y el '.join(x)}" for d, x in sorted(por.items()))
+            + " de los USD de orderflow_minuto: lo que se repuso de un hueco esta en los minutos y no en la cinta") if por else ""
+
+
 async def _vigentes(conn: Any, activo: str, momento: datetime) -> dict[tuple[str, str], Any]:
     filas = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), list(NIVELES_U), momento,
                              momento + timedelta(microseconds=1))
@@ -1640,6 +1655,7 @@ async def tamanos(conn: Any, *, symbol: str, dias: int) -> dict[str, Any]:
         marcas = await conn.fetch(DIAS_TAMANO_SQL, activo, a, hoy)
         sumados = [f["dia"] for f in marcas if f["perdida"] is False]
         filas = await conn.fetch(TAMANOS_SQL, activo, a, hoy)
+        cuadre = await conn.fetch(CUADRE_TAMANO_SQL, activo, a, hoy, list(VENUES_SPOT_CANON))
         u = await _vigentes(conn, activo, ahora)
     vol: dict[tuple[str, bool], Decimal] = {}
     for f in filas:
@@ -1656,7 +1672,7 @@ async def tamanos(conn: Any, *, symbol: str, dias: int) -> dict[str, Any]:
     ultimo = max(sumados, default=None)
     fin = datetime(ultimo.year, ultimo.month, ultimo.day, tzinfo=UTC) + timedelta(days=1) if ultimo else None
     return {"que": "la matriz de tamanos de orden M por venue, lado y escalon", "definicion": DEFINICION_ORDEN,
-            "regla": REGLA_ESCALON, "fuente": FUENTE_TAMANO, "symbol": activo, "dias": dias,
+            "regla": REGLA_ESCALON, "fuente": FUENTE_TAMANO + _dias_cortos(cuadre, sumados), "symbol": activo, "dias": dias,
             "desde": a.isoformat(), "hasta": hoy.isoformat(), "dias_sumados": len(sumados),
             "dias_sin_dato": [{"dia": f["dia"].isoformat(), "motivo": "perdido" if f["perdida"] else "sin marca"}
                               for f in marcas if f["perdida"] is not False],
