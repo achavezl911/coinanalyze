@@ -331,13 +331,13 @@ def extras_honda(por: dict, venues: list, t: int, alcance: dict, paso: str, guar
                 continue
             k0 = round(float(f[campo]["desde"]) / s_)
             for i, q in enumerate(f[campo]["cantidades"]):
-                k = (k0 + sig * i) // m_
+                ks = k0 + sig * i
+                k = ks // m_
                 if L and (k >= L[0] if lado == 0 else k <= L[1]):
                     continue
-                niv.setdefault(k, [0.0, 0.0])[lado] += float(q)
                 if (fino or L) and (ks >= vivo.start if lado == 0 else ks < vivo.stop):
                     continue
-        if niv:
+                niv.setdefault(k, [0.0, 0.0])[lado] += float(q)
                 cubre.setdefault(k, set()).add(ks)
         for k in list(niv):
             del_vivo = [ks for ks in range(k * m_, k * m_ + m_) if ks in vivo] if fino else []
@@ -346,6 +346,7 @@ def extras_honda(por: dict, venues: list, t: int, alcance: dict, paso: str, guar
                 niv[k][1] += fino["qv"][ks - fino["kv"]] if 0 <= ks - fino["kv"] < len(fino["qv"]) else 0.0
             if len(cubre[k] | set(del_vivo)) < m_:
                 del niv[k]
+        if niv:
             extras.append((venue, (t - t_) / 1000, niv))
     return extras
 
@@ -369,7 +370,7 @@ def junta_honda(cols: list[dict], d: dict | None, e: dict, paso: str) -> dict:
         for y in c["fotos"]:
             L = libro(y["venue"], y["compra"], y["venta"], y["compras"], y["ventas"], paso)
             alc[y["venue"]] = (L["lo"], L["hi"])
-        extras = extras_honda(por, e["venues"], c["ts"], alc, paso, guardado)
+        extras = extras_honda(por, e["venues"], c["ts"], alc, paso, guardado, {y["venue"]: y["fina"] for y in c["fotos"] if y.get("fina")})
         if not extras:
             continue
         cuantas += 1
@@ -938,20 +939,25 @@ def juzga_alrededor(vio: dict, e: dict, esp: dict, eje: dict, m: dict, cols: lis
                                  f"{'compra' if color == COMPRA else 'venta'} y la barra mide {largo_ * pr:.1f}")
                     break
         # el volumen por minuto, debajo, alineado con el tiempo del mapa
-        bt = max([0.0] + [float(x["compra"]) + float(x["venta"]) for x in dentro])
+        # (PAG-1 F3) el minuto del que no hay ni una fila de cobertura no tiene volumen: null, no 0
+        oido = lambda x: "cobertura" not in x or bool(x["cobertura"].get("minutos_con_fila"))  # noqa: E731
+        bt = max([0.0] + [float(x["compra"]) + float(x["venta"]) for x in dentro if oido(x)])
         xt0 = x_de(j0)
         esperado = []
         for x in dentro:
             t_ = epoch_ms(x["ts"])
-            esperado.append((x["ts"], float(x["compra"]), float(x["venta"]), xt0 + (t_ - tA) / cada_ms * bs,
+            esperado.append((x["ts"], float(x["compra"]) if oido(x) else None, float(x["venta"]) if oido(x) else None, xt0 + (t_ - tA) / cada_ms * bs,
                              xt0 + (t_ + 60000 - tA) / cada_ms * bs))
         decl = (m.get("bajo") or {}).get("velas") or []
         if len(decl) != len(esperado) or any(isoz(epoch_ms(a[0])) != isoz(epoch_ms(b[0])) or not all(
-                cerca(a[i], b[i]) for i in range(1, 5)) for a, b in zip(decl, esperado, strict=False)):
+                a[i] is b[i] if a[i] is None or b[i] is None else cerca(a[i], b[i]) for i in range(1, 5))
+                for a, b in zip(decl, esperado, strict=False)):
             malos.append(f"el volumen de debajo declara {len(decl)} velas ({decl[:1]}) y lo visible da {len(esperado)} "
                          f"({esperado[:1]})")
         hb, base = BAJO_PX - 4, alto + BAJO_PX
         for ts_, c, v, x0, x1 in esperado:
+            if c is None:
+                continue
             wb = max(1, x1 - x0 - 1)
             if wb * pr < 2 or x0 + 0.5 < 0 or x0 + 0.5 + wb > ancho:
                 continue
@@ -1518,17 +1524,17 @@ def juzga_honda_vivo(vio: dict, e: dict, rojos: list, info: list, pref: str) -> 
     por = honda_por_venue(list(fotos.values()))
     eje, guardado, paso = m.get("eje") or {}, PASO_GUARDADO[e["activo"]], e["paso"]
     malos, ncol, nviv, nceldas = [], 0, 0, 0
+    finos: dict = {}  # (PAG-1 F1) los libros guardados de las columnas de la historia: {ts: {venue: libro}}
+    for p in vio.get("fotos") or []:
+        for x in agrupa(p["cuerpo"], paso).get("fotos") or [] if p.get("cuerpo") else []:
+            if x.get("fina"):
+                finos.setdefault(epoch_ms(x["ts"]), {})[x["venue"]] = x["fina"]
     for c in m.get("columnas") or []:
         if c["estado"] != "foto":
             continue
         t, alc = epoch_ms(c["ts"]), c.get("alcance") or {}
         ex = extras_honda(por, e["venues"], t, alc, paso, guardado, finos.get(t) if c["origen"] == "historia" else None)
         dice = sorted((h["venue"], round(h["edad_s"], 3)) for h in c.get("honda") or [])
-    finos: dict = {}  # (PAG-1 F1) los libros guardados de las columnas de la historia: {ts: {venue: libro}}
-    for p in vio.get("fotos") or []:
-        for x in agrupa(p["cuerpo"], paso).get("fotos") or [] if p.get("cuerpo") else []:
-            if x.get("fina"):
-                finos.setdefault(epoch_ms(x["ts"]), {})[x["venue"]] = x["fina"]
         quiere = sorted((v, round(a, 3)) for v, a, _ in ex)
         ncol += 1 if quiere else 0
         nviv += 1 if quiere and c["origen"] == "vivo" else 0
