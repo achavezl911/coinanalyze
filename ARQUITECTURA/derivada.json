@@ -84732,6 +84732,11 @@
           "sitio": "app/scalp_logic.py:5950"
         },
         {
+          "funcion": "app.scalp_logic.trend_matrix",
+          "origen": "literal",
+          "sitio": "app/scalp_logic.py:5955"
+        },
+        {
           "funcion": "app.signal_outcomes.materialize_due_signal_outcomes",
           "origen": "literal",
           "sitio": "app/signal_outcomes.py:548"
