@@ -30,7 +30,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 3 | 7 | 0 |
-| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 18 | 0 |
+| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 19 | 0 |
 | [`liquidations`](#liquidations) | 2 | 8 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 3 | 3 | 0 |
@@ -53,7 +53,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_outcome_final_visibility`](#signal-outcome-final-visibility) | 1 | 1 | 0 |
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 9 | 13 | 0 |
-| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 15 | 0 |
+| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 16 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -439,8 +439,8 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:1361`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1382`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:1408`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1429`
 
 **Si cambia el contenido o el esquema de `external_macro_observation`, estas 3 rutas lo notan:**
 
@@ -495,10 +495,11 @@ La escriben:
 
 - `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:805`
 
-**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 18 rutas lo notan:**
+**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 19 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/cvd-matrix`](rutas/api-cvd-matrix.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](rutas/api-data-confidence.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
@@ -586,8 +587,8 @@ La escriben:
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:1372`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1385`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:1419`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1432`
 
 **Si cambia el contenido o el esquema de `macro_event`, estas 3 rutas lo notan:**
 
@@ -1003,10 +1004,11 @@ La escriben:
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:484`
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:504`
 
-**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 15 rutas lo notan:**
+**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 16 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/cvd-matrix`](rutas/api-cvd-matrix.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](rutas/api-data-confidence.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
@@ -1028,11 +1030,11 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1120`, `app/bot/servicio.py:1128`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1317`, `app/bot/servicio.py:1375`, `app/bot/servicio.py:1423`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1122`, `app/bot/servicio.py:1130`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1319`, `app/bot/servicio.py:1377`, `app/bot/servicio.py:1425`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
 - `bot_llamada` — la escriben 1: `app/bot/servicio.py:737`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1220`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1222`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1292`, `app/daily_agg.py:872`

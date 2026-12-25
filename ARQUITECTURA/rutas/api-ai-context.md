@@ -21,58 +21,58 @@ Handler `ai_context` · `app/rutas/operacion.py:113` (cuerpo hasta la 127) · de
 
 | campo | de donde sale |
 |---|---|
-| `absorption` | literal en app/ai_context.py:1088 |
-| `asset` | literal en app/ai_context.py:1042 |
-| `basis` | literal en app/ai_context.py:1093 |
-| `build_finished_at` | asignado en app/ai_context.py:1140 |
-| `build_started_at` | asignado en app/ai_context.py:1139 |
-| `context_metadata` | literal en app/ai_context.py:1094 |
-| `cross_asset` | literal en app/ai_context.py:1060 |
-| `cvd_matrix` | literal en app/ai_context.py:1054 |
-| `cvd_swing_90d` | literal en app/ai_context.py:1048 |
-| `daily_history` | asignado en app/ai_context.py:1125 |
-| `data_confidence` | literal en app/ai_context.py:1043 |
-| `data_quality` | literal en app/ai_context.py:1095 |
-| `delta_matrix` | literal en app/ai_context.py:1049 |
-| `divergences` | literal en app/ai_context.py:1107 |
-| `envelope_cut` | literal en app/ai_context.py:1018 |
-| `external_macro_context` | literal en app/ai_context.py:1106 |
-| `feed_quality` | literal en app/ai_context.py:1102 |
-| `funding_context` | literal en app/ai_context.py:1061 |
-| `generated_at` | literal en app/ai_context.py:1039 |
-| `interpretation_prompt` | literal en app/ai_context.py:1006 |
-| `liq_burst` | literal en app/ai_context.py:1110 |
-| `liquidation_levels` | literal en app/ai_context.py:1111 |
-| `liquidation_map` | literal en app/ai_context.py:1062 |
-| `local_alerts` | literal en app/ai_context.py:1047 |
-| `macro_context` | literal en app/ai_context.py:1105 |
-| `market_impact` | literal en app/ai_context.py:1072 |
-| `market_memory_2y` | literal en app/ai_context.py:1065 |
-| `market_structure` | literal en app/ai_context.py:1051 |
-| `oi_context` | literal en app/ai_context.py:1057 |
-| `operator_read` | literal en app/ai_context.py:1046 |
-| `orderbook` | literal en app/ai_context.py:1050 |
-| `passive_flow` | literal en app/ai_context.py:1055 |
-| `positioning` | literal en app/ai_context.py:1077 |
-| `price_barriers` | literal en app/ai_context.py:1064 |
-| `profile` | literal en app/ai_context.py:1040 |
-| `recent_signals` | asignado en app/ai_context.py:1123 |
-| `reference_levels` | literal en app/ai_context.py:1059 |
-| `rough_token_estimate` | asignado en app/ai_context.py:1141 |
-| `scalp` | literal en app/ai_context.py:1045 |
-| `scalp_liquidations` | literal en app/ai_context.py:1092 |
-| `schema_version` | literal en app/ai_context.py:1005 |
-| `setup` | asignado en app/ai_context.py:1121 |
-| `snapshot` | literal en app/ai_context.py:1044 |
-| `structure_detail` | literal en app/ai_context.py:1053 |
-| `structure_horizons` | literal en app/ai_context.py:1052 |
-| `swing_score` | asignado en app/ai_context.py:1128 |
-| `symbol` | literal en app/ai_context.py:1041 |
-| `trend_matrix` | literal en app/ai_context.py:1056 |
-| `verdict_history` | asignado en app/ai_context.py:1127 |
-| `volatility` | literal en app/ai_context.py:1058 |
-| `volume_profile` | literal en app/ai_context.py:1063 |
-| `wyckoff` | literal en app/ai_context.py:1078 |
+| `absorption` | literal en app/ai_context.py:1089 |
+| `asset` | literal en app/ai_context.py:1043 |
+| `basis` | literal en app/ai_context.py:1094 |
+| `build_finished_at` | asignado en app/ai_context.py:1141 |
+| `build_started_at` | asignado en app/ai_context.py:1140 |
+| `context_metadata` | literal en app/ai_context.py:1095 |
+| `cross_asset` | literal en app/ai_context.py:1061 |
+| `cvd_matrix` | literal en app/ai_context.py:1055 |
+| `cvd_swing_90d` | literal en app/ai_context.py:1049 |
+| `daily_history` | asignado en app/ai_context.py:1126 |
+| `data_confidence` | literal en app/ai_context.py:1044 |
+| `data_quality` | literal en app/ai_context.py:1096 |
+| `delta_matrix` | literal en app/ai_context.py:1050 |
+| `divergences` | literal en app/ai_context.py:1108 |
+| `envelope_cut` | literal en app/ai_context.py:1019 |
+| `external_macro_context` | literal en app/ai_context.py:1107 |
+| `feed_quality` | literal en app/ai_context.py:1103 |
+| `funding_context` | literal en app/ai_context.py:1062 |
+| `generated_at` | literal en app/ai_context.py:1040 |
+| `interpretation_prompt` | literal en app/ai_context.py:1007 |
+| `liq_burst` | literal en app/ai_context.py:1111 |
+| `liquidation_levels` | literal en app/ai_context.py:1112 |
+| `liquidation_map` | literal en app/ai_context.py:1063 |
+| `local_alerts` | literal en app/ai_context.py:1048 |
+| `macro_context` | literal en app/ai_context.py:1106 |
+| `market_impact` | literal en app/ai_context.py:1073 |
+| `market_memory_2y` | literal en app/ai_context.py:1066 |
+| `market_structure` | literal en app/ai_context.py:1052 |
+| `oi_context` | literal en app/ai_context.py:1058 |
+| `operator_read` | literal en app/ai_context.py:1047 |
+| `orderbook` | literal en app/ai_context.py:1051 |
+| `passive_flow` | literal en app/ai_context.py:1056 |
+| `positioning` | literal en app/ai_context.py:1078 |
+| `price_barriers` | literal en app/ai_context.py:1065 |
+| `profile` | literal en app/ai_context.py:1041 |
+| `recent_signals` | asignado en app/ai_context.py:1124 |
+| `reference_levels` | literal en app/ai_context.py:1060 |
+| `rough_token_estimate` | asignado en app/ai_context.py:1142 |
+| `scalp` | literal en app/ai_context.py:1046 |
+| `scalp_liquidations` | literal en app/ai_context.py:1093 |
+| `schema_version` | literal en app/ai_context.py:1006 |
+| `setup` | asignado en app/ai_context.py:1122 |
+| `snapshot` | literal en app/ai_context.py:1045 |
+| `structure_detail` | literal en app/ai_context.py:1054 |
+| `structure_horizons` | literal en app/ai_context.py:1053 |
+| `swing_score` | asignado en app/ai_context.py:1129 |
+| `symbol` | literal en app/ai_context.py:1042 |
+| `trend_matrix` | literal en app/ai_context.py:1057 |
+| `verdict_history` | asignado en app/ai_context.py:1128 |
+| `volatility` | literal en app/ai_context.py:1059 |
+| `volume_profile` | literal en app/ai_context.py:1064 |
+| `wyckoff` | literal en app/ai_context.py:1079 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -258,14 +258,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:955`
+- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:956`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:234`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Alcanzables de forma indirecta (302)</summary>
 
-- `app.ai_context._armar_sobre` — `app/ai_context.py:973`
-- `app.ai_context._corte_unico` — `app/ai_context.py:919`
+- `app.ai_context._armar_sobre` — `app/ai_context.py:974`
+- `app.ai_context._corte_unico` — `app/ai_context.py:920`
 - `app.ai_context._round_number` — `app/ai_context.py:241`
 - `app.ai_context.build_operator_read` — `app/ai_context.py:808`
 - `app.ai_context.compact_dict` — `app/ai_context.py:268`
@@ -277,7 +277,7 @@ Llamadas directas del handler:
 - `app.ai_context.latest_orderbook` — `app/ai_context.py:741`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:313`
 - `app.ai_context.liquidation_levels` — `app/ai_context.py:769`
-- `app.ai_context.local_alerts` — `app/ai_context.py:861`
+- `app.ai_context.local_alerts` — `app/ai_context.py:862`
 - `app.ai_context.orderbook_freshness` — `app/ai_context.py:729`
 - `app.ai_context.quality_score` — `app/ai_context.py:665`
 - `app.ai_context.recent_signals` — `app/ai_context.py:753`

@@ -21,15 +21,15 @@ Handler `ai_context_bundle` · `app/rutas/operacion.py:131` (cuerpo hasta la 149
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1189 |
-| `build_started_at` | asignado en app/ai_context.py:1188 |
-| `generated_at` | literal en app/ai_context.py:1183 |
-| `interpretation_prompt` | literal en app/ai_context.py:1181 |
-| `local_alerts` | literal en app/ai_context.py:1185 |
-| `profile` | literal en app/ai_context.py:1184 |
-| `rough_token_estimate` | asignado en app/ai_context.py:1190 |
-| `schema_version` | literal en app/ai_context.py:1180 |
-| `symbols` | literal en app/ai_context.py:1186 |
+| `build_finished_at` | asignado en app/ai_context.py:1190 |
+| `build_started_at` | asignado en app/ai_context.py:1189 |
+| `generated_at` | literal en app/ai_context.py:1184 |
+| `interpretation_prompt` | literal en app/ai_context.py:1182 |
+| `local_alerts` | literal en app/ai_context.py:1186 |
+| `profile` | literal en app/ai_context.py:1185 |
+| `rough_token_estimate` | asignado en app/ai_context.py:1191 |
+| `schema_version` | literal en app/ai_context.py:1181 |
+| `symbols` | literal en app/ai_context.py:1187 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -215,16 +215,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_ai_context` — `app/ai_context.py:1145`
+- `app.ai_context.build_ai_context` — `app/ai_context.py:1146`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:234`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Alcanzables de forma indirecta (303)</summary>
 
-- `app.ai_context._armar_sobre` — `app/ai_context.py:973`
-- `app.ai_context._corte_unico` — `app/ai_context.py:919`
+- `app.ai_context._armar_sobre` — `app/ai_context.py:974`
+- `app.ai_context._corte_unico` — `app/ai_context.py:920`
 - `app.ai_context._round_number` — `app/ai_context.py:241`
-- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:955`
+- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:956`
 - `app.ai_context.build_operator_read` — `app/ai_context.py:808`
 - `app.ai_context.compact_dict` — `app/ai_context.py:268`
 - `app.ai_context.compact_value` — `app/ai_context.py:252`
@@ -235,7 +235,7 @@ Llamadas directas del handler:
 - `app.ai_context.latest_orderbook` — `app/ai_context.py:741`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:313`
 - `app.ai_context.liquidation_levels` — `app/ai_context.py:769`
-- `app.ai_context.local_alerts` — `app/ai_context.py:861`
+- `app.ai_context.local_alerts` — `app/ai_context.py:862`
 - `app.ai_context.orderbook_freshness` — `app/ai_context.py:729`
 - `app.ai_context.quality_score` — `app/ai_context.py:665`
 - `app.ai_context.recent_signals` — `app/ai_context.py:753`

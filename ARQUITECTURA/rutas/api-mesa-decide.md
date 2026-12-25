@@ -20,9 +20,9 @@ Handler `mesa_decide` · `app/rutas/operacion.py:467` (cuerpo hasta la 502) · d
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1997 |
-| `build_started_at` | asignado en app/ai_context.py:1996 |
-| `lectura_scalp` | asignado en app/ai_context.py:1976 |
+| `build_finished_at` | asignado en app/ai_context.py:1998 |
+| `build_started_at` | asignado en app/ai_context.py:1997 |
+| `lectura_scalp` | asignado en app/ai_context.py:1977 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -123,27 +123,27 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1647`
+- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1648`
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:483`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Alcanzables de forma indirecta (94)</summary>
 
-- `app.ai_context._corte_unico` — `app/ai_context.py:919`
-- `app.ai_context._dura` — `app/ai_context.py:1500`
-- `app.ai_context._hora` — `app/ai_context.py:1496`
+- `app.ai_context._corte_unico` — `app/ai_context.py:920`
+- `app.ai_context._dura` — `app/ai_context.py:1501`
+- `app.ai_context._hora` — `app/ai_context.py:1497`
 - `app.ai_context._round_number` — `app/ai_context.py:241`
-- `app.ai_context._sin_lado` — `app/ai_context.py:1391`
+- `app.ai_context._sin_lado` — `app/ai_context.py:1392`
 - `app.ai_context.build_operator_read` — `app/ai_context.py:808`
-- `app.ai_context.campo_mesa` — `app/ai_context.py:1351`
+- `app.ai_context.campo_mesa` — `app/ai_context.py:1352`
 - `app.ai_context.compact_dict` — `app/ai_context.py:268`
 - `app.ai_context.compact_value` — `app/ai_context.py:252`
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:579`
-- `app.ai_context.frase_del_instante` — `app/ai_context.py:1508`
+- `app.ai_context.frase_del_instante` — `app/ai_context.py:1509`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:313`
-- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1282`
-- `app.ai_context.palabra_registrada` — `app/ai_context.py:1489`
-- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1515`
+- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1283`
+- `app.ai_context.palabra_registrada` — `app/ai_context.py:1490`
+- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1516`
 - `app.ai_context.quality_score` — `app/ai_context.py:665`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
