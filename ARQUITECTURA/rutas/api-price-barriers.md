@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1446 |
-| `available` | literal en app/interpretation.py:1443 |
-| `current_price` | literal en app/interpretation.py:1444 |
-| `decision` | literal en app/interpretation.py:1445 |
+| `active_zone` | literal en app/interpretation.py:1451 |
+| `available` | literal en app/interpretation.py:1448 |
+| `current_price` | literal en app/interpretation.py:1449 |
+| `decision` | literal en app/interpretation.py:1450 |
 | `intraday_source_interval` | literal en app/scalp_logic.py:1414 |
-| `live_pressure` | literal en app/interpretation.py:1449 |
-| `long_case` | literal en app/interpretation.py:1470 |
-| `method` | literal en app/interpretation.py:1484 |
-| `nearest_resistance` | literal en app/interpretation.py:1448 |
-| `nearest_support` | literal en app/interpretation.py:1447 |
-| `reason` | literal en app/interpretation.py:1330 |
-| `short_case` | literal en app/interpretation.py:1477 |
+| `live_pressure` | literal en app/interpretation.py:1454 |
+| `long_case` | literal en app/interpretation.py:1475 |
+| `method` | literal en app/interpretation.py:1489 |
+| `nearest_resistance` | literal en app/interpretation.py:1453 |
+| `nearest_support` | literal en app/interpretation.py:1452 |
+| `reason` | literal en app/interpretation.py:1335 |
+| `short_case` | literal en app/interpretation.py:1482 |
 | `symbol` | literal en app/scalp_logic.py:1413 |
-| `warning` | literal en app/interpretation.py:1506 |
-| `warnings` | literal en app/interpretation.py:1497 |
+| `warning` | literal en app/interpretation.py:1514 |
+| `warnings` | literal en app/interpretation.py:1502 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -97,10 +97,10 @@ Llamadas directas del handler:
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.edad.es_actual` — `app/edad.py:18`
 - `app.edad.precio_actual` — `app/edad.py:22`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1128`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1223`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1133`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1228`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1321`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1326`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
 - `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:47`

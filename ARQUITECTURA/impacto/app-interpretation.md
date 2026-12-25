@@ -10,10 +10,10 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 |---|---|---|---|---|---|
 | [`evaluate_setups`](#evaluate-setups) | 206 | 4 | **0** | 52 ↑ | **4** |
 | [`number`](#number) | 14 | 14 | **0** | 3 ↑ | **14** |
-| [`_barrier_candidates`](#-barrier-candidates) | 1128 | 7 | **0** | 0 | **7** |
-| [`_barrier_zones`](#-barrier-zones) | 1223 | 7 | **0** | 0 | **7** |
+| [`_barrier_candidates`](#-barrier-candidates) | 1133 | 7 | **0** | 0 | **7** |
+| [`_barrier_zones`](#-barrier-zones) | 1228 | 7 | **0** | 0 | **7** |
 | [`_session_days`](#-session-days) | 689 | 6 | **0** | 3 ↑ | **6** |
-| [`price_barrier_read`](#price-barrier-read) | 1321 | 7 | **0** | 0 | **7** |
+| [`price_barrier_read`](#price-barrier-read) | 1326 | 7 | **0** | 0 | **7** |
 | [`_consecutive_run`](#-consecutive-run) | 701 | 5 | **0** | 3 ↑ | **5** |
 | [`racha_diaria`](#racha-diaria) | 191 | 5 | **0** | 3 ↑ | **5** |
 | [`_flujo_sin_medir`](#-flujo-sin-medir) | 162 | 4 | **0** | 3 ↑ | **4** |
@@ -23,21 +23,21 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_memory_features`](#-memory-features) | 503 | 4 | **0** | 0 | **4** |
 | [`_memory_reason`](#-memory-reason) | 556 | 4 | **0** | 0 | **4** |
 | [`_minutos`](#-minutos) | 865 | 4 | **0** | 0 | **4** |
-| [`_since`](#-since) | 996 | 4 | **0** | 0 | **4** |
-| [`cvd_lo_que_falta`](#cvd-lo-que-falta) | 929 | 4 | **0** | 0 | **4** |
+| [`_since`](#-since) | 1001 | 4 | **0** | 0 | **4** |
+| [`cvd_lo_que_falta`](#cvd-lo-que-falta) | 934 | 4 | **0** | 0 | **4** |
 | [`market_memory_read`](#market-memory-read) | 567 | 4 | **0** | 0 | **4** |
 | [`_cvd_calendar`](#-cvd-calendar) | 726 | 3 | **0** | 0 | **3** |
 | [`_cvd_counts`](#-cvd-counts) | 741 | 3 | **0** | 0 | **3** |
 | [`_cvd_coverage`](#-cvd-coverage) | 869 | 3 | **0** | 0 | **3** |
-| [`_cvd_missing`](#-cvd-missing) | 976 | 3 | **0** | 0 | **3** |
+| [`_cvd_missing`](#-cvd-missing) | 981 | 3 | **0** | 0 | **3** |
 | [`_cvd_observation`](#-cvd-observation) | 754 | 3 | **0** | 0 | **3** |
 | [`_cvd_range`](#-cvd-range) | 822 | 3 | **0** | 0 | **3** |
 | [`_cvd_rows`](#-cvd-rows) | 715 | 3 | **0** | 0 | **3** |
-| [`_cvd_side`](#-cvd-side) | 921 | 3 | **0** | 0 | **3** |
-| [`_cvd_vuelve`](#-cvd-vuelve) | 983 | 3 | **0** | 0 | **3** |
+| [`_cvd_side`](#-cvd-side) | 926 | 3 | **0** | 0 | **3** |
+| [`_cvd_vuelve`](#-cvd-vuelve) | 988 | 3 | **0** | 0 | **3** |
 | [`_cvd_window_ok`](#-cvd-window-ok) | 747 | 3 | **0** | 0 | **3** |
 | [`_percentile`](#-percentile) | 485 | 3 | **0** | 0 | **3** |
-| [`cvd_swing_read`](#cvd-swing-read) | 1004 | 3 | **0** | 0 | **3** |
+| [`cvd_swing_read`](#cvd-swing-read) | 1009 | 3 | **0** | 0 | **3** |
 | [`daily_flow_read`](#daily-flow-read) | 321 | 3 | **0** | 0 | **3** |
 | [`motivo_sin_racha`](#motivo-sin-racha) | 155 | 3 | **0** | 0 | **3** |
 | [`notas_de_lo_callado`](#notas-de-lo-callado) | 273 | 2 | **0** | 0 | **2** |
@@ -243,7 +243,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _barrier_candidates
 
-`app/interpretation.py:1128` · clave completa `app.interpretation._barrier_candidates`
+`app/interpretation.py:1133` · clave completa `app.interpretation._barrier_candidates`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
@@ -272,7 +272,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _barrier_zones
 
-`app/interpretation.py:1223` · clave completa `app.interpretation._barrier_zones`
+`app/interpretation.py:1228` · clave completa `app.interpretation._barrier_zones`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
@@ -347,7 +347,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## price_barrier_read
 
-`app/interpretation.py:1321` · clave completa `app.interpretation.price_barrier_read`
+`app/interpretation.py:1326` · clave completa `app.interpretation.price_barrier_read`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
@@ -684,7 +684,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _since
 
-`app/interpretation.py:996` · clave completa `app.interpretation._since`
+`app/interpretation.py:1001` · clave completa `app.interpretation._since`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -710,7 +710,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cvd_lo_que_falta
 
-`app/interpretation.py:929` · clave completa `app.interpretation.cvd_lo_que_falta`
+`app/interpretation.py:934` · clave completa `app.interpretation.cvd_lo_que_falta`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -837,7 +837,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_missing
 
-`app/interpretation.py:976` · clave completa `app.interpretation._cvd_missing`
+`app/interpretation.py:981` · clave completa `app.interpretation._cvd_missing`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -937,7 +937,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_side
 
-`app/interpretation.py:921` · clave completa `app.interpretation._cvd_side`
+`app/interpretation.py:926` · clave completa `app.interpretation._cvd_side`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -962,7 +962,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_vuelve
 
-`app/interpretation.py:983` · clave completa `app.interpretation._cvd_vuelve`
+`app/interpretation.py:988` · clave completa `app.interpretation._cvd_vuelve`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1037,7 +1037,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cvd_swing_read
 
-`app/interpretation.py:1004` · clave completa `app.interpretation.cvd_swing_read`
+`app/interpretation.py:1009` · clave completa `app.interpretation.cvd_swing_read`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
