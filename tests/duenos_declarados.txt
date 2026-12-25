@@ -117,3 +117,6 @@ funcion app.scalp_logic._swings pasa a app.giros.giros
 ruta /api/scalp/liquidations lee market_feed_health
 funcion app.orderflow._particion_hora pasa a app.orderflow_poda._particion_hora  # K132: app/orderflow.py, bajo 2.000
 funcion app.ingest._declara_liquidaciones escribe data_gap  # ING-1: declara el tramo de liquidaciones que el proveedor no trajo
+# CAB-1: los perfiles piden la matriz con el corte de las ventanas cortas (app/ventana_corta.py), que mira el ultimo cubo de 5 s de cada mercado
+ruta /api/profile lee futures_trades_realtime
+ruta /api/profile lee spot_trades_realtime

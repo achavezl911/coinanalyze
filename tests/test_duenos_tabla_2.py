@@ -237,6 +237,7 @@ L73S = {"app/escucha.py"}  # L73-S: lo importa app/orderflow.py (si una conexion
 # PAN-1 y MOT-1: los importa app.scalp_logic; reciben filas y no leen la base
 PAN1 = {"app/direccion.py", "app/medidas_precio.py", "app/divergencias.py"}  # REV-1: la ultima, solo lee
 TAB1 = {"app/edad.py", "app/presion.py", "app/giros.py"}  # TAB-1: salieron de app.scalp_logic; solo leen
+CAB1 = {"app/impacto.py", "app/razones_flujo.py", "app/sesiones_plaza.py", "app/ventana_corta.py"}  # CAB-1: los importa app.scalp_logic; la ultima lee el cubo de 5 s, las otras no tocan la base
 
 
 def test_d_cierre_de_imports(tmp_path):
@@ -256,10 +257,10 @@ def test_d_cierre_de_imports(tmp_path):
         if modulo == "app.daily_agg":  # CAP-6: suma la sesion con las dos capturas; esa consulta solo lee
             assert "app/minuto_entero.py" in ganados
             ganados -= {"app/minuto_entero.py"}
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB1, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | {"app/flujo_ventana.py"} | {"app/minuto_entero.py"}  # CAP-3 y CAP-6: solo leen
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB1 | {"app/flujo_ventana.py"} | {"app/minuto_entero.py"}  # CAP-3 y CAP-6: solo leen
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

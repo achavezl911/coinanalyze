@@ -7,7 +7,7 @@ from unittest import mock
 
 import pytest
 from ojo11_base import base, dsn  # noqa: F401 (las fixtures)
-from sla_base import CONTADO, FUTUROS, MIN, W, S, mercado, minutos
+from sla_base import CONTADO, FUTUROS, MIN, S, W, mercado, minutos
 from test_fin1_divergencia import AHORA, conn, pide, siembra  # noqa: F401
 from test_l38_rango_empate_y_cierre import conn as conn_rango  # noqa: F401
 
