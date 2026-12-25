@@ -1098,8 +1098,8 @@ async def _foto_rest(cliente: httpx.AsyncClient, v: Venue, lib: Libro, refresco:
     except Exception as exc:  # noqa: BLE001 - se reintenta en la vuelta siguiente
         lib.fotos_fallidas += 1
         lib.sin_rest = True
-        LOGGER.warning("libro_foto_rest_fallo venue=%s activo=%s error=%s buffer=%d descartadas=%d", v.venue,
-                       lib.activo, exc, len(lib.buffer), lib.descartadas)
+        LOGGER.warning("libro_foto_rest_fallo venue=%s activo=%s error=%s: %s buffer=%d descartadas=%d", v.venue,
+                       lib.activo, type(exc).__name__, exc, len(lib.buffer), lib.descartadas)
         if refresco:
             lib.refresco = None
         if not _frena_foto(v.venue, exc, time.time()):
@@ -1168,10 +1168,10 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                             except Exception as exc:  # noqa: BLE001 - un mensaje que no se entiende
                                 # puede haberse quedado a medio aplicar: ningun libro de este venue se da por bueno
                                 salud["mal_formados"][v.venue] += 1
-                                LOGGER.warning("libro_mal_formado venue=%s error=%s", v.venue, exc)
+                                LOGGER.warning("libro_mal_formado venue=%s error=%s: %s", v.venue, type(exc).__name__, exc)
                                 for lib in libros.values():
                                     if lib.valido or lib.buffer:
-                                        lib.invalida(ahora, f"mensaje que no se entiende: {exc}", "source_failure")
+                                        lib.invalida(ahora, f"mensaje que no se entiende: {type(exc).__name__}: {exc}", "source_failure")
                         elif ahora < ultimo:  # el reloj retrocedio: lo que lleva callada se cuenta en el nuevo
                             ultimo = recibido[v.venue] = ahora
                         if ahora - ultimo > SILENCIO_S:
