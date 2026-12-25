@@ -660,7 +660,7 @@ function extremosSesion(perfil, rec, paso) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    LIBRO_ACTIVOS, LIBRO_VENUES, LIBRO_PASO, LIBRO_VENTANAS, LIBRO_ESCRITO_S, libroVenues, rotuloFamilia, esMultiplo,
+    LIBRO_ACTIVOS, LIBRO_VENUES, LIBRO_PASO, LIBRO_VENTANAS, LIBRO_ESCRITO_S, LIBRO_TOPE_FOTOS, libroVenues, rotuloFamilia, esMultiplo,
     leeHashLibro, escribeHashLibro, cadaPara, ventanaLibro, kDe, nivelTexto, libroDe, enNivel, sumaFamilia,
     estadoColumna, agrupaFotos, libroFino, columnasDeFotos, fotoComoAviso, enUnidad, MAPA_PERCENTILES, percentilDe, escalaCortes,
     HONDA_RANCIA_S, hondaPorVenue, hondaEn, nivelesHondos, sumaConHonda, juntaHonda, alcanceColumna, escaleraFamilia,

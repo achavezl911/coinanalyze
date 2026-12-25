@@ -43,6 +43,7 @@ function corre(tardes, ws) {
   const e = { MODELO: { cada, fijo: false, venues: ['binance_usdm', 'bybit_linear'], N: 2, paso: '1', columnas, honda: null },
     VIVO: { libros: { binance_usdm: libro(), bybit_linear: libro() }, columna: null }, VISTA: { ventana: '30m' },
     LIBRO_VENTANAS: C.LIBRO_VENTANAS, HONDA_EN_VIVO: false, ahora: () => T, estadoVenue: E.estadoVenue,
+    recuperaPendientes() {}, // PAG-1 F8: lo que el vivo no vio se pide a la base (tests/js/pag1_06 y pag1_vivo)
     setTimeout: (fn, ms) => { cola.push({ fn, a: T + ms }); return cola.length; },
     libroDe: (v) => ({ venue: v }), sumaFamilia: (v) => (v.length ? { leido: T } : null), EL_MAPA: { actualiza() {} } };
   evalua(funcion(APP, 'programaColumna'), e)();
@@ -54,16 +55,18 @@ function corre(tardes, ws) {
   const bs = 1100 / cs.length;
   const xDe = (j) => 1100 - (cs.length - j) * bs;
   const desfase = xDe(0) + ((cs[cs.length - 1].ts - cs[0].ts) / c) * bs - xDe(cs.length - 1);
-  return { saltos, desfase, vivas, huecos: vivas.filter((x) => x.estado === 'hueco').length, T };
+  return { saltos, desfase, vivas, huecos: vivas.filter((x) => x.estado !== 'foto').length,
+           mudos: vivas.filter((x) => x.estado === 'hueco').length, T };
 }
 
-test('M1: un despertar 180 s tarde deja 18 instantes como HUECO, sin salto; lo anclado al tiempo cae en su columna', () => {
+test('M1: un despertar 180 s tarde deja 18 instantes PENDIENTES de la base (PAG-1 F8: no «nadie lo escucho»), sin salto; lo anclado al tiempo cae en su columna', () => {
   for (const ws of [true, false]) {
     const r = corre([0, 0, 0, 180000, 0, 0, 0], ws);
     assert.strictEqual(r.saltos, 0, 'saltos entre columnas contiguas (ws=' + ws + ')');
     assert.ok(Math.abs(r.desfase) < 1e-6, 'xT - xDe de la ultima columna: ' + r.desfase);
     assert.strictEqual(r.vivas.length, 7 + 180000 / c, 'una columna por instante de rejilla');
-    assert.strictEqual(r.huecos, ws ? 180000 / c : 7 + 180000 / c - 3, 'los saltados son hueco; con sondeo, rancios');
+    assert.strictEqual(r.huecos, ws ? 180000 / c : 7 + 180000 / c - 3, 'los saltados no son foto; con sondeo, rancios');
+    assert.strictEqual(r.mudos, 0, 'que la pagina no lo viera no es un HUECO: lo dice la base');
   }
 });
 
