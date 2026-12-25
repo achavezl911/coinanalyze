@@ -101,6 +101,18 @@ def _fila(ordenes: list[dict]) -> list[V.Orden]:
     return [V._orden(x) for x in ordenes]
 
 
+# ------------------------------------------------------------------------------------------------ una sola regla de los ocho campos
+def test_la_cuenta_y_las_varas_son_las_de_repone_velas_y_k137():
+    from scripts import orderflow_repone as R
+    from tools.archivo import repone_velas as RV
+
+    assert (V.FUENTE, V.SALTO, V.CAMPOS) == (RV.FUENTE, R.SALTO, RV.VELA) and (RV.abre, RV.suma, RV.cierra) == (V.abre, V.suma, V.cierra)
+    k137 = (RAIZ / "harness/checks/K137-velas.py").read_text()
+    assert float(re.search(r"^CAPTURAS\b.*?= ([\d.]+)|^.*\bCAPTURAS = ([\d.]+)", k137, re.M).group(1) or 0) == V.IGUALES
+    assert V.CORTA > 1 - RV.VOLUMEN  # nada que K137 condene se queda fuera
+    assert f"detection_source = '{V.FUENTE}'" in ohlcv.UPSERT_SQL
+
+
 async def test_un_minuto_de_muchas_paginas_sale_igual_que_sumado_aparte(m, monkeypatch):
     """4.321 ordenes en cinco paginas o mas, y otra vez con paginas de 7: los ocho campos, y los numeros de los dos bordes."""
     verdad, _ = await m.tramo(n=4_321)
