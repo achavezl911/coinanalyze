@@ -135,6 +135,7 @@ async def test_un_fichero_roto_o_que_falta_se_dice_y_se_cuenta(base, monkeypatch
     bot, reloj = await v.bot()
     for _ in range(2):
         await bot.entrega("hola", "respuesta")
+    await bot.latido()  # el del tic: publica cuantos esperan
     f = tmp_path / "cola-entregas.json"
     f.unlink() if roto is None else f.write_text(roto)
     v.hace, v.t = (lambda t, n: "llega"), reloj.t
@@ -154,6 +155,7 @@ async def test_sin_carpeta_va_en_memoria_y_lo_perdido_se_cuenta(base, monkeypatc
     v = Nace(base, monkeypatch, None, lambda t, n: 502)
     bot, reloj = await v.bot()
     await bot.entrega("hola", "sombra")
+    await bot.latido()
     assert "SECRETO" not in await _guardado(base) and "hola" not in await _guardado(base)
     v.t = reloj.t
     otro, _ = await v.bot()
@@ -207,9 +209,31 @@ async def test_lo_pedido_en_suspenso_sobrevive_a_un_reinicio(base, monkeypatch, 
     monkeypatch.setattr(bot.libro, "lee", rompe)
     await tic(bot, monkeypatch, T + M)
     assert "en suspenso desde" in await bot.atiende("/evalua")
+    await bot.latido()  # el del tic
     assert "plantada" not in json.dumps(json.loads(await _guardado(base))["entregas"])
     v.t = (T + 2 * M) / 1000
     otro, _ = await v.bot([pos(150, T - 60_000)])
     for i in (2, 3, 4):
         await tic(otro, monkeypatch, T + i * M)
     assert len([t for t in v.chat if "EVALUACION SOLUSDT LARGO (a peticion)" in t]) == 1
+
+
+@pytest.mark.parametrize("hace", ["llega", "calla", 502, 400])
+async def test_mandar_no_guarda_el_estado_a_mitad_de_un_tic(base, monkeypatch, tmp_path, hace):  # noqa: F811
+    """El latido guarda el libro con la cola: una respuesta en medio de un tic guardaba una posicion a medio juzgar, y un reinicio ahi la
+    dejaba ambigua (test_bot_simulador, cobertura y s3_vacias)."""
+    v = Nace(base, monkeypatch, tmp_path, lambda t, n: hace)
+    bot, reloj = await v.bot()
+    latidos = []
+
+    async def cuenta():
+        latidos.append(1)
+    bot.latido = cuenta
+    await bot.entrega("uno", "respuesta")
+    await bot.entrega("dos", "evaluacion")
+    reloj.t += 90
+    await bot.di_pendientes()
+    reloj.t += 7200
+    await bot.di_pendientes()
+    await bot.evalua_a_peticion(None)
+    assert latidos == [] and bot.cola == []

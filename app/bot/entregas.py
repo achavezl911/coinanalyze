@@ -8,6 +8,8 @@ EL TEXTO NO VA A bot_estado, que lo lee el rol de lectura (sql/schema.sql, ROL L
 uno. Espera en FICHERO, en la carpeta de la unidad (StateDirectory) y solo para el bot (0600). Se escribe ANTES de cada envio, con lo que
 esta saliendo marcado (`volando`), y despues: un reinicio a medias ni repite lo entregado ni pierde lo que espera, y de lo que volaba dice
 que no sabe si llego. Un fichero roto o que falta es una cola vacia, y se dice y se cuenta. Sin carpeta, la cola va solo en memoria.
+Mandar no escribe bot_estado: el latido guarda tambien el libro, y a mitad de un tic guardaria una posicion a medio juzgar (un reinicio
+la dejaba ambigua, sin puntuar). Las cuentas salen con el latido de cada tic.
 
   un mensaje de mas de 4000 caracteres se manda en trozos, y en la cola solo quedan los que faltan: lo que llego no se repite
   un 429 para la cola entera hasta la hora que pide; un 400 o un 413 es de ESE mensaje y los demas siguen
@@ -132,8 +134,6 @@ class Entregas:
             x["proximo"] = x["proximo"] if x["suyo"] else 0.0
         self._guarda_cola()
         await self.di_pendientes()
-        if any(x is p for x in self.cola):
-            await self._guarda_entregas()
 
     def _no_se_si_llego(self, p: dict):
         """A /estado, sin su texto (los errores van a bot_estado)."""
@@ -164,11 +164,11 @@ class Entregas:
         rechazo para la pasada, que es Telegram quien falla; si es de ese mensaje (SUYOS), se sigue con el siguiente."""
         if not self.cola or self.vaciando:
             return
-        self.vaciando, movido, parado, i = True, False, False, 0
+        self.vaciando, parado, i = True, False, 0
         try:
             while i < len(self.cola):
                 p = self.cola[i]
-                ahora, faltaban = time.time(), len(p["trozos"])
+                ahora = time.time()
                 if caduco := ahora - p["creado"] > VALE_S[p["que"]]:
                     self.caducados.append([ahora, p["que"]])
                     log.warning("CAUSA=TELEGRAM_CADUCADO %s de hace %d s sin entregar, %d intentos", p["que"], ahora - p["creado"], p["intentos"])
@@ -178,20 +178,10 @@ class Entregas:
                 if caduco or await self._intenta(p):
                     self.cola.pop(i)  # solo esta pasada quita, y lo nuevo entra por detras
                     self._guarda_cola()
-                    movido = True
                 else:
-                    parado, movido, i = parado or not p["suyo"], movido or len(p["trozos"]) < faltaban, i + 1
+                    parado, i = parado or not p["suyo"], i + 1
         finally:
             self.vaciando = False
-            if movido:
-                await self._guarda_entregas()
-
-    async def _guarda_entregas(self):
-        """Lo que se publica (cuantos esperan, cuantos no salieron), nada mas moverse la cola. Los textos ya estan en FICHERO."""
-        try:
-            await self.latido()
-        except Exception as e:  # noqa: BLE001 - queda en memoria y lo guarda el latido siguiente
-            self.anota("BASE", f"cuentas de entregas sin publicar: {nombra(e)}", "latido")
 
     def linea_entregas(self) -> str:
         """Para /estado; vacia si no hay nada que decir."""
@@ -235,6 +225,4 @@ class Entregas:
             x["pedida"] = True
             lineas.append(f"{quien}. Su seguimiento esta en suspenso desde {x['desde'][:10]} {x['desde'][11:16]}Z ({x.get('causa') or 'el bot acaba de arrancar'})."
                           " Se evaluara en cuanto vuelvan sus datos.")
-        if lineas:  # lo pedido, guardado ya: un reinicio no lo olvida
-            await self._guarda_entregas()
         return "\n".join(lineas) or ("" if ps else "no hay posicion abierta que evaluar")
