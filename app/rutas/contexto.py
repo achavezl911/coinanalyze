@@ -66,6 +66,7 @@ from app.scalp_logic import (
 )
 from app.setups import DIRECTIONS, SETUP_LABELS, build_setup_context
 from app.signal_outcomes import outcome_rows_sql
+from app.signal_replay import con_la_regla_vigente, regla_vigente
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -409,7 +410,13 @@ BASE_RATE_HORIZONTE_MIN = 60
 # guardadas con la 1, asi que el dia del cambio no se vacia la tarjeta. `reference_price` es aqui el precio de PARTIDA
 # del resultado (el punto medio), no signal_observation.reference_price, que es el ultimo cruce de cualquiera de los
 # dos mercados. Las tres ultimas columnas dicen con cuantas filas se midio y de donde salen.
+#
+# Y UNA SOLA REGLA DE LA SEÑAL (OJO6-09), la que hoy se escribe: el filtro lo pone con_la_regla_vigente al ejecutar, y si la
+# ventana empieza con otra regla se publica recortada (`ventana_pedida_desde`), que es lo que K95 vuelve a medir.
 BASE_RATE_OUTCOME_VERSION = 2
+# Con menos bloques que estos la tarjeta dice «pocos casos» y cuantos, y no «hay» ni «no hay» ventaja. Es el mismo minimo con
+# el que los estudios de la señal juzgan un grupo (signal_walk_forward.DEFAULT_MIN_GROUP_N); no decide ninguna operacion.
+BASE_RATE_MIN_BLOQUES = 30
 BASE_RATE_SQL = """
 WITH r AS (
   SELECT s.direction, s.actionable, o.entry_reference_price AS reference_price,
@@ -617,6 +624,9 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     Cache de 5 min, mismo patron y mismo motivo que `scalp_persistence`: 30 dias de tasa base
     no se mueven en los 15 s del refresco del panel, y sin cache esta agregacion correria
     sobre ~1.3 M filas en cada peticion. El `as_of` es el del CALCULO, no el de la peticion.
+
+    SOLO LA REGLA EN VIGOR (OJO6-09), que va nombrada y con su fecha en `lectura`, o en `motivo` cuando no hay bastantes
+    bloques: entonces `available` es false y se dice «pocos casos» con cuantos.
     """
     ahora = time.monotonic()
     hit = _BASE_RATE_CACHE.get(symbol)
@@ -625,8 +635,11 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
 
     hasta = datetime.now(UTC)
     desde = hasta - timedelta(days=BASE_RATE_DIAS)
+    regla = await regla_vigente(conn, symbol, desde, hasta)
+    if regla.desde is not None and not regla.cubre_la_ventana:
+        desde = regla.desde
     fila = await conn.fetchrow(
-        BASE_RATE_SQL.replace("{resultados}", outcome_rows_sql(BASE_RATE_OUTCOME_VERSION)),
+        con_la_regla_vigente(BASE_RATE_SQL).replace("{resultados}", outcome_rows_sql(BASE_RATE_OUTCOME_VERSION)),
         symbol, desde, hasta, BASE_RATE_HORIZONTE_MIN,
     )
     base: dict[str, Any] = {
@@ -638,12 +651,14 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     }
     # CERO BLOQUES NO ES UNA VENTAJA DE CERO: es que no se pudo medir. Es la misma regla de
     # tres estados que sostiene el arnes, aplicada a un payload.
-    if fila is None or not fila["bloques"]:
-        base.update({
-            "available": False,
-            "motivo": "sin bloques con señal y base a la vez en la ventana"
-                      + (f" ({_version_de_la_tasa_base(fila)})" if fila is not None else ""),
-        })
+    bloques = 0 if fila is None else int(fila["bloques"])
+    pocos = (
+        f"pocos casos: {bloques} bloques de {BASE_RATE_HORIZONTE_MIN} min con señal y base a la vez y hacen falta "
+        f"{BASE_RATE_MIN_BLOQUES} · {regla.texto()}"
+        + (f" · {_version_de_la_tasa_base(fila)}" if fila is not None else "")
+    ) if bloques < BASE_RATE_MIN_BLOQUES else None
+    if not bloques:
+        base.update({"available": False, "motivo": pocos})
         _BASE_RATE_CACHE[symbol] = (ahora, base)
         return base
 
@@ -692,7 +707,7 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
             "el minuto siguiente es periodico, accionable y con la MISMA direccion"
         ),
     }
-    fs = await conn.fetchrow(SUPERVIVENCIA_SQL, symbol, desde, hasta)
+    fs = await conn.fetchrow(con_la_regla_vigente(SUPERVIVENCIA_SQL), symbol, desde, hasta)
     if fs is not None and fs["senales"]:
         supervivencia["supervivencia_n"] = int(fs["senales"])
         supervivencia["supervivencia_1min_pct"] = round(
@@ -721,10 +736,12 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         **supervivencia,
         # LA FRASE DE LA TARJETA SE COMPONE AQUI y no en el panel, para que el texto y la
         # cifra no puedan separarse: si alguien cambia el umbral, cambia la frase con el.
-        "lectura": f"{LECTURAS_TASA_BASE[lectura_codigo]} · {_version_de_la_tasa_base(fila)}",
+        "lectura": f"{LECTURAS_TASA_BASE[lectura_codigo]} · {regla.texto()} · {_version_de_la_tasa_base(fila)}",
         "lectura_codigo": lectura_codigo,
         "alcance": alcance,
     })
+    if pocos:  # las cifras se quedan para quien audite; la tarjeta no las pinta, porque no estan disponibles
+        base.update({"available": False, "motivo": pocos, "lectura": pocos, "lectura_codigo": "pocos_casos"})
     _BASE_RATE_CACHE[symbol] = (ahora, base)
     return base
 

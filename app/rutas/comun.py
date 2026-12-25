@@ -20,6 +20,7 @@ from app.daily_agg import liquidaciones_que_faltan
 from app.data_gaps import GapRequirement, blocking_requirement_keys
 from app.interpretation import daily_flow_read, motivo_sin_racha
 from app.scalp_logic import as_float
+from app.signal_replay import con_la_regla_vigente, regla_vigente
 
 SETTINGS = get_settings()
 
@@ -450,6 +451,7 @@ def declara_ventana(
 _PERSISTENCIA_CACHE: dict[str, tuple[float, dict]] = {}
 PERSISTENCIA_TTL_S = 300
 PERSISTENCIA_DIAS = 30
+PERSISTENCIA_MIN_EPISODIOS = 30  # con menos, «pocos casos» y cuantos: el minimo con que los estudios juzgan un grupo
 
 PERSISTENCIA_SQL = """
 WITH u AS (
@@ -486,18 +488,26 @@ async def scalp_persistence(conn: asyncpg.Connection, symbol: str) -> dict[str, 
 
     `p90_no_accionable` viaja al lado a proposito: es el CONTROL. Si los dos lados salieran
     igual de cortos, el sujeto seria el muestreo y no la señal, y esta cifra no se sostendria.
+
+    SOLO LA REGLA EN VIGOR (OJO6-09): si empezo a regir dentro de los 30 dias, `dias` dice los que lleva y no 30.
     """
     ahora = time.monotonic()
     hit = _PERSISTENCIA_CACHE.get(symbol)
     if hit and ahora - hit[0] < PERSISTENCIA_TTL_S:
         return hit[1]
-    fila = await conn.fetchrow(PERSISTENCIA_SQL, symbol, PERSISTENCIA_DIAS)
-    if fila is None or fila["episodios"] in (None, 0):
+    hasta = datetime.now(UTC)
+    regla = await regla_vigente(conn, symbol, hasta - timedelta(days=PERSISTENCIA_DIAS), hasta)
+    dias: float = PERSISTENCIA_DIAS
+    if regla.desde is not None and not regla.cubre_la_ventana:  # hacia abajo: esos dias no llegan a la regla anterior
+        dias = int((hasta - regla.desde).total_seconds() / 86400 * 1000) / 1000
+    fila = await conn.fetchrow(con_la_regla_vigente(PERSISTENCIA_SQL), symbol, PERSISTENCIA_DIAS)
+    episodios = int(fila["episodios"])  # un COUNT: siempre hay fila y siempre hay numero
+    if episodios < PERSISTENCIA_MIN_EPISODIOS:
         # CERO EPISODIOS NO ES UNA PERSISTENCIA DE CERO: es que no se pudo medir.
         out = {
             "available": False,
-            "motivo": "sin episodios accionables en la ventana",
-            "dias": PERSISTENCIA_DIAS,
+            "motivo": f"pocos casos: {episodios} episodios accionables y hacen falta {PERSISTENCIA_MIN_EPISODIOS} · {regla.texto()}",
+            "dias": dias,
             "as_of": datetime.now(UTC).isoformat(),
         }
     else:
@@ -506,11 +516,11 @@ async def scalp_persistence(conn: asyncpg.Connection, symbol: str) -> dict[str, 
             "mediana_min": int(fila["mediana"]),
             "p90_min": int(fila["p90"]),
             "maximo_min": int(fila["maximo"]),
-            "episodios": int(fila["episodios"]),
+            "episodios": episodios,
             "minutos_muestra": int(fila["minutos_muestra"]),
             "p90_no_accionable_min": (None if fila["p90_no_accionable"] is None
                                       else int(fila["p90_no_accionable"])),
-            "dias": PERSISTENCIA_DIAS,
+            "dias": dias,
             "as_of": datetime.now(UTC).isoformat(),
             "etiqueta": f"mediana {int(fila['mediana'])} min · p90 {int(fila['p90'])} min",
         }
