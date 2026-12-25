@@ -38,7 +38,7 @@ JUICIOS = ("0 es verdad", "por revisar")
 # deuda conocida, cada una puede votar, sumar o verse como 0. Al arreglar o juzgar uno, se baja aqui en el mismo cambio.
 # 2026-12-25 (CTL1 F12): dos mas sin que app/ tenga uno mas: son dos que ya estaban y que no se veian hasta mirar los ternarios
 # y los CASE (app/metrics.py cobertura_para_leer y app/signal_attribution.py _component_values_sql).
-TOPE_POR_REVISAR = 74
+TOPE_POR_REVISAR = 72
 QUE_HACER = (
     "Que hacer: si el valor puede faltar, deja None (o NULL) y que quien lo usa lo trate como «sin dato»; si 0 es la "
     f"verdad (una cuenta, una suma de lo que hay), anade su linea a harness/checks/{LISTA.name} con «0 es verdad» y la "

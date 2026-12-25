@@ -26,10 +26,9 @@ app/bot/llm.py	llama	u.get('cache_creation_input_tokens') or 0	1	0 es verdad	la 
 app/bot/llm.py	llama	u.get('cache_read_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
 app/bot/llm.py	llama	u.get('input_tokens') or 0	1	por revisar	uso ausente = 0 tokens; las de cache si pueden faltar
 app/bot/llm.py	llama	u.get('output_tokens') or 0	1	por revisar	uso ausente = 0 tokens; las de cache si pueden faltar
+app/bot/seguimiento.py	<modulo>	coalesce(covered_seconds, 0)	2	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra
 app/bot/seguimiento.py	_por_bloque	out.get(int(b), 0.0)	1	0 es verdad	acumulador
 app/bot/seguimiento.py	por_senal	n.get(s, 0)	1	0 es verdad	cuenta
-app/bot/seguimiento.py	senales	_por_bloque(d['cont']).get(b, 0.0)	1	por revisar	bloque sin dato = delta 0; no llega al umbral
-app/bot/seguimiento.py	senales	_por_bloque(d['perp']).get(b, 0.0)	1	por revisar	bloque sin dato = delta 0; no llega al umbral
 app/bot/servicio.py	Bot.clave_aviso	self.rearme_stop.get(self._pos_stop(p), 0)	1	0 es verdad	cuenta de veces
 app/bot/servicio.py	Bot.evalua_una	self.intentos.get(i, 0)	1	0 es verdad	cuenta de veces
 app/bot/servicio.py	Bot.gastado_hoy	coalesce(sum(coste_usd), 0)	1	0 es verdad	suma de las llamadas que hay
@@ -95,6 +94,7 @@ app/entradas/ruta.py	construir	c.get('sin_entrada', 0)	1	0 es verdad	cuenta
 app/entradas/vista.py	_fraccion	round(n, max(2, -math.floor(math.log10(abs(n))))) if n else 0.0	1	0 es verdad	es cero de verdad; el que falta ya salio como None
 app/entradas/vista.py	componer	c.get('no_evaluables', 0)	1	0 es verdad	cuenta
 app/external_macro.py	_direction	if value is None or abs(value) < threshold: return 0	1	0 es verdad	rama que no se usa: su unico llamador no le pasa None
+app/impacto.py	ventana	row['mins'] or 0	1	0 es verdad	cuenta de minutos: sin filas son cero minutos
 app/ingest.py	ingest_metrics_cycle	counts.get(clave, 0)	1	0 es verdad	cuenta de filas
 app/ingest.py	rollup_ohlcv_5m	count or 0	1	0 es verdad	cuenta
 app/ingest.py	source_response_buckets	ilegibles.get(symbol, 0)	2	0 es verdad	cuenta: filas sin marca legible de ese simbolo en la respuesta
@@ -172,13 +172,16 @@ app/orderflow_lectura.py	tamanos	vol.get((f['venue'], f['compra']), Decimal(0))	
 app/orderflow_lectura.py	vwap	q_n.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	u_n.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/presion.py	presion_viva	f['buckets'] or 0	1	0 es verdad	cuenta
+app/rango.py	_ventana	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra
 app/rango.py	_ventana	d.get('n_fund') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_spot') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
+app/rango.py	_ventana	f('oidos') or 0.0	1	0 es verdad	segundos oidos: sin filas no se oyo ninguno, y no hay cifra
 app/rutas/contexto.py	signal_base_rate	0 if fila is None else int(fila['bloques'])	1	0 es verdad	cuenta de bloques: sin fila no hay ninguno, y la tarjeta dice «pocos casos»
 app/rutas/scalp.py	orden_con_sentido	as_float(valor) or 0	1	0 es verdad	guarda del 422: un coste que no se da no es negativo; no llega a ninguna cifra
+app/rutas/series.py	cvd_divergence	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y sin el 98 % no hay cifra
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	aviso_certificacion	if aviso is None: CERTIFICACION_DICHA['en'] = 0.0	1	0 es verdad	marca de reloj que se vuelve a poner a cero
@@ -218,7 +221,6 @@ app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'short' then 
 app/scalp_logic.py	liquidation_map	as_float(r['long_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['short_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['total']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
-app/scalp_logic.py	market_impact	row['mins'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	market_structure	as_float(liq_hist['long_liq']) or 0	2	por revisar	lado ausente = 0 al comparar; canal caido no se dice
 app/scalp_logic.py	market_structure	as_float(liq_hist['short_liq']) or 0	2	por revisar	lado ausente = 0 al comparar; canal caido no se dice
 app/scalp_logic.py	market_structure	as_float(liq_rt['long_liq']) or 0	2	por revisar	lado ausente = 0 al comparar; canal caido no se dice

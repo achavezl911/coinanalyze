@@ -22,7 +22,7 @@ test('la zona cuenta como faltantes las horas de antes del primer dato, y no com
   assert.match(limpia(T.nota('zona', z)), /FALTA DATO en 10 de 24 horas/);
 });
 
-test('las de antes y las perdidas se suman, y sin una sola hora no hay «sin ordenes»', () => {
+test('las de antes y las perdidas se suman, y sin una sola hora no hay sin ordenes', () => {
   assert.match(limpia(T.vZona(zona(Object.assign(antes(4), { horas_sin_dato: perdidas(6, 4) })))), /FALTA DATO en 10 de 24 horas .*las otras 14\./);
   assert.equal(limpia(T.vZona(zona(Object.assign(antes(24), { niveles: [] })))), 'FALTA DATO: ninguna de las 24 horas está sumada');
   assert.match(limpia(T.vZona(zona(Object.assign(antes(3), { niveles: [] })))), /^Sin órdenes grandes en las 21 horas con dato\. FALTA DATO en 3 de 24/);
