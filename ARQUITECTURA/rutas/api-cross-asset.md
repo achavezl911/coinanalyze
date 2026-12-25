@@ -19,14 +19,14 @@ Handler `cross_asset_endpoint` · `app/rutas/contexto.py:312` (cuerpo hasta la 3
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3471 |
-| `available` | literal en app/scalp_logic.py:3473 |
-| `base` | literal en app/scalp_logic.py:3472 |
-| `beta_vs_base` | literal en app/scalp_logic.py:3475 |
-| `correlation` | literal en app/scalp_logic.py:3474 |
-| `note` | literal en app/scalp_logic.py:3477 |
-| `relative_strength_vs_base_pct` | literal en app/scalp_logic.py:3476 |
-| `symbol` | literal en app/scalp_logic.py:3470 |
+| `as_of` | literal en app/scalp_logic.py:3383 |
+| `available` | literal en app/scalp_logic.py:3385 |
+| `base` | literal en app/scalp_logic.py:3384 |
+| `beta_vs_base` | literal en app/scalp_logic.py:3387 |
+| `correlation` | literal en app/scalp_logic.py:3386 |
+| `note` | literal en app/scalp_logic.py:3389 |
+| `relative_strength_vs_base_pct` | literal en app/scalp_logic.py:3388 |
+| `symbol` | literal en app/scalp_logic.py:3382 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,19 +57,19 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3437`
+- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3349`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
-- `app.scalp_logic._beta` — `app/scalp_logic.py:3404`
-- `app.scalp_logic._binned` — `app/scalp_logic.py:3416`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2454`
-- `app.scalp_logic._pearson` — `app/scalp_logic.py:3391`
-- `app.scalp_logic._returns` — `app/scalp_logic.py:3383`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2460`
+- `app.scalp_logic._beta` — `app/scalp_logic.py:3316`
+- `app.scalp_logic._binned` — `app/scalp_logic.py:3328`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2365`
+- `app.scalp_logic._pearson` — `app/scalp_logic.py:3303`
+- `app.scalp_logic._returns` — `app/scalp_logic.py:3295`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2371`
 
 </details>
 
@@ -133,7 +133,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 21 | **0** | 19 ↑ | **21** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic.cross_asset` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-scalp_logic.md) |

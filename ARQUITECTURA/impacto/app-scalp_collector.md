@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_restore_liquidation_heartbeat`](#-restore-liquidation-heartbeat) | 607 | 0 | **12** | 35 ↑ | **12** |
+| [`_restore_liquidation_heartbeat`](#-restore-liquidation-heartbeat) | 607 | 0 | **13** | 35 ↑ | **13** |
 | [`declare_liquidation_silence`](#declare-liquidation-silence) | 373 | 0 | **19** | 35 ↑ | **19** |
 | [`reset_liquidation_feed_health`](#reset-liquidation-feed-health) | 571 | 0 | **0** | 35 ↑ | **0** |
 | [`owns_global_cleanup`](#owns-global-cleanup) | 1796 | 0 | **0** | 33 ↑ | **0** |
@@ -52,7 +52,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/scalp_collector.py:607` · clave completa `app.scalp_collector._restore_liquidation_heartbeat`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 13 rutas** de 105 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -60,7 +60,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 12 rutas · **exacto**
+### Por tabla · k=0 — 13 rutas · **exacto**
 
 Escribe **ella misma**: `market_feed_health`, `market_feed_health_shard`
 
@@ -77,11 +77,12 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
 ### Por tabla · k<=2 — 35 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (35 contra 12). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (35 contra 13). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 

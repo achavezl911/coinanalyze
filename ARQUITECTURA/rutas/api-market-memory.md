@@ -19,19 +19,19 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `analog_summary` | literal en app/interpretation.py:643 |
-| `analogs` | literal en app/interpretation.py:642 |
-| `available` | literal en app/interpretation.py:626 |
-| `coverage` | literal en app/interpretation.py:627 |
-| `current` | literal en app/interpretation.py:635 |
-| `historical_tilt` | literal en app/interpretation.py:634 |
-| `method` | literal en app/interpretation.py:650 |
-| `phase` | literal en app/interpretation.py:633 |
-| `reason` | literal en app/interpretation.py:547 |
-| `sessions` | literal en app/interpretation.py:546 |
-| `source` | literal en app/interpretation.py:651 |
-| `symbol` | literal en app/scalp_logic.py:1811 |
-| `warning` | literal en app/interpretation.py:652 |
+| `analog_summary` | literal en app/interpretation.py:670 |
+| `analogs` | literal en app/interpretation.py:669 |
+| `available` | literal en app/interpretation.py:653 |
+| `coverage` | literal en app/interpretation.py:654 |
+| `current` | literal en app/interpretation.py:662 |
+| `historical_tilt` | literal en app/interpretation.py:661 |
+| `method` | literal en app/interpretation.py:677 |
+| `phase` | literal en app/interpretation.py:660 |
+| `reason` | literal en app/interpretation.py:574 |
+| `sessions` | literal en app/interpretation.py:573 |
+| `source` | literal en app/interpretation.py:678 |
+| `symbol` | literal en app/scalp_logic.py:1736 |
+| `warning` | literal en app/interpretation.py:679 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,17 +57,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1795`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1720`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation._memory_absent` — `app/interpretation.py:508`
-- `app.interpretation._memory_days` — `app/interpretation.py:462`
-- `app.interpretation._memory_features` — `app/interpretation.py:471`
-- `app.interpretation._memory_reason` — `app/interpretation.py:524`
-- `app.interpretation._session_days` — `app/interpretation.py:657`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:535`
+- `app.interpretation._memory_absent` — `app/interpretation.py:535`
+- `app.interpretation._memory_days` — `app/interpretation.py:489`
+- `app.interpretation._memory_features` — `app/interpretation.py:498`
+- `app.interpretation._memory_reason` — `app/interpretation.py:551`
+- `app.interpretation._session_days` — `app/interpretation.py:684`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:562`
 - `app.interpretation.number` — `app/interpretation.py:14`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
@@ -133,14 +133,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 21 | **0** | 9 ↑ | **21** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._session_days` | 6 | **0** | 3 ↑ | **6** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_absent` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_days` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_features` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_reason` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
-| `app.interpretation._session_days` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.market_memory_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.market_memory` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.market_memory_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |

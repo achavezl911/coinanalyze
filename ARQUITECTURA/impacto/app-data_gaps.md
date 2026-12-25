@@ -14,10 +14,10 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`buckets_de_captura`](#buckets-de-captura) | 1743 | 0 | **0** | 49 ↑ | **0** |
 | [`_guardadas`](#-guardadas) | 1456 | 0 | **0** | 47 ↑ | **0** |
 | [`_igual`](#-igual) | 1450 | 0 | **0** | 47 ↑ | **0** |
-| [`_aware_utc`](#-aware-utc) | 66 | 20 | **0** | 19 ↑ | **20** |
+| [`_aware_utc`](#-aware-utc) | 66 | 21 | **0** | 19 ↑ | **21** |
 | [`blocking_requirement_keys`](#blocking-requirement-keys) | 117 | 17 | **0** | 15 ↑ | **17** |
-| [`_validated_window`](#-validated-window) | 72 | 15 | **0** | 19 ↑ | **15** |
-| [`record_event_stream_loss`](#record-event-stream-loss) | 347 | 0 | **0** | 26 ↑ | **0** |
+| [`_validated_window`](#-validated-window) | 72 | 16 | **0** | 19 ↑ | **16** |
+| [`record_event_stream_loss`](#record-event-stream-loss) | 347 | 0 | **0** | 27 ↑ | **0** |
 | [`expected_buckets`](#expected-buckets) | 254 | 12 | **0** | 19 ↑ | **12** |
 | [`from_record`](#from-record) | 1162 | 0 | **0** | 19 ↑ | **0** |
 | [`_apunta_y_reabre`](#-apunta-y-reabre) | 476 | 0 | **19** | 19 | **19** |
@@ -44,7 +44,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`validate_recovery`](#validate-recovery) | 1198 | 0 | **0** | 19 ↑ | **0** |
 | [`align_down`](#align-down) | 241 | 16 | **0** | 0 | **16** |
 | [`coverage_entry`](#coverage-entry) | 262 | 14 | **0** | 0 | **14** |
-| [`declared_gap_windows`](#declared-gap-windows) | 206 | 10 | **0** | 0 | **10** |
+| [`declared_gap_windows`](#declared-gap-windows) | 206 | 11 | **0** | 0 | **11** |
 | [`ventana_de_sesion`](#ventana-de-sesion) | 1897 | 4 | **0** | 0 | **4** |
 | [`_anula_diario`](#-anula-diario) | 1876 | 3 | **0** | 0 | **3** |
 | [`_huecos_diarios`](#-huecos-diarios) | 1860 | 3 | **0** | 0 | **3** |
@@ -940,9 +940,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:66` · clave completa `app.data_gaps._aware_utc`
 
-**Radio exacto: 20 rutas** de 105 · **cota superior: 30** (mas ancha)
+**Radio exacto: 21 rutas** de 105 · **cota superior: 31** (mas ancha)
 
-### Por llamada — 20 rutas
+### Por llamada — 21 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -962,6 +962,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/verdicts`](../rutas/api-verdicts.md)
 - [`/api/volatility`](../rutas/api-volatility.md)
@@ -1107,9 +1108,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:72` · clave completa `app.data_gaps._validated_window`
 
-**Radio exacto: 15 rutas** de 105 · **cota superior: 27** (mas ancha)
+**Radio exacto: 16 rutas** de 105 · **cota superior: 28** (mas ancha)
 
-### Por llamada — 15 rutas
+### Por llamada — 16 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -1126,6 +1127,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/verdicts`](../rutas/api-verdicts.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
@@ -1188,7 +1190,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:347` · clave completa `app.data_gaps.record_event_stream_loss`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1201,9 +1203,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 26 rutas · **cota superior**
+### Por tabla · k<=2 — 27 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (26 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (27 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1238,11 +1240,12 @@ Y esas tablas las leen:
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**26 rutas se enteran SOLO por el dato**, sin
+**27 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1268,6 +1271,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -3302,9 +3306,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/data_gaps.py:206` · clave completa `app.data_gaps.declared_gap_windows`
 
-**Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
-### Por llamada — 10 rutas
+### Por llamada — 11 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -3317,6 +3321,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/liquidations`](../rutas/api-liquidations.md)
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
@@ -3328,7 +3333,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 11 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 12 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## ventana_de_sesion
 

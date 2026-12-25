@@ -19,23 +19,23 @@ Handler `volume_profile_endpoint` · `app/rutas/estructura.py:219` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3701 |
-| `available` | literal en app/scalp_logic.py:3702 |
-| `note` | literal en app/scalp_logic.py:3712 |
-| `session` | literal en app/scalp_logic.py:3703 |
+| `as_of` | literal en app/scalp_logic.py:3601 |
+| `available` | literal en app/scalp_logic.py:3602 |
+| `note` | literal en app/scalp_logic.py:3612 |
+| `session` | literal en app/scalp_logic.py:3603 |
 | `session.hvn` | literal en app/medidas_precio.py:179 |
 | `session.lvn` | literal en app/medidas_precio.py:180 |
 | `session.poc` | literal en app/medidas_precio.py:176 |
 | `session.vah` | literal en app/medidas_precio.py:177 |
 | `session.val` | literal en app/medidas_precio.py:178 |
-| `symbol` | literal en app/scalp_logic.py:3700 |
-| `vwap` | literal en app/scalp_logic.py:3704 |
-| `vwap.bands` | literal en app/scalp_logic.py:3707 |
-| `vwap.distinct_from` | literal en app/scalp_logic.py:3710 |
-| `vwap.market` | literal en app/scalp_logic.py:3708 |
-| `vwap.session_convention` | literal en app/scalp_logic.py:3709 |
-| `vwap.utc_day` | literal en app/scalp_logic.py:3705 |
-| `vwap.weekly` | literal en app/scalp_logic.py:3706 |
+| `symbol` | literal en app/scalp_logic.py:3600 |
+| `vwap` | literal en app/scalp_logic.py:3604 |
+| `vwap.bands` | literal en app/scalp_logic.py:3607 |
+| `vwap.distinct_from` | literal en app/scalp_logic.py:3610 |
+| `vwap.market` | literal en app/scalp_logic.py:3608 |
+| `vwap.session_convention` | literal en app/scalp_logic.py:3609 |
+| `vwap.utc_day` | literal en app/scalp_logic.py:3605 |
+| `vwap.weekly` | literal en app/scalp_logic.py:3606 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -61,15 +61,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3656`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3556`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
 - `app.medidas_precio.perfil` — `app/medidas_precio.py:158`
 - `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2454`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2460`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2365`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2371`
 
 </details>
 

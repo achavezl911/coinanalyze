@@ -35,7 +35,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 3 | 3 | 0 |
 | [`macro_event`](#macro-event) | 2 | 3 | 0 |
-| [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
+| [`market_feed_health`](#market-feed-health) | 4 | 13 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
 | [`ohlcv`](#ohlcv) | 6 | 44 | 0 |
@@ -602,7 +602,7 @@ La escriben:
 - `app.datos.market_feed_health.no_sano` — **INSERT** en `app/datos/market_feed_health.py:33`
 - `app.datos.market_feed_health.agregado` — **INSERT** en `app/datos/market_feed_health.py:75`
 
-**Si cambia el contenido o el esquema de `market_feed_health`, estas 12 rutas lo notan:**
+**Si cambia el contenido o el esquema de `market_feed_health`, estas 13 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -615,6 +615,7 @@ La escriben:
 - [`/api/quality/feeds`](rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
 
 ### metric_baseline

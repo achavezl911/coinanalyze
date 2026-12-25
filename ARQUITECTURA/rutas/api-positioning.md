@@ -19,24 +19,24 @@ Handler `positioning` · `app/rutas/contexto.py:123` (cuerpo hasta la 127) · de
 
 | campo | de donde sale |
 |---|---|
-| `age_seconds` | literal en app/scalp_logic.py:5665 |
-| `limitations` | literal en app/scalp_logic.py:5666 |
-| `long_pct` | literal en app/scalp_logic.py:5650 |
-| `median_sample` | literal en app/scalp_logic.py:5659 |
-| `percentile_sample` | literal en app/scalp_logic.py:5660 |
-| `ratio` | literal en app/scalp_logic.py:5652 |
-| `ratio_24h_ago` | literal en app/scalp_logic.py:5653 |
-| `ratio_24h_ago_ts` | literal en app/scalp_logic.py:5654 |
-| `ratio_change_24h` | literal en app/scalp_logic.py:5656 |
-| `reason` | literal en app/scalp_logic.py:5627 |
-| `sample_count` | literal en app/scalp_logic.py:5661 |
-| `sample_days` | literal en app/scalp_logic.py:5662 |
-| `sample_is_full_month` | literal en app/scalp_logic.py:5663 |
-| `short_pct` | literal en app/scalp_logic.py:5651 |
-| `status` | literal en app/scalp_logic.py:5648 |
-| `symbol` | literal en app/scalp_logic.py:5647 |
-| `ts` | literal en app/scalp_logic.py:5664 |
-| `unit` | literal en app/scalp_logic.py:5649 |
+| `age_seconds` | literal en app/scalp_logic.py:5574 |
+| `limitations` | literal en app/scalp_logic.py:5575 |
+| `long_pct` | literal en app/scalp_logic.py:5559 |
+| `median_sample` | literal en app/scalp_logic.py:5568 |
+| `percentile_sample` | literal en app/scalp_logic.py:5569 |
+| `ratio` | literal en app/scalp_logic.py:5561 |
+| `ratio_24h_ago` | literal en app/scalp_logic.py:5562 |
+| `ratio_24h_ago_ts` | literal en app/scalp_logic.py:5563 |
+| `ratio_change_24h` | literal en app/scalp_logic.py:5565 |
+| `reason` | literal en app/scalp_logic.py:5536 |
+| `sample_count` | literal en app/scalp_logic.py:5570 |
+| `sample_days` | literal en app/scalp_logic.py:5571 |
+| `sample_is_full_month` | literal en app/scalp_logic.py:5572 |
+| `short_pct` | literal en app/scalp_logic.py:5560 |
+| `status` | literal en app/scalp_logic.py:5557 |
+| `symbol` | literal en app/scalp_logic.py:5556 |
+| `ts` | literal en app/scalp_logic.py:5573 |
+| `unit` | literal en app/scalp_logic.py:5558 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -65,11 +65,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5589`
+- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5498`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
 
 </details>
 

@@ -19,13 +19,13 @@ Handler `structure_detail_endpoint` · `app/rutas/estructura.py:416` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:2345 |
-| `canonical_for` | literal en app/scalp_logic.py:2373 |
-| `closed_bar_rule` | literal en app/scalp_logic.py:2356 |
-| `distinct_from` | literal en app/scalp_logic.py:2364 |
-| `horizons` | literal en app/scalp_logic.py:2346 |
-| `state_method` | literal en app/scalp_logic.py:2350 |
-| `symbol` | literal en app/scalp_logic.py:2344 |
+| `as_of` | literal en app/scalp_logic.py:2256 |
+| `canonical_for` | literal en app/scalp_logic.py:2284 |
+| `closed_bar_rule` | literal en app/scalp_logic.py:2267 |
+| `distinct_from` | literal en app/scalp_logic.py:2275 |
+| `horizons` | literal en app/scalp_logic.py:2257 |
+| `state_method` | literal en app/scalp_logic.py:2261 |
+| `symbol` | literal en app/scalp_logic.py:2255 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,15 +55,15 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-19 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+20 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2296`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2207`
 
-<details><summary>Alcanzables de forma indirecta (17)</summary>
+<details><summary>Alcanzables de forma indirecta (18)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
@@ -72,16 +72,17 @@ Llamadas directas del handler:
 - `app.direccion.esta_rota` — `app/direccion.py:78`
 - `app.direccion.quita_la_cruzada` — `app/direccion.py:84`
 - `app.direccion.reparto_por_ancla` — `app/direccion.py:62`
+- `app.giros._de_un_lado` — `app/giros.py:23`
+- `app.giros.giros` — `app/giros.py:36`
 - `app.metrics.current_nyse_start` — `app/metrics.py:64`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2291`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2454`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1292`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2249`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2235`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1363`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2460`
+- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2202`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2365`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1278`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2160`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1349`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2371`
 
 </details>
 
@@ -155,13 +156,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.optional_finite` | 21 | **0** | 9 ↑ | **21** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.direccion.barras_de_sesiones` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-direccion.md) |
+| `app.giros._de_un_lado` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-giros.md) |
+| `app.giros.giros` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-giros.md) |
 | `app.scalp_logic._estructura_de_barras` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._structure_from_swings` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._swings` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.structure_detail` | 8 | **0** | 3 ↑ | **8** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.direccion.cierre_de_la_ultima` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-direccion.md) |
 | `app.direccion.esta_rota` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-direccion.md) |

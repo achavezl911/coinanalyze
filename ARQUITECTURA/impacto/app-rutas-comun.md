@@ -15,12 +15,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_orderflow`](#-orderflow) | 168 | 22 | **0** | 0 | **22** |
 | [`ventana_por_defecto`](#ventana-por-defecto) | 185 | 13 | **0** | 0 | **13** |
 | [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 40 | 4 | **0** | 0 | **4** |
-| [`ventana_pedida`](#ventana-pedida) | 362 | 4 | **0** | 0 | **4** |
+| [`ventana_pedida`](#ventana-pedida) | 354 | 4 | **0** | 0 | **4** |
 | [`daily_data`](#daily-data) | 222 | 3 | **0** | 0 | **3** |
-| [`declara_ventana`](#declara-ventana) | 405 | 3 | **0** | 0 | **3** |
-| [`fin_servido`](#fin-servido) | 395 | 3 | **0** | 0 | **3** |
+| [`declara_ventana`](#declara-ventana) | 397 | 3 | **0** | 0 | **3** |
+| [`fin_servido`](#fin-servido) | 387 | 3 | **0** | 0 | **3** |
 | [`latest_snapshot`](#latest-snapshot) | 195 | 3 | **0** | 0 | **3** |
-| [`scalp_persistence`](#scalp-persistence) | 479 | 2 | **0** | 0 | **2** |
+| [`scalp_persistence`](#scalp-persistence) | 471 | 2 | **0** | 0 | **2** |
 
 ## validate_symbol
 
@@ -407,7 +407,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ventana_pedida
 
-`app/rutas/comun.py:362` · clave completa `app.rutas.comun.ventana_pedida`
+`app/rutas/comun.py:354` · clave completa `app.rutas.comun.ventana_pedida`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -458,7 +458,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## declara_ventana
 
-`app/rutas/comun.py:405` · clave completa `app.rutas.comun.declara_ventana`
+`app/rutas/comun.py:397` · clave completa `app.rutas.comun.declara_ventana`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -483,7 +483,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## fin_servido
 
-`app/rutas/comun.py:395` · clave completa `app.rutas.comun.fin_servido`
+`app/rutas/comun.py:387` · clave completa `app.rutas.comun.fin_servido`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -533,7 +533,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_persistence
 
-`app/rutas/comun.py:479` · clave completa `app.rutas.comun.scalp_persistence`
+`app/rutas/comun.py:471` · clave completa `app.rutas.comun.scalp_persistence`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 

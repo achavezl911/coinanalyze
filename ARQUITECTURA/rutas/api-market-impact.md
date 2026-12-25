@@ -19,12 +19,12 @@ Handler `market_impact_endpoint` · `app/rutas/contexto.py:115` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5577 |
-| `definition` | literal en app/scalp_logic.py:5579 |
-| `limitations` | literal en app/scalp_logic.py:5581 |
-| `metric` | literal en app/scalp_logic.py:5578 |
-| `symbol` | literal en app/scalp_logic.py:5576 |
-| `windows` | literal en app/scalp_logic.py:5580 |
+| `as_of` | literal en app/scalp_logic.py:5486 |
+| `definition` | literal en app/scalp_logic.py:5488 |
+| `limitations` | literal en app/scalp_logic.py:5490 |
+| `metric` | literal en app/scalp_logic.py:5487 |
+| `symbol` | literal en app/scalp_logic.py:5485 |
+| `windows` | literal en app/scalp_logic.py:5489 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,15 +57,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5484`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5390`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2454`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:179`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:203`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2460`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2365`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:183`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:207`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2371`
 
 </details>
 

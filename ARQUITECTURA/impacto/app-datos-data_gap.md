@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`alarga_silencio_liquidaciones`](#alarga-silencio-liquidaciones) | 506 | 0 | **19** | 26 ↑ | **19** |
+| [`alarga_silencio_liquidaciones`](#alarga-silencio-liquidaciones) | 506 | 0 | **19** | 27 ↑ | **19** |
 | [`declara_hueco_derivados`](#declara-hueco-derivados) | 471 | 0 | **19** | 20 ↑ | **19** |
 | [`apunta_fallo`](#apunta-fallo) | 424 | 0 | **19** | 19 | **19** |
 | [`apunta_intento_fichero`](#apunta-intento-fichero) | 432 | 0 | **19** | 19 | **19** |
@@ -47,7 +47,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/data_gap.py:506` · clave completa `app.datos.data_gap.alarga_silencio_liquidaciones`
 
-**Radio exacto: 19 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 19 rutas** de 105 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -81,9 +81,9 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-### Por tabla · k<=2 — 26 rutas · **cota superior**
+### Por tabla · k<=2 — 27 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (26 contra 19). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (27 contra 19). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -118,11 +118,12 @@ Y esas tablas las leen:
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**26 rutas se enteran SOLO por el dato**, sin
+**27 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -148,6 +149,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)

@@ -19,14 +19,14 @@ Handler `setup` · `app/rutas/estructura.py:632` (cuerpo hasta la 644) · decora
 
 | campo | de donde sale |
 |---|---|
-| `daily_flow_source` | literal en app/interpretation.py:238 |
-| `daily_slope` | literal en app/interpretation.py:237 |
-| `daily_streak` | literal en app/interpretation.py:236 |
-| `primary` | literal en app/interpretation.py:240 |
-| `setups` | literal en app/interpretation.py:241 |
+| `daily_flow_source` | literal en app/interpretation.py:265 |
+| `daily_slope` | literal en app/interpretation.py:264 |
+| `daily_streak` | literal en app/interpretation.py:263 |
+| `primary` | literal en app/interpretation.py:267 |
+| `setups` | literal en app/interpretation.py:268 |
 | `snapshot_ts` | literal en app/rutas/estructura.py:642 |
 | `symbol` | literal en app/rutas/estructura.py:641 |
-| `warning` | literal en app/interpretation.py:242 |
+| `warning` | literal en app/interpretation.py:269 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -50,27 +50,30 @@ LEE:
 
 ## Funciones que la componen
 
-13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.interpretation.evaluate_setups` — `app/interpretation.py:174`
+- `app.interpretation.evaluate_setups` — `app/interpretation.py:206`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:195`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 
-<details><summary>Alcanzables de forma indirecta (9)</summary>
+<details><summary>Alcanzables de forma indirecta (12)</summary>
 
 - `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:276`
-- `app.interpretation._flujo_sin_medir` — `app/interpretation.py:150`
-- `app.interpretation._pendiente_corta` — `app/interpretation.py:165`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:294`
-- `app.interpretation.motivo_sin_racha` — `app/interpretation.py:143`
+- `app.interpretation._consecutive_run` — `app/interpretation.py:696`
+- `app.interpretation._flujo_sin_medir` — `app/interpretation.py:162`
+- `app.interpretation._pendiente_corta` — `app/interpretation.py:177`
+- `app.interpretation._session_days` — `app/interpretation.py:684`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:321`
+- `app.interpretation.motivo_sin_racha` — `app/interpretation.py:155`
 - `app.interpretation.number` — `app/interpretation.py:14`
+- `app.interpretation.racha_diaria` — `app/interpretation.py:191`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
 
 </details>
 
@@ -141,6 +144,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._session_days` | 6 | **0** | 3 ↑ | **6** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._consecutive_run` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation.racha_diaria` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-interpretation.md) |
 | `app.daily_agg.liquidaciones_que_faltan` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-daily_agg.md) |
 | `app.interpretation._flujo_sin_medir` | 4 | **0** | 3 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._pendiente_corta` | 4 | **0** | 3 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |

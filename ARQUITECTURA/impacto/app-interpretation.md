@@ -2,48 +2,49 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-32 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+33 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`evaluate_setups`](#evaluate-setups) | 174 | 4 | **0** | 52 ↑ | **4** |
+| [`evaluate_setups`](#evaluate-setups) | 206 | 4 | **0** | 52 ↑ | **4** |
 | [`number`](#number) | 14 | 14 | **0** | 3 ↑ | **14** |
-| [`_barrier_candidates`](#-barrier-candidates) | 1096 | 7 | **0** | 0 | **7** |
-| [`_barrier_zones`](#-barrier-zones) | 1191 | 7 | **0** | 0 | **7** |
-| [`price_barrier_read`](#price-barrier-read) | 1289 | 7 | **0** | 0 | **7** |
-| [`_flujo_sin_medir`](#-flujo-sin-medir) | 150 | 4 | **0** | 3 ↑ | **4** |
-| [`_pendiente_corta`](#-pendiente-corta) | 165 | 4 | **0** | 3 ↑ | **4** |
-| [`_memory_absent`](#-memory-absent) | 508 | 4 | **0** | 0 | **4** |
-| [`_memory_days`](#-memory-days) | 462 | 4 | **0** | 0 | **4** |
-| [`_memory_features`](#-memory-features) | 471 | 4 | **0** | 0 | **4** |
-| [`_memory_reason`](#-memory-reason) | 524 | 4 | **0** | 0 | **4** |
-| [`_minutos`](#-minutos) | 833 | 4 | **0** | 0 | **4** |
-| [`_session_days`](#-session-days) | 657 | 4 | **0** | 0 | **4** |
-| [`_since`](#-since) | 964 | 4 | **0** | 0 | **4** |
-| [`cvd_lo_que_falta`](#cvd-lo-que-falta) | 897 | 4 | **0** | 0 | **4** |
-| [`market_memory_read`](#market-memory-read) | 535 | 4 | **0** | 0 | **4** |
-| [`_consecutive_run`](#-consecutive-run) | 669 | 3 | **0** | 0 | **3** |
-| [`_cvd_calendar`](#-cvd-calendar) | 694 | 3 | **0** | 0 | **3** |
-| [`_cvd_counts`](#-cvd-counts) | 709 | 3 | **0** | 0 | **3** |
-| [`_cvd_coverage`](#-cvd-coverage) | 837 | 3 | **0** | 0 | **3** |
-| [`_cvd_missing`](#-cvd-missing) | 944 | 3 | **0** | 0 | **3** |
-| [`_cvd_observation`](#-cvd-observation) | 722 | 3 | **0** | 0 | **3** |
-| [`_cvd_range`](#-cvd-range) | 790 | 3 | **0** | 0 | **3** |
-| [`_cvd_rows`](#-cvd-rows) | 683 | 3 | **0** | 0 | **3** |
-| [`_cvd_side`](#-cvd-side) | 889 | 3 | **0** | 0 | **3** |
-| [`_cvd_vuelve`](#-cvd-vuelve) | 951 | 3 | **0** | 0 | **3** |
-| [`_cvd_window_ok`](#-cvd-window-ok) | 715 | 3 | **0** | 0 | **3** |
-| [`_percentile`](#-percentile) | 458 | 3 | **0** | 0 | **3** |
-| [`cvd_swing_read`](#cvd-swing-read) | 972 | 3 | **0** | 0 | **3** |
-| [`daily_flow_read`](#daily-flow-read) | 294 | 3 | **0** | 0 | **3** |
-| [`motivo_sin_racha`](#motivo-sin-racha) | 143 | 3 | **0** | 0 | **3** |
-| [`notas_de_lo_callado`](#notas-de-lo-callado) | 246 | 2 | **0** | 0 | **2** |
+| [`_barrier_candidates`](#-barrier-candidates) | 1123 | 7 | **0** | 0 | **7** |
+| [`_barrier_zones`](#-barrier-zones) | 1218 | 7 | **0** | 0 | **7** |
+| [`_session_days`](#-session-days) | 684 | 6 | **0** | 3 ↑ | **6** |
+| [`price_barrier_read`](#price-barrier-read) | 1316 | 7 | **0** | 0 | **7** |
+| [`_consecutive_run`](#-consecutive-run) | 696 | 5 | **0** | 3 ↑ | **5** |
+| [`racha_diaria`](#racha-diaria) | 191 | 5 | **0** | 3 ↑ | **5** |
+| [`_flujo_sin_medir`](#-flujo-sin-medir) | 162 | 4 | **0** | 3 ↑ | **4** |
+| [`_pendiente_corta`](#-pendiente-corta) | 177 | 4 | **0** | 3 ↑ | **4** |
+| [`_memory_absent`](#-memory-absent) | 535 | 4 | **0** | 0 | **4** |
+| [`_memory_days`](#-memory-days) | 489 | 4 | **0** | 0 | **4** |
+| [`_memory_features`](#-memory-features) | 498 | 4 | **0** | 0 | **4** |
+| [`_memory_reason`](#-memory-reason) | 551 | 4 | **0** | 0 | **4** |
+| [`_minutos`](#-minutos) | 860 | 4 | **0** | 0 | **4** |
+| [`_since`](#-since) | 991 | 4 | **0** | 0 | **4** |
+| [`cvd_lo_que_falta`](#cvd-lo-que-falta) | 924 | 4 | **0** | 0 | **4** |
+| [`market_memory_read`](#market-memory-read) | 562 | 4 | **0** | 0 | **4** |
+| [`_cvd_calendar`](#-cvd-calendar) | 721 | 3 | **0** | 0 | **3** |
+| [`_cvd_counts`](#-cvd-counts) | 736 | 3 | **0** | 0 | **3** |
+| [`_cvd_coverage`](#-cvd-coverage) | 864 | 3 | **0** | 0 | **3** |
+| [`_cvd_missing`](#-cvd-missing) | 971 | 3 | **0** | 0 | **3** |
+| [`_cvd_observation`](#-cvd-observation) | 749 | 3 | **0** | 0 | **3** |
+| [`_cvd_range`](#-cvd-range) | 817 | 3 | **0** | 0 | **3** |
+| [`_cvd_rows`](#-cvd-rows) | 710 | 3 | **0** | 0 | **3** |
+| [`_cvd_side`](#-cvd-side) | 916 | 3 | **0** | 0 | **3** |
+| [`_cvd_vuelve`](#-cvd-vuelve) | 978 | 3 | **0** | 0 | **3** |
+| [`_cvd_window_ok`](#-cvd-window-ok) | 742 | 3 | **0** | 0 | **3** |
+| [`_percentile`](#-percentile) | 485 | 3 | **0** | 0 | **3** |
+| [`cvd_swing_read`](#cvd-swing-read) | 999 | 3 | **0** | 0 | **3** |
+| [`daily_flow_read`](#daily-flow-read) | 321 | 3 | **0** | 0 | **3** |
+| [`motivo_sin_racha`](#motivo-sin-racha) | 155 | 3 | **0** | 0 | **3** |
+| [`notas_de_lo_callado`](#notas-de-lo-callado) | 273 | 2 | **0** | 0 | **2** |
 
 ## evaluate_setups
 
-`app/interpretation.py:174` · clave completa `app.interpretation.evaluate_setups`
+`app/interpretation.py:206` · clave completa `app.interpretation.evaluate_setups`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 53** (mas ancha)
 
@@ -238,11 +239,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/verdicts`](../rutas/api-verdicts.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 51 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 52 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _barrier_candidates
 
-`app/interpretation.py:1096` · clave completa `app.interpretation._barrier_candidates`
+`app/interpretation.py:1123` · clave completa `app.interpretation._barrier_candidates`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
@@ -271,7 +272,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _barrier_zones
 
-`app/interpretation.py:1191` · clave completa `app.interpretation._barrier_zones`
+`app/interpretation.py:1218` · clave completa `app.interpretation._barrier_zones`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
@@ -298,9 +299,55 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## _session_days
+
+`app/interpretation.py:684` · clave completa `app.interpretation._session_days`
+
+**Radio exacto: 6 rutas** de 105 · **cota superior: 7** (mas ancha)
+
+### Por llamada — 6 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/market-memory`](../rutas/api-market-memory.md)
+- [`/api/setup`](../rutas/api-setup.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 3 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (3 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
+- `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/verdicts`](../rutas/api-verdicts.md)
+
+**1 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/verdicts`](../rutas/api-verdicts.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 13 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## price_barrier_read
 
-`app/interpretation.py:1289` · clave completa `app.interpretation.price_barrier_read`
+`app/interpretation.py:1316` · clave completa `app.interpretation.price_barrier_read`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
@@ -327,9 +374,99 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## _consecutive_run
+
+`app/interpretation.py:696` · clave completa `app.interpretation._consecutive_run`
+
+**Radio exacto: 5 rutas** de 105 · **cota superior: 6** (mas ancha)
+
+### Por llamada — 5 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/setup`](../rutas/api-setup.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 3 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (3 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
+- `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/verdicts`](../rutas/api-verdicts.md)
+
+**1 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/verdicts`](../rutas/api-verdicts.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 9 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## racha_diaria
+
+`app/interpretation.py:191` · clave completa `app.interpretation.racha_diaria`
+
+**Radio exacto: 5 rutas** de 105 · **cota superior: 6** (mas ancha)
+
+### Por llamada — 5 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/setup`](../rutas/api-setup.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 3 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (3 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
+- `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/verdicts`](../rutas/api-verdicts.md)
+
+**1 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/verdicts`](../rutas/api-verdicts.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## _flujo_sin_medir
 
-`app/interpretation.py:150` · clave completa `app.interpretation._flujo_sin_medir`
+`app/interpretation.py:162` · clave completa `app.interpretation._flujo_sin_medir`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 5** (mas ancha)
 
@@ -373,7 +510,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _pendiente_corta
 
-`app/interpretation.py:165` · clave completa `app.interpretation._pendiente_corta`
+`app/interpretation.py:177` · clave completa `app.interpretation._pendiente_corta`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 5** (mas ancha)
 
@@ -417,7 +554,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _memory_absent
 
-`app/interpretation.py:508` · clave completa `app.interpretation._memory_absent`
+`app/interpretation.py:535` · clave completa `app.interpretation._memory_absent`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -443,7 +580,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _memory_days
 
-`app/interpretation.py:462` · clave completa `app.interpretation._memory_days`
+`app/interpretation.py:489` · clave completa `app.interpretation._memory_days`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -469,7 +606,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _memory_features
 
-`app/interpretation.py:471` · clave completa `app.interpretation._memory_features`
+`app/interpretation.py:498` · clave completa `app.interpretation._memory_features`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -495,7 +632,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _memory_reason
 
-`app/interpretation.py:524` · clave completa `app.interpretation._memory_reason`
+`app/interpretation.py:551` · clave completa `app.interpretation._memory_reason`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -521,7 +658,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _minutos
 
-`app/interpretation.py:833` · clave completa `app.interpretation._minutos`
+`app/interpretation.py:860` · clave completa `app.interpretation._minutos`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -545,35 +682,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## _session_days
-
-`app/interpretation.py:657` · clave completa `app.interpretation._session_days`
-
-**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
-
-### Por llamada — 4 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
-- [`/api/market-memory`](../rutas/api-market-memory.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 0 rutas · **cota superior**
-
-_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
-
-<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
 ## _since
 
-`app/interpretation.py:964` · clave completa `app.interpretation._since`
+`app/interpretation.py:991` · clave completa `app.interpretation._since`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -599,7 +710,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cvd_lo_que_falta
 
-`app/interpretation.py:897` · clave completa `app.interpretation.cvd_lo_que_falta`
+`app/interpretation.py:924` · clave completa `app.interpretation.cvd_lo_que_falta`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -625,7 +736,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## market_memory_read
 
-`app/interpretation.py:535` · clave completa `app.interpretation.market_memory_read`
+`app/interpretation.py:562` · clave completa `app.interpretation.market_memory_read`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
@@ -649,34 +760,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## _consecutive_run
-
-`app/interpretation.py:669` · clave completa `app.interpretation._consecutive_run`
-
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
-
-### Por llamada — 3 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 0 rutas · **cota superior**
-
-_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
-
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
 ## _cvd_calendar
 
-`app/interpretation.py:694` · clave completa `app.interpretation._cvd_calendar`
+`app/interpretation.py:721` · clave completa `app.interpretation._cvd_calendar`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -701,7 +787,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_counts
 
-`app/interpretation.py:709` · clave completa `app.interpretation._cvd_counts`
+`app/interpretation.py:736` · clave completa `app.interpretation._cvd_counts`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -726,7 +812,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_coverage
 
-`app/interpretation.py:837` · clave completa `app.interpretation._cvd_coverage`
+`app/interpretation.py:864` · clave completa `app.interpretation._cvd_coverage`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -751,7 +837,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_missing
 
-`app/interpretation.py:944` · clave completa `app.interpretation._cvd_missing`
+`app/interpretation.py:971` · clave completa `app.interpretation._cvd_missing`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -776,7 +862,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_observation
 
-`app/interpretation.py:722` · clave completa `app.interpretation._cvd_observation`
+`app/interpretation.py:749` · clave completa `app.interpretation._cvd_observation`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -801,7 +887,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_range
 
-`app/interpretation.py:790` · clave completa `app.interpretation._cvd_range`
+`app/interpretation.py:817` · clave completa `app.interpretation._cvd_range`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -826,7 +912,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_rows
 
-`app/interpretation.py:683` · clave completa `app.interpretation._cvd_rows`
+`app/interpretation.py:710` · clave completa `app.interpretation._cvd_rows`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -851,7 +937,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_side
 
-`app/interpretation.py:889` · clave completa `app.interpretation._cvd_side`
+`app/interpretation.py:916` · clave completa `app.interpretation._cvd_side`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -876,7 +962,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_vuelve
 
-`app/interpretation.py:951` · clave completa `app.interpretation._cvd_vuelve`
+`app/interpretation.py:978` · clave completa `app.interpretation._cvd_vuelve`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -901,7 +987,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cvd_window_ok
 
-`app/interpretation.py:715` · clave completa `app.interpretation._cvd_window_ok`
+`app/interpretation.py:742` · clave completa `app.interpretation._cvd_window_ok`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -926,7 +1012,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _percentile
 
-`app/interpretation.py:458` · clave completa `app.interpretation._percentile`
+`app/interpretation.py:485` · clave completa `app.interpretation._percentile`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -951,7 +1037,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cvd_swing_read
 
-`app/interpretation.py:972` · clave completa `app.interpretation.cvd_swing_read`
+`app/interpretation.py:999` · clave completa `app.interpretation.cvd_swing_read`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -976,7 +1062,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## daily_flow_read
 
-`app/interpretation.py:294` · clave completa `app.interpretation.daily_flow_read`
+`app/interpretation.py:321` · clave completa `app.interpretation.daily_flow_read`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1001,7 +1087,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## motivo_sin_racha
 
-`app/interpretation.py:143` · clave completa `app.interpretation.motivo_sin_racha`
+`app/interpretation.py:155` · clave completa `app.interpretation.motivo_sin_racha`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -1026,7 +1112,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## notas_de_lo_callado
 
-`app/interpretation.py:246` · clave completa `app.interpretation.notas_de_lo_callado`
+`app/interpretation.py:273` · clave completa `app.interpretation.notas_de_lo_callado`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 

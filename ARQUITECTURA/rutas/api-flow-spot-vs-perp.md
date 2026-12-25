@@ -23,18 +23,18 @@ Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:263` (cuerpo hasta la 287)
 
 | campo | de donde sale |
 |---|---|
-| `buckets` | literal en app/scalp_logic.py:5760 |
-| `buckets_with_both_legs` | literal en app/scalp_logic.py:5761 |
-| `coverage_pct` | literal en app/scalp_logic.py:5762 |
-| `interval` | literal en app/scalp_logic.py:5758 |
-| `reason` | literal en app/scalp_logic.py:5691 |
-| `rows` | literal en app/scalp_logic.py:5765 |
-| `spot_symbol` | literal en app/scalp_logic.py:5756 |
-| `state_counts` | literal en app/scalp_logic.py:5764 |
-| `status` | literal en app/scalp_logic.py:5763 |
-| `symbol` | literal en app/scalp_logic.py:5755 |
-| `unit` | literal en app/scalp_logic.py:5759 |
-| `venue` | literal en app/scalp_logic.py:5757 |
+| `buckets` | literal en app/scalp_logic.py:5674 |
+| `buckets_with_both_legs` | literal en app/scalp_logic.py:5675 |
+| `coverage_pct` | literal en app/scalp_logic.py:5676 |
+| `interval` | literal en app/scalp_logic.py:5672 |
+| `reason` | literal en app/scalp_logic.py:5600 |
+| `rows` | literal en app/scalp_logic.py:5679 |
+| `spot_symbol` | literal en app/scalp_logic.py:5670 |
+| `state_counts` | literal en app/scalp_logic.py:5678 |
+| `status` | literal en app/scalp_logic.py:5677 |
+| `symbol` | literal en app/scalp_logic.py:5669 |
+| `unit` | literal en app/scalp_logic.py:5673 |
+| `venue` | literal en app/scalp_logic.py:5671 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -59,18 +59,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:405`
-- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:395`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:397`
+- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:387`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
-- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5670`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:354`
+- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5579`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4399`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4298`
 
 </details>
 
@@ -89,11 +89,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:379` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:382` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:387` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:389` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:391` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:371` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:374` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:379` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:381` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:383` | una funcion de su cierre |
 | 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:278` | el propio handler |
 
 ## Superficie · quien la consume (medido)
