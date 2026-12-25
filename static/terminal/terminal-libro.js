@@ -2,8 +2,8 @@
 /* TERMINAL · mapa de calor del libro en reposo (GET /api/libro/mapa, contrato del operador 13-12)
  * ---------------------------------------------------------------------------
  * Eje X = tiempo (velas), eje Y = precio, color = USD EN REPOSO (compra + venta) por celda, un solo color por
- * intensidad (escala logaritmica). Regla del contrato: dentro de `cubre` de un venue, un nivel que no sale vale
- * 0 conocido; FUERA de `cubre` es FALTA DATO y se sombrea en gris, nunca se pinta como cero.
+ * intensidad (escala logaritmica). Regla del contrato (REV-2): un nivel que no sale vale 0 conocido solo si lo vieron todas las
+ * fotos del venue en la vela; el que no vio ninguna es FALTA DATO y se sombrea en gris, nunca se pinta como cero (tramosDe).
  * SUMA de venues (PAN-3): cada franja sabe cuántos venues la cubren entera; donde no son todos va RAYADA y la etiqueta dice
  * cuántos. El total es el de los que llegan: no se estima lo que falta.
  * MÁXIMO (PAN-3): se pide ya agrupado (`paso`). Sumar aquí el máximo de cada nivel juntaría momentos distintos; la media y
@@ -83,13 +83,25 @@
     if (key() !== k) cargar(); // cambió la vista mientras tanto, o el máximo ya sabe con qué paso pedirse
   }
 
+  // Lo que vio cada venue en una vela, en precios: [{ venue, alguna: [[desde, hasta], ...], todas: [desde, hasta] | null }].
+  // Un venue sin `tramos` tiene un solo tramo, el de `cubre`, y lo vieron todas. `alguna` va en varios tramos si las fotos no se
+  // tocan; dentro de alguna y fuera de todas, lo que no trae importe va sin color y RAYADO.
+  function tramosDe(v) {
+    const suyos = new Map(Object.entries(v.tramos || {}));
+    return Object.entries(v.cubre || {}).map(([venue, r]) => {
+      const t = suyos.get(venue) || { alguna: [[r.desde, r.hasta]], todas: [r.desde, r.hasta] };
+      return { venue, alguna: t.alguna.map((x) => x.map(n)), todas: t.todas && t.todas.map(n) };
+    });
+  }
+
   // Re-agrupa niveles en franjas de f pasos (suma). Un lado null (nadie lo conoce) sigue siendo null. Cada franja va por su
   // índice entero j: dividir precios en coma flotante deja niveles de SOL en la franja de abajo.
   function matriz(d, f) {
     const paso = n(d.paso), blk = paso * f, venues = d.venues || [];
+    const indices = (r) => r.map((x) => Math.round(x / paso));
     const velas = (d.velas || []).map((v) => ({
-      t: Date.parse(v.ts), ok: v.estado === 'HECHO', fotos: v.fotos || {}, esp: v.fotos_esperadas, cubre: v.cubre || {}, niv: v.niveles || [],
-      alcance: Object.entries(v.cubre || {}).map(([venue, r]) => ({ venue, a: Math.round(n(r.desde) / paso), b: Math.round(n(r.hasta) / paso) })),
+      t: Date.parse(v.ts), ok: v.estado === 'HECHO', fotos: v.fotos || {}, esp: v.fotos_esperadas, niv: v.niveles || [],
+      alcance: tramosDe(v).map((q) => ({ venue: q.venue, alguna: q.alguna.map(indices), todas: q.todas && indices(q.todas) })),
     }));
     const cel = new Map();
     let lo = Infinity, hi = -Infinity;
@@ -104,28 +116,34 @@
         if (b != null) c.vu = (c.vu || 0) + b;
         cel.set(k, c); ext(n(x.nivel));
       });
-      Object.values(v.cubre).forEach((r) => { ext(n(r.desde)); ext(n(r.hasta)); });
+      v.alcance.forEach((q) => q.alguna.forEach(([a, b]) => { ext(a * paso); ext(b * paso); }));
     });
     return { velas, cel, lo: lo * blk, hi: hi * blk, j0: lo, j1: hi, blk, paso, f, venues };
   }
 
-  // De una franja en una vela: los venues que la cubren entera, los que solo llegan a una parte y los que no llegan.
+  // De una franja en una vela: los venues que la cubren entera, los que solo llegan a una parte y los que no llegan. `duda`:
+  // los que llegan, pero no entera en todas las fotos de la vela; donde no hay importe, el suyo no es un 0 conocido.
   function llegada(M, v, j) {
-    const a = j * M.f, b = a + M.f - 1, r = { enteros: [], parte: [], no: [] };
+    const a = j * M.f, b = a + M.f - 1, r = { enteros: [], parte: [], no: [], duda: [] };
     M.venues.forEach((venue) => {
-      const q = v.alcance.find((x) => x.venue === venue);
-      (q && q.a <= a && q.b >= b ? r.enteros : q && q.a <= b && q.b >= a ? r.parte : r.no).push(venue);
+      const q = v.alcance.find((x) => x.venue === venue), alguna = q ? q.alguna : [];
+      const lista = alguna.some((t) => t[0] <= a && t[1] >= b) ? r.enteros : alguna.some((t) => t[0] <= b && t[1] >= a) ? r.parte : r.no;
+      lista.push(venue);
+      if (lista !== r.no && !(q.todas && q.todas[0] <= a && q.todas[1] >= b)) r.duda.push(venue);
     });
     return r;
   }
+  const vacia = (c) => !c || (c.cu === 0 && c.vu === 0);
 
-  // Los tramos [desde, hasta) de precio de una vela en los que hay dato y no de todos los venues.
-  function rayado(M, v) {
+  // Los tramos [desde, hasta) de precio de una vela en los que hay dato y no de todos los venues, o en los que no hay importe y
+  // tampoco es un 0 conocido.
+  function rayado(M, v, i) {
     const tramos = [];
-    if (!v.ok || M.venues.length < 2) return tramos;
+    if (!v.ok) return tramos;
     for (let j = M.j0; j <= M.j1; j++) {
-      const r = llegada(M, v, j);
-      if (r.enteros.length === M.venues.length || (!r.enteros.length && !r.parte.length)) continue;
+      const r = llegada(M, v, j), c = M.cel.get(i + '|' + j), hay = r.enteros.length || r.parte.length;
+      if (!hay && vacia(c)) continue;
+      if (hay && (M.venues.length < 2 || r.enteros.length === M.venues.length) && !(r.duda.length && vacia(c))) continue;
       const u = tramos[tramos.length - 1];
       if (u && u[1] === j) u[1] = j + 1; else tramos.push([j, j + 1]);
     }
@@ -139,17 +157,20 @@
     const dd = M.blk < 1 ? 2 : 0, por = {};
     for (let j = M.j0; j <= M.j1; j++) {
       const c = llegada(M, v, j).enteros.length;
-      for (let k = 1; k <= c; k++) { if (!por[k]) por[k] = [j, j + 1]; por[k][1] = j + 1; }
+      for (let k = 1; k <= c; k++) {
+        const us = por[k] || (por[k] = []), u = us[us.length - 1];
+        if (u && u[1] === j) u[1] = j + 1; else us.push([j, j + 1]);
+      }
     }
     const ks = Object.keys(por).map(Number).sort((x, y) => y - x).filter((k) => !por[k + 1] || String(por[k]) !== String(por[k + 1]));
     if (!ks.length) return 'En la última vela con dato ningún venue cubre entera una franja de este tamaño. ';
     return 'En la última vela con dato, de ' + M.venues.length + ' venues llegan ' +
-      ks.map((k, i) => (i ? k + ' o más' : k) + ' entre ' + num(por[k][0] * M.blk, dd) + ' y ' + num(por[k][1] * M.blk, dd)).join('; ') + '. ';
+      ks.map((k, i) => (i ? k + ' o más ' : k + ' ') + por[k].map((u) => 'entre ' + num(u[0] * M.blk, dd) + ' y ' + num(u[1] * M.blk, dd)).join(' y ')).join('; ') + '. ';
   }
 
   function factorAuto(d) {
     const ex = [];
-    (d.velas || []).forEach((v) => Object.values(v.cubre || {}).forEach((r) => ex.push(n(r.desde), n(r.hasta))));
+    (d.velas || []).forEach((v) => tramosDe(v).forEach((q) => q.alguna.forEach((r) => ex.push(r[0], r[1]))));
     if (!ex.length) return 0;
     const rango = (Math.max(...ex) - Math.min(...ex)) / n(d.paso) + 1;
     const i = AGRUPA.findIndex((f) => rango / f <= 140);
@@ -185,30 +206,28 @@
     M.velas.forEach((v, i) => {
       const x = L + i * cw, w = Math.max(1, cw);
       if (!v.ok) { g.fillStyle = '#2a2f3a'; g.fillRect(x, T, w, ph); return; }
-      const iv = Object.values(v.cubre).map((r) => [n(r.desde), n(r.hasta) + M.blk * 0]).filter((r) => isFinite(r[0]) && isFinite(r[1])).sort((a, b) => a[0] - b[0]);
-      let cur = M.hi + M.blk; // borde superior; pintamos gris lo no cubierto de arriba abajo
-      const un = [];
-      iv.forEach((r) => { if (un.length && r[0] <= un[un.length - 1][1]) un[un.length - 1][1] = Math.max(un[un.length - 1][1], r[1]); else un.push(r.slice()); });
+      const iv = v.alcance.flatMap((q) => q.alguna).sort((a, b) => a[0] - b[0]), un = []; // la unión de todos, en niveles
+      iv.forEach((r) => { if (un.length && r[0] <= un[un.length - 1][1] + 1) un[un.length - 1][1] = Math.max(un[un.length - 1][1], r[1]); else un.push(r.slice()); });
       g.fillStyle = '#2a2f3a';
       if (!un.length) { g.fillRect(x, T, w, ph); return; }
-      const top = un[un.length - 1][1] + M.blk, bot = un[0][0];
+      const top = (un[un.length - 1][1] + 1) * M.paso, bot = un[0][0] * M.paso;
       g.fillRect(x, T, w, Math.max(0, yDe(top) - T));
       g.fillRect(x, yDe(bot), w, Math.max(0, T + ph - yDe(bot)));
-      for (let k = 0; k + 1 < un.length; k++) g.fillRect(x, yDe(un[k + 1][0]), w, Math.max(0, yDe(un[k][1] + M.blk) - yDe(un[k + 1][0])));
-      void cur;
+      for (let k = 0; k + 1 < un.length; k++) g.fillRect(x, yDe(un[k + 1][0] * M.paso), w, yDe((un[k][1] + 1) * M.paso) - yDe(un[k + 1][0] * M.paso));
     });
     const us = [...M.cel.values()].map(tot).filter((u) => u > 0);
     if (M.cel.size) {
       const mn = Math.min(...us), mx = Math.max(...us), lg = (u) => (mx > mn ? (Math.log(u) - Math.log(mn)) / (Math.log(mx) - Math.log(mn)) : 1);
       M.cel.forEach((c) => {
         const u = tot(c);
-        if (!M.velas[c.i].ok || (c.cu === 0 && c.vu === 0)) return;
+        if (!M.velas[c.i].ok || vacia(c)) return;
         g.fillStyle = u > 0 ? color(lg(u)) : '#2a2f3a';
         g.fillRect(L + c.i * cw, yDe(c.nv + M.blk), Math.max(1.5, cw), Math.max(2, ch));
       });
     }
-    // RAYADO: franjas que no cubren enteras todos los venues de la suma. Va encima del color, que no cambia.
-    const cortos = M.velas.map((v) => rayado(M, v));
+    // RAYADO: franjas que no cubren enteras todos los venues de la suma, o sin importe y sin ser un 0 conocido. Va encima del
+    // color, que no cambia.
+    const cortos = M.velas.map((v, i) => rayado(M, v, i));
     g.fillStyle = 'rgba(147,166,190,.4)';
     for (let x = L + 1; x < L + pw; x += 6) {
       cortos[Math.min(M.velas.length - 1, Math.floor((x - L) / cw))].forEach(([a, b]) => g.fillRect(x, yDe(b), 1, yDe(a) - yDe(b)));
@@ -241,10 +260,11 @@
     const cuantos = N < 2 ? '' : '<br><span class="' + (q.enteros.length < N ? 'warn' : 'mut') + '">llegan ' + q.enteros.length + ' de ' + N + ' venues' +
       (q.parte.length ? ' · solo a una parte: ' + esc(q.parte.join(', ')) : '') + (q.no.length ? ' · no llegan: ' + esc(q.no.join(', ')) : '') + '</span>';
     if (!v.ok) h += '<span class="warn">FALTA DATO en esta vela</span>';
-    else if (!cub.length) h += '<span class="warn">FALTA DATO: ningún venue cubre este nivel</span>';
-    else if (!c || (c.cu === 0 && c.vu === 0)) h += '<span class="mut">0 conocido (cubren ' + esc(cub.join(', ')) + ')</span>' + cuantos;
+    else if (!cub.length && vacia(c)) h += '<span class="warn">FALTA DATO: ningún venue cubre este nivel</span>';
+    else if (vacia(c) && q.duda.length) h += '<span class="warn">0 en lo que se vio, no un 0 conocido</span><br><span class="mut">no llegan a toda la franja en todas las fotos de la vela: ' + esc(q.duda.join(', ')) + '</span>' + cuantos;
+    else if (vacia(c)) h += '<span class="mut">0 conocido (cubren ' + esc(cub.join(', ')) + ')</span>' + cuantos;
     else if (!(tot(c) > 0)) h += '<span class="warn">FALTA DATO</span><br>compra ' + short(c.cu) + ' · venta ' + short(c.vu);
-    else h += 'en reposo ' + short(tot(c)) + '<br><span class="mut">compra ' + short(c.cu) + ' · venta ' + short(c.vu) + '</span>' + cuantos;
+    else h += (cub.length ? '' : '<span class="warn">incompleto: ningún venue llega a toda la franja por los dos lados</span><br>') + 'en reposo ' + short(tot(c)) + '<br><span class="mut">compra ' + short(c.cu) + ' · venta ' + short(c.vu) + '</span>' + cuantos;
     t.innerHTML = h; t.hidden = false;
     t.style.left = Math.min(r.width - 220, x + 14) + 'px'; t.style.top = (y + 14) + 'px';
   }
@@ -264,7 +284,7 @@
       const e = d.estado || {}, inv = /INVENTAD/i.test(String(d.aviso || '') + String(d.que || ''));
       et = inv ? '<span class="warn"><b>DATOS INVENTADOS</b> · forma contratada, no del backend</span>' : '<span class="mut">backend · edad ' + num(n(d.edad_s) + (ahoraS() - c.t), 0) + ' s</span>';
       pie = '<p class="mut sup">Velas: <b>' + esc(e.velas_hecho ?? 'FALTA DATO') + '</b> HECHO · <b>' + esc(e.velas_falta_dato ?? 'FALTA DATO') + '</b> FALTA DATO. ' + esc(d.celdas) + ' celdas de ' + esc(d.tope_celdas) + ' posibles; estadística por vela: ' + esc(d.estadistica) + '; foto cada ' + esc(d.cada_s) + ' s. ' +
-        'Color = USD en reposo (compra + venta), escala logarítmica, de poco a mucho. <b>Gris = FALTA DATO</b>: ahí no llega ningún venue; no es cero. Dentro de lo cubierto, un nivel sin color es 0 conocido. ' +
+        'Color = USD en reposo (compra + venta), escala logarítmica, de poco a mucho. <b>Gris = FALTA DATO</b>: ahí no llega ningún venue; no es cero. Dentro de lo cubierto, un nivel sin color es 0 conocido; si además tiene rayas, valía 0 en las fotos que llegan a él y en las demás de la vela no se sabe. ' +
         (M.venues.length > 1 ? '<b>Rayado = no llegan todos los venues</b>: el total es solo el de los que llegan, no se estima lo que falta, y puede ser menor por eso y no por haber menos órdenes. ' + textoAlcance(M) : '') +
         TEXTO_EST[E.est](n((d.velas[0] || {}).fotos_esperadas) === 1, M.venues.length > 1) +
         'Es el libro en reposo, que se puede retirar antes de ejecutarse: no se afirma que prediga precio. Sin color de dirección. ' + (inv ? '<span class="warn"><b>Estos datos son inventados para probar la pantalla.</b></span> ' : '') +

@@ -401,3 +401,86 @@ test('libro · los niveles de SOL (paso 0.02) caen cada uno en su fila', async (
     assert.match(franja(t, { nivel, blk: 0.02, lo: 123.4, hi: 125.4 }).texto, /en reposo 1\.0K/, String(nivel));
   }
 });
+
+/* ------------------------------------------------------------------ REV-2: lo que ninguna foto vio no es un 0
+ * Un mapa con `tramos`: `venues` es { nombre: { cubre, alguna, todas } } y `con` los niveles con 1000 USD; los demás no salen. */
+function conTramos({ venues, con, paso = 10 }) {
+  const texto = (r) => r && r.map(String), nombres = Object.keys(venues);
+  const cubre = Object.fromEntries(nombres.map((v) => [v, { desde: String(venues[v].cubre[0]), hasta: String(venues[v].cubre[1]) }]));
+  const tramos = Object.fromEntries(nombres.filter((v) => venues[v].alguna).map((v) => [v, { alguna: venues[v].alguna.map(texto), todas: texto(venues[v].todas) }]));
+  return (q) => ({ ...libro, symbol: q.get('symbol'), estadistica: q.get('estadistica'), paso: String(paso), paso_base: String(paso), venues: nombres,
+    velas: [0, 1, 2].map((i) => ({ ts: new Date(inicio - (3 - i) * 30000).toISOString(), estado: 'HECHO', fotos: {}, fotos_esperadas: 6, cubre, tramos,
+      niveles: con.map((nivel) => ({ nivel: String(nivel), compra_usd: '1000', venta_usd: null, n: 1 })) })) });
+}
+// Lo que se ve en un precio de la primera vela: el color de fondo, si lleva rayas y la etiqueta.
+function enPrecio(t, precio, { lo, hi, blk = 10 }) {
+  const cv = t.els['libro-cv'], filas = Math.round((hi - lo) / blk) + 1;
+  const clientX = 70 + (cv.width - 78) / 6, clientY = 6 + (hi + blk - precio) / blk * (cv.height - 30) / filas;
+  cv.dispatch('mousemove', { clientX, clientY });
+  const aqui = cv.getContext('2d').rects.filter((r) => r.y <= clientY && clientY < r.y + r.h);
+  return { texto: t.els['libro-tip'].innerHTML, color: aqui.findLast((r) => r.w > 1 && r.x <= clientX && clientX < r.x + r.w).color,
+           rayas: aqui.some((r) => r.w === 1 && r.color.startsWith('rgba(') && r.x < 70 + (cv.width - 78) / 3) };
+}
+const GRIS = '#2a2f3a', FONDO = '#0b121c';
+
+test('libro · el hueco entre dos tramos de un venue es FALTA DATO, no un 0', async () => {
+  const t = await terminal({ datosLibro: conTramos({ con: [47800, 47810, 47840, 47850],
+    venues: { v1: { cubre: [47840, 47850], alguna: [[47800, 47810], [47840, 47850]], todas: null } } }) });
+  const en = (p) => enPrecio(t, p, { lo: 47800, hi: 47850 });
+  for (const p of [47821, 47829, 47831, 47839]) {
+    assert.equal(en(p).color, GRIS, String(p));
+    assert.match(en(p).texto, /FALTA DATO: ningún venue cubre este nivel/);
+    assert.equal(en(p).rayas, false);
+  }
+  for (const p of [47801, 47819, 47841, 47859]) { // el último y el primer nivel de cada tramo, hasta su borde
+    assert.match(en(p).color, /^rgb\(/, String(p));
+    assert.match(en(p).texto, /en reposo 1\.0K/);
+  }
+});
+
+test('libro · lo que vio otro venue tapa el hueco, y dos tramos que se tocan no dejan raya gris', async () => {
+  const t = await terminal({ datosLibro: conTramos({ con: [47800, 47850], venues: {
+    v1: { cubre: [47840, 47850], alguna: [[47800, 47810], [47840, 47850]], todas: null }, v2: { cubre: [47820, 47830] } } }) });
+  const en = (p) => enPrecio(t, p, { lo: 47800, hi: 47850 });
+  for (const p of [47815, 47825, 47835, 47845]) assert.equal(en(p).color, FONDO, String(p));
+  assert.match(en(47825).texto, /0 conocido \(cubren v2\).*llegan 1 de 2 venues · no llegan: v1/);
+  assert.ok(t.els.libro.innerHTML.includes('de 2 venues llegan 1 entre 47,800 y 47,860. '));
+});
+
+test('libro · un nivel sin importe que no vieron todas las fotos va rayado y no se llama 0 conocido', async () => {
+  const t = await terminal({ datosLibro: conTramos({ con: [47800, 47850],
+    venues: { v1: { cubre: [47800, 47850], alguna: [[47800, 47850]], todas: [47820, 47850] } } }) });
+  const en = (p) => enPrecio(t, p, { lo: 47800, hi: 47850 });
+  assert.match(en(47815).texto, /0 en lo que se vio, no un 0 conocido.*no llegan a toda la franja en todas las fotos de la vela: v1/);
+  assert.deepEqual([en(47815).color, en(47815).rayas], [FONDO, true]);
+  for (const p of [47825, 47845]) { // el borde exacto de lo que vieron todas
+    assert.match(en(p).texto, /0 conocido \(cubren v1\)/);
+    assert.deepEqual([en(p).color, en(p).rayas], [FONDO, false]);
+  }
+  assert.equal(en(47805).rayas, false); // con importe: la media ya divide por las fotos que llegan
+  assert.match(t.els.libro.innerHTML, /si además tiene rayas, valía 0 en las fotos que llegan a él/);
+});
+
+test('libro · una franja gruesa sobre el hueco se cubre a medias, y el gris llega hasta el nivel exacto', async () => {
+  const t = await terminal({ datosLibro: conTramos({ con: [47800, 47890],
+    venues: { v1: { cubre: [47870, 47890], alguna: [[47800, 47820], [47870, 47890]], todas: null } } }) });
+  await t.clic('libro', 'lagr', '2'); // franjas de 50
+  const en = (p) => enPrecio(t, p, { lo: 47800, hi: 47850, blk: 50 });
+  assert.match(en(47835).texto, /en reposo 1\.0K/); // la franja de 47.800 tiene importe y se pinta entera
+  const cv = t.els['libro-cv'], grises = cv.getContext('2d').rects.filter((r) => r.color === GRIS && r.x === 70 && r.w < cv.width);
+  const y = (p) => 6 + (47900 - p) / 50 * (cv.height - 30) / 2;
+  assert.ok(grises.some((r) => Math.abs(r.y - y(47870)) < 1e-6 && Math.abs(r.y + r.h - y(47830)) < 1e-6), 'el hueco va de 47.830 a 47.870');
+});
+
+test('libro · un importe que solo se conoce por un lado sale, rayado y diciendo que está incompleto', async () => {
+  const t = await terminal({ datosLibro: conTramos({ con: [47800, 47810], venues: { v1: { cubre: [47810, 47810] } } }) });
+  const f = enPrecio(t, 47805, { lo: 47800, hi: 47810 });
+  assert.match(f.texto, /incompleto: ningún venue llega a toda la franja por los dos lados.*en reposo 1\.0K/);
+  assert.equal(f.rayas, true);
+});
+
+test('libro · el pie no une en un solo tramo lo que llega a dos', async () => {
+  const t = await terminal({ datosLibro: conTramos({ con: [47800], venues: {
+    v1: { cubre: [47840, 47850], alguna: [[47800, 47810], [47840, 47850]], todas: null }, v2: { cubre: [47800, 47850] } } }) });
+  assert.ok(t.els.libro.innerHTML.includes('de 2 venues llegan 2 entre 47,800 y 47,820 y entre 47,840 y 47,860; 1 o más entre 47,800 y 47,860. '));
+});
