@@ -39,6 +39,7 @@ from app.direccion import (
     voto_estructura,
     voto_funding,
 )
+from app.divergencias import MIN_SLOPE_SESSIONS, intraday_divergences, slope_pct
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
 from app.flujo_ventana import evento_hasta as _evento_hasta
 from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
@@ -2074,188 +2075,12 @@ _DIVERGENCE_WINDOWS = (
     ("4s", 28),
     ("6s", 42),
 )
-# Por debajo de esto no hay puntos suficientes para una regresion, asi que la ventana se
-# resuelve comparando extremos. Se declara en `method` para no mezclar dos cosas distintas.
-MIN_SLOPE_SESSIONS = 5
 # 1-3 sesiones es una observacion puntual, no una divergencia sostenida. Se calculan igual
 # porque sirven de termometro corto, pero el resumen solo cuenta las ventanas largas.
 SUSTAINED_MIN_SESSIONS = 6
 # Comparar extremos hace que cualquier movimiento cruce el cero: BTC llego a marcar
 # divergencia con el precio en +0.0003%. Por debajo de esto no hay nada que divergir.
 MIN_ENDPOINT_MOVE_PCT = 0.1
-
-
-def _slope_pct(values: list) -> float | None:
-    """Pendiente por minimos cuadrados, normalizada por la escala de la serie."""
-    clean = [v for v in values if v is not None]
-    n = len(clean)
-    if n < 5:
-        return None
-    mean_x = (n - 1) / 2.0
-    mean_y = sum(clean) / n
-    denom = sum((i - mean_x) ** 2 for i in range(n))
-    if denom <= 0:
-        return None
-    slope = sum((i - mean_x) * (y - mean_y) for i, y in enumerate(clean)) / denom
-    scale = max(abs(max(clean)), abs(min(clean)), 1e-9)
-    return slope / scale * 100.0
-
-
-_INTRADAY_WINDOWS = (
-    ("9m", 540),
-    ("15m", 900),
-    ("1h", 3600),
-    ("2h", 7200),
-    ("4h", 14400),
-    ("8h", 28800),
-    ("16h", 57600),
-)
-# Un movimiento de precio dentro del ruido propio de la ventana no es una divergencia.
-# Se compara contra el recorrido esperado de un paseo aleatorio con la volatilidad
-# observada en esa misma ventana (sigma_1min * sqrt(n)), asi la barrera se auto-escala:
-# lo que es ruido en 9m no lo es en 16h, y no hace falta un umbral fijo por horizonte.
-INTRADAY_NOISE_FACTOR = 0.5
-
-
-def _return_stdev_pct(closes: list) -> float | None:
-    rets = []
-    for i in range(1, len(closes)):
-        a, b = closes[i - 1], closes[i]
-        if a and b and a > 0 and b > 0:
-            rets.append((b / a - 1) * 100.0)
-    if len(rets) < 3:
-        return None
-    mean = sum(rets) / len(rets)
-    var = sum((r - mean) ** 2 for r in rets) / (len(rets) - 1)
-    return var**0.5
-
-
-async def _intraday_divergences(
-    conn: asyncpg.Connection, symbol: str, ws_symbol: str
-) -> dict[str, Any]:
-    """Mismo contraste que en sesiones, pero sobre velas de 1 minuto.
-
-    Precio desde ohlcv (lag ~60 s) y CVD spot desde spot_trades_agg (lag ~240 s: el
-    colector espera la ventana de trades tardios). Se ancla al ultimo minuto que tiene
-    AMBAS series en vez de a now(), porque si no la parte final de cada ventana seria un
-    hueco disfrazado de flujo cero, que es justo el error que ya nos costo caro.
-    """
-    rows = await conn.fetch(
-        """
-        WITH px AS (
-          SELECT ts, close FROM ohlcv
-          WHERE symbol=$1 AND interval='1min' AND ts >= now()-interval '17 hours'
-        ), sp AS (
-          SELECT ts, buy_vol_usd-sell_vol_usd AS delta FROM spot_trades_agg
-          WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min'
-            AND ts >= now()-interval '17 hours'
-        ), bound AS (
-          SELECT LEAST((SELECT MAX(ts) FROM px),(SELECT MAX(ts) FROM sp)) AS complete_until
-        )
-        SELECT px.ts, px.close, sp.delta,
-               EXTRACT(EPOCH FROM now()-bound.complete_until)::float8 AS lag_seconds
-        FROM px JOIN sp USING(ts), bound
-        WHERE px.ts <= bound.complete_until
-        ORDER BY px.ts
-        """,
-        symbol,
-        ws_symbol,
-    )
-    if not rows:
-        return {"available": False, "windows": {}}
-    lag = as_float(rows[0]["lag_seconds"])
-    anchor = rows[-1]["ts"]
-    windows: dict[str, Any] = {}
-    for label, secs in _INTRADAY_WINDOWS:
-        start = anchor - timedelta(seconds=secs)
-        chunk = [r for r in rows if r["ts"] >= start]
-        closes = [as_float(r["close"]) for r in chunk]
-        if len(chunk) < MIN_SLOPE_SESSIONS or not closes[0] or not closes[-1]:
-            windows[label] = {
-                "available": False,
-                "bars": len(chunk),
-                "required": MIN_SLOPE_SESSIONS,
-            }
-            continue
-        cum, running = [], 0.0
-        for r in chunk:
-            running += as_float(r["delta"]) or 0.0
-            cum.append(running)
-        px_change = (closes[-1] / closes[0] - 1) * 100.0
-        px_slope, cvd_slope = _slope_pct(closes), _slope_pct(cum)
-        sigma = _return_stdev_pct(closes)
-        noise = (sigma * math.sqrt(max(len(closes) - 1, 1))) if sigma else 0.0
-        significant = abs(px_change) >= INTRADAY_NOISE_FACTOR * noise
-        state, reading = "sin_divergencia", None
-        if significant and px_slope is not None and cvd_slope is not None:
-            if px_slope > 0 and cvd_slope < 0:
-                state = "bajista"
-                reading = (
-                    "el precio sube mientras el CVD spot acumulado cae: la subida no "
-                    "la sostiene compra spot"
-                )
-            elif px_slope < 0 and cvd_slope > 0:
-                state = "alcista"
-                reading = (
-                    "el precio baja mientras el CVD spot acumulado sube: hay compra "
-                    "spot absorbiendo la caida"
-                )
-        # El lag es fijo (~4 min); en 9m se come media ventana y en 16h es irrelevante.
-        share = (lag / secs) if (lag and secs) else 0.0
-        freshness = "fresh" if share <= 0.1 else ("degraded" if share <= 0.35 else "stale")
-        windows[label] = {
-            "available": True,
-            "bars": len(chunk),
-            "window_seconds": secs,
-            "price_change_pct": round(px_change, 3),
-            "cvd_spot_change_usd": round(cum[-1], 2),
-            "price_slope": round(px_slope, 3) if px_slope is not None else None,
-            "cvd_slope": round(cvd_slope, 3) if cvd_slope is not None else None,
-            "noise_threshold_pct": round(INTRADAY_NOISE_FACTOR * noise, 3),
-            "above_noise": significant,
-            "divergence": state,
-            "reading": reading,
-            "lag_seconds": round(lag, 1) if lag is not None else None,
-            "freshness": freshness,
-        }
-    active = [
-        lab
-        for lab, w in windows.items()
-        if w.get("divergence") in ("alcista", "bajista") and w.get("freshness") != "stale"
-    ]
-    biases = {windows[lab]["divergence"] for lab in active}
-    summary = "sin_divergencia"
-    if len(biases) == 1 and active:
-        summary = f"{biases.pop()}_en_{len(active)}_ventanas"
-    elif active:
-        summary = "mixta"
-    return {
-        "available": True,
-        "bars": len(rows),
-        "anchored_at": anchor.isoformat(),
-        "lag_seconds": round(lag, 1) if lag is not None else None,
-        "windows": windows,
-        "summary": summary,
-        "windows_confirming": len(active),
-        "note": "velas de 1 min; precio de ohlcv (Binance) y CVD spot de "
-        "spot_trades_agg (Binance+Bybit). Anclado al ultimo minuto con ambas series, "
-        "no a now(). freshness compara el lag contra el tamano de la ventana: en 9m "
-        "cuatro minutos de retraso pesan, en 16h no. Para flujo mas fresco que esto "
-        "usa la matriz delta (15s-8h, desde las tablas realtime).",
-        # 'divergence' TAMBIEN DICE 'alcista'/'bajista' PARA UN MARCO, igual que los tres
-        # sesgos del sobre, y no es lo mismo: aqui alcista significa que el precio baja
-        # mientras el CVD sube, o sea una CONTRADICCION entre dos series.
-        "divergence_method": (
-            "signo de la contradiccion entre la pendiente del precio y la del CVD spot "
-            "acumulado en la ventana. 'alcista' = el precio baja mientras el CVD sube"
-        ),
-        "distinct_from": (
-            "NO es un sesgo de tendencia: structure_horizons.<h>.bias, "
-            "trend_matrix.timeframes.<h>.bias y market_structure.layers[].bias miden "
-            "tendencia y pueden apuntar al lado contrario sin que ninguno este mal. "
-            "Glosario en field_disambiguation"
-        ),
-    }
 
 
 async def divergence_scan(
@@ -2269,7 +2094,7 @@ async def divergence_scan(
     ~1.9k tokens y el modelo ya recibe delta_matrix y cvd_matrix para ese horizonte.
     """
     intraday = (
-        await _intraday_divergences(conn, symbol, WS_SYMBOL_MAP[symbol])
+        await intraday_divergences(conn, symbol, WS_SYMBOL_MAP[symbol])
         if include_intraday
         else {"available": False, "windows": {}, "omitted": "perfil sin bloque intradia"}
     )
@@ -2323,8 +2148,8 @@ async def divergence_scan(
             for value in cvd_tail:
                 running += value
                 cvd_cumulative.append(running)
-            px_signal = _slope_pct(price_tail[-size:])
-            cvd_signal = _slope_pct(cvd_cumulative)
+            px_signal = slope_pct(price_tail[-size:])
+            cvd_signal = slope_pct(cvd_cumulative)
             method = "pendiente"
         else:
             # Con 1-3 sesiones no hay regresion posible: se compara extremo contra extremo,

@@ -17,6 +17,7 @@ from app.daily_agg import (
 )
 from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbeat_failures
 from app.direccion import con_motivo_del_nivel
+from app.divergencias import INTRADAY_WINDOWS
 from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
@@ -35,7 +36,6 @@ from app.metrics import (
 from app.scalp_logic import (
     _ALERT_HORIZONS,
     _DIVERGENCE_WINDOWS,
-    _INTRADAY_WINDOWS,
     _MS_LAYER_HORIZONS,
     _PF_HORIZONS,
     _TREND_TF,
@@ -99,7 +99,7 @@ def field_disambiguation() -> dict[str, Any]:
         alert_horizons=tuple(label for label, _u, _g in _ALERT_HORIZONS),
         trend_timeframes=tuple(label for label, _u, _k in _TREND_TF),
         layer_horizons=tuple(_MS_LAYER_HORIZONS.values()),
-        intraday_divergence_windows=tuple(label for label, _s in _INTRADAY_WINDOWS),
+        intraday_divergence_windows=tuple(label for label, _s in INTRADAY_WINDOWS),
         session_divergence_windows=tuple(label for label, _s in _DIVERGENCE_WINDOWS),
         passive_horizons=tuple(label for label, _s in _PF_HORIZONS),
     )

@@ -181,7 +181,6 @@ app/scalp_logic.py	_flow_windows	coalesce(sum(p.agg_minutes), 0)	1	0 es verdad	s
 app/scalp_logic.py	_flow_windows	coalesce(sum(p.agg_unknown), 0)	1	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	coalesce(sum(p.rows), 0)	4	0 es verdad	suma de lo que hay: cobertura
 app/scalp_logic.py	_flow_windows	item.get('source_rows') or 0	1	0 es verdad	suma de lo que hay: cobertura
-app/scalp_logic.py	_intraday_divergences	as_float(r['delta']) or 0.0	1	por revisar	minuto sin delta suma 0 al CVD
 app/scalp_logic.py	_realtime_flow	as_float(item.get('end_gap_seconds')) or 0.0	1	por revisar	hueco que no es numero = 0 s
 app/scalp_logic.py	_realtime_flow	item.get('source_rows') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	baseline_band	baseline.get('mad') or 0.0	1	por revisar	MAD ausente = 0; acaba en robust_z None
