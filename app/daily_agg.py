@@ -1043,6 +1043,9 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection, dias: tuple[date,
     El coste es un GROUP BY sobre lo que quepa en la retencion: con 90 dias son ~78 k filas
     y 540 de salida. Es mas barato que ohlcv 'daily', que ya se guarda para siempre.
 
+    SOLO CUENTAN LAS MARCAS EN PUNTO de la rejilla de 5 min (REV4-N4). Una muestra a las 23:56 ni cuenta ni cierra: contada,
+    tapaba la que faltaba a mediodia, el dia decia 288 de 288 y la reposicion no lo tocaba por estar entero.
+
     EL DIA EN CURSO NO SE ESCRIBE. Un dia abierto tiene un oi_close que todavia va a
     cambiar, y una fila que se reescribe sola no es un resumen: es una copia con retraso.
 
@@ -1075,7 +1078,7 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection, dias: tuple[date,
               $2,
               now()
             FROM {tabla}
-            WHERE interval='5min'
+            WHERE interval='5min' AND ts = date_bin('5 minutes', ts, 'epoch')
               AND (ts AT TIME ZONE 'UTC')::date < (now() AT TIME ZONE 'UTC')::date{solo}
             GROUP BY 1,2
             ON CONFLICT (symbol,source,day) DO UPDATE SET
