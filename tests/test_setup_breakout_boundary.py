@@ -4,7 +4,7 @@ publica la zona y los observables ya calculados sin tocar su logica.
 
 - ruptura LONG  -> frontera = resistance.high
 - ruptura SHORT -> frontera = support.low
-- superar zone_center pero seguir dentro de la zona deja "cierre mas alla" en PENDIENTE.
+- superar zone_center pero seguir dentro de la zona deja "precio mas alla" en PENDIENTE.
 """
 
 from __future__ import annotations
@@ -15,12 +15,12 @@ from app.setups import build_setup_context, evaluate_setup
 TF = 900  # 15 m en segundos
 
 
-def _estado_cierre(setup_out: dict) -> str:
-    """Estado del requisito critico 'cierre mas alla de la barrera'."""
+def _estado_cierre(setup_out: dict) -> str:  # SEN-1: se llamaba «cierre» y mira el ultimo precio
+    """Estado del requisito critico 'precio mas alla de la barrera'."""
     for r in setup_out["requisitos"]:
-        if r["requisito"] == "cierre mas alla de la barrera":
+        if r["requisito"] == "precio mas alla de la barrera":
             return r["estado"]
-    raise AssertionError("el requisito 'cierre mas alla de la barrera' no existe")
+    raise AssertionError("el requisito 'precio mas alla de la barrera' no existe")
 
 
 # ---------------- 1. la frontera es high/low, no el centro ----------------

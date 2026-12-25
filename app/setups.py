@@ -379,7 +379,7 @@ def _beyond(price: float | None, level: float | None, signo: int) -> bool | None
 
 
 def _eval_ruptura(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
-    """Ruptura. CRITICOS: la barrera, el cierre al otro lado, la ACEPTACION y no volver
+    """Ruptura. CRITICOS: la barrera, el precio al otro lado, la ACEPTACION y no volver
     dentro. Sin aceptacion medida no hay ruptura confirmada: "precio por encima de la
     resistencia + delta positivo" describe un toque, no una ruptura sostenida."""
     price = ctx.get("price")
@@ -394,12 +394,12 @@ def _eval_ruptura(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
             nivel=CRITICAL,
         ),
         _req(
-            "cierre mas alla de la barrera",
+            "precio mas alla de la barrera",  # decia «cierre», y es el ultimo precio: el cierre lo cuenta la aceptacion
             NO_EVALUABLE if mas_alla is None else (CUMPLE if mas_alla else PENDIENTE),
             (
                 "sin precio o sin frontera de ruptura"
                 if mas_alla is None
-                else f"precio {price} respecto de frontera {level}"
+                else f"ultimo precio {price}, no un cierre de vela, respecto de frontera {level}"
             ),
             nivel=CRITICAL,
         ),
@@ -1266,7 +1266,7 @@ def build_setup_context(
     else:
         zona = resistencia if direction == "long" else (soporte if direction == "short" else {})
     boundary, _ = _breakout_frontier(setup, signo, zona) if zona else (None, 0)
-    # `barrier_level` es el CENTRO para el chequeo blando de "cierre mas alla" de la ruptura; en
+    # `barrier_level` es el CENTRO para el chequeo blando de "precio mas alla" de la ruptura; en
     # el rechazo es la frontera de aceptacion, la que lo invalida (dz4 N2). La frontera de
     # ruptura real es `breakout_boundary`, publicada aparte (spec 1.1).
     nivel = boundary if setup == "rechazo" else zona.get("center")
