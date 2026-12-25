@@ -85,7 +85,8 @@ LIQUIDATION_COVERAGE_VERSION = 1
 # como lectura medida. v6 (2026-12-24) son tres reglas nuevas en una etiqueta, porque ninguna habia llegado a produccion. Dos de PAN-1:
 # la estructura de 1d y 3d sale de barras de sesiones con su maximo y su minimo, y la que el cierre ya rompio no vota; y el funding vota
 # SHORT solo por encima de la tasa base. Una de PAN-2: el montaje guardado (setup_id, setup_state, setup_confidence) juzga el cambio de
-# interes abierto de 24 h en MONEDAS, sin el precio. Ninguna fila anterior se recalcula ni se re-etiqueta.
+# interes abierto de 24 h en MONEDAS, sin el precio. Y de TAB-1: la racha y la pendiente se cortan en la fecha que no esta, un dato ausente
+# no es una condicion que no se cumple, y una meseta es un giro. Ninguna fila anterior se recalcula ni se re-etiqueta.
 # AL SUBIRLA OTRA VEZ: la lista Y la pareja con el regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check
 # (sql/schema.sql); con la lista sola la base rechaza la fila y el ciclo diario se para. v6 NO esta en ninguna de las dos
 # (ni PAN-1 ni PAN-2 tocaban el esquema): la base la acepta, sin comprobar su regimen, que lo elige persist_verdicts (PAN1-N1, PAN2-N2).
