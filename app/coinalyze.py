@@ -202,7 +202,9 @@ class CoinalyzeClient:
             await self._limiter.acquire(len(symbols))
             try:
                 response = await self._client.get(f"/{endpoint}", params=params)
-            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+            # OJO3-06: todo fallo del transporte, y no solo el plazo y la red: un servidor que corta la conexion sin contestar, o a
+            # medio cuerpo, da RemoteProtocolError, que no es ninguno de los dos.
+            except httpx.TransportError as exc:
                 if attempt == 5:
                     raise CoinalyzeError(f"Network failure calling {endpoint}: {exc}") from exc
                 await asyncio.sleep(delay)
