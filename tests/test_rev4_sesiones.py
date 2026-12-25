@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 import ses1_mercado as m
@@ -267,4 +267,59 @@ def test_n1_deshacer_un_lote_de_contado_devuelve_la_cuenta_o_su_ausencia(tmp_pat
                               "minutos": [[*k, None, hay[k]] for k in claves]})
             assert await SR.deshace(c, lote, escribe=True, retencion=365) == (INI.date(), 1, 3)
             assert (await SR._lee_sesiones(c, [clave]))[clave] == antes | {"inst_2v_minutes": None}
+    corre(caso)
+
+
+# ------------------------------------------------------------------------------------------------- 2 · el cierre, dentro de su recorrido
+async def velas(c, desde: int, hasta: int, cierre: float = 100.0, alto: float = 110.0, bajo: float = 90.0) -> None:
+    await c.executemany(
+        "INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx) VALUES($1,$2,'1min',100,$3,$4,$5,2,1,10,5)",
+        [(INI + i * MIN, BTC, alto, bajo, cierre) for i in range(desde, hasta)])
+
+
+async def interes(c, desde: int, hasta: int, valor: float = 100.0, alto: float = 110.0, bajo: float = 90.0, corrida: int = 0) -> None:
+    await c.executemany("INSERT INTO open_interest(ts,symbol,interval,oi_open,oi_high,oi_low,oi_close) VALUES($1,$2,'5min',100,$3,$4,$5)",
+                        [(INI + timedelta(seconds=300 * i + corrida), BTC, alto, bajo, valor) for i in range(desde, hasta)])
+
+
+@pytest.mark.parametrize("quita", [0, 1, 2, 10])
+@pytest.mark.parametrize(("ultima", "queda"), [
+    ((111.0, 112.0, 95.0), (112.0, 90.0)), ((89.0, 105.0, 88.0), (110.0, 88.0)), ((110.0, 110.0, 90.0), (110.0, 90.0)),
+    ((110.5, 110.5, 100.0), (110.5, 90.0))])
+def test_n2_un_cierre_que_llega_tarde_ensancha_el_recorrido_guardado(quita, ultima, queda):
+    """`quita` minutos (y barras de OI) se fueron por el principio antes de que llegara el ultimo: con 1, las mismas filas; con mas, menos."""
+    cierre, alto, bajo = ultima
+
+    async def caso():
+        async with mercado(*TABLAS) as c:
+            await velas(c, 0, 1439)
+            await interes(c, 0, 287)
+            await calcula(c)
+            await c.execute("DELETE FROM ohlcv WHERE ts < $1", INI + quita * MIN)
+            await c.execute("DELETE FROM open_interest WHERE ts < $1", INI + 5 * quita * MIN)
+            await velas(c, 1439, 1440, cierre, alto, bajo)
+            await interes(c, 287, 288, cierre, alto, bajo)
+            for _ in range(2):
+                await calcula(c)
+                f = await fila(c)
+                assert (f["price_high"], f["price_low"], f["price_close"], f["price_open"]) == (*queda, cierre, 100.0)
+                assert (f["oi_high"], f["oi_low"], f["oi_close"], f["oi_open"]) == (*queda, cierre, 100.0)
+                assert (f["futures_ohlcv_minutes"], f["oi_5m_samples"]) == (1440 - (quita > 0), 288 - (quita > 0))
+    corre(caso)
+
+
+def test_n2_con_el_mismo_cierre_y_menos_filas_no_se_mueve_nada():
+    """Lo guardado manda: una vela de en medio que cambio no toca el recorrido de una fila que se hizo con mas."""
+    async def caso():
+        async with mercado(*TABLAS) as c:
+            await velas(c, 0, 1440)
+            await interes(c, 0, 288)
+            await calcula(c)
+            antes = sin_reloj(await fila(c))
+            await c.execute("DELETE FROM ohlcv WHERE ts = $1", INI)
+            await c.execute("DELETE FROM open_interest WHERE ts = $1", INI)
+            await c.execute("UPDATE ohlcv SET high = 500, low = 1 WHERE ts = $1", INI + 5 * MIN)
+            await c.execute("UPDATE open_interest SET oi_high = 500, oi_low = 1 WHERE ts = $1", INI + 5 * MIN)
+            await calcula(c)
+            assert sin_reloj(await fila(c)) == antes
     corre(caso)

@@ -416,7 +416,9 @@ async def compute_session(
           -- MENOS filas que las guardadas manda lo guardado; con las mismas (un minuto corregido)
           -- o mas, lo nuevo. Una cuenta guardada NULL (solo cabe en legacy) vale 0.
           -- Los dos cierres (price_close, oi_close) quedan fuera: la purga borra por el principio
-          -- y su fila es la ultima; ademas price_close tiene que seguir a la vela del cierre firme.
+          -- y su fila es la ultima; ademas price_close tiene que seguir a la vela del cierre firme. REV4-N2: si el cierre
+          -- que entra con menos filas es otro, el maximo y el minimo guardados se ensanchan con los de ahora: sin eso el
+          -- cierre podia quedar fuera del recorrido de su propia sesion. GREATEST y LEAST no cuentan los NULL.
           cvd_spot_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.spot_2v_minutes<daily_session_agg.spot_2v_minutes
             THEN COALESCE(daily_session_agg.cvd_spot_usd,EXCLUDED.cvd_spot_usd)
@@ -477,13 +479,15 @@ async def compute_session(
             ELSE EXCLUDED.volume_usd END,
           price_high=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
-            THEN COALESCE(daily_session_agg.price_high,EXCLUDED.price_high)
+            THEN GREATEST(COALESCE(daily_session_agg.price_high,EXCLUDED.price_high),
+              CASE WHEN EXCLUDED.price_close IS DISTINCT FROM daily_session_agg.price_close THEN EXCLUDED.price_high END)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.price_high,daily_session_agg.price_high)
             ELSE EXCLUDED.price_high END,
           price_low=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
-            THEN COALESCE(daily_session_agg.price_low,EXCLUDED.price_low)
+            THEN LEAST(COALESCE(daily_session_agg.price_low,EXCLUDED.price_low),
+              CASE WHEN EXCLUDED.price_close IS DISTINCT FROM daily_session_agg.price_close THEN EXCLUDED.price_low END)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.price_low,daily_session_agg.price_low)
             ELSE EXCLUDED.price_low END,
@@ -498,13 +502,15 @@ async def compute_session(
             THEN daily_session_agg.short_liq_usd ELSE EXCLUDED.short_liq_usd END,
           oi_high=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.oi_5m_samples<daily_session_agg.oi_5m_samples
-            THEN COALESCE(daily_session_agg.oi_high,EXCLUDED.oi_high)
+            THEN GREATEST(COALESCE(daily_session_agg.oi_high,EXCLUDED.oi_high),
+              CASE WHEN EXCLUDED.oi_close IS DISTINCT FROM daily_session_agg.oi_close THEN EXCLUDED.oi_high END)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.oi_high,daily_session_agg.oi_high)
             ELSE EXCLUDED.oi_high END,
           oi_low=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.oi_5m_samples<daily_session_agg.oi_5m_samples
-            THEN COALESCE(daily_session_agg.oi_low,EXCLUDED.oi_low)
+            THEN LEAST(COALESCE(daily_session_agg.oi_low,EXCLUDED.oi_low),
+              CASE WHEN EXCLUDED.oi_close IS DISTINCT FROM daily_session_agg.oi_close THEN EXCLUDED.oi_low END)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.oi_low,daily_session_agg.oi_low)
             ELSE EXCLUDED.oi_low END,
