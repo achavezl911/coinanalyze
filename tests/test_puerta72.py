@@ -1746,10 +1746,10 @@ def test_lg2rc_n2_un_fichero_apartado_antes_de_lo_que_se_pide_no_quita_nada(corr
             assert d["sin_leer"] == [f"{fuente}: {queja}"[:len(fuente) + 122]]
 
 
-@pytest.mark.parametrize("hace", [p72.REINTENTO_S + 60, 5 * 86400, p72.VUELTA_S - 60])
+@pytest.mark.parametrize("hace", [p72.REINTENTO_S + 60, p72.ORDEN_S])
 def test_lg2rc_n2_lo_que_queda_es_la_condicion_4_y_no_se_puede_contestar(corre, banco, texto, hace):
-    """Un corte de luz antes de la ventana, visto por TODAS las lecturas a la vez: las demas condiciones contestan. Las unidades se
-    miran 35 dias atras, y ahi falta de verdad: «no se puede contestar», nunca cero reinicios."""
+    """Un corte de luz justo antes de la ventana, visto por TODAS las lecturas a la vez: las demas condiciones contestan. De las unidades
+    faltan los minutos que dicen si un arranque fue ordenado. Con uno mas viejo la puerta contesta (CAB-2, tests/test_cab2_journal.py)."""
     for fuente in p72.FUENTES:
         if fuente.startswith(("alcance_", "diario_")):
             banco.cambia[CASOS[fuente][0]] = lambda t: t.replace(NADA + "\n", "") + (NADA + "\n" if NADA in t else "") + _apartado(A - hace) + "\n"
