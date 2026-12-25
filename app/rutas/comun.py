@@ -19,6 +19,7 @@ from app.config import SIMBOLO_POR_NOMBRE, SUPPORTED_SYMBOLS, activo_pedido, get
 from app.daily_agg import liquidaciones_que_faltan
 from app.data_gaps import GapRequirement, blocking_requirement_keys
 from app.interpretation import daily_flow_read, motivo_sin_racha, racha_diaria
+from app.metrics import sesiones_con_hueco
 from app.scalp_logic import as_float
 from app.signal_replay import con_la_regla_vigente, regla_vigente
 
@@ -231,20 +232,25 @@ async def daily_data(
 
     `enmascara` anula en las filas lo que un hueco declarado invalida, y corre ANTES de concluir: la racha, la lectura
     rapida y las dos clasificaciones de la fila salen de la fila ya enmascarada, nunca de una cifra que la misma
-    respuesta calla.
+    respuesta calla. Los percentiles tampoco: ordenan solo las sesiones que se sirven, tambien las de fuera de `days`, asi
+    que las que calla un hueco no entran en el orden (REV-3), con o sin `enmascara`: quien enmascara despues lee los mismos.
     """
+    historia = await conn.fetch(
+        "SELECT session_date FROM daily_session_agg WHERE symbol=$1 AND ($2::date IS NULL OR session_date <= $2)",
+        symbol, through_session_date)
+    calladas = await sesiones_con_hueco(conn, symbol, [h["session_date"] for h in historia])
     rows = await conn.fetch(
         """
         WITH spot_hist AS (
           SELECT session_date, percent_rank() OVER (ORDER BY cvd_spot_usd) * 100 AS pct_spot
           FROM daily_session_agg
           WHERE symbol=$1 AND cvd_spot_usd IS NOT NULL
-            AND ($3::date IS NULL OR session_date <= $3)
+            AND ($3::date IS NULL OR session_date <= $3) AND session_date <> ALL($4::date[])
         ), diff_hist AS (
           SELECT session_date, percent_rank() OVER (ORDER BY cvd_diff_usd) * 100 AS pct_diff
           FROM daily_session_agg
           WHERE symbol=$1 AND cvd_diff_usd IS NOT NULL
-            AND ($3::date IS NULL OR session_date <= $3)
+            AND ($3::date IS NULL OR session_date <= $3) AND session_date <> ALL($4::date[] || $5::date[])
         ), selected AS (
           SELECT * FROM daily_session_agg
           WHERE symbol=$1 AND ($3::date IS NULL OR session_date <= $3)
@@ -279,6 +285,7 @@ async def daily_data(
                       PARTITION BY s.spot_gap_group ORDER BY s.session_date) END AS cumulative_spot,
                round(dh.pct_diff::numeric,0)::float8 AS cvd_diff_percentile,
                round(sh.pct_spot::numeric,0)::float8 AS cvd_spot_percentile,
+               sh.pct_spot AS cvd_spot_rank,
                CASE
                  WHEN s.cvd_spot_usd IS NULL OR s.cvd_fut_usd IS NULL THEN 'sin_dato'
                  WHEN s.cvd_spot_usd = 0 OR s.cvd_fut_usd = 0 THEN 'neutral'
@@ -306,7 +313,7 @@ async def daily_data(
         LEFT JOIN diff_hist dh USING (session_date)
         ORDER BY s.session_date
         """,
-        symbol, days, through_session_date,
+        symbol, days, through_session_date, calladas["spot_trades"], calladas["ohlcv_1min"],
     )
     values = records(rows)
     if enmascara is not None:
@@ -318,6 +325,9 @@ async def daily_data(
     # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana (LR5-N3).
     measured = bool(values) and as_float(values[-1].get("cvd_spot_usd")) is not None
     streak = racha_diaria(values) if measured else None
+    quick_read = daily_flow_read(values)
+    for row in values:  # el rango sin redondear es para decidir el cuartil; se sirve el redondeado
+        row.pop("cvd_spot_rank", None)
     return {
         "symbol": symbol,
         "streak": streak,
@@ -331,7 +341,7 @@ async def daily_data(
         ),
         "temporal_semantics": "mutable_current_projection",
         "knowledge_time_replay": False,
-        "quick_read": daily_flow_read(values),
+        "quick_read": quick_read,
         "sources": DAILY_SOURCES,
         "coverage_note": (
             "session_coverage_version=NULL significa legacy/unverified. En v1/v2 cada pata se publica "

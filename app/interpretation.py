@@ -318,6 +318,12 @@ def notas_de_lo_callado(
     return notes
 
 
+def _rango_spot(row: dict[str, Any], default: float = math.nan) -> float:
+    """El rango con el que se decide el cuartil: sin redondear si la fila lo trae (REV-3). Un 74,5 se sirve como 75 y no esta en el
+    cuartil de arriba."""
+    return number(row.get("cvd_spot_rank", row.get("cvd_spot_percentile")), default)
+
+
 def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Resume la última sesión cerrada sin convertir CVD en inventario no observable.
 
@@ -341,8 +347,8 @@ def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
             "reason": "La última sesión no tiene CVD spot, futuros, precio y percentil completos.",
         }
 
-    strong_buy = spot > 0 and percentile >= 75
-    strong_sell = spot < 0 and percentile <= 25
+    strong_buy = spot > 0 and _rango_spot(latest) >= 75
+    strong_sell = spot < 0 and _rango_spot(latest) <= 25
     both_buy = spot > 0 and futures > 0
     both_sell = spot < 0 and futures < 0
     prior_defense = next(
@@ -350,7 +356,7 @@ def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
             row
             for row in reversed(rows[-4:-1])
             if row.get("price_response") == "venta_sin_caida"
-            and number(row.get("cvd_spot_percentile"), 50.0) <= 25
+            and _rango_spot(row, 50.0) <= 25
         ),
         None,
     )

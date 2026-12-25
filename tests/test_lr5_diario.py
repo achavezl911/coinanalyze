@@ -130,11 +130,11 @@ async def test_un_hueco_viejo_no_deja_la_pendiente_en_cero(leidas, lector) -> No
 
 
 @pytest.mark.parametrize("lector", ["setup"])
-async def test_una_consulta_de_huecos_y_ninguna_sin_sesiones(leidas, lector) -> None:
+async def test_dos_consultas_de_huecos_y_ninguna_sin_sesiones(leidas, lector) -> None:
     async with l35.base() as c:
         cuenta = Cuenta(c)
         await LECTORES[lector](cuenta)
         assert cuenta.vistas == []
         await l35.siembra(c)
         await LECTORES[lector](cuenta)
-        assert len(cuenta.vistas) == 1
+        assert len(cuenta.vistas) == 2  # la de las filas y la de los percentiles, de toda la historia (REV-3)
