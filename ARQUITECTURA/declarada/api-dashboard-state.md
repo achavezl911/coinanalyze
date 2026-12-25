@@ -146,7 +146,8 @@ no señal.
    que **siguen vivas** un minuto despues—, **`supervivencia_n`** —sobre cuantas corre— y
    **`supervivencia_definicion`**. *Sigue viva* = el minuto siguiente es periodico, **es
    accionable** y tiene **la MISMA direccion**; las tres condiciones, porque un minuto
-   accionable del lado contrario no es la misma señal. Medido el 2026-09-06 sobre 30 dias:
+   accionable del lado contrario no es la misma señal. Un minuto siguiente que nadie escribio no dice si seguia viva: sale
+   de la cuenta y no cuenta como muerta (SEN-1). Medido el 2026-09-06, cuando aun contaba como muerta, sobre 30 dias:
    **BTC 37.1 % (13 899 señales) · ETH 37.2 % (14 186) · SOL 46.0 % (10 434)**.
 
    *Y lo que la tarjeta NO dice aunque sea la lectura natural:* que «la señal se publica
@@ -160,7 +161,11 @@ no señal.
    negativas**. Una tasa base medida en el mejor 5 % de dos anos tiene que decir que lo es.
    Por eso `alcance` es un objeto y no una frase: una nota al pie se puede recortar al
    pintarla, un campo no.
-4. **Cero bloques no es una ventaja de cero.** Sin muestra, `available: false` con su
+4. **Una sola regla: la que hoy se escribe (SEN-1).** Cada version de la señal es otra regla, y la ventana de 30 dias que
+   sigue a un cambio lleva las dos. La ventaja, la supervivencia y la persistencia salen solo de las filas de la regla en
+   vigor; `lectura` (o `motivo`) la nombra y dice desde cuando, y `ventana_pedida_desde` empieza con ella. Con menos de 30
+   bloques, `available: false`, `lectura_codigo: "pocos_casos"` y el motivo con su n. No se rellena con la regla anterior.
+5. **Cero bloques no es una ventaja de cero.** Sin muestra, `available: false` con su
    `motivo`. Es la misma regla de tres estados del arnes, aplicada a un payload.
 
 *Que significa no cumplirlo:* que la cifra publicada difiera de la que sale de
