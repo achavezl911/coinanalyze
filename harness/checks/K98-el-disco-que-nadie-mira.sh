@@ -202,7 +202,17 @@ esac
 nomed="$nomed · los dos contenedores NO comparten almacen -140 cuelga de LVM y 143 de un"
 nomed="$nomed fichero-, y si comparten sustrato fisico desde aqui no se puede saber"
 
+# EL MINIMO QUE NO DEPENDE DE NADA (CTL1 F10): un disco lleno es justo el que no deja respaldo con el que medir su suelo. 1 GiB: un
+# segmento de WAL son 16 MB y con menos de esto Postgres se para. No sustituye al suelo medido, que es mayor.
+MINIMO=${K98_MINIMO:-1073741824}
+
 # ── EL VEREDICTO · solo se condena lo que se sabe defender ──────────────────────────────────
+if [ "$A1" -lt "$MINIMO" ]; then
+  fallos="$fallos; 143 / tiene $(g "$A1") libres, por debajo del minimo de $(g "$MINIMO")"
+fi
+if [ -n "$T2" ] && [ "$A2" -lt "$MINIMO" ]; then
+  fallos="$fallos; 140 / tiene $(g "$A2") libres, por debajo del minimo de $(g "$MINIMO")"
+fi
 if [ -n "$SUELO1" ] && [ "$A1" -lt "$SUELO1" ]; then
   fallos="$fallos; 143 / tiene $(g "$A1") libres y el suelo medido son $(g "$SUELO1")"
   fallos="$fallos -lo que el laboratorio tiene que poder escribir para reconstruir su espejo-"
@@ -228,9 +238,12 @@ if [ -z "$T2" ]; then
     "$pisos" "$SUELOS" "$nomed" "$AHORA"
   exit 2
 fi
-if [ -z "$SUELO1" ] && [ -z "$SUELO2" ]; then
-  printf 'NO MEDIDO: se leyeron los pisos pero NO se pudo medir ningun suelo, asi que no hay con que juzgarlos · %s · NO MEDIBLES%s · %s\n' \
-    "$pisos" "$nomed" "$AHORA"
+if [ -z "$SUELO1" ] || [ -z "$SUELO2" ]; then
+  sin="143 y 140"
+  [ -n "$SUELO1" ] && sin=140
+  [ -n "$SUELO2" ] && sin=143
+  printf 'NO MEDIDO: se leyeron los pisos pero NO se pudo medir el suelo de %s, asi que no hay con que juzgarlo · %s · %s · NO MEDIBLES%s · %s\n' \
+    "$sin" "$pisos" "$SUELOS" "$nomed" "$AHORA"
   exit 2
 fi
 printf 'los pisos medibles estan por encima de su suelo · %s · %s · NO MEDIBLES%s · %s\n' \
