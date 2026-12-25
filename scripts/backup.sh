@@ -120,6 +120,12 @@ done
   echo "Falta la llave de respaldo: $BACKUP_KEY_FILE" >&2
   exit 1
 }
+# CAB-2 (N26): openssl toma como llave la PRIMERA linea. Vacia, cifraria con una llave que cualquiera tiene.
+llave_vale() { head -n 1 -- "$1" | LC_ALL=C grep -q '[^[:space:]]'; }
+llave_vale "$BACKUP_KEY_FILE" || {
+  echo "La primera linea de la llave de respaldo esta vacia, y es la que se usa: $BACKUP_KEY_FILE. No se hace ningun respaldo." >&2
+  exit 1
+}
 
 mkdir -p "$BACKUP_DIR"
 # Antes de empezar se podan SOLO los pre-despliegue: si solo se podara al final, un respaldo que
