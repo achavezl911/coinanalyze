@@ -110,13 +110,13 @@ def cifras(ahora: int) -> dict:
     ev = [{"veredicto": v, "acierto": {"true": True, "false": False}.get(a), "pnl_usd": float(p) if p else None} for v, a, p in sql(
         f"SELECT DISTINCT ON (posicion) veredicto, coalesce(acierto::text, ''), coalesce(pnl_usd::text, '') FROM bot_evaluacion"
         f" WHERE tipo = 'cierre' AND posicion IN (SELECT posicion FROM bot_evaluacion WHERE tipo = 'cierre'"
-        f" AND detalle->'correccion' IS NULL AND ts >= {t(desde)}) ORDER BY posicion, ts DESC")]  # (la ultima cifra: remate 8)
-    ops = [{"pnl_usd": float(p) if p else None} for (p,) in sql(f"SELECT coalesce(pnl_usd::text, '') FROM bot_operacion WHERE cerrada >= {t(desde)}")]
+        f" AND detalle->'correccion' IS NULL AND ts >= {t(desde)} AND ts < {t(hasta)}) ORDER BY posicion, ts DESC")]  # (la ultima cifra: remate 8)
+    ops = [{"pnl_usd": float(p) if p else None} for (p,) in sql(f"SELECT coalesce(pnl_usd::text, '') FROM bot_operacion WHERE cerrada >= {t(desde)} AND cerrada < {t(hasta)}")]
     ll = [{"dia": d, "coste_usd": float(c), "tope_usd": float(tp)} for d, c, tp in sql(
-        f"SELECT (ts AT TIME ZONE 'UTC')::date, coste_usd, tope_usd FROM bot_llamada WHERE ts >= {t(desde)}")]
-    partes = [d for (d,) in sql(f"SELECT DISTINCT (ts AT TIME ZONE 'UTC')::date FROM bot_evento WHERE tipo = 'parte' AND ts >= {t(desde)}")]
+        f"SELECT (ts AT TIME ZONE 'UTC')::date, coste_usd, tope_usd FROM bot_llamada WHERE ts >= {t(desde)} AND ts < {t(hasta)}")]
+    partes = [d for (d,) in sql(f"SELECT DISTINCT (ts AT TIME ZONE 'UTC')::date FROM bot_evento WHERE tipo = 'parte' AND ts >= {t(desde)} AND ts < {t(hasta)}")]
     r = calidad.resumen(alertas, velas, ev, ops, ll, partes, desde, hasta)
-    r["avisos_del_interruptor"] = int(sql(f"SELECT count(*) FROM bot_evento WHERE tipo = 'vigia' AND ts >= {t(desde)}")[0][0])
+    r["avisos_del_interruptor"] = int(sql(f"SELECT count(*) FROM bot_evento WHERE tipo = 'vigia' AND ts >= {t(desde)} AND ts < {t(hasta)}")[0][0])
     return r
 
 
