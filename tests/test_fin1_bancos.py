@@ -102,3 +102,44 @@ def test_el_control_de_k122_pasa():
         pytest.fail("el clon no trae fdab736: el control no puede plantar los bancos de entonces")
     r = subprocess.run(["bash", str(CHECKS / "K122-control.bash")], capture_output=True, text=True, env={**os.environ, "K122_PY": sys.executable})
     assert r.returncode == 0 and "K122-control: 9 de 9" in r.stdout, r.stdout[-1500:]
+
+
+def test_el_banco_del_libro_sigue_al_esquema_y_su_siembra_entra(base):
+    """K111-banco.py aun escribe sus dos tablas a mano: con las columnas del esquema, y la ruta del libro contesta con ellas. Encima, `acerca` y
+    `siembra libro` de K120, que crea lo que a esa base le falta."""
+    import asyncio
+
+    import asyncpg
+
+    from app import libro_lectura
+
+    b, k = modulo("K111-banco"), modulo("K122-esquema")
+    columnas = "SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name IN ('libro_foto', 'orderflow_paso') ORDER BY 1, 2"
+    dsn = f"postgresql:///{base}?host={SOCKET}"
+    assert psql(base, "-q", "-c", k.ddl(("orderflow_paso", "libro_foto"))).returncode == 0
+    del_esquema = psql(base, "-At", "-c", columnas).stdout
+    assert psql(base, "-q", "-c", "DROP TABLE libro_foto, orderflow_paso").returncode == 0
+    assert b.carga(dsn) == 0
+    assert psql(base, "-At", "-c", columnas).stdout == del_esquema != ""
+
+    def k120(*args):  # en una sesion con hora de verano, que es donde «days» no son 24 h
+        r = subprocess.run([sys.executable, str(CHECKS / "K120-banco.py"), *args], capture_output=True, text=True, env={**os.environ, "PGTZ": "America/Chicago"})
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+
+    hasta = k120("acerca", dsn, "2026-10-18T04:00:00Z")
+    k120("siembra", dsn, hasta, "libro")
+
+    async def lee():
+        conn = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
+        try:
+            fin = datetime.fromisoformat(hasta.replace("Z", "+00:00"))
+            return await libro_lectura.fotos(conn, symbol="BTC", desde=f"{fin - timedelta(minutes=30):%Y-%m-%dT%H:%M:%SZ}", hasta=hasta, venues=None, paso=None, cada=None)
+        finally:
+            await conn.close()
+
+    assert asyncio.run(lee())["fotos"]
+    fin = datetime.fromisoformat(hasta.replace("Z", "+00:00"))
+    estado, d = modulo("K112-banco")._sirve_ruta(dsn, "/api/orderflow/indicadores", {
+        "symbol": "BTC", "desde": f"{fin - timedelta(hours=1):%Y-%m-%dT%H:%M:%SZ}", "hasta": hasta, "marco": "5m"})
+    assert estado == 200 and d["sueltas"]["eventos"], "K120-banco libro sirve los indicadores sobre esta misma base"
