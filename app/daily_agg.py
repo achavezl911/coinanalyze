@@ -197,6 +197,8 @@ spot AS (
 ),
 {_institucional("$2", "$3", "$4")},
 oi AS (
+  -- REV4-N5: el OI y el funding, solo con las marcas en punto de su rejilla de 5 min. Una muestra a 12:01 no es la de las 12:00 ni la de
+  -- las 12:05: contada, tapaba a una que faltaba y daba por cubierta una sesion que no llegaba al 95 %.
   SELECT
     (array_agg(oi_open ORDER BY ts ASC))[1] AS oi_open,
     (array_agg(oi_close ORDER BY ts DESC))[1] AS oi_close,
@@ -204,7 +206,7 @@ oi AS (
     MIN(oi_low) AS oi_low,
     COUNT(*)::int AS samples
   FROM open_interest
-  WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4
+  WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4 AND ts = date_bin('5 minutes', ts, 'epoch')
 ),
 liq AS (
   -- Feed de eventos: no hay COALESCE. Cero no se deduce de ausencia de eventos persistidos.
@@ -215,7 +217,7 @@ liq AS (
 fr AS (
   SELECT AVG(fr_close) AS fr_avg, COUNT(*)::int AS samples
   FROM funding_rate
-  WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4
+  WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4 AND ts = date_bin('5 minutes', ts, 'epoch')
 )
 SELECT fut.cvd_fut, fut.price_open, fut.price_close, fut.samples,
        fut.price_high, fut.price_low, fut.volume_usd, fut.tx_count,
