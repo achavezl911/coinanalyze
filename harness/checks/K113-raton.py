@@ -746,7 +746,7 @@ async def juzga_footprint(v: Vista, c: dict, e: dict, K109, K112, J: Juez, pref:
     if os.environ.get("K113_MIDE_CARRIL"):
         with open(os.environ["K113_MIDE_CARRIL"], "a", encoding="utf-8") as fh:
             fh.write(f"{pref}\tgrandes {sum(map(len, grandes.values()))}\tfilas con carril {mide[0]}\tcambian {mide[1]}\n")
-    return {"velas": velas, "n_textos": n_textos, "g": g}
+    return {"velas": velas, "n_textos": n_textos, "g": g, "refs": rses if ref_modo == "sesion" else None}
 
 
 def cvd_partidas(velas: list, ses: tuple, arranques: dict, m: int) -> dict:
@@ -1424,12 +1424,6 @@ async def recorrido(v: Vista, out: dict, ctx: dict, completo: bool) -> None:  # 
         J.mal("P", pref, f"la historia del footprint se pidio {len(hist)} veces: un gesto volvio a pedir lo servido")
 
 
-def crecio_la_ultima(a: dict, b: dict) -> bool:
-    """La vela en curso no es la misma en las dos cosechas: su p98 y sus celdas se mueven con el mercado, no con lo que se ve."""
-    ua, ub = ({f["nivel"]: (f["compra"], f["venta"]) for f in x["velas"][-1]["niveles"]} if x["velas"] else {} for x in (a, b))
-    return ua != ub
-
-
 async def recorrido_color(v: Vista, out: dict, ctx: dict, paso, L, g0: dict, xm: float, ym: float) -> None:
     """F-04: con la referencia «lo que se ve», cambiar lo que se ve cambia la intensidad de una misma celda; con «su
     sesion», no. Lo que se ve cambia primero ACERCANDO el tiempo anclado a la ultima vela (se van las viejas) y, si eso no
@@ -1451,7 +1445,8 @@ async def recorrido_color(v: Vista, out: dict, ctx: dict, paso, L, g0: dict, xm:
         await v.clic_en(f"#m-color input[name=ref][value={ref}]")
         await v.s.drena(0.3)
         await v.clic_en("#m-color > summary")
-        a = (await paso(f"referencia {ref}"))["c"]["pin"]
+        pa = await paso(f"referencia {ref}")
+        a = pa["c"]["pin"]
         ver0 = a["ver"]
         resultados[ref], diag[ref] = (0, 0), "sin comparar: llegaba una vela en cada intento"
         for intento in range(6):
@@ -1460,9 +1455,10 @@ async def recorrido_color(v: Vista, out: dict, ctx: dict, paso, L, g0: dict, xm:
             else:
                 await v.rueda(*L(xm, ym), -100 * 2 / max(1.0, a["ver"] / 10), "shift")  # dos velas atras
             # un solo nombre para los dos gestos: la huella del vivo dice QUE gestos, y cual hace falta es del mercado
-            b = (await paso(f"referencia {ref}, cambia lo que se ve {intento + 1}"))["c"]["pin"]
+            pb = await paso(f"referencia {ref}, cambia lo que se ve {intento + 1}")
+            b = pb["c"]["pin"]
             if b.get("n") != a.get("n"):  # llego una vela: cambia el p98 de su sesion; no se compara, se repite
-                a = b
+                a, pa = b, pb
                 continue
             ka ={(r["ts"], f["nivel"]): f["paso_color"] for r in a["velas"] for f in r["niveles"] if f["paso_color"] >= 0}
             kb = {(r["ts"], f["nivel"]): f["paso_color"] for r in b["velas"] for f in r["niveles"] if f["paso_color"] >= 0}
@@ -1471,12 +1467,14 @@ async def recorrido_color(v: Vista, out: dict, ctx: dict, paso, L, g0: dict, xm:
             diag[ref] = (f"antes ver {a['ver']:.1f} fin {a['fin']:.1f} fila {a['escala']['fila']:.1f} modo "
                          f"{a['escala']['modo']} {len(ka)} celdas; despues ver {b['ver']:.1f} fin {b['fin']:.1f} {len(kb)} "
                          f"celdas, intento {intento + 1}")
-            if ref == "sesion" and resultados[ref][1] and intento < 5 and crecio_la_ultima(a, b):
-                a = b  # CTR1-N6: el p98 de su sesion pudo moverlo la vela en curso; se repite, y si el color sigue cambiando se condena
+            if ref == "sesion" and resultados[ref][1] and intento < 5 and pa.get("refs") and pb.get("refs") and pa["refs"] != pb["refs"]:
+                # CTR1-N6: el p98 de su sesion, recalculado de lo servido, no es el mismo en las dos miradas: lo movio la vela en curso y no
+                # lo que se ve. Se repite, y si el color sigue cambiando se condena. Que la vela crezca sin moverlo no es excusa.
+                a, pa = b, pb
                 continue
             if resultados[ref][1] or not comunes or ref == "sesion":
                 break
-            a = b
+            a, pa = b, pb
         for _ in range(4):  # lo que se ve, otra vez como estaba
             if b["ver"] >= ver0 - 0.5:
                 break
