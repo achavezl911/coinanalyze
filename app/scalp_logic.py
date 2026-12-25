@@ -8,7 +8,7 @@ from typing import Any
 
 import asyncpg
 
-from app import impacto, liq_escucha
+from app import impacto, liq_escucha, llegada
 from app.breakout import breakout_read
 from app.config import (
     CLOCK_TOLERANCE_SECONDS,
@@ -3755,6 +3755,9 @@ async def feed_quality(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
             muestras = None
         latencia = round((now - ultimo).total_seconds(), 1) if ultimo else None
         esperadas = ventana // spec["interval_seconds"] if spec["interval_seconds"] else None
+        juzgadas = muestras  # TAB1-N19: el estado lo decide lo de siempre; la cobertura, las barras que ya se han podido escribir
+        if esperadas:
+            muestras = await llegada.barras(conn, spec["table"], spec["filter"], sym, spec["interval_seconds"], ventana, now, muestras)
         cobertura = (
             round(min(muestras / esperadas, 1.0) * 100, 1)
             if esperadas and muestras is not None
@@ -3797,7 +3800,7 @@ async def feed_quality(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
                 spec,
                 heartbeats,
                 latencia,
-                muestras,
+                juzgadas,
                 ausentes,
             )
         filas.append(
