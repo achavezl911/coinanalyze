@@ -503,6 +503,7 @@ async def reconcile_cadence_coverage(
     detection_source: str,
     source_response_buckets: Iterable[datetime] | None = None,
     omitir_ya_declarados: bool = False,
+    guardados: Iterable[datetime] = (),
 ) -> CadenceCoverage:
     """Record missing cadence and recover only when every expected bucket is proven.
 
@@ -529,6 +530,10 @@ async def reconcile_cadence_coverage(
     recupero y vuelve a faltar tiene que bloquear otra vez. Y SOLO si la cobertura es
     COMPLETA -start_ts <= inicio AND end_ts >= fin-: con un solape parcial se apunta, que
     duplicar de mas es un ruido visible y callar de menos es perdida muda otra vez.
+
+    ``guardados`` son los buckets que la tabla YA tiene (OJO3-07), cuando ``observations`` es solo la respuesta de esta pasada.
+    Lo guardado no nos falta aunque la respuesta se lo salte: ni se declara ni se reabre, y cierra lo que estuviera apuntado.
+    La cobertura que se devuelve sigue siendo la de las observaciones, como con la captura propia.
     """
     start, end = _validated_window(start, end)
     if cadence <= timedelta(0):
@@ -569,11 +574,13 @@ async def reconcile_cadence_coverage(
     # Un bucket que rellenamos con nuestra captura (L62) no nos falta aunque la respuesta siga sin traerlo: ni se vuelve a
     # apuntar ni se reabre su fila. La cobertura que se devuelve sigue siendo la de las observaciones: es lo que contesto
     # la fuente, y con ella se juzga su silencio.
-    tenidos, por_declarar = present, missing_windows
+    tenidos = present | {b for item in guardados if start <= (b := _aware_utc(item, "stored bucket")) < end}
+    por_declarar = missing_windows if len(tenidos) == len(present) else tuple(
+        missing_cadence_windows(tenidos, start=start, end=end, cadence=cadence))
     serie = next((s for s in (*SERIES_CAPTURA.values(), *SERIES_PUBLICAS.values())
                   if (s.feed, s.exchange, s.market, s.granularity) == (feed, exchange, market, granularity)), None)
     leidas: dict[int, asyncpg.Record] = {}
-    if missing_windows and serie is not None:
+    if por_declarar and serie is not None:
         # Antes que los buckets propios: lo que se rellene despues de esta lectura, o sale en ellos o cambia su fila.
         leidas = {f["id"]: f for f in await conn.fetch(
             f"{_FILA_LEIDA} WHERE feed=$1 AND feed_class='cadence' AND exchange=$2 AND market=$3 AND symbol=$4"  # noqa: S608
@@ -582,7 +589,7 @@ async def reconcile_cadence_coverage(
             feed, exchange, market, symbol, granularity, detection_source, start, end)}
         propios = (await buckets_de_captura(conn, serie, [symbol], start, end)).get(symbol, set())
         if propios:
-            tenidos = present | propios
+            tenidos |= propios
             por_declarar = tuple(missing_cadence_windows(tenidos, start=start, end=end, cadence=cadence))
 
     omitidos = 0
