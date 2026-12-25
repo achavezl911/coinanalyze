@@ -42,7 +42,7 @@ def stats(values: list[float]) -> dict[str, float | int | None]:
 
 def signal_side(row: dict[str, Any]) -> str:
     state = str(row.get("state") or "")
-    if state == "No Trade":
+    if state in ("No Trade", "Sin datos suficientes"):  # el segundo dice que no hay lado (OJO6-13), como en rutas/scalp.py
         return "neutral"
     return "long" if float(row.get("long_score") or 0) >= float(row.get("short_score") or 0) else "short"
 
