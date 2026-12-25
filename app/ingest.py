@@ -31,13 +31,16 @@ from app.config import (
     Settings,
     get_settings,
 )
-from app.cutoffs import OHLCV_1M_REFRESH_LOOKBACK_SECONDS, ClosedCutoff
+from app.cutoffs import ENTREGA_TARDIA, OHLCV_1M_REFRESH_LOOKBACK_SECONDS, ClosedCutoff
 from app.data_gaps import (
+    SOURCE_ABSENCE_REASON,
     CadenceCoverage,
     concilia_contra_tabla,
     reconcile_cadence_coverage,
+    record_data_gap,
     sin_pisar_captura,
 )
+from app.datos import data_gap as datos_data_gap
 from app.datos import funding_rate as datos_funding_rate
 from app.datos import liquidations as datos_liquidations
 from app.datos import long_short_ratio as datos_long_short_ratio
@@ -84,6 +87,7 @@ def finite(value: object) -> float:
 OHLCV_INTERVAL_SECONDS = {"1min": 60, "5min": 300, "4hour": 14400, "daily": 86400}
 # La rejilla de las series de 5 min: OI, financiacion, prevista, long/short y liquidaciones.
 PASO_METRICAS = 300
+CUBO_5M = timedelta(seconds=PASO_METRICAS)
 # El ciclo de metricas hace sus seis peticiones de dos en dos, cada una con cinco intentos de hasta 25 s. Pasado esto desde la
 # primera ya no se piden mas: un ciclo entero con la fuente colgada pisaria el siguiente (300 s).
 PIDE_HASTA_S = 150.0
@@ -319,6 +323,7 @@ async def upsert_liquidations(
     symbol_map: dict[str, str],
     start_ts: int,
     end_ts: int,
+    observed: dict[str, set[datetime]] | None = None,
     desalineadas: dict[str, int] | None = None,
 ) -> int:
     """Guarda las liquidaciones validas. Una fila fuera de la rejilla de 5 min se rechaza y se cuenta (OJO3-04): guardada
@@ -336,6 +341,8 @@ async def upsert_liquidations(
                 rechazadas[symbol] += 1
                 continue
             records.append((row_ts, symbol, "5min", long_liq, short_liq))
+            if observed is not None:
+                observed.setdefault(symbol, set()).add(row_ts)
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
     _cuenta_desalineadas("metrica_marca_desalineada table=liquidations", rechazadas, desalineadas)
@@ -672,6 +679,131 @@ async def _reconcile_response_cadence(
     )
 
 
+# OJO3-02 · CUANDO UN CUBO DE LIQUIDACIONES SIN FILA NO ES SILENCIO. El proveedor no publica el cubo sin liquidaciones, asi que uno vacio
+# no prueba nada. Medido en la MUESTRA de 140 (12-07 a 12-14, 2.014 cubos por moneda, 2.189 de ellos sin fila entre las tres): en
+# ninguno de los vacios trajo nuestro directo de binance una sola liquidacion, y los tres activos a la vez no pasaron de 5 cubos vacios
+# seguidos (un activo solo, de 17). Por eso lo que falta, falta de verdad si nuestro directo tiene ahi un suceso, o si a los tres a la
+# vez les faltan CUBOS_A_LA_VEZ seguidos: 12, una hora, mas del doble de lo visto. Al final de la ventana vale ademas, para un activo
+# solo, el limite que ya tenia el latido (LATIDO_VACIOS_LIQUIDACIONES).
+CUBOS_A_LA_VEZ = 12
+FEED_LIQUIDACIONES = "liquidations_history"  # el que ya mira /api/liquidations; «liquidations» son los huecos del canal en directo
+FUENTE_LIQUIDACIONES = "ingest.liquidations_history"
+A_LA_VEZ = "all symbols at once"  # va en el motivo: con que hay que cerrar la fila
+
+
+class SinLiquidaciones(NamedTuple):
+    """Lo que a la tabla le falta y el silencio no explica, por activo, en la ventana del barrido."""
+
+    tramos: dict[str, list[tuple[datetime, datetime]]]  # todos
+    con_sucesos: set[tuple[str, datetime]]  # los cubos sin fila en que nuestro directo si oyo algo
+    calla: bool  # al final faltan mas de los que explica el silencio, y no es un retraso: la fuente no los esta trayendo
+
+
+def _rachas(cubos: Iterable[datetime]) -> list[tuple[datetime, datetime]]:
+    """Los cubos de 5 min, en tramos seguidos [desde, hasta)."""
+    tramos: list[tuple[datetime, datetime]] = []
+    for cubo in sorted(cubos):
+        if tramos and tramos[-1][1] == cubo:
+            tramos[-1] = (tramos[-1][0], cubo + CUBO_5M)
+        else:
+            tramos.append((cubo, cubo + CUBO_5M))
+    return tramos
+
+
+async def _liquidaciones_que_faltan(
+    conn: asyncpg.Connection,
+    symbols: Sequence[str],
+    presentes: dict[str, set[datetime]],
+    start: datetime,
+    end: datetime,
+) -> SinLiquidaciones:
+    """Los tramos sin fila que el silencio no explica (CUBOS_A_LA_VEZ). ``presentes``: los cubos que la tabla tiene ya, con lo de esta
+    pasada dentro. El ultimo cubo no se mira por el directo: puede no haber llegado aun, y el certificado ya no cuenta con el."""
+    rejilla = [start + CUBO_5M * i for i in range(int((end - start) / CUBO_5M))]
+    vacios = {s: {c for c in rejilla if c not in presentes[s]} for s in symbols}
+    oidos = {(f["symbol"], f["cubo"]) for f in await conn.fetch(
+        "SELECT DISTINCT symbol, date_bin('5 minutes', ts, '1970-01-01'::timestamptz) AS cubo FROM liquidations_realtime"
+        " WHERE symbol = ANY($1::text[]) AND exchange = 'binance' AND ts >= $2 AND ts < $3",
+        list(symbols), start, end - ENTREGA_TARDIA)}
+    con_sucesos = {(s, c) for s, c in oidos if c in vacios.get(s, ())}
+    a_la_vez = set.intersection(*vacios.values()) if len(symbols) > 1 else set()
+    de_todos = {c for a, b in _rachas(a_la_vez) if (b - a) / CUBO_5M >= CUBOS_A_LA_VEZ for c in rejilla if a <= c < b}
+    calla = end - CUBO_5M in de_todos
+    tramos = {}
+    for s in symbols:
+        suyos = set(de_todos)
+        for a, b in _rachas(vacios[s]):
+            primero = min((c for quien, c in con_sucesos if quien == s and a <= c < b), default=None)
+            largo_al_final = b == end and (b - a) / CUBO_5M >= LATIDO_VACIOS_LIQUIDACIONES
+            if largo_al_final or primero is not None:
+                suyos |= {c for c in vacios[s] if a <= c < b}
+            calla |= largo_al_final or (b == end and primero is not None and (b - primero) / CUBO_5M >= CUBOS_A_LA_VEZ)
+        tramos[s] = _rachas(suyos)
+    return SinLiquidaciones(tramos, con_sucesos, calla)
+
+
+async def _declara_liquidaciones(
+    conn: asyncpg.Connection,
+    sin: SinLiquidaciones,
+    presentes: dict[str, set[datetime]],
+    devueltos: dict[str, Devueltos],
+    start: datetime,
+    end: datetime,
+) -> tuple[list[tuple[datetime, datetime]], list[tuple[str, datetime, datetime]]]:
+    """Declara lo que falta EN MEDIO y cierra lo que ya llego. Devuelve los tramos abiertos de la ventana y los que son nuevos.
+
+    El del final no se declara: lo dice el corte del certificado, y lo normal es que llegue. El que empieza donde la ventana tampoco:
+    es lo que queda a la vista de uno que ya se declaro entero, o de antes de lo que se pide. Una fila se archiva con la prueba de
+    siempre (la respuesta trajo filas antes y despues del tramo y ninguna dentro) y se cierra cuando ya no le falta nada que el
+    silencio no explique y dentro hay filas: las del activo, o las de cualquiera si lo que se vio fue a los tres callados a la vez."""
+    filas = await conn.fetch(
+        "SELECT id, symbol, start_ts, end_ts, status, detection_reason, recovery_metadata->>'method' AS method FROM data_gap"
+        " WHERE feed=$1 AND exchange='binance' AND market='perpetual' AND symbol = ANY($2::text[]) AND detection_source=$3"
+        " AND status IN ('unresolved', 'unrecoverable') AND start_ts < $5 AND end_ts > $4 ORDER BY id",
+        FEED_LIQUIDACIONES, list(sin.tramos), FUENTE_LIQUIDACIONES, start, end)
+    llegadas, abiertas = [], []
+    for f in filas:
+        falta = any(a < f["end_ts"] and b > f["start_ts"] for a, b in sin.tramos[f["symbol"]])
+        quienes = presentes.values() if A_LA_VEZ in f["detection_reason"] else [presentes[f["symbol"]]]
+        if falta or f["start_ts"] < start or not any(f["start_ts"] <= c < f["end_ts"] for suyos in quienes for c in suyos):
+            abiertas.append(f)
+        else:
+            llegadas.append((int(f["id"]), f["status"], f["method"]))
+    if llegadas:
+        await datos_data_gap.recupera_en_tabla(conn, llegadas, FUENTE_LIQUIDACIONES, "liquidations")
+    por_archivar = [(int(f["id"]), f["symbol"], f["start_ts"], f["end_ts"]) for f in abiertas if f["status"] == "unresolved"]
+    nuevos = []
+    for s, tramos in sin.tramos.items():
+        for a, b in tramos:
+            if a == start or b == end or any(f["symbol"] == s and f["start_ts"] <= a and b <= f["end_ts"] for f in abiertas):
+                continue
+            sucesos = sum(1 for quien, c in sin.con_sucesos if quien == s and a <= c < b)
+            motivo = (f"{sucesos} buckets with our own realtime events" if sucesos else f"{A_LA_VEZ}, {CUBOS_A_LA_VEZ} or more buckets")
+            gap_id = await record_data_gap(
+                conn, feed=FEED_LIQUIDACIONES, feed_class="event_stream", exchange="binance", market="perpetual", symbol=s,
+                granularity="5min", start=a, end=b, evidence_type="source_failure",
+                detection_reason=f"liquidation history has no rows: {motivo}", detection_source=FUENTE_LIQUIDACIONES)
+            await datos_data_gap.reabre(conn, gap_id)
+            por_archivar.append((gap_id, s, a, b))
+            nuevos.append((s, a, b))
+    for gap_id, s, a, b in por_archivar:
+        vueltos = devueltos.get(s, Devueltos())
+        if vueltos and not vueltos.ilegibles and min(vueltos) < a and max(vueltos) >= b and not any(a <= c < b for c in vueltos):
+            await datos_data_gap.archiva_ausencia_por_id(
+                conn, gap_id, SOURCE_ABSENCE_REASON, FUENTE_LIQUIDACIONES, min(vueltos), max(vueltos), 0, len(vueltos))
+    return [(f["start_ts"], f["end_ts"]) for f in abiertas] + [(a, b) for _, a, b in nuevos], nuevos
+
+
+def _lo_certificable(
+    tramos: Sequence[tuple[datetime, datetime]], start: datetime, end: datetime
+) -> tuple[datetime, datetime]:
+    """[desde, hasta) del certificado: la ventana hasta el ultimo tramo que no llega al final y, si uno llega, hasta donde empieza. Lo de
+    antes de un tramo que falta en medio tampoco se certifica: el certificado es UNA ventana, y ahi un cubo sin fila no es un cero."""
+    hasta = min((a for a, b in tramos if b >= end), default=end)
+    desde = max((min(b, hasta) for a, b in tramos if a < hasta), default=start)
+    return max(desde, start), max(hasta, start)
+
+
 def _liquidation_history_observation(
     payload: dict[str, list[dict[str, Any]]],
     requested_symbols: tuple[str, ...],
@@ -679,8 +811,12 @@ def _liquidation_history_observation(
     accepted_rows: int,
     source_start: datetime,
     source_cutoff: datetime,
+    calla: bool = False,
 ) -> tuple[str, str]:
-    """Validate event-history observation without inventing cadence from silence."""
+    """Validate event-history observation without inventing cadence from silence.
+
+    ``calla`` (OJO3-02): a la respuesta le falta el final, mas de lo que el silencio explica; ``source_cutoff`` ya viene cortado donde
+    acaba lo que trajo."""
     requested = set(requested_symbols)
     observed_symbols = requested & set(payload)
     missing_symbols = sorted(requested - observed_symbols)
@@ -692,6 +828,8 @@ def _liquidation_history_observation(
         reasons.append("missing_symbols")
     if accepted_rows != returned_rows:
         reasons.append("rejected_rows")
+    if calla:
+        reasons.append("missing_tail")
     status = "degraded" if reasons else "ok"
     detail = json.dumps(
         {
@@ -798,7 +936,8 @@ def _series_de_liquidaciones(
     end: datetime,
 ) -> list[SerieDelLatido]:
     """Las liquidaciones para el latido, en la ventana de su peticion. Aparte de las series de cadencia y sin apuntar
-    huecos. Su latido propio (_liquidation_history_observation) no cambia: de su ok depende un bloque del diario."""
+    huecos: lo que falta en medio y el silencio no explica lo declara _declara_liquidaciones, y lo del final lo dice el
+    certificado (OJO3-02)."""
     paso = timedelta(minutes=5)
     rejilla = [start + paso * i for i in range(int((end - start) / paso))]
     etiqueta = f"liquidations@binance:response{LIQUIDATION_HISTORY_LOOKBACK_HOURS}h"
@@ -959,9 +1098,11 @@ def _coverage_heartbeat_detail(
     extra: str | None = None,
     rejected: int | None = None,
     eventos: Sequence[SerieDelLatido] = (),
+    huecos: Sequence[str] = (),
 ) -> tuple[str, str]:
     """El estado y el detalle del latido. ``eventos`` (las liquidaciones) se juzga pero no entra en las sumas de
-    coverage= y missing=: alli un cubo vacio no es un dato que falte."""
+    coverage= y missing=: alli un cubo vacio no es un dato que falte. ``huecos``: los tramos de liquidaciones que esta pasada
+    ha declarado (OJO3-02). Es alarma solo en esa pasada: despues estan en data_gap y cada lector los calla."""
     series = [SerieDelLatido(*item) for item in coverages]
     coverages = [(serie.etiqueta, serie.cobertura) for serie in series]
     expected = sum(item.expected_buckets for _, item in coverages)
@@ -980,7 +1121,7 @@ def _coverage_heartbeat_detail(
                     if item.expected_buckets > 0 and item.observed_buckets == 0})
     muda = [f"muda={'|'.join(mudas)}"] if rejected is not None and mudas else []
     # L5b: tras source_cutoff= y antes de las sumas, para que ni el corte de 500 ni el resumen de `ingest` se la lleven.
-    alarmas = [texto for serie in (*series, *eventos) if (texto := _no_llega(serie))]
+    alarmas = [*(texto for serie in (*series, *eventos) if (texto := _no_llega(serie))), *huecos]
     detail = _junta_el_detalle(
         [f"feed={feed}", *muda, f"source_cutoff={cutoff.isoformat()}"], alarmas,
         [f"coverage={observed}/{expected}", f"missing={missing}"], _respuestas_cortas((*series, *eventos)), fuentes, f"rows={rows}",
@@ -1214,6 +1355,7 @@ async def ingest_metrics_cycle(
 
     counts: dict[str, int] = {}
     desalineadas: Counter[str] = Counter()
+    liq_observados: dict[str, set[datetime]] = {}
     metric_observations: dict[str, dict[str, set[datetime]]] = {
         "oi": {}, "oi_bybit": {}, "funding": {}, "predicted": {}, "long_short": {},
     }
@@ -1242,7 +1384,7 @@ async def ingest_metrics_cycle(
                 observed=metric_observations["predicted"], desalineadas=desalineadas,
             )
             counts["liquidations"] = await upsert_liquidations(
-                conn, liquidations, identity, liq_start_history, end_ts, desalineadas=desalineadas,
+                conn, liquidations, identity, liq_start_history, end_ts, observed=liq_observados, desalineadas=desalineadas,
             )
             counts["long_short"] = await upsert_long_short(
                 conn, long_short, identity, start_history, end_ts,
@@ -1251,10 +1393,18 @@ async def ingest_metrics_cycle(
 
             # Sin respuesta no hay barrido que certificar: se queda el certificado anterior, con su hora, y caduca solo.
             liq_status = "error"
+            liq_devueltos = source_response_buckets(liquidations, identity, liq_start_history, end_ts, PASO_METRICAS)
+            liq_nuevos: list[tuple[str, datetime, datetime]] = []
             if "liquidations" not in fallos:
+                presentes = {s: guardados.get(("liquidations", s), set()) | liq_observados.get(s, set()) for s in symbols}
+                sin_filas = await _liquidaciones_que_faltan(conn, symbols, presentes, source_start, cutoff.exclusive_boundary)
+                abiertos, liq_nuevos = await _declara_liquidaciones(
+                    conn, sin_filas, presentes, liq_devueltos, source_start, cutoff.exclusive_boundary)
+                liq_desde, liq_hasta = _lo_certificable(
+                    [t for suyos in sin_filas.tramos.values() for t in suyos] + abiertos, source_start, cutoff.exclusive_boundary)
                 liq_status, liq_detail = _liquidation_history_observation(
                     liquidations, symbols, accepted_rows=counts["liquidations"],
-                    source_start=source_start, source_cutoff=cutoff.exclusive_boundary,
+                    source_start=liq_desde, source_cutoff=liq_hasta, calla=sin_filas.calla,
                 )
                 # Event observation truth and accepted rows commit atomically before publication.
                 await heartbeat(
@@ -1326,8 +1476,7 @@ async def ingest_metrics_cycle(
                 devueltas = sum(len(payload[s]) for s in simbolos if s in payload)
                 rechazadas += max(0, devueltas - counts.get(clave, 0)) + getattr(payload, "descartadas", 0)
             liquidaciones = _series_de_liquidaciones(
-                symbols, source_response_buckets(liquidations, identity, liq_start_history, end_ts), guardados,
-                source_start, cutoff.exclusive_boundary,
+                symbols, liq_devueltos, guardados, source_start, cutoff.exclusive_boundary,
             )
             dense_status, metrics_detail = _coverage_heartbeat_detail(
                 feed="metrics_5m", cutoff=cutoff.exclusive_boundary,
@@ -1335,6 +1484,10 @@ async def ingest_metrics_cycle(
                 extra=(f"desalineadas={desalineadas.total()}," if desalineadas else "") + f"liquidations_history={liq_status}",
                 rejected=rechazadas,
                 eventos=liquidaciones,
+                huecos=[
+                    f"liquidations@binance {WS_SYMBOL_MAP.get(s, s)} sin {int((b - a) / CUBO_5M)} cubos desde {a:%m-%d %H:%MZ}"
+                    for s, a, b in liq_nuevos
+                ],
             )
             metrics_status = (
                 "ok" if dense_status == "ok" and liq_status == "ok" else "degraded"

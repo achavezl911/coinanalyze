@@ -190,6 +190,17 @@ async def _ciclo_de_metricas(monkeypatch, cuerpo_de, **ajustes):
     for nombre in ("upsert_ohlc_metric", "upsert_liquidations", "upsert_long_short"):
         monkeypatch.setattr(ingest, nombre, acepta_todo)
     monkeypatch.setattr(ingest, "_reconcile_response_cadence", completa)
+
+    async def nada_falta(_conn, simbolos, *_a):
+        return ingest.SinLiquidaciones({s: [] for s in simbolos}, set(), False)
+
+    async def nada_declarado(*_a, **_k):
+        return [], []
+
+    # OJO3-02 y OJO3-07 leen la base, que aqui no hay: tests/test_ojo3_02.py y tests/test_ing1_ingesta.py
+    monkeypatch.setattr(ingest, "_liquidaciones_que_faltan", nada_falta)
+    monkeypatch.setattr(ingest, "_declara_liquidaciones", nada_declarado)
+    monkeypatch.setattr(ingest, "concilia_contra_tabla", nada)
     monkeypatch.setattr(ingest, "heartbeat", late)
     monkeypatch.setattr(ingest, "heartbeat_component", late_componente)
     for nombre in ("publish_snapshot", "refresh_external_macro"):
