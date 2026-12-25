@@ -201,10 +201,9 @@ def test_k98_el_minimo_manda_aunque_falte_el_suelo_de_143(tmp_path, libres, suel
 
 
 @pytest.mark.parametrize("libres", [G, 60 * G])
-def test_k98_sin_el_suelo_de_143_no_hay_veredicto(tmp_path, libres):
+def test_k98_sin_el_suelo_de_143_no_hay_veredicto(tmp_path, monkeypatch, libres):
+    monkeypatch.setenv("ESPEJO_DB", "ctl1_no_existe")  # si no, donde hay espejo se mediria, y la prueba no miraria nada
     rc, sale = _k98(tmp_path, libres, "")
-    if rc == 0:
-        pytest.skip("esta maquina deja medir el suelo de 143")
     assert rc == 2 and "NO se pudo medir el suelo de 143" in sale, (rc, sale)
 
 

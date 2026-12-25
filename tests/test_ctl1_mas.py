@@ -1,13 +1,19 @@
 """CTL1 · los bordes de lo que curan K01b (F2), K18 y K104 (F4) y el vigia (F3), con los bancos de la revision: lo que falta, lo que
 llega a medias, lo repetido, y el borde exacto. Aqui y no en tests/ porque los bancos de OJO-2 estan en esta carpeta."""
 
+import asyncio
 import json
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
+import ses1_mercado as m
+import test_ojo2_02
+import test_ojo2_07
 import test_ojo2_08
-from banco_ojo2 import RAIZ, de_verdad, ejecutable, psql
+from banco_checks import esquema
+from banco_ojo2 import RAIZ, arnes, bases, corre, de_verdad, ejecutable, psql
 from test_ojo2_01 import K18, SIMBOLO, _k18, censo, par  # noqa: F401
 from test_ojo2_05 import AHORA, CHECKS, _noches, _sana, banco  # noqa: F401
 
@@ -118,6 +124,20 @@ def test_k18_las_que_se_retiraron_a_proposito_no_son_un_borrado(tmp_path, par): 
         borra(*RETIRADAS, "otra_unpartitioned_backup")
 
 
+@pytest.mark.parametrize(("filas", "acusa"), [(100, False), (10, True)])
+def test_k18_la_tabla_que_se_partio_despues_del_espejo_se_cuenta_por_su_madre(tmp_path, par, filas, acusa):  # noqa: F811
+    espejo, prod = par
+    psql(espejo, "CREATE TABLE se_partio(x int); INSERT INTO se_partio SELECT generate_series(1,100); ANALYZE se_partio")
+    psql(prod, "CREATE TABLE se_partio(x int) PARTITION BY RANGE (x)", "CREATE TABLE se_partio_p20261224 PARTITION OF se_partio DEFAULT",
+         f"INSERT INTO se_partio SELECT generate_series(1,{filas})")
+    try:
+        _, sale = _k18(tmp_path, espejo, prod)
+    finally:
+        for dsn in par:
+            psql(dsn, "DROP TABLE se_partio")
+    assert "se_partio(ya_no" not in sale and ("se_partio(" in sale) == acusa, sale
+
+
 def test_k18_con_lo_mismo_en_los_dos_lados_es_verde_y_en_dias_lo_que_va_en_dias(tmp_path, par):  # noqa: F811
     espejo, _ = par
     rc, sale = _k18(tmp_path, espejo, espejo)
@@ -129,7 +149,6 @@ def test_k18_una_pregunta_a_produccion_que_falla_es_no_medido_con_su_nombre(tmp_
     assert _k18(tmp_path, espejo, espejo)[0] == 0
     ejecutable(tmp_path / "harness/bin/prodsql", de_verdad(espejo).replace(
         "#!/bin/sh\n", "#!/bin/sh\ncase \"$1\" in *'FROM orderbook_snapshot'*) echo corte >&2; exit 6;; esac\n"))
-    from banco_ojo2 import corre
     rc, sale = corre(tmp_path, K18)
     assert rc == 2 and sale.startswith("NO MEDIDO") and "prodsql:orderbook_snapshot" in sale, sale
 
@@ -190,6 +209,21 @@ def test_vigia_solo_apunta_lo_entregado_y_lo_demas_se_reintenta(banco, tmp_path,
     assert len(todas) == 40 and all(sum(k in t for t in recibidos) == 1 for k in todas)  # cada una, una vez
 
 
+def test_vigia_lo_resuelto_que_no_se_entrego_tampoco_se_olvida(banco, tmp_path, monkeypatch):  # noqa: F811
+    serie, _, _, pasa = banco
+    dichos, vivas, falla = [], {}, [False]
+    monkeypatch.setattr(V, "problemas", lambda *a: (dict(vivas), {}))
+    monkeypatch.setattr(V, "envia", lambda t, c, texto, *a: not (falla[0] and "resuelto" in texto) and not dichos.append(texto))
+    for k, (hay, mal, rc) in enumerate([("12", False, 0), ("23", True, 1), ("23", False, 0), ("23", False, 0)]):
+        ahora = AHORA + timedelta(minutes=5 * k)
+        _sana(serie, ahora)
+        vivas.clear()
+        vivas.update({f"p:{x}": f"p:{x}: rota" for x in hay})
+        falla[0] = mal  # a la segunda sale la alerta nueva y no el «resuelto»
+        assert pasa(ahora) == rc, (k, dichos)
+    assert sum("resuelto\n- p:1" in t for t in dichos) == 1, dichos  # se dijo a la siguiente, y una vez
+
+
 def test_vigia_dos_pasadas_ciegas_callan_la_tercera_lo_dice_una_vez_y_al_volver_se_cierra(banco):  # noqa: F811
     serie, _, recibidos, pasa = banco
     serie.mkdir()
@@ -210,3 +244,43 @@ def test_vigia_dos_pasadas_ciegas_callan_la_tercera_lo_dice_una_vez_y_al_volver_
 def test_vigia_la_cuenta_de_las_pasadas_ciegas(leida, van, quedan, avisa):
     n, p = V.sin_leer_la_serie(leida, van)
     assert n == quedan and bool(p) == avisa
+
+
+# ---- F5 y F7 · K43 y K81, los bordes que faltaban
+def test_k43_si_la_segunda_foto_no_contesta_ni_absuelve_ni_acusa(tmp_path, monkeypatch):
+    """Con la foto delante, el campo que falta es ROJO (el control de la revision). Si la segunda foto, que lo decidiria, no contesta, no se sabe."""
+    escribe = test_ojo2_02.ejecutable
+
+    def con_corte(ruta, texto):
+        if ruta.name != "curl":
+            return escribe(ruta, texto)
+        escribe(ruta.with_name("curl-de-siempre"), texto)
+        return escribe(ruta, f"""#!/bin/bash
+case "$*" in *ai/context*) [ ! -e {tmp_path}/una ] || {{ printf '{{}}\\n500'; exit 0; }}; touch {tmp_path}/una ;; esac
+exec {ruta}-de-siempre "$@"
+""")
+    monkeypatch.setattr(test_ojo2_02, "ejecutable", con_corte)
+    rc, sale = test_ojo2_02._corre(tmp_path, ("/api/dashboard/state", 0, json.dumps({**test_ojo2_02.ESTADO, "setup": {"campo_nuevo": 1}}) + "@200"))
+    assert rc == 2 and "campo_nuevo" not in sale and "/api/ai/context(HTTP 500)" in sale, (rc, sale[:500])
+
+
+def test_k81_la_sesion_viva_sin_ninguna_fila_tiene_dos_horas(tmp_path):
+    """Antes, sin filas, era «no juzgado» para siempre."""
+    async def caso():
+        ahora = datetime.now(UTC)
+        ny = ahora.astimezone(ZoneInfo("America/New_York"))
+        abre = ny.replace(hour=9, minute=30, second=0, microsecond=0)
+        viva = ny.date() if ny >= abre else ny.date() - timedelta(days=1)
+        async with esquema("daily_session_agg", "ohlcv", "open_interest", "funding_rate", "liquidations") as (c, dsn):
+            for ts in (ahora - timedelta(days=6), ahora):
+                await c.execute("INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES($1,$2,'5min',1,1)", ts, m.BTC)
+            for off in (1, 2):
+                for s in (m.BTC, m.ETH, m.SOL):
+                    await m.inserta(c, s, viva - timedelta(days=off), updated_at=ahora, long_liq_usd=1.0, short_liq_usd=1.0, liquidation_coverage_version=2,
+                                    liquidation_observed_at=ahora, liquidation_source_start_at=ahora - timedelta(hours=75), liquidation_source_cutoff_at=ahora)
+            arnes(tmp_path)
+            return not (abre <= ny <= abre + timedelta(hours=2, minutes=1)), await asyncio.to_thread(corre, tmp_path, test_ojo2_07.K81, dsn=dsn)
+    with bases(1) as (dsn,), pytest.MonkeyPatch.context() as mp:
+        mp.setenv("TEST_DATABASE_URL", dsn)
+        tarde, (rc, sale) = asyncio.run(caso())
+    assert ("la sesion VIVA" in sale and "falta BTC,ETH,SOL" in sale and rc == 1) if tarde else "A1 NO JUZGADO" in sale, (tarde, rc, sale[:400])
