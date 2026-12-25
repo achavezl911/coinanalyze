@@ -227,6 +227,7 @@ function pintaIndicadores(g, m, i0, i1) {
       ctx.beginPath();
       ctx.rect(0, caja.arriba, g.ancho, caja.abajo - caja.arriba);
       ctx.clip();
+      if (necesita) sinPedir(ctx, caja, g, xT, IND.datos, m);
       if (clave === 'delta') pintaDelta(ctx, caja, g, m, i0, i1);
       else if (clave === 'cvd') pintaCvd(ctx, caja, g, m, i0, i1);
       else if (clave === 'liq') pintaLiq(ctx, caja, g, xT, IND.datos);
@@ -351,8 +352,19 @@ function pintaCvd(ctx, caja, g, m, i0, i1) {
   });
 }
 
+/* (PAG-1 F14) lo que la pagina no pidio (mas atras del tope de la ruta): rayado, como cualquier tramo sin dato. */
+function sinPedir(ctx, caja, g, xT, d, m) {
+  const x = Math.min(g.ancho, xT(Date.parse(d.desde)));
+  const x0 = Math.max(0, xT(Date.parse(m.velas[0].ts)));
+  if (x > x0) {
+    pintaHueco(ctx, caja, x0, x, 'sin pedir');
+    caja.huecos[caja.huecos.length - 1].ts = 'antes de ' + d.desde;
+  }
+}
+
 /* Una o dos series de 5 min como ESCALONES: cada cubo, una linea horizontal de su inicio a su fin; un cubo sin dato,
- * un hueco rayado. OI y OI de Bybit llevan ademas su CAMBIO de cubo a cubo en barras (abajo, escala propia). */
+ * un hueco rayado. (PAG-1 F13) Un cubo INCOMPLETO lleva el marco ambar del de liquidaciones, y su linea (y la del que
+ * esta en curso) solo llega hasta la parte de sus puntos que hay: no sigue por donde no hay dato. OI y OI de Bybit llevan ademas su CAMBIO de cubo a cubo en barras (abajo, escala propia). */
 function pintaSerie(ctx, caja, g, xT, d, clave, cierres) {
   const cMs = d.cubo_minutos * 60000;
   const series = IND_SERIE[clave].map((k) => d.series[k]);
@@ -379,17 +391,26 @@ function pintaSerie(ctx, caja, g, xT, d, clave, cierres) {
         return;
       }
       const yy = Math.round(y(Number(c.valores[campo])) * 10) / 10;
+      const parte = parteCubo(c);
+      const xf = x0 + (x1 - x0) * parte;
+      if (c.estado === 'incompleto' && !segunda) {
+        ctx.save();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = IND_COLOR.ambar;
+        ctx.strokeRect(x0 + 0.5, caja.arriba + 0.5, Math.max(1, x1 - x0 - 1), caja.abajo - caja.arriba - 1);
+        ctx.restore();
+      }
       ctx.beginPath();
       if (ant !== null) {
         ctx.moveTo(x0, ant);
         ctx.lineTo(x0, yy);
       }
       ctx.moveTo(x0, yy);
-      ctx.lineTo(x1, yy);
+      ctx.lineTo(xf, yy);
       ctx.stroke();
-      ant = yy;
+      ant = parte === 1 ? yy : null;
       caja.puntos.push({ serie: IND_SERIE[clave][k], ts: c.ts, x0: Math.round(x0 * 10) / 10,
-                         x1: Math.round(x1 * 10) / 10, valor: c.valores[campo], y: yy, estado: c.estado });
+                         x1: Math.round(xf * 10) / 10, valor: c.valores[campo], y: yy, estado: c.estado });
     });
     ctx.setLineDash([]);
   });

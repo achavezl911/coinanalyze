@@ -701,6 +701,12 @@ def _visible(xT, t: int, fin: int, ancho: float, holgura: float) -> bool:
     return xT(fin) > -holgura and xT(t) < ancho + holgura
 
 
+def parte_cubo(c: dict) -> float:
+    """(PAG-1 F13) la parte del cubo que tiene dato: la linea no sigue por donde no lo hay."""
+    de = sum(c.get(k) or 0 for k in ("puntos", "faltan", "pendientes"))
+    return 1.0 if c["estado"] == "completo" or not de else (c.get("puntos") or 0) / de
+
+
 def juzga_serie(clave: str, caja: dict, d: dict, xT, ancho: float, y_de, malos: list) -> int:
     c_ms = d["cubo_minutos"] * 60000
     campo, n = CAMPO[clave], 0
@@ -731,9 +737,9 @@ def juzga_serie(clave: str, caja: dict, d: dict, xT, ancho: float, y_de, malos: 
                 continue
             if D(p["valor"]) != D(c["valores"][campo]):
                 malos.append(f"{serie} {c['ts'][5:16]}: pinta {p['valor']} y se sirvio {c['valores'][campo]}")
-            elif abs(p["x0"] - xT(t)) > TOL or abs(p["x1"] - xT(t + c_ms)) > TOL:
-                malos.append(f"{serie} {c['ts'][5:16]}: el escalon va de x {p['x0']} a {p['x1']} y su hora lo pone de "
-                             f"{xT(t):.1f} a {xT(t + c_ms):.1f}: no esta en el eje de tiempo del footprint")
+            elif abs(p["x0"] - xT(t)) > TOL or abs(p["x1"] - xT(t + c_ms * parte_cubo(c))) > TOL:
+                malos.append(f"{serie} {c['ts'][5:16]}: el escalon va de x {p['x0']} a {p['x1']} y su hora (y la parte con "
+                             f"dato) lo pone de {xT(t):.1f} a {xT(t + c_ms * parte_cubo(c)):.1f}: no esta en el eje de tiempo del footprint")
             elif abs(p["y"] - y_de(c["valores"][campo])) > TOL:
                 malos.append(f"{serie} {c['ts'][5:16]}: el escalon esta en y {p['y']} y su valor lo pone en "
                              f"{y_de(c['valores'][campo]):.1f}")

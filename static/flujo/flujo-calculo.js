@@ -623,11 +623,6 @@ function cvdSesion(velas, ses, arranques, marcoMin) {
   });
 }
 
-/* Un BigInt con `e` decimales, de vuelta a texto decimal sin ceros de mas (lo usan el CVD de los paneles y el de
- * sesion). */
-function deEntero(n, e) {
-  const neg = n < 0n;
-  const s = (neg ? -n : n).toString().padStart(e + 1, '0');
 /* Las velas de las sesiones que no caen en borde (las demas, sin entrada: las cuenta cvdSesion como siempre). `C`: lo
  * acumulado de la sesion en un instante y cuantos minutos-venue le faltan. */
 function cvdPartidas(velas, ses, arranques, m, e) {
@@ -677,6 +672,11 @@ function cvdPartidas(velas, ses, arranques, m, e) {
   return out;
 }
 
+/* Un BigInt con `e` decimales, de vuelta a texto decimal sin ceros de mas (lo usan el CVD de los paneles y el de
+ * sesion). */
+function deEntero(n, e) {
+  const neg = n < 0n;
+  const s = (neg ? -n : n).toString().padStart(e + 1, '0');
   let r = e ? s.slice(0, s.length - e) + '.' + s.slice(s.length - e) : s;
   if (e) r = r.replace(/0+$/, '').replace(/\.$/, '');
   return (neg && r !== '0' ? '-' : '') + r;
@@ -689,6 +689,12 @@ function resumenVela(v, cvd) {
   const tot = Number(v.total);
   return { vol: v.total, compra: v.compra, venta: v.venta, delta: v.delta, deltap: tot ? String((Number(v.delta) / tot) * 100) : null,
            cvd: cvd ? cvd.valor : null, ops: String(v.operaciones) };
+}
+
+/* Que parte de un cubo tiene dato: sus puntos entre los que le tocan (los que faltan y los que aun no han llegado). */
+function parteCubo(c) {
+  const de = (c.puntos || 0) + (c.faltan || 0) + (c.pendientes || 0);
+  return c.estado === 'completo' || !de ? 1 : (c.puntos || 0) / de;
 }
 
 /* L76-A · UN 503 NO ES UNA RESPUESTA: es el servidor (el limite de nginx, o la API) rechazando la peticion. Se vuelve a
@@ -727,6 +733,6 @@ if (typeof module !== 'undefined' && module.exports) {
   Object.assign(module.exports, { INDICADORES, INDICADORES_DEFECTO, leeIndicadores, decimales, entero, pasoFino, TOPE_CELDAS });
   Object.assign(module.exports, { CELDAS, FILAS_RESUMEN, PASOS_COLOR, DECIMALES, cifraE04, decimalesDe, pocsDe,
                                   deEntero, referencia, pasoColor, sesionDe, cvdSesion, resumenVela });
+  Object.assign(module.exports, { minutosPerdidos, ESCRIBE_S, JUZGA_S, sinOir, sesionDeVela, puntosCvd, parteCubo });
   Object.assign(module.exports, { REINTENTO_503_MS, RECHAZADA, pedirFirme, sinDato });
 }
-  Object.assign(module.exports, { minutosPerdidos, ESCRIBE_S, JUZGA_S, sinOir, sesionDeVela, puntosCvd, parteCubo });
