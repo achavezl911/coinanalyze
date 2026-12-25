@@ -115,10 +115,15 @@ SUELOS="pipeline_heartbeat:12"
 #   macro_event 30 dias · app/external_macro.py:576
 #     DELETE FROM macro_event WHERE event_at < now() - interval '30 days'
 RETENCIONES="macro_event:event_at:30"
-# TABLAS QUE ESTAN EN EL ESPEJO (2026-08-13) Y PRODUCCION YA NO TIENE A PROPOSITO, tabla:motivo_sin_espacios. Hoy, ninguna: sql/schema.sql
-# trae las 41 de aquel dia. La que falte sin estar aqui es ROJA (CTL1 F4): el cruce solo miraba las que estaban en los dos lados, y una
-# tabla vaciada del todo o borrada era justo la que no se veia.
-RETIRADAS=""
+# TABLAS QUE ESTAN EN EL ESPEJO (2026-08-13) Y PRODUCCION YA NO TIENE A PROPOSITO, tabla:motivo_sin_espacios. La que falte sin estar aqui
+# es ROJA (CTL1 F4): el cruce solo miraba las que estaban en los dos lados, y una tabla vaciada del todo o borrada era justo la que no
+# se veia. Las cinco de hoy son lo que dejo la migracion a particiones de agosto (286.158 filas): se volcaron y se borraron a
+# proposito (T22); sin nombrarlas, este check era ROJO en una maquina sana.
+RETIRADAS="futures_trades_realtime_unpartitioned_backup:T22_volcada_20261217
+liquidations_realtime_unpartitioned_backup:T22_volcada_20261217
+orderbook_snapshot_unpartitioned_backup:T22_volcada_20261217
+scalp_signal_snapshot_unpartitioned_backup:T22_volcada_20261217
+spot_trades_realtime_unpartitioned_backup:T22_volcada_20261217"
 
 vivo=$("$B/bin/prodsql" "SELECT 'canal_ok'" 2>/dev/null | tr -d ' ' | head -1)
 [ "$vivo" = "canal_ok" ] || { echo "NO MEDIDO: prodsql no responde"; exit 2; }
@@ -244,7 +249,7 @@ retenidos=""; n_retenidos=0
 for t in $sospechosas; do
   case " $VENTANAS $SUELOS " in *" $t:"*) continue ;; esac
   if ! printf '%s\n' "$de_prod" | awk -v t="$t" '$1 == t {s=1} END {exit !s}'; then
-    case " $RETIRADAS " in *" $t:"*) ;; *) fallos="$fallos $t(ya_no_esta_en_produccion)" ;; esac
+    case " ${RETIRADAS//$'\n'/ } " in *" $t:"*) ;; *) fallos="$fallos $t(ya_no_esta_en_produccion)" ;; esac
     continue
   fi
   pide espejosql "$t" "SELECT count(*) FROM $t" '^[0-9]+$' || continue

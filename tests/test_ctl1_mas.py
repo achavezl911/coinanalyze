@@ -71,6 +71,27 @@ def test_k18_la_tabla_borrada_en_produccion_es_roja(tmp_path, par):  # noqa: F81
     assert rc == 1 and "metric_baseline(ya_no_esta_en_produccion)" in sale, sale
 
 
+RETIRADAS = [f"{t}_unpartitioned_backup" for t in ("futures_trades_realtime", "liquidations_realtime", "orderbook_snapshot",
+                                                    "scalp_signal_snapshot", "spot_trades_realtime")]
+
+
+def test_k18_las_que_se_retiraron_a_proposito_no_son_un_borrado(tmp_path, par):  # noqa: F811
+    """Las cinco de la migracion a particiones estan en el espejo de agosto y 140 las borro el 17-dic: una maquina sana."""
+    espejo, prod = par
+    crea = "; ".join(f"CREATE TABLE {t}(x int); INSERT INTO {t} VALUES (1),(2); ANALYZE {t}" for t in [*RETIRADAS, "otra_unpartitioned_backup"])
+    borra = lambda *ts: psql(espejo, *(f"DROP TABLE IF EXISTS {t}" for t in ts))  # noqa: E731
+    psql(espejo, crea)
+    try:
+        _, sale = _k18(tmp_path, espejo, prod)
+        assert "otra_unpartitioned_backup(ya_no_esta_en_produccion)" in sale, sale  # el control: sin declarar, si se ve
+        assert not [t for t in RETIRADAS if t in sale], sale
+        borra("otra_unpartitioned_backup")
+        _, sale = _k18(tmp_path, espejo, prod)
+        assert "ya_no_esta" not in sale, sale
+    finally:
+        borra(*RETIRADAS, "otra_unpartitioned_backup")
+
+
 def test_k18_con_lo_mismo_en_los_dos_lados_es_verde_y_en_dias_lo_que_va_en_dias(tmp_path, par):  # noqa: F811
     espejo, _ = par
     rc, sale = _k18(tmp_path, espejo, espejo)
