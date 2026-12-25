@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -42,6 +43,11 @@ async def todo(c) -> dict[str, list[str]]:
             for t in ("data_gap", "libro_cobertura", "libro_foto", "libro_minuto")}
 
 
+def sin_hora(t: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Deshacer deja su hora en `escrito` (CRUZ1-N1); lo demas, byte a byte."""
+    return {k: [re.sub(r'"escrito":"[^"]*"', "", f) for f in v] for k, v in t.items()}
+
+
 async def corre(c, tmp_path, a, b, escribe=False, activo="BTC") -> tuple[int, str]:
     dicho: list[str] = []
     n = await P.declara(c, V, activo, a, b, escribe=escribe, copias=tmp_path, log=dicho.append)
@@ -79,7 +85,7 @@ async def test_el_tramo_parado_se_declara_con_su_prueba_y_vuelve(tmp_path, k04):
         assert n == 0 and "ya lo esta" in dicho and await todo(c) == hecho and len(list(tmp_path.glob("hueco*.json.gz"))) == 1
         copia, = tmp_path.glob("hueco*.json.gz")
         assert await P.deshace(c, copia, escribe=False) == 7 and await todo(c) == hecho
-        assert await P.deshace(c, copia, escribe=True) == 7 and await todo(c) == antes
+        assert await P.deshace(c, copia, escribe=True) == 7 and sin_hora(await todo(c)) == sin_hora(antes)
         assert await P.deshace(c, copia, escribe=True) == 0
 
 
@@ -136,7 +142,7 @@ async def test_cortado_antes_de_confirmar_y_repetido(tmp_path, monkeypatch):
             await corre(c, tmp_path, d, d + timedelta(hours=1), escribe=True)
         assert await todo(c) == antes
         copia, = tmp_path.glob("hueco*.json.gz")
-        assert await P.deshace(c, copia, escribe=True) == 0 and await todo(c) == antes
+        assert await P.deshace(c, copia, escribe=True) == 0 and sin_hora(await todo(c)) == sin_hora(antes)
         monkeypatch.setattr(P.S, "_guarda", guarda)
         assert (await corre(c, tmp_path, d, d + timedelta(hours=1), escribe=True))[0] == 1
         await c.execute("UPDATE libro_cobertura SET segundos = 5 WHERE ts = $1", d + 3 * MIN)
@@ -167,4 +173,4 @@ async def test_dos_ratos_parados_que_comparten_minuto_tambien_se_deshacen(tmp_pa
         assert s[:4] == s[12:] == [60] * 4 and max(s[4:12]) < 60
         assert (await corre(c, tmp_path, d, d + 60 * MIN, escribe=True))[0] == 0 and await todo(c) == hecho
         copia, = tmp_path.glob("hueco-libro-*.json.gz")
-        assert await P.deshace(c, copia, escribe=True) == 2 + 8 and await todo(c) == antes
+        assert await P.deshace(c, copia, escribe=True) == 2 + 8 and sin_hora(await todo(c)) == sin_hora(antes)

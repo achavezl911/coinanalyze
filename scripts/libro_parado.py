@@ -143,6 +143,12 @@ async def declara(conn: Any, venue: str, activo: str, desde: datetime, hasta: da
     return n
 
 
+def _misma(una: str, otra: str) -> bool:
+    """La misma fila de cobertura sin mirar `escrito`, que deshacer mueve (CRUZ1-N1)."""
+    a, b = json.loads(una), json.loads(otra)
+    return {**a, "escrito": None} == {**b, "escrito": None}
+
+
 async def deshace(conn: Any, ruta: Path, *, escribe: bool) -> int:
     """Cuantas filas vuelven a estar como antes: fuera los huecos que abrio el lote, y los segundos de antes. Todo o nada. Los minutos que la
     poda ya se llevo no cuentan."""
@@ -157,7 +163,7 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool) -> int:
             cob = {f["ts"]: f["fila"] for f in await conn.fetch(COBERTURA_SQL + (" FOR UPDATE NOWAIT" if escribe else ""), venue, activo, min(horas),
                                                                 max(horas) + MINUTO)}
         filas = [(t, a, d) for t, (a, d) in zip(horas, copia["cobertura"], strict=True) if t in cob]
-        if not hay and all(cob[t] == a for t, a, _ in filas):
+        if not hay and all(_misma(cob[t], a) for t, a, _ in filas):
             return 0                                                     # no llego a confirmarse, o ya se deshizo
         if any(hay.get(i) != d for i, d in copia["huecos"]) or any(cob[t] != d for t, _, d in filas):
             raise R.NoDeshace("hay filas que ya no son las que dejo este lote; no se deshace ninguna")

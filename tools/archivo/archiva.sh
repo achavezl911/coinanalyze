@@ -149,7 +149,9 @@ repasa() {
                    UNION SELECT date_trunc('day', split_part(clave, '/', 2)::timestamptz) FROM reparacion_diaria
                    WHERE tabla IN ('open_interest', 'oi_bybit') AND greatest(escrita_en, deshecha_en) >= '$previa'
                    -- deshacer una reposicion devuelve su data_gap byte a byte, sin rastro: lo que queda es el \`escrito\` de sus minutos
-                   UNION SELECT date_trunc('day', ts) FROM orderflow_cobertura WHERE escrito >= '$previa') x(d)
+                   UNION SELECT date_trunc('day', ts) FROM orderflow_cobertura WHERE escrito >= '$previa'
+                   -- y hueco-libro baja los segundos de un minuto de cualquier dia, sin marca de recuperado (CRUZ1-N1)
+                   UNION SELECT date_trunc('day', ts) FROM libro_cobertura WHERE escrito >= '$previa') x(d)
            WHERE d < timestamptz '$previa' - interval '48 hours'") \
           || { echo "FALLO repaso: no pude leer las reposiciones"; fallos=$((fallos+1)); continue; }
         desde=$previa

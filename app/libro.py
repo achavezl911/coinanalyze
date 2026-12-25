@@ -1386,8 +1386,9 @@ async def rebaja_parados(conn: asyncpg.Connection, venue: str, activo: str, segu
 
 
 async def devuelve_cobertura(conn: asyncpg.Connection, filas: list[str]) -> None:
-    """Las de una copia de rebaja_parados, byte a byte. Las que la poda ya se llevo no vuelven."""
-    await conn.execute("""UPDATE libro_cobertura c SET segundos = v.segundos, escrito = v.escrito
+    """Las de una copia de rebaja_parados, con sus segundos de antes. `escrito` es la hora de deshacer: con la de antes, el archivo del nodo se
+    quedaba para siempre con los segundos bajados (CRUZ1-N1, como OPE1-N8 en la cinta). Las que la poda ya se llevo no vuelven."""
+    await conn.execute("""UPDATE libro_cobertura c SET segundos = v.segundos, escrito = now()
                             FROM json_populate_recordset(NULL::libro_cobertura, $1::json) v
                            WHERE c.symbol = v.symbol AND c.ts = v.ts AND c.venue = v.venue""", "[" + ",".join(filas) + "]")
 
