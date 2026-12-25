@@ -70,7 +70,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-18 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+27 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -78,12 +78,21 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3456`
 
-<details><summary>Alcanzables de forma indirecta (16)</summary>
+<details><summary>Alcanzables de forma indirecta (25)</summary>
 
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:72`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.edad.es_actual` — `app/edad.py:18`
 - `app.edad.precio_actual` — `app/edad.py:22`
+- `app.liq_escucha._lectura` — `app/liq_escucha.py:90`
+- `app.liq_escucha._silencios` — `app/liq_escucha.py:29`
+- `app.liq_escucha._tramos` — `app/liq_escucha.py:113`
+- `app.liq_escucha._une` — `app/liq_escucha.py:78`
+- `app.liq_escucha.motivo` — `app/liq_escucha.py:146`
+- `app.liq_escucha.por_ventana` — `app/liq_escucha.py:139`
 - `app.medidas_precio._entera` — `app/medidas_precio.py:53`
 - `app.medidas_precio._inicio` — `app/medidas_precio.py:47`
 - `app.medidas_precio._media` — `app/medidas_precio.py:71`
@@ -171,10 +180,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.data_gaps._validated_window` | 17 | **0** | 19 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.data_gaps.declared_gap_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._as_utc_datetime` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.edad.es_actual` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-edad.md) |
 | `app.medidas_precio._entera` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
@@ -184,9 +196,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.medidas_precio.atr` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.medidas_precio.rangos_verdaderos` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.edad.precio_actual` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-edad.md) |
+| `app.liq_escucha._lectura` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._silencios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._tramos` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._une` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha.por_ventana` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.scalp_logic._liquidation_feed_quality_status` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.liquidation_map` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.rutas.contexto.liquidation_map_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
+| _… y 3 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

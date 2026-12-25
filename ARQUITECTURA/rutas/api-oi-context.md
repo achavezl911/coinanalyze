@@ -46,10 +46,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1178`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:371`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1179`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -159,10 +159,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
-| `app.data_gaps._aware_utc` | 21 | **0** | 19 ↑ | **21** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
-| `app.data_gaps._validated_window` | 16 | **0** | 19 ↑ | **16** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 17 | **0** | 19 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |

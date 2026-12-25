@@ -14,9 +14,9 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`buckets_de_captura`](#buckets-de-captura) | 1743 | 0 | **0** | 49 ↑ | **0** |
 | [`_guardadas`](#-guardadas) | 1456 | 0 | **0** | 47 ↑ | **0** |
 | [`_igual`](#-igual) | 1450 | 0 | **0** | 47 ↑ | **0** |
-| [`_aware_utc`](#-aware-utc) | 66 | 21 | **0** | 19 ↑ | **21** |
+| [`_aware_utc`](#-aware-utc) | 66 | 22 | **0** | 19 ↑ | **22** |
 | [`blocking_requirement_keys`](#blocking-requirement-keys) | 117 | 17 | **0** | 15 ↑ | **17** |
-| [`_validated_window`](#-validated-window) | 72 | 16 | **0** | 19 ↑ | **16** |
+| [`_validated_window`](#-validated-window) | 72 | 17 | **0** | 19 ↑ | **17** |
 | [`record_event_stream_loss`](#record-event-stream-loss) | 347 | 0 | **0** | 27 ↑ | **0** |
 | [`expected_buckets`](#expected-buckets) | 254 | 12 | **0** | 19 ↑ | **12** |
 | [`from_record`](#from-record) | 1162 | 0 | **0** | 19 ↑ | **0** |
@@ -44,7 +44,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`validate_recovery`](#validate-recovery) | 1198 | 0 | **0** | 19 ↑ | **0** |
 | [`align_down`](#align-down) | 241 | 16 | **0** | 0 | **16** |
 | [`coverage_entry`](#coverage-entry) | 262 | 14 | **0** | 0 | **14** |
-| [`declared_gap_windows`](#declared-gap-windows) | 206 | 11 | **0** | 0 | **11** |
+| [`declared_gap_windows`](#declared-gap-windows) | 206 | 12 | **0** | 0 | **12** |
 | [`ventana_de_sesion`](#ventana-de-sesion) | 1897 | 4 | **0** | 0 | **4** |
 | [`_anula_diario`](#-anula-diario) | 1876 | 3 | **0** | 0 | **3** |
 | [`_huecos_diarios`](#-huecos-diarios) | 1860 | 3 | **0** | 0 | **3** |
@@ -940,9 +940,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:66` · clave completa `app.data_gaps._aware_utc`
 
-**Radio exacto: 21 rutas** de 105 · **cota superior: 31** (mas ancha)
+**Radio exacto: 22 rutas** de 105 · **cota superior: 32** (mas ancha)
 
-### Por llamada — 21 rutas
+### Por llamada — 22 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -958,6 +958,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
+- [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
 - [`/api/liquidations`](../rutas/api-liquidations.md)
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
@@ -1108,9 +1109,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:72` · clave completa `app.data_gaps._validated_window`
 
-**Radio exacto: 16 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 17 rutas** de 105 · **cota superior: 29** (mas ancha)
 
-### Por llamada — 16 rutas
+### Por llamada — 17 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -1123,6 +1124,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
+- [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
 - [`/api/liquidations`](../rutas/api-liquidations.md)
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
@@ -3306,9 +3308,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/data_gaps.py:206` · clave completa `app.data_gaps.declared_gap_windows`
 
-**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
-### Por llamada — 11 rutas
+### Por llamada — 12 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -3318,6 +3320,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
 - [`/api/liquidations`](../rutas/api-liquidations.md)
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)

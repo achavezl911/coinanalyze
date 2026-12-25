@@ -8,8 +8,8 @@
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 279 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 280 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 280 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 281 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/context/liq-burst` | GET | 4 | 2 | 12 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
@@ -42,7 +42,7 @@
 | `/api/libro/mapa` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-mapa.md) |
 | `/api/libro/referencia` | GET | 1 | 0 | 4 | [ficha](rutas/api-libro-referencia.md) |
 | `/api/libro/ultimo` | GET | 1 | 1 | 13 | [ficha](rutas/api-libro-ultimo.md) |
-| `/api/liquidation-map` | GET | 19 | 3 | 18 | [ficha](rutas/api-liquidation-map.md) |
+| `/api/liquidation-map` | GET | 19 | 3 | 27 | [ficha](rutas/api-liquidation-map.md) |
 | `/api/liquidations` | GET | 19 | 3 | 20 | [ficha](rutas/api-liquidations.md) |
 | `/api/macro-context` | GET | 7 | 1 | 14 | [ficha](rutas/api-macro-context.md) |
 | `/api/market-impact` | GET | 6 | 2 | 7 | [ficha](rutas/api-market-impact.md) |

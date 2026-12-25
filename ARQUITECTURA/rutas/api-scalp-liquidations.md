@@ -60,7 +60,7 @@ Llamadas directas del handler:
 - `app.liq_escucha._tramos` — `app/liq_escucha.py:113`
 - `app.liq_escucha._une` — `app/liq_escucha.py:78`
 - `app.liq_escucha.por_ventana` — `app/liq_escucha.py:139`
-- `app.liq_escucha.ventana` — `app/liq_escucha.py:146`
+- `app.liq_escucha.ventana` — `app/liq_escucha.py:152`
 
 </details>
 
@@ -128,14 +128,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 21 | **0** | 19 ↑ | **21** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 16 | **0** | 19 ↑ | **16** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.declared_gap_windows` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-data_gaps.md) |
-| `app.liq_escucha._lectura` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.liq_escucha._silencios` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.liq_escucha._tramos` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.liq_escucha._une` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.liq_escucha.por_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 17 | **0** | 19 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.declared_gap_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.liq_escucha._lectura` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._silencios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._tramos` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._une` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha.por_ventana` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha.ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.scalp_logic.scalp_liquidations` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.scalp.scalp_liquidations` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
