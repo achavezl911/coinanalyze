@@ -151,8 +151,8 @@ async def foto(
 ) -> dict[str, Any]:
     """Una foto: baja los tres grupos de uno en uno, reescribe en UNA transaccion las filas de esa hora de los grupos que
     llegaron y deja la fila de opciones_oi_foto. Un grupo que falla no tumba a los demas ni lanza; tras un freno de la
-    fuente no se pide ninguno mas. `previa`: lo que devolvio el intento anterior de esta hora; solo se pide lo que le falto,
-    y la fila de la foto cuenta los dos."""
+    fuente no se pide ninguno mas. Un grupo que llega sin una sola fila util es un grupo que fallo (CAP-9). `previa`: lo que
+    devolvio el intento anterior de esta hora; solo se pide lo que le falto, y la fila de la foto cuenta los dos."""
     t0 = time.perf_counter()
     ts = hora_de_foto(ahora or datetime.now(UTC))
     propio = client is None
@@ -180,6 +180,10 @@ async def foto(
             errores.append(f"{currency}: {type(res).__name__}: {res}"[:160])
             continue
         f, s = filas_de(res, currency, ts)
+        if not f:  # CAP-9: BTC, ETH y las lineales tienen OI siempre: sin una fila util no es una foto, se vuelve a pedir
+            sin.append(currency)
+            errores.append(f"{currency}: ninguna fila util ({len(res)} recibidas, {s} ilegibles)")
+            continue
         filas.extend(f)
         saltadas += s
         liquidacion, prefijos = GRUPOS[currency]
