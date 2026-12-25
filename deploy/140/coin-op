@@ -420,7 +420,7 @@ repone_velas() {
         return
     fi
     if [[ $1 == --deshace ]]; then
-        [[ $2 =~ ^repone-velas-[0-9]{8}T[0-9]{12}Z-(1min|5min|4hour|daily|ratio)-([0-9-]{10})$ ]] && dia "${BASH_REMATCH[2]}" ||
+        [[ $2 =~ ^repone-velas-[0-9]{8}T[0-9]{12}Z-(1min|5min|4hour|daily|ratio|sesiones)-([0-9-]{10})$ ]] && dia "${BASH_REMATCH[2]}" ||
             rechaza 'nombre de lote inválido'
         regular "$raiz/var/lib/$carpeta/$2.json.gz" || rechaza "no hay lote $2"
         opciones=("${@:1:2}")

@@ -103,7 +103,8 @@ RAIZ = Path(__file__).resolve().parents[2]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-from app.config import FUTURES_PAIR_MAP  # noqa: E402
+from app import daily_agg  # noqa: E402
+from app.config import FUTURES_PAIR_MAP, get_settings  # noqa: E402
 from app.data_gaps import (  # noqa: E402
     BLOQUEA_SQL,
     PARTITION_DETECTION_SOURCE,
@@ -137,7 +138,8 @@ VUELTAS = 5
 CABECERA = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker"
 ESPERA_CERTIFICA = timedelta(days=9)           # el proveedor aun puede dar lo de las ultimas 192 h (scripts/recupera_huecos.py HORIZONTE)
 ZIP = re.compile(r"([A-Z]+)-aggTrades-(\d{4}-\d\d)(-\d\d)?\.zip", re.ASCII)
-LOTE = re.compile(r"repone-velas-\d{8}T\d{12}Z-(?:1min|5min|4hour|daily|ratio)-(\d{4}-\d\d-\d\d)", re.ASCII)
+LOTE = re.compile(r"repone-velas-\d{8}T\d{12}Z-(?:1min|5min|4hour|daily|ratio|sesiones)-(\d{4}-\d\d-\d\d)", re.ASCII)
+MAYORES = ("5min", "4hour", "daily")           # las velas que contienen minutos (CAB-2)
 
 Clave = tuple[str, int]                        # (symbol, segundo UTC en que empieza)
 Tramo = tuple[date, date]
@@ -370,6 +372,7 @@ class Ficheros:
 
     def __init__(self, red: Any, leidos: Path | None = None, recibidos: SES.Recibidos | None = None) -> None:
         self.red, self.leidos, self.recibidos = red, leidos, recibidos
+        self.memo: dict[tuple[str, date, date], Any] | None = None       # lo ya leido, mientras dura el mes (CAB-2)
 
     def _trae(self, ruta: str, lee: Callable[[zipfile.ZipFile, str], Any]) -> tuple[Any, dict[str, str]] | None:
         """(lo leido, {fichero: sha256}); None si no esta publicado."""
@@ -392,6 +395,14 @@ class Ficheros:
                 raise Malo(f"{nombre}: no vale ({type(e).__name__}: {e})") from None
 
     def ordenes(self, par: str, desde: date, hasta: date) -> tuple[Any, dict[str, str]] | None:
+        clave = par, desde, hasta
+        if self.memo is None:
+            return self._ordenes(*clave)
+        if clave not in self.memo:
+            self.memo[clave] = self._ordenes(*clave)
+        return self.memo[clave]
+
+    def _ordenes(self, par: str, desde: date, hasta: date) -> tuple[Any, dict[str, str]] | None:
         cual, cuando = ("monthly", f"{desde:%Y-%m}") if hasta - desde > UN_DIA else ("daily", str(desde))
         ruta = f"{cual}/aggTrades/{par}/{par}-aggTrades-{cuando}.zip"
         nombre = ruta.rsplit("/", 1)[1]
@@ -594,14 +605,17 @@ def esta_mal(campos: tuple[str, ...], nuestra: Fila, suya: Fila) -> bool:
 
 
 def planea(bolsas: dict[str, Bolsa], guardadas: dict[Clave, Fila], nace: dict[str, float], campos: tuple[str, ...], segundos: int,
-           ahora: float) -> Plan:
-    """`nace`: symbol -> desde cuando una fila que no esta es una fila que falta. `ahora`, el reloj de la base."""
+           ahora: float, solo: set[Clave] | None = None) -> Plan:
+    """`nace`: symbol -> desde cuando una fila que no esta es una fila que falta. `ahora`, el reloj de la base. Con `solo` (CAB-2) se miran
+    esas y nada mas, y la que no es igual esta mal por poco que se aparte."""
     plan = Plan()
     for symbol, dice in bolsas.items():
         plan.ficheros.update({(symbol, d): f for d, f in dice.ficheros.items()})
         suyas = {t for s, t in guardadas if s == symbol}
         for t in sorted(suyas | dice.filas.keys() | dice.sin.keys()):
             clave, nuestra, suya = (symbol, t), guardadas.get((symbol, t)), dice.filas.get(t)
+            if solo is not None and clave not in solo:
+                continue
             if t + segundos > ahora:
                 plan.abiertas += 1
             elif nuestra is None and t < nace.get(symbol, math.inf):
@@ -616,7 +630,7 @@ def planea(bolsas: dict[str, Bolsa], guardadas: dict[Clave, Fila], nace: dict[st
             elif all(map(son_iguales, campos, nuestra, suya)):
                 plan.iguales += 1
             else:
-                (plan.distintas if esta_mal(campos, nuestra, suya) else plan.parecidas)[clave] = (nuestra, suya)
+                (plan.distintas if solo is not None or esta_mal(campos, nuestra, suya) else plan.parecidas)[clave] = (nuestra, suya)
     return plan
 
 
@@ -707,6 +721,8 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion: dict[str, 
     copia = S._lee_lote(ruta)
     if "certifica" in copia:
         return await deshace_certificado(conn, copia, escribe=escribe)
+    if "intervalo" not in copia:                                         # las sesiones: su copia es la de repone-sesiones (CAB-2)
+        return await SES.deshace(conn, ruta, escribe=escribe)
     serie = serie_de(copia["intervalo"])
     claves = [(s, t) for s, t, _, _ in copia["filas"]]
     symbols, desde, hasta = {s for s, _ in claves}, min(t for _, t in claves), max(t for _, t in claves) + 1
@@ -957,10 +973,105 @@ def _di(plan: Plan, serie: Serie, log: Callable[[str], None]) -> None:
         log(f"sin juzgar {symbol} {serie.intervalo} {len(cuales)} desde {_dice(cuales[0])}: {motivo}")
 
 
+MARCADOS_SQL = """
+SELECT symbol, extract(epoch FROM start_ts)::bigint AS a, extract(epoch FROM end_ts)::bigint AS b FROM data_gap
+ WHERE feed = 'ohlcv_1min' AND exchange = 'binance' AND market = 'perpetual' AND recovered_by = $1 AND start_ts < $3 AND end_ts > $2"""
+
+
+class Contienen:
+    """CAB-2 (CAP6-N3) · Los minutos que esta orden cambia, o que cambio en otra corrida (los dice su marca de data_gap): la vela de 5 min, de
+    4 horas y del dia, y la sesion, que los contienen se quedaban con la suma vieja si se apartaba menos del uno por ciento."""
+
+    def __init__(self, ficheros: Ficheros) -> None:
+        self.ficheros = ficheros
+        self.del_mes: set[Clave] = set()
+        self.todos: set[Clave] = set()
+        self.puestos: dict[Clave, Fila] = {}                             # lo que quedaria: en un ensayo la base aun no lo tiene
+        self.probados: set[date] = set()                                 # los dias en que todos los minutos se han podido juzgar
+
+    async def apunta(self, conn: Any, plan: Plan, a: date, b: date) -> None:
+        suyos = set(plan.pone)
+        for f in await conn.fetch(MARCADOS_SQL, FUENTE, _hora(_seg(a)), _hora(_seg(b))):
+            suyos |= {(f["symbol"], t) for t in range(max(f["a"], _seg(a)), min(f["b"], _seg(b)), 60)}
+        self.del_mes |= suyos
+        self.todos |= suyos
+        self.puestos |= plan.pone
+        if not plan.sin and not plan.abiertas:
+            self.probados |= set(_dias(a, b))
+
+    def de(self, segundos: int) -> set[Clave]:
+        return {(s, t - t % segundos) for s, t in self.del_mes}
+
+
+def _sesion(velas_: list[tuple[int, Fila]]) -> dict[str, Any]:
+    """El grupo `fut` de SESSION_QUERY (app/daily_agg.py) sobre esas velas de un minuto."""
+    v = [f for _, f in sorted(velas_)]
+    return {"price_open": v[0][0], "price_close": v[-1][3], "price_high": max(f[1] for f in v), "price_low": min(f[2] for f in v),
+            "volume_usd": math.fsum(f[4] * f[3] for f in v), "cvd_fut_usd": math.fsum((2 * f[5] - f[4]) * f[3] for f in v),
+            "tx_count": sum(f[6] for f in v), "futures_ohlcv_minutes": len(v)}
+
+
+async def _planea_sesion(conn: Any, symbol: str, sesion: date, fila: dict[str, Any], minutos: Contienen) -> tuple[dict[str, Any], str, bool]:
+    """(lo que cambia, lo que se dice, si se queda sin mirar)."""
+    ini, fin = (int(x.timestamp()) for x in SES.session_bounds(sesion))
+    ultima = daily_agg.latest_closed_session_date(await conn.fetchval("SELECT now()"))
+    if sesion > ultima:
+        return {}, "", False                                             # sin cerrar: la escribe la pasada de cada hora
+    if fila["session_coverage_version"] is None and sesion <= SES.ULTIMA_SESION_DIA_UTC:
+        return {}, "sin mirar: su fila es del dia UTC; coin-op repone-sesiones la rehace entera", True
+    dias = {_hora(ini).date(), _hora(fin - 60).date()}
+    if not dias <= minutos.probados:
+        return {}, f"sin mirar: tiene minutos fuera de lo que se ha comprobado; pide del {min(dias)} al {max(dias) + UN_DIA}", True
+    serie = serie_de("1min")
+    velas_ = _valores(serie, await _filas(conn, serie, [symbol], ini, fin)) | {k: f for k, f in minutos.puestos.items() if k[0] == symbol and ini <= k[1] < fin}
+    if len(velas_) != (fin - ini) // 60:
+        return {}, f"sin mirar: tiene {len(velas_)} velas de {(fin - ini) // 60}", True
+    nueva = _sesion([(t, f) for (_, t), f in velas_.items()])
+    cambios = {c: v for c, v in nueva.items() if fila[c] is None or not math.isclose(fila[c], v, rel_tol=1e-9, abs_tol=0.005)}
+    dice = " ".join(f"{c}={SES._di(fila[c])}/{SES._di(v)}" for c, v in cambios.items())
+    if cambios and (ultima - sesion).days < get_settings().DAILY_LOOKBACK_DAYS and await daily_agg._por_rehacer(
+            conn, symbol, sesion, (ultima - sesion).days):
+        return {}, f"la rehace la pasada de cada hora: {dice}", False
+    return cambios, dice, False
+
+
+async def _sesiones(conn: Any, minutos: Contienen, *, escribe: bool, copias: Path | None, corrida: str, log: Callable[[str], None]) -> int:
+    """Las sesiones cerradas que contienen a esos minutos, con la suma de las velas que quedan. Un lote, con la copia de repone-sesiones."""
+    claves = sorted({(s, d) for s, t in minutos.todos for d in SES.sesiones_de(_hora(t), _hora(t + 60))})
+    lote, sin, hecho, planes = f"repone-velas-{corrida}-sesiones-{claves[0][1]}", 0, False, {}
+    for vuelta in range(VUELTAS):
+        vistas, planes, dichas, sin = await SES._lee(conn, claves), {}, [], 0
+        for (symbol, sesion), texto in vistas.items():
+            cambios, dice, sin_mirar = await _planea_sesion(conn, symbol, sesion, json.loads(texto), minutos)
+            sin += sin_mirar
+            if cambios:
+                planes[symbol, sesion] = cambios
+            if dice:
+                dichas.append(f"sesion {sesion} {symbol} {dice}")
+        if not (escribe and planes):
+            break
+        try:
+            await SES.escribe(conn, vistas, planes, copias, lote)
+            hecho = True
+            break
+        except (S.Cambio, asyncpg.LockNotAvailableError, asyncpg.DeadlockDetectedError):
+            if vuelta == VUELTAS - 1:
+                dichas.append("sesiones sin escribir: la tabla esta ocupada")
+                sin, planes = sin + len(planes), {}
+            await asyncio.sleep(vuelta + 1)
+    for linea in dichas:
+        log(linea)
+    log(f"sesiones que los contienen={len(vistas)} {'cambiadas' if hecho else 'cambiarian'}={len(planes)} sin_mirar={sin}"
+        + (f" lote={lote}" if hecho else "" if escribe else " ensayo"))
+    return 2 * bool(sin)
+
+
 async def repone(conn: Any, red: Any, desde: date, hasta: date, intervalo: str, *, escribe: bool, retencion: dict[str, int],
                  copias: Path | None = None, symbols: Iterable[str] = tuple(FUTURES_PAIR_MAP), log: Callable[[str], None] = print,
-                 recibidos: SES.Recibidos | None = None) -> int:
-    ficheros = Ficheros(red, copias / "leidos" if copias and copias.is_dir() else None, recibidos)
+                 recibidos: SES.Recibidos | None = None, contienen: Contienen | None = None) -> int:
+    """`contienen`: los minutos cambiados, cuando lo que se mira son las velas que los contienen (CAB-2)."""
+    ficheros = contienen.ficheros if contienen else Ficheros(red, copias / "leidos" if copias and copias.is_dir() else None, recibidos)
+    minutos = Contienen(ficheros) if intervalo == "1min" else None
     serie, sale, total = serie_de(intervalo), 0, defaultdict(int)
     symbols, corrida = sorted(symbols), f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
     if escribe:
@@ -969,6 +1080,8 @@ async def repone(conn: Any, red: Any, desde: date, hasta: date, intervalo: str, 
     for mes in lotes_de(desde, hasta, "daily") if intervalo != "ratio" else lotes_de(desde, hasta, intervalo):
         ahora = (await conn.fetchval("SELECT now()")).timestamp()
         hoy, bolsas = _hora(ahora).date(), {}
+        if minutos:
+            ficheros.memo = {}
         if intervalo != "ratio":
             bolsas = {s: bolsa_de_velas(ficheros, FUTURES_PAIR_MAP[s], *mes, serie.segundos, hoy) for s in symbols}
         for a, b in lotes_de(*mes, intervalo):
@@ -984,7 +1097,8 @@ async def repone(conn: Any, red: Any, desde: date, hasta: date, intervalo: str, 
                 nace = {f["s"]: max(limite, f["ts"].timestamp()) for f in primeras if f["ts"]}
                 suyo = {s: Bolsa({t: f for t, f in x.filas.items() if _seg(a) <= t < _seg(b)},
                                  {t: m for t, m in x.sin.items() if _seg(a) <= t < _seg(b)}, x.ficheros) for s, x in bolsas.items()}
-                plan = planea(suyo, guardadas, nace, serie.campos, serie.segundos, ahora)
+                plan = planea(suyo, guardadas, nace, serie.campos, serie.segundos, ahora,
+                              contienen.de(serie.segundos) if contienen else None)
                 if not (escribe and plan.pone):
                     break
                 try:
@@ -1002,15 +1116,22 @@ async def repone(conn: Any, red: Any, desde: date, hasta: date, intervalo: str, 
             for k, x in cuenta.items():
                 total[k] += x
             sale = 2 if plan.sin else sale
+            if minutos:
+                await minutos.apunta(conn, plan, a, b)
             log(f"{a} a {b} {intervalo} " + " ".join(f"{k}={x}" for k, x in cuenta.items() if k != "filas")
                 + (f" filas={n}" + (f" lote={lote}" if n else "") if escribe else " ensayo"))
+        for mayor in MAYORES if minutos and minutos.del_mes else ():
+            sale = max(sale, await repone(conn, red, *mes, mayor, escribe=escribe, retencion=retencion, copias=copias, symbols=symbols, log=log,
+                                          contienen=minutos))
+        if minutos:
+            minutos.del_mes, ficheros.memo = set(), None
+    if minutos and minutos.todos:
+        sale = max(sale, await _sesiones(conn, minutos, escribe=escribe, copias=copias, corrida=corrida, log=log))
     log(f"TOTAL {intervalo} " + " ".join(f"{k}={x}" for k, x in total.items()))
     return sale
 
 
 async def _corre(args: argparse.Namespace) -> int:
-    from app.config import get_settings
-
     ajustes = get_settings()
     retencion = {"1min": ajustes.HARD_DATA_RETENTION_DAYS, "5min": ajustes.HTF_DATA_RETENTION_DAYS,
                  "4hour": ajustes.HTF_DATA_RETENTION_DAYS, "ratio": ajustes.HARD_DATA_RETENTION_DAYS}
