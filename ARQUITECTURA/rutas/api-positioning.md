@@ -15,27 +15,28 @@ Handler `positioning` · `app/rutas/contexto.py:123` (cuerpo hasta la 127) · de
 
 ## Campos que publica
 
-17 campos derivados. La procedencia dice de donde sale cada uno.
+18 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `age_seconds` | literal en app/scalp_logic.py:5847 |
-| `limitations` | literal en app/scalp_logic.py:5848 |
-| `long_pct` | literal en app/scalp_logic.py:5833 |
-| `median_sample` | literal en app/scalp_logic.py:5841 |
-| `percentile_sample` | literal en app/scalp_logic.py:5842 |
-| `ratio` | literal en app/scalp_logic.py:5835 |
-| `ratio_24h_ago` | literal en app/scalp_logic.py:5836 |
-| `ratio_change_24h` | literal en app/scalp_logic.py:5838 |
-| `reason` | literal en app/scalp_logic.py:5810 |
-| `sample_count` | literal en app/scalp_logic.py:5843 |
-| `sample_days` | literal en app/scalp_logic.py:5844 |
-| `sample_is_full_month` | literal en app/scalp_logic.py:5845 |
-| `short_pct` | literal en app/scalp_logic.py:5834 |
-| `status` | literal en app/scalp_logic.py:5831 |
-| `symbol` | literal en app/scalp_logic.py:5830 |
-| `ts` | literal en app/scalp_logic.py:5846 |
-| `unit` | literal en app/scalp_logic.py:5832 |
+| `age_seconds` | literal en app/scalp_logic.py:5665 |
+| `limitations` | literal en app/scalp_logic.py:5666 |
+| `long_pct` | literal en app/scalp_logic.py:5650 |
+| `median_sample` | literal en app/scalp_logic.py:5659 |
+| `percentile_sample` | literal en app/scalp_logic.py:5660 |
+| `ratio` | literal en app/scalp_logic.py:5652 |
+| `ratio_24h_ago` | literal en app/scalp_logic.py:5653 |
+| `ratio_24h_ago_ts` | literal en app/scalp_logic.py:5654 |
+| `ratio_change_24h` | literal en app/scalp_logic.py:5656 |
+| `reason` | literal en app/scalp_logic.py:5627 |
+| `sample_count` | literal en app/scalp_logic.py:5661 |
+| `sample_days` | literal en app/scalp_logic.py:5662 |
+| `sample_is_full_month` | literal en app/scalp_logic.py:5663 |
+| `short_pct` | literal en app/scalp_logic.py:5651 |
+| `status` | literal en app/scalp_logic.py:5648 |
+| `symbol` | literal en app/scalp_logic.py:5647 |
+| `ts` | literal en app/scalp_logic.py:5664 |
+| `unit` | literal en app/scalp_logic.py:5649 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -64,11 +65,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5773`
+- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5589`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
 
 </details>
 
@@ -117,6 +118,7 @@ en el fichero de la capa declarada y puede corregirla con cita.
 Claves temporales entre los campos que publica:
 
 - `age_seconds`
+- `ratio_24h_ago_ts`
 - `ts`
 
 ## Capa DECLARADA

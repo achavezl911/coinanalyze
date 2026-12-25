@@ -19,15 +19,15 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:326` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3459 |
-| `compression_score` | literal en app/scalp_logic.py:3462 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3461 |
-| `note` | literal en app/scalp_logic.py:3465 |
-| `null_reasons` | literal en app/scalp_logic.py:3464 |
-| `null_reasons.compression` | asignado en app/scalp_logic.py:3427 |
-| `range_expansion` | literal en app/scalp_logic.py:3463 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3460 |
-| `symbol` | literal en app/scalp_logic.py:3458 |
+| `atr` | literal en app/scalp_logic.py:3275 |
+| `compression_score` | literal en app/scalp_logic.py:3278 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3277 |
+| `note` | literal en app/scalp_logic.py:3281 |
+| `null_reasons` | literal en app/scalp_logic.py:3280 |
+| `null_reasons.compression` | asignado en app/scalp_logic.py:3243 |
+| `range_expansion` | literal en app/scalp_logic.py:3279 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3276 |
+| `symbol` | literal en app/scalp_logic.py:3274 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -63,7 +63,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3401`
+- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3217`
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
@@ -82,9 +82,9 @@ Llamadas directas del handler:
 - `app.medidas_precio.vol_realizada` — `app/medidas_precio.py:90`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1922`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1916`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1292`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
 
 </details>
 
@@ -151,8 +151,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.optional_finite` | 21 | **0** | 9 ↑ | **21** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.medidas_precio._entera` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |

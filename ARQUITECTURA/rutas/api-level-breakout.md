@@ -50,7 +50,7 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
-- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1773`
+- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1767`
 
 <details><summary>Alcanzables de forma indirecta (14)</summary>
 
@@ -66,7 +66,7 @@ Llamadas directas del handler:
 - `app.breakout.find_attempts` — `app/breakout.py:99`
 - `app.breakout.wilson_ci` — `app/breakout.py:49`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.interpretation.number` — `app/interpretation.py:14`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
 
 </details>

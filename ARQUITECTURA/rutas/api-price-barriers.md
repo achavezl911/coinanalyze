@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1365 |
-| `available` | literal en app/interpretation.py:1362 |
-| `current_price` | literal en app/interpretation.py:1363 |
-| `decision` | literal en app/interpretation.py:1364 |
-| `intraday_source_interval` | literal en app/scalp_logic.py:1496 |
-| `live_pressure` | literal en app/interpretation.py:1368 |
-| `long_case` | literal en app/interpretation.py:1385 |
-| `method` | literal en app/interpretation.py:1399 |
-| `nearest_resistance` | literal en app/interpretation.py:1367 |
-| `nearest_support` | literal en app/interpretation.py:1366 |
-| `reason` | literal en app/interpretation.py:1250 |
-| `short_case` | literal en app/interpretation.py:1392 |
-| `symbol` | literal en app/scalp_logic.py:1495 |
-| `warning` | literal en app/interpretation.py:1421 |
-| `warnings` | literal en app/interpretation.py:1412 |
+| `active_zone` | literal en app/interpretation.py:1413 |
+| `available` | literal en app/interpretation.py:1410 |
+| `current_price` | literal en app/interpretation.py:1411 |
+| `decision` | literal en app/interpretation.py:1412 |
+| `intraday_source_interval` | literal en app/scalp_logic.py:1489 |
+| `live_pressure` | literal en app/interpretation.py:1416 |
+| `long_case` | literal en app/interpretation.py:1433 |
+| `method` | literal en app/interpretation.py:1447 |
+| `nearest_resistance` | literal en app/interpretation.py:1415 |
+| `nearest_support` | literal en app/interpretation.py:1414 |
+| `reason` | literal en app/interpretation.py:1298 |
+| `short_case` | literal en app/interpretation.py:1440 |
+| `symbol` | literal en app/scalp_logic.py:1488 |
+| `warning` | literal en app/interpretation.py:1469 |
+| `warnings` | literal en app/interpretation.py:1460 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -86,18 +86,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1377`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1369`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1048`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1143`
-- `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1241`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1096`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1191`
+- `app.interpretation.number` — `app/interpretation.py:14`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1289`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1292`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
 
 </details>
 

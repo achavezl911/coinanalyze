@@ -19,21 +19,21 @@ Handler `divergences_endpoint` · `app/rutas/estructura.py:423` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:2383 |
-| `distinct_from` | literal en app/scalp_logic.py:2409 |
-| `divergence_method` | literal en app/scalp_logic.py:2405 |
-| `intraday` | literal en app/scalp_logic.py:2389 |
-| `intraday.available` | literal en app/scalp_logic.py:2274 |
-| `intraday.omitted` | literal en app/scalp_logic.py:2274 |
-| `intraday.windows` | literal en app/scalp_logic.py:2274 |
-| `note` | literal en app/scalp_logic.py:2390 |
-| `sessions` | literal en app/scalp_logic.py:2384 |
-| `summary` | literal en app/scalp_logic.py:2386 |
-| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2388 |
-| `symbol` | literal en app/scalp_logic.py:2382 |
-| `window_label_note` | literal en app/scalp_logic.py:2401 |
-| `windows` | literal en app/scalp_logic.py:2385 |
-| `windows_confirming` | literal en app/scalp_logic.py:2387 |
+| `available` | literal en app/scalp_logic.py:2199 |
+| `distinct_from` | literal en app/scalp_logic.py:2225 |
+| `divergence_method` | literal en app/scalp_logic.py:2221 |
+| `intraday` | literal en app/scalp_logic.py:2205 |
+| `intraday.available` | literal en app/scalp_logic.py:2090 |
+| `intraday.omitted` | literal en app/scalp_logic.py:2090 |
+| `intraday.windows` | literal en app/scalp_logic.py:2090 |
+| `note` | literal en app/scalp_logic.py:2206 |
+| `sessions` | literal en app/scalp_logic.py:2200 |
+| `summary` | literal en app/scalp_logic.py:2202 |
+| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2204 |
+| `symbol` | literal en app/scalp_logic.py:2198 |
+| `window_label_note` | literal en app/scalp_logic.py:2217 |
+| `windows` | literal en app/scalp_logic.py:2201 |
+| `windows_confirming` | literal en app/scalp_logic.py:2203 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -73,21 +73,24 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-7 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2261`
+- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2077`
 
-<details><summary>Alcanzables de forma indirecta (5)</summary>
+<details><summary>Alcanzables de forma indirecta (8)</summary>
 
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1022`
-- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2133`
-- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2120`
-- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2088`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
+- `app.divergencias._ventana` — `app/divergencias.py:70`
+- `app.divergencias.intraday_divergences` — `app/divergencias.py:135`
+- `app.divergencias.return_stdev_pct` — `app/divergencias.py:60`
+- `app.divergencias.slope_pct` — `app/divergencias.py:43`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
+- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1023`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:983`
 
 </details>
 
@@ -156,10 +159,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 21 | **0** | 9 ↑ | **21** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._complete_tail_values` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._intraday_divergences` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._return_stdev_pct` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._slope_pct` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.divergencias._ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-divergencias.md) |
+| `app.divergencias.intraday_divergences` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-divergencias.md) |
+| `app.divergencias.return_stdev_pct` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-divergencias.md) |
+| `app.divergencias.slope_pct` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-divergencias.md) |
 | `app.scalp_logic.divergence_scan` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.divergences_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 

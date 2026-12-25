@@ -27,7 +27,7 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:360` (cuerpo hasta la 364
 | `method` | literal en app/wyckoff.py:516 |
 | `phase` | literal en app/wyckoff.py:494 |
 | `range` | literal en app/wyckoff.py:492 |
-| `symbol` | literal en app/scalp_logic.py:1770 |
+| `symbol` | literal en app/scalp_logic.py:1764 |
 | `trade_map` | literal en app/wyckoff.py:501 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
@@ -63,12 +63,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1748`
+- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1742`
 
 <details><summary>Alcanzables de forma indirecta (24)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.interpretation.number` — `app/interpretation.py:14`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
