@@ -166,7 +166,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:221`, `harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:222` | `harness/checks/K84-dos-matrices-una-cifra.sh:5` |
-| **tests** | `tests/test_ctr1_noche.py:236`, `tests/test_ctr1_noche.py:238` | `tests/test_lec1_cvd.py:1` |
+| **tests** | `tests/test_ctr1_noche.py:267`, `tests/test_ctr1_noche.py:269` | `tests/test_lec1_cvd.py:1` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

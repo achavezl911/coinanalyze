@@ -71034,8 +71034,8 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_ctr1_noche.py:236",
-            "tests/test_ctr1_noche.py:238"
+            "tests/test_ctr1_noche.py:267",
+            "tests/test_ctr1_noche.py:269"
           ],
           "menciones": [
             "tests/test_lec1_cvd.py:1"
@@ -84228,9 +84228,9 @@
           "llamadas": [
             "harness/checks/K43-foto-unica.sh:158",
             "harness/checks/K43-foto-unica.sh:227",
-            "harness/checks/K80-la-matriz-cambia-de-universo.sh:186",
-            "harness/checks/K80-la-matriz-cambia-de-universo.sh:187",
-            "harness/checks/K80-la-matriz-cambia-de-universo.sh:190"
+            "harness/checks/K80-la-matriz-cambia-de-universo.sh:189",
+            "harness/checks/K80-la-matriz-cambia-de-universo.sh:190",
+            "harness/checks/K80-la-matriz-cambia-de-universo.sh:193"
           ],
           "menciones": []
         },
