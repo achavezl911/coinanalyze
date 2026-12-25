@@ -108,3 +108,7 @@ funcion app.scalp_logic._contiguous_measured_suffix retirada  # REV-1: el moment
 funcion app.scalp_logic._intraday_divergences pasa a app.divergencias.intraday_divergences  # REV-1: sale de scalp_logic, que no puede crecer (K132)
 funcion app.scalp_logic._return_stdev_pct pasa a app.divergencias.return_stdev_pct  # REV-1
 funcion app.scalp_logic._slope_pct pasa a app.divergencias.slope_pct  # REV-1
+# TAB-1: un solo giro por meseta para las dos estructuras (app/giros.py), y la tabla de liquidaciones mira si el canal se escucho
+funcion app.scalp_logic._pivot_structure pasa a app.giros.patron
+funcion app.scalp_logic._swings pasa a app.giros.giros
+ruta /api/scalp/liquidations lee market_feed_health
