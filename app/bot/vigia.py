@@ -125,25 +125,29 @@ ORDERFLOW_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = 'BTC' AND ts
 #                 HEALTHZ_MIN min sin que ninguno la diga corta se cierra, y lo que queda es healthz
 #   api           sin respuesta HTTP en API_PASADAS pasadas seguidas
 #   unidad:<u>    failed, o inactive INACTIVA_MIN min seguidos: el despliegue para las unidades solo mientras aplica el
-#                 esquema (deploy/140/deploy-coinalyze stop_services .. start_services). coinalyze-bot ya lo dice «unidad»
+#                 esquema (deploy/140/deploy-coinalyze stop_services .. start_services). coinalyze-bot ya lo dice «unidad».
+#                 La que esta parada y APAGADA (deshabilitada o enmascarada) lo esta a proposito: no es una falta (VEL-2)
 #   reinicios:<u> NRestarts sube REINICIOS_N o mas dentro de REINICIOS_VENTANA (las muestras, en estado.json)
 #   memoria:<u>   MemoryCurrent >= MEMORIA_PCT % de MemoryMax, solo en las que tienen tope (MemoryMax=infinity: no se juzga)
 #   memoria_host  MemAvailable < HOST_DISPONIBLE_PCT % de MemTotal, o SwapFree < HOST_SWAP_PCT % de SwapTotal
 #   despliegue    resultado revertido o critico en ultimo-despliegue.json: una vez por ts; critico, otra vez cada
-#                 DESPLIEGUE_REPITE mientras no llegue otro resultado (repite())
+#                 DESPLIEGUE_REPITE mientras no llegue otro resultado (repite()). Y «en-curso» MAS de EN_CURSO_MIN min desde la
+#                 ultima vez que la orden lo escribio (su ts, UTC con Z; lo repite al reiniciar y al cerrar): una vez por ts (VEL-2)
 UNIDADES = ("coinalyze-api", "coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily", "coinalyze-libro",
-            "coinalyze-orderflow", "coinalyze-bot", "postgresql@17-main", "nginx")
+            "coinalyze-orderflow", "coinalyze-derivados", "coinalyze-bot", "postgresql@17-main", "nginx")
 HEALTHZ_MIN = 15
 CICLOS_INGESTA = ("ingest:metrics_5m", "ingest:ohlcv_1m")
 API_PASADAS = 2
 INACTIVA_MIN = 10
+APAGADA = ("disabled", "masked", "masked-runtime")  # como harness/bin/puerta72
+EN_CURSO_MIN = 30
 REINICIOS_N, REINICIOS_VENTANA = 3, timedelta(hours=1)
 MEMORIA_PCT = 85
 HOST_DISPONIBLE_PCT, HOST_SWAP_PCT = 10, 25
 DESPLIEGUE_REPITE = timedelta(hours=6)
 DESPLIEGUE = pathlib.Path("/var/lib/coinalyze/ultimo-despliegue.json")  # lo escribe deploy-coinalyze (write_result), 644
 MEMINFO = pathlib.Path("/proc/meminfo")
-SHOW = ("LoadState", "ActiveState", "SubState", "Result", "NRestarts", "MemoryCurrent", "MemoryMax")
+SHOW = ("LoadState", "ActiveState", "SubState", "Result", "NRestarts", "MemoryCurrent", "MemoryMax", "UnitFileState")
 SIN_TOKEN = "sin API_INTERNAL_TOKEN en el entorno de la unidad: no pregunto a la API"
 
 
@@ -293,7 +297,7 @@ def recuerda(ahora: datetime, ojos: dict, previa: dict | None) -> dict:
     for u, d in (ojos.get("unidades") or {}).items():
         if not isinstance(d, dict):
             continue
-        if d.get("ActiveState") == "inactive":
+        if d.get("ActiveState") == "inactive" and d.get("UnitFileState") not in APAGADA:
             inactiva[u] = _desde(ahora, inactiva.get(u))
         else:
             inactiva.pop(u, None)
@@ -360,6 +364,10 @@ def _ojos(ahora: datetime, o: dict, m: dict) -> dict:
             f"despliegue {r['resultado'].upper()} ({r.get('ts')}): candidato {str(r.get('candidato'))[:12]}, anterior"
             f" {str(r.get('anterior'))[:12]}: {limpia(str(r.get('motivo')))[:200]}"
             + (f" · tolerados: {', '.join(map(str, r['tolerados']))[:200]}" if isinstance(r.get("tolerados"), list) and r["tolerados"] else ""))
+    elif isinstance(r, dict) and r.get("resultado") == "en-curso" and ahora - (t := _hora(r["ts"])) > timedelta(minutes=EN_CURSO_MIN):
+        out[f"despliegue:en-curso:{r['ts']}"] = (
+            f"despliegue A MEDIAS desde las {t:%Y-%m-%d %H:%MZ}: candidato {str(r.get('candidato'))[:12]}, anterior {str(r.get('anterior'))[:12]}:"
+            f" {limpia(str(r.get('motivo')))[:500]}")
     return out
 
 
@@ -384,6 +392,8 @@ def sin_leer_ojos(o: dict | None) -> dict:
         out["memoria_host"] = f"memoria_host: no puedo leer {MEMINFO}"
     if not isinstance(o.get("despliegue"), dict):
         out["despliegue"] = f"despliegue: {o.get('causa_despliegue')}"
+    elif o["despliegue"].get("resultado") == "en-curso":  # aun no se sabe como acaba: lo ya avisado de otro no se da por resuelto
+        out["despliegue"] = f"despliegue: hay una orden sin acabar ({o['despliegue'].get('ts')})"
     return out
 
 
@@ -883,14 +893,15 @@ def lee_meminfo(f: pathlib.Path) -> dict | None:
 
 
 def lee_despliegue(f: pathlib.Path) -> tuple[dict | None, str | None]:
-    """El desenlace del ultimo despliegue (deploy-coinalyze write_result), o (None, causa)."""
+    """El desenlace del ultimo despliegue (deploy-coinalyze write_result), «en-curso» si no ha acabado (open_result), o (None, causa)."""
     try:
         r = json.loads(f.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None, f"no existe {f}"
     except (OSError, ValueError) as e:
         return None, f"no puedo leer {f} ({type(e).__name__})"
-    if not isinstance(r, dict) or r.get("resultado") not in ("ok", "revertido", "critico") or not r.get("ts"):
+    if not isinstance(r, dict) or r.get("resultado") not in ("ok", "revertido", "critico", "en-curso") or not r.get("ts") \
+            or r["resultado"] == "en-curso" and not getattr(_hora(r["ts"]), "tzinfo", None):
         return None, f"{f} sin un resultado legible"
     return r, None
 
@@ -1139,8 +1150,8 @@ async def mira_fuentes(db, ahora: datetime, previo: dict, tapados: set, desplieg
     except (TimeoutError, OSError, ValueError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
         print(f"CAUSA=VIGIA_FUENTES {nombra(e)}", flush=True)
         m = _memoria(previa)
-    # un despliegue que acabo «ok» no da otro aviso (_ojos solo cuenta revertido y critico): lo que calle con el, a su plazo
-    d = _hora(despliegue.get("ts")) if despliegue and despliegue.get("resultado") != "ok" else None
+    # un despliegue que acabo «ok» no da otro aviso, y el que sigue «en-curso» puede acabar asi: lo que calle con ellos, a su plazo
+    d = _hora(despliegue.get("ts")) if despliegue and despliegue.get("resultado") in ("revertido", "critico") else None
     m = sigue_fuentes(ahora, m, lectura, tapados, d if d and d.tzinfo else None,
                       (ts, arranque) if ts and arranque and ts < arranque else None)
     # sin base ya lo dice su aviso («base»): aqui solo lo que fallo con ella contestando
