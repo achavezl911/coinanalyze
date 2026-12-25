@@ -35,7 +35,7 @@ import asyncpg
 import httpx
 
 from app import conexiones
-from app.bot import auditor, calc, calidad, historial, llm, vidas
+from app.bot import al_dia, auditor, calc, calidad, historial, llm, vidas
 from app.bot import bybit as bb
 from app.bot import centinela as cen
 from app.bot import estructura as est
@@ -383,7 +383,7 @@ class Telegram:
         return out
 
 
-class Bot:
+class Bot(al_dia.AlDia):
     def __init__(self, entorno: dict, db, http: httpx.AsyncClient):
         e = entorno
         self.e, self.db, self.http = e, db, http
@@ -414,6 +414,7 @@ class Bot:
         self.suspensas: set = set()  # claves en suspenso por una excepcion de la identidad (nada pagado sobre ellas)
         self.cierres_pendientes: dict = {}  # id -> resultado que la base aun no apunto (remate 7: CERRADA una vez)
         self.correcciones_pendientes: dict = {}  # id|orden -> la CORRECCION de una cifra que la base aun no apunto (remate 8)
+        self.por_decir, self.pausa_dicha, self.cierres_dichos = False, None, int(time.time() * 1e6)  # app/bot/al_dia.py
         self.clave_avisada: dict = {}  # expiredAt de la clave -> umbrales de UMBRALES_CLAVE ya avisados (R10)
         self.cargado = True  # (remate 8) False si carga() fallo al arrancar: la seguridad sigue y se reintenta cada tic
         self.cargando = asyncio.Lock()
@@ -798,8 +799,10 @@ class Bot:
             entradas = fuente | {"velas": {a: tramo(a, m - u.W - u.BASE, m)}}
             await self.evento("rafaga", a, m, fresca and await self.manda(cen.texto_rafaga(r)), lado=r["lado"],
                               detalle=det | {"entradas": entradas})
-            p = next((p for p in self.pos.values() if p["symbol"] == a), None)
-            if fresca and p:
+            p, vieja = next((p for p in self.pos.values() if p["symbol"] == a), None), self.lectura_vieja()
+            if fresca and vieja and (p or not self.clave_rechazada()):  # (BOT-1) no se paga por una posicion que no se sabe
+                await self.manda(f"ESCALADO {a}: no evaluable: {vieja}")
+            elif fresca and p:
                 self.lanza(self.escala(p, cen.texto_rafaga(r)), f"escala {a}")
         if r["clase"] and ("clase", a, m) not in self.vistos:
             self.vistos.add(("clase", a, m))
@@ -1252,7 +1255,8 @@ class Bot:
     async def evalua(self, p: dict, motivo: str):
         """AUDITOR R1: el mensaje EMPIEZA por la linea del auditor (app/bot/auditor.py), siempre, tambien con Opus o el
         sobre caidos o el INSERT fallido; el dictamen va en detalle.auditor del MISMO INSERT (la tabla sigue solo-anadir)."""
-        v_dec, dec, ctx, texto, liq, horas, llamada = "NO EVALUABLE", {}, {}, None, "", {"posicion": ahora_iso()}, None
+        v_dec, dec, ctx, texto, liq, llamada = "NO EVALUABLE", {}, {}, None, "", None
+        horas = {"posicion": al_dia.hora(p["visto"]) if p.get("visto") else self.bybit_leida}  # la de la LECTURA (BOT-1)
         v_opus, de_opus, t_aud = None, "NO EVALUABLE (no se le pregunto)", datetime.now(UTC)
         if p.get("liquidacion"):  # MARGEN R1: Opus y la linea de la liquidacion saben si va en cruzado o aislado
             p = p | await self.modo_margen(p)
@@ -1666,6 +1670,8 @@ class Bot:
                     return f"no evaluable: Bybit apagado en el bot ({self.estado['bybit']['error']})"
                 if not self.cargado:  # (remate 9) sin estado no se sabe de que vida es ninguna posicion: no se paga
                     return "no evaluable: el estado del bot no esta cargado (lo reintento cada minuto); los avisos de seguridad siguen"
+                if vieja := self.lectura_vieja():
+                    return f"no evaluable: {vieja}"
                 ps = [p for p in self.pos.values() if p["symbol"] == activo_de(texto, p["symbol"])]
                 for p in ps:
                     await self.evalua(p, "a peticion")
@@ -1862,7 +1868,7 @@ class Bot:
         (SEGUIMIENTO ...) y se cuenta en bot_estado; NO se manda ni va a bot_evento. Lo de solo registro (absorcion, grandes de contado, rango de 4 h) va
         siempre solo al journal. Solo lectura: ninguna ruta de ordenes."""
         c = self.seguimiento_c
-        if c.modo == "apagado":
+        if c.modo == "apagado" or await self.seguimiento_en_pausa():
             return
         ahora = time.time()
         for ev in await seg.tic(self.db, self.bybit_ultima or [], self.seguimiento, self.seguimiento_cache, ahora):
