@@ -28,6 +28,9 @@ Declara su ventana con estas claves, derivadas de los campos que publica:
 
 ## PROMESA
 
+**PROMESA · cada ventana dice lo mismo sola que acompanada (VEN-1).** El veredicto de 4h y 8h no depende de las demas que la matriz pide a la vez
+(`app/flujo_ventana.py`, `_principios`; `tests/test_ven1_ventanas.py`).
+
 
 ### Lo que promete
 

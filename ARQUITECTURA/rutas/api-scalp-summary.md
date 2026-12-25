@@ -157,16 +157,16 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (36)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
-- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:92`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:233`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:276`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:377`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:325`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:265`
+- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:93`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:234`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:277`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:392`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:326`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:266`
 - `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:58`
-- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:428`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:334`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:405`
+- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:443`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:345`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:420`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
 - `app.metrics.current_nyse_start` — `app/metrics.py:64`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`

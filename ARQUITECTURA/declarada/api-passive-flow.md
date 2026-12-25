@@ -23,6 +23,9 @@ Declara su ventana con estas claves, derivadas de los campos que publica:
 
 ## PROMESA
 
+**PROMESA · cada horizonte dice lo mismo solo que acompanado (VEN-1).** El veredicto del flujo de 4h y 8h no depende de los demas horizontes
+(`app/flujo_ventana.py`, `_principios`; `tests/test_ven1_ventanas.py`).
+
 
 ### Lo que promete
 

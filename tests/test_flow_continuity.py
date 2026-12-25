@@ -18,6 +18,8 @@ class FlowConnection:
             corte = _args[2]
             return [("b", corte, None, None, None, None, None, corte - timedelta(hours=1), corte - timedelta(seconds=5),
                      [corte - timedelta(minutes=k) for k in range(1, 61)])]
+        if "AS hasta" in query:  # VEN1: donde empiezan las filas de 5 s de cada serie y su ultimo total, para lo que no alcanzan
+            return [{"exchange": e, "lo": _args[2] - timedelta(hours=1), "hasta": _args[2] - timedelta(minutes=1)} for e in _args[1]]
         if "WITH requested" not in query:  # data_gap, y lo que el juicio pregunta de mas cuando algo no cuadra
             return []
         self.query = query

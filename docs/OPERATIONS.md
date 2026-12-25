@@ -922,6 +922,9 @@ vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y
   `coin-op repone-sesiones --flujo` (abajo).
 - La cuenta y las grandes de un minuto rehecho son las de orderflow, también en los futuros de Binance desde CAP-5. Si su cinta no trae todas las
   operaciones, las grandes de futuros son las que se oyeron. En el minuto que escribió la versión de antes la cuenta es la suya y una más.
+- Qué garantiza `covered_seconds = 60` en una fila rehecha: el volumen de compra y de venta, y la cuenta. De las grandes de futuros
+  (`large_buy_usd`, `large_sell_usd` de `futures_trades_agg`) no garantiza nada: pueden ser una cota por abajo y la fila no lo dice. No las lee nadie;
+  `tests/test_ven1_cuentas.py` se pone en rojo si alguien empieza. Las de las filas de 5 s, que son las de `/api/stream`, no se rehacen.
 - Hasta CAP-5 una operación junta de Binance a caballo de dos minutos caía entera en uno en orderflow y aquí partida: en esas filas
   el volumen de un minuto suelto puede separarse varios puntos entre las dos capturas sin que falte nada, y lo que sobra en uno es lo que
   falta en el de al lado. K108 no la cuenta; lo demás, si pasa de 3 minutos en 24 h por mercado y moneda, sale en rojo.
@@ -943,6 +946,22 @@ bolsa sola lo da también en vivo mientras la otra está cortada, si calla un cu
 
 El total del minuto no ve que se calle una sola moneda con la conexión viva: dice 60 s porque se oía a otra, hasta que lleva 180 s sin operar. Con él,
 esa pérdida pasa por silencio confirmado (CAP8-N4).
+
+### Hasta dónde llega cada fuente (VEN-1)
+
+Una ventana más larga que las filas de 5 s se sirve en dos trozos: lo cerrado, con los totales de 1 min y su cuenta de segundos (V-12, 98 %), y
+la cola, con las filas de 5 s, juzgada minuto a minuto. La costura es el último total. Se le pregunta a la base por bolsa (`_principios`) y no a
+lo que se acaba de leer, porque lo leído depende de qué otras ventanas se pidan:
+
+- El último total de las dos bolsas, si acabó antes del corte y entre él y la primera fila de 5 s no queda ningún minuto. Si no lo hay, el de la
+  bolsa que se mira: con una parada, la otra se juzga con lo suyo.
+- Si tampoco lo hay, la ventana sale sin cifra. Lo de entre medias no lo guarda nadie.
+- La cola se lee desde ese total, esté donde esté, y como mínimo la última hora.
+
+Hasta VEN-1 se leía solo la última hora. Con los totales parados más de 57 minutos y las filas de 5 s llegando, 8 h salía `agg_minutes_missing` pedida
+sola o con 5m, 15m, 1h y 4h, y entera con su cifra si se pedía también 3 h; a 4 h le pasaba lo mismo junto a 8 h. Se callaba una cifra buena; nunca
+se dio una mala. En producción no llegó a pasar: del 2026-11-18 al 12-25 los totales solo faltaron más de una hora el 12-19 (19:00-22:02Z) y el 12-22
+(09:59-12:06Z), con todos los servicios parados, y entonces tampoco había filas de 5 s.
 
 ## Las sesiones que se sumaron con minutos cortos (CAP-6)
 

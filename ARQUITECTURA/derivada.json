@@ -1803,33 +1803,33 @@
     },
     "app.flujo_ventana._al_minuto": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 92,
-      "sitio": "`app/flujo_ventana.py:92`"
+      "linea": 93,
+      "sitio": "`app/flujo_ventana.py:93`"
     },
     "app.flujo_ventana._cubos": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 233,
-      "sitio": "`app/flujo_ventana.py:233`"
+      "linea": 234,
+      "sitio": "`app/flujo_ventana.py:234`"
     },
     "app.flujo_ventana._lee": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 276,
-      "sitio": "`app/flujo_ventana.py:276`"
+      "linea": 277,
+      "sitio": "`app/flujo_ventana.py:277`"
     },
     "app.flujo_ventana._por_bolsa": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 377,
-      "sitio": "`app/flujo_ventana.py:377`"
+      "linea": 392,
+      "sitio": "`app/flujo_ventana.py:392`"
     },
     "app.flujo_ventana._principios": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 325,
-      "sitio": "`app/flujo_ventana.py:325`"
+      "linea": 326,
+      "sitio": "`app/flujo_ventana.py:326`"
     },
     "app.flujo_ventana.desde_minuto": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 265,
-      "sitio": "`app/flujo_ventana.py:265`"
+      "linea": 266,
+      "sitio": "`app/flujo_ventana.py:266`"
     },
     "app.flujo_ventana.evento_hasta": {
       "fichero": "app/flujo_ventana.py",
@@ -1838,23 +1838,23 @@
     },
     "app.flujo_ventana.flujo": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 428,
-      "sitio": "`app/flujo_ventana.py:428`"
+      "linea": 443,
+      "sitio": "`app/flujo_ventana.py:443`"
     },
     "app.flujo_ventana.juzga": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 334,
-      "sitio": "`app/flujo_ventana.py:334`"
+      "linea": 345,
+      "sitio": "`app/flujo_ventana.py:345`"
     },
     "app.flujo_ventana.suma": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 405,
-      "sitio": "`app/flujo_ventana.py:405`"
+      "linea": 420,
+      "sitio": "`app/flujo_ventana.py:420`"
     },
     "app.flujo_ventana.totales": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 270,
-      "sitio": "`app/flujo_ventana.py:270`"
+      "linea": 271,
+      "sitio": "`app/flujo_ventana.py:271`"
     },
     "app.flujo_ventana.ultimo_cubo": {
       "fichero": "app/flujo_ventana.py",
@@ -35888,7 +35888,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:92",
+        "sitio": "app/flujo_ventana.py:93",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35930,7 +35930,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:233",
+        "sitio": "app/flujo_ventana.py:234",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35971,7 +35971,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:276",
+        "sitio": "app/flujo_ventana.py:277",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36012,7 +36012,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:377",
+        "sitio": "app/flujo_ventana.py:392",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36053,7 +36053,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:325",
+        "sitio": "app/flujo_ventana.py:326",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36117,7 +36117,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:265",
+        "sitio": "app/flujo_ventana.py:266",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -36237,7 +36237,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:428",
+        "sitio": "app/flujo_ventana.py:443",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -36321,7 +36321,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:334",
+        "sitio": "app/flujo_ventana.py:345",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -36381,7 +36381,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:405",
+        "sitio": "app/flujo_ventana.py:420",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36402,7 +36402,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:270",
+        "sitio": "app/flujo_ventana.py:271",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -79313,14 +79313,15 @@
             "tests/js/vivo1_conexion.test.js:2",
             "tests/test_ngxt_rutas_largas.py:103",
             "tests/test_rutas_operacion.py:3",
-            "tests/test_rutas_operacion.py:70"
+            "tests/test_rutas_operacion.py:70",
+            "tests/test_ven1_cuentas.py:113"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 15,
-        "n_menciones": 8,
+        "n_menciones": 9,
         "sin_ninguno": false,
         "solo_mencion": false
       },

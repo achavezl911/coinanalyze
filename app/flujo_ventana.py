@@ -49,7 +49,7 @@ ORIGEN = datetime.fromisoformat("2000-01-01T00:00:00+00:00")
 MARGEN = timedelta(seconds=REALTIME_STALE_SECONDS)
 # Dos bolsas calladas a la vez mas que esto no se creen: es lo que el colector le cree a una moneda (180 s).
 CALLADAS = int(CALLADA_MONEDA_S) // 5
-# Por encima de LARGA se mira antes hasta donde llegan las filas de 5 s; de lo que no alcanzan basta leer la ultima hora.
+# Por encima de LARGA se mira antes hasta donde llegan las filas de 5 s; de lo que no alcanzan basta leer la ultima hora, o desde el ultimo total.
 LARGA, COLA = 4 * 3600, 3600
 # De peor a mejor sabido, con las palabras que ya usaba la respuesta (scalp_logic._flow_coverage_reason).
 RAZONES = ("span_incomplete", "internal_gap", "silence_unconfirmed", "agg_minutes_missing", "agg_coverage_unknown", "agg_minutes_short")
@@ -82,6 +82,7 @@ class Ventana:
 class _Serie:
     lo: datetime | None = None
     hi: datetime | None = None
+    hasta: datetime | None = None  # el ultimo total, si las filas de 5 s lo alcanzan
     filas: dict[datetime, tuple[int, int]] = field(default_factory=dict)  # minuto -> filas de 5 s, operaciones
     totales: dict[datetime, tuple[int, float | None]] = field(default_factory=dict)  # minuto -> operaciones, segundos oidos
     faltan: dict[datetime, str] = field(default_factory=dict)  # minuto cerrado que no se sabe -> por que
@@ -205,9 +206,9 @@ class Juicio:
         if ultimo is None or ultimo < max(self.corte - MARGEN, inicio):
             return Ventana(alcanza, False, (), "span_incomplete")
         if not alcanza:  # lo cerrado lo juzga la cuenta de segundos de sus totales
-            if not (hasta := self._ultimo_total(TOTAL)):
+            if x.hasta is None:
                 return Ventana(False, False, (), "agg_minutes_missing")
-            inicio = max(inicio, hasta + MINUTO)
+            inicio = max(inicio, x.hasta + MINUTO)
         # el milisegundo: un corte puesto justo antes de un borde (app/ventana_corta.py) no mete en la ventana el minuto de antes
         en_curso, primero = _al_minuto(self.corte), _al_minuto(inicio + timedelta(milliseconds=1))
         razones, faltan_s = [], 0
@@ -322,13 +323,23 @@ async def _lee(conn: asyncpg.Connection, juicio: Juicio, segundos: Sequence[int]
             juicio.sumas[n] = {"delta": uno, "volume": dos, "trades": operaciones, "source_rows": del_total}
 
 
-async def _principios(conn: asyncpg.Connection, juicio: Juicio) -> datetime | None:
-    """Donde empiezan las filas de 5 s de cada serie; devuelve el primero."""
+async def _principios(conn: asyncpg.Connection, juicio: Juicio) -> None:
+    """Donde empiezan las filas de 5 s de cada serie y, para lo que no alcanzan, su ultimo total: `hasta` el lo cerrado, y detras las filas. Si
+    entre ese total y la primera fila queda algo, no lo guarda nadie y no hay `hasta`. Se le pregunta a la base y no a lo leido, que depende de
+    que mas se pida: 8 h decian una cosa solas y otra con 3 h en cuanto los totales llevaban mas de una hora sin salir (VEN-1)."""
     for f in await conn.fetch(
-        f"SELECT e.exchange,(SELECT MIN(ts) FROM {juicio.tabla} WHERE symbol=$1 AND exchange=e.exchange AND (exchange <> 'combined' OR venue_count=2)"
-        " AND ts <= $3) AS lo FROM unnest($2::text[]) AS e(exchange)", juicio.symbol, list(juicio.series), juicio.corte):
-        juicio.series[f["exchange"]].lo = f["lo"]
-    return min((serie.lo for serie in juicio.series.values() if serie.lo), default=None)
+        f"""
+        SELECT e.exchange,r.lo,(
+          SELECT MAX(ts) FROM {MINUTO_DE[juicio.tabla]} WHERE symbol=$1 AND exchange=e.exchange AND (exchange <> 'combined' OR venue_count=2)
+            AND interval='1min' AND ts >= r.lo-interval '1 minute' AND ts <= $3::timestamptz-interval '1 minute') AS hasta
+        FROM unnest($2::text[]) AS e(exchange) CROSS JOIN LATERAL (
+          SELECT MIN(ts) AS lo FROM {juicio.tabla} WHERE symbol=$1 AND exchange=e.exchange AND (exchange <> 'combined' OR venue_count=2) AND ts <= $3) r
+        """, juicio.symbol, list(juicio.series), juicio.corte):
+        serie = juicio.series[f["exchange"]]
+        serie.lo, serie.hasta = f["lo"], f["hasta"]
+    x = juicio.series[TOTAL]
+    for serie in juicio.series.values():  # un cubo del total dice algo de las dos bolsas; lo de una sola vale donde el total no llega
+        serie.lo, serie.hasta = min(filter(None, (serie.lo, x.lo)), default=None), x.hasta or serie.hasta
 
 
 async def juzga(
@@ -343,12 +354,15 @@ async def juzga(
     juicio.series.update({b: _Serie() for b in bolsas})
     x = juicio.series[TOTAL]
     if max(segundos, default=0) > LARGA:  # lo que no alcanzan no se lee: de ello solo se mira la cola, lo que aun no tiene total
-        lo = await _principios(conn, juicio)
+        await _principios(conn, juicio)
+        lo, pedidas = min((serie.lo for serie in juicio.series.values() if serie.lo), default=None), len(segundos)
         segundos = [s for s in segundos if lo and corte - timedelta(seconds=s) >= lo]
         largo = max(*segundos, COLA, 0)
+        if len(segundos) < pedidas:
+            largo = max(largo, *(int((corte - serie.hasta).total_seconds()) for serie in juicio.series.values() if serie.hasta), 0)
     else:
         largo = max(segundos, default=0)
-    principio = desde_minuto(corte, largo)
+    principio, lo = desde_minuto(corte, largo), x.lo
     if leido is None:
         await _lee(conn, juicio, segundos, principio, hueco, sumar)
     else:
@@ -358,6 +372,7 @@ async def juzga(
             x.filas[minuto] = (n + 1, van + operaciones)
         x.lo, x.hi = min((ts for ts, _ in leido.filas), default=None), max((ts for ts, _ in leido.filas), default=None)
         x.totales = {ts: (operaciones, oidos) for ts, operaciones, oidos in leido.totales}
+    x.lo = min(filter(None, (lo, x.lo)), default=None)
     for serie in juicio.series.values():
         serie.lo = min(serie.lo or x.lo, x.lo) if x.lo else serie.lo
     if x.lo is None or any(corte - timedelta(seconds=s) < x.lo for s in segundos):  # o no alcanzan, o hay un hueco justo antes
