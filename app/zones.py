@@ -559,6 +559,13 @@ def _atr_abs(bars: list[dict[str, Any]]) -> float | None:
     return median(ranges) if ranges else None
 
 
+def _precio(valor: float) -> str:
+    """Con los decimales del activo (TAB-1, F12): el paso de BTC es de 0,1, el de ETH y SOL de 0,01. En dolares enteros, un rango de SOL de
+    118.6 a 121.4 se leia [119, 121]."""
+    texto = f"{valor:,.{1 if valor >= 10_000 else 2 if valor >= 1 else 6}f}"
+    return texto.rstrip("0").rstrip(".")
+
+
 def range_validate_read(
     bars: list[dict[str, Any]],
     prior_bars: list[dict[str, Any]],
@@ -678,7 +685,7 @@ def range_validate_read(
         narrative.append("No cumple: " + "; ".join(failed) + ".")
     if verdict != "no_es_rango":
         narrative.append(
-            f"Mientras siga siendo rango, el precio tiende a volver hacia {mid:,.0f}; los "
+            f"Mientras siga siendo rango, el precio tiende a volver hacia {_precio(mid)}; los "
             "extremos son las zonas de decisión, no el centro."
         )
     return {
@@ -698,7 +705,7 @@ def range_validate_read(
         "tests": tests,
         "narrative": narrative,
         "invalidation": (
-            f"Deja de ser rango si el precio cierra fuera de [{low:,.0f}, {high:,.0f}] y la "
+            f"Deja de ser rango si el precio cierra fuera de [{_precio(low)}, {_precio(high)}] y la "
             "volatilidad se expande por encima de 1.2x, o si deja de rotar entre los bordes."
         ),
         "method": {
