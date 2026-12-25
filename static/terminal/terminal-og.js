@@ -101,37 +101,61 @@ function vAhora(a) {
   const un = a.umbrales;
   const ut = (t) => short(n(un[t]?.grande?.usd));
   const um = (t) => short(n(un[t]?.muy_grande?.usd));
+  // PAG-1 F6: se pinta el estado que da la ruta. Y una ventana que empieza despues de la ultima operacion que se tiene
+  // (edad_s) no tiene un cero: no tiene dato
+  const falta = (w, g) => (g?.estado && g.estado !== 'HECHO') || (n(a.edad_s) >= n(w.minutos) * 60 + (n(a.margen_s) || 0));
+  const FALTA = '<span class="warn">FALTA DATO</span>';
   const cel = (w, t, k) => {
     const g = w[t]?.[k];
     if (!g || !g.total) return '—';
+    if (falta(w, g)) return FALTA;
     return esc(g.total.n) + ' · ' + short(n(g.total.usd)) + ' <span class="mut">(compra ' + short(n(g.compra?.usd)) + ' · venta ' + short(n(g.venta?.usd)) + ')</span>';
   };
   const filas = ['perp', 'spot'].flatMap((t) => {
     const nom = t === 'perp' ? 'Derivados' : 'Spot';
     return [
       [nom + ' · grandes (≥ ' + ut(t) + ')', ...V.map((w) => cel(w, t, 'grande'))],
-      [nom + ' · % del volumen', ...V.map((w) => pc(w[t]?.grande?.total?.pct_volumen))],
+      [nom + ' · % del volumen', ...V.map((w) => (falta(w, w[t]?.grande) ? FALTA : pc(w[t]?.grande?.total?.pct_volumen)))],
       [nom + ' · muy grandes (≥ ' + um(t) + ')', ...V.map((w) => cel(w, t, 'muy_grande'))],
     ];
   });
   return tabla(['Última ventana', ...V.map((w) => esc(w.minutos) + ' min')], filas);
 }
 
+/* PAG-1 F6: las horas de la ventana que no estan sumadas ({n, de, texto}); lo que se ve es de las otras. */
+function sinSumar(d) {
+  const xs = d.horas_sin_dato || [];
+  const de = Math.max(xs.length, Math.round((Date.parse(d.hasta) - Date.parse(d.desde)) / 3600e3) || 0);
+  const lista = xs.slice(0, 6).map((x) => hh(x.hora)).join(', ') + (xs.length > 6 ? '…' : '');
+  return { n: xs.length, de, texto: xs.length ? 'FALTA DATO en ' + xs.length + ' de ' + de + ' horas (' + lista + ' CDMX)' : '' };
+}
+
 function vZona(z) {
   const L = z.niveles;
   if (!Array.isArray(L)) return vacio('FALTA DATO: la ruta no trajo niveles.');
   const T = L.map((x) => ({ lo: n(x.nivel), c: x.compra || {}, v: x.venta || {}, t: n(x.compra?.usd) + n(x.venta?.usd) })).sort((p, q) => q.lo - p.lo);
-  if (!T.length) return vacio('Sin órdenes grandes en las últimas 24 h');
+  const sin = sinSumar(z);
+  if (!T.length) {
+    if (sin.n && sin.n >= sin.de) return vacio('FALTA DATO: ninguna de las ' + sin.de + ' horas está sumada');
+    if (sin.n) return vacio('Sin órdenes grandes en las ' + (sin.de - sin.n) + ' horas con dato. ' + sin.texto);
+    if (Date.parse(z.dato_desde) > Date.parse(z.desde)) return vacio('Sin órdenes grandes desde ' + hh(z.dato_desde) + ' CDMX; antes, FALTA DATO');
+    return vacio('Sin órdenes grandes en las últimas 24 h');
+  }
   const mx = Math.max(1, ...T.map((x) => x.t));
   const pa = n(z.paso);
   const cz = (o) => (o.n ? esc(o.n) + (o.n === 1 ? ' orden' : ' órdenes') + ' · ' + short(n(o.usd)) : '—');
-  return tabla(['Rango de precio', 'Compra', 'Venta', 'Concentración'], T.map((x) => [num(x.lo) + ' — ' + num(x.lo + pa), cz(x.c), cz(x.v), '<div class="barra b' + Math.round(100 * x.t / mx) + '"></div>']));
+  return (sin.n ? '<p class="warn">' + esc(sin.texto) + ': las cifras son de las otras ' + (sin.de - sin.n) + '.</p>' : '') + tabla(['Rango de precio', 'Compra', 'Venta', 'Concentración'], T.map((x) => [num(x.lo) + ' — ' + num(x.lo + pa), cz(x.c), cz(x.v), '<div class="barra b' + Math.round(100 * x.t / mx) + '"></div>']));
 }
 
 function vSpot(s) {
   const V = s.venues, F = s.filas;
   if (!Array.isArray(V) || !Array.isArray(F)) return vacio('FALTA DATO: la ruta no trajo filas.');
-  return tabla(['Hora', ...V.map((v) => esc(VENUES[v] || v)), 'Total'], F.slice().reverse().map((f) => {
+  const sinHora = new Set((s.horas_sin_dato || []).map((x) => Date.parse(x.hora)));
+  const estan = new Set(F.map((f) => Date.parse(f.hora)));
+  const horas = F.concat((s.horas_sin_dato || []).filter((x) => !estan.has(Date.parse(x.hora))))
+    .sort((p, q) => Date.parse(q.hora) - Date.parse(p.hora));
+  return tabla(['Hora', ...V.map((v) => esc(VENUES[v] || v)), 'Total'], horas.map((f) => {
+    if (sinHora.has(Date.parse(f.hora))) return [hh(f.hora), ...V.map(() => '—'), '<span class="warn">FALTA DATO</span>'];
     let tc = 0, tv = 0;
     const cols = V.map((v) => {
       const q = (f.venues || []).find((x) => x.venue === v);
@@ -146,14 +170,19 @@ function vSpot(s) {
 
 function nota(id, d) {
   const u = d.umbrales || {};
-  const ut = (t) => short(n(u[t]?.grande?.usd));
+  // PAG-1 F6: «ahora» trae un objeto por tipo; la zona y spot, una LISTA de vigencias (la de spot, sin tipo): si el umbral
+  // cambio dentro de la ventana, se dicen todos
+  const de = (t) => (Array.isArray(u) ? [...new Set(u.filter((x) => (x.tipo || 'spot') === t && (x.nivel || 'grande') === 'grande')
+    .map((x) => short(n(x.usd))))].join(' y ') : short(n(u[t]?.grande?.usd))) || '—';
+  const umbrales = (id === 'spot' ? [] : ['derivados ≥ ' + de('perp')]).concat('spot ≥ ' + de('spot')).join(', ');
+  const sin = sinSumar(d);
   const base = {
     ahora: 'Ventanas móviles que terminan en ' + hh(d.hasta) + ' CDMX. % del volumen = USD de ese lado entre el USD de toda la cinta del mismo tipo.',
     zona: 'Rango ' + hh(d.desde) + ' a ' + hh(d.hasta) + ' CDMX, paso ' + num(n(d.paso)) + '. Dato desde ' + hh(d.dato_desde) + '; antes es FALTA DATO. La ruta suma derivados y spot en cada nivel y no los separa.',
     spot: 'Etiqueta «fuerte»: ' + esc(d.etiqueta_fuerte?.estado ?? 'FALTA DATO') + ' (n ' + esc(d.etiqueta_fuerte?.n_dias ?? '—') + ' días). Se ven n, USD y umbral, sin color. Un 0 en una hora con marca no distingue un venue caído.',
   }[id];
   const e = d.estado || {};
-  return 'Conteos: <b>' + esc(e.conteos ?? 'FALTA DATO') + '</b> · umbral: <b>' + esc(e.umbral ?? 'FALTA DATO') + '</b> (derivados ≥ ' + ut('perp') + ', spot ≥ ' + ut('spot') + '; orden grande = 10 % superior del volumen). ' + base + ' Sin color de dirección: no predice precio.';
+  return 'Conteos: <b>' + esc(e.conteos ?? 'FALTA DATO') + '</b> · umbral: <b>' + esc(e.umbral ?? 'FALTA DATO') + '</b> (' + umbrales + '; orden grande = 10 % superior del volumen). ' + (sin.n ? '<b>' + esc(sin.texto) + '</b>. ' : '') + base + ' Sin color de dirección: no predice precio.';
 }
 
 function pintar() {
