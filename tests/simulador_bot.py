@@ -478,7 +478,8 @@ class BaseFalsa:
                     k = d.get("visto") or d.get("posicion")
                 else:  # R5
                     k = d.get("posicion")
-                out.append(Rec({"k": k, "tipo": e["tipo"]}))
+                out.append(Rec({"k": k, "tipo": e["tipo"]} | ({"u": p.get("actualizada"), "ms": int(e["ts"])}  # BOT-1: de que vida
+                                                              if "epoch" in sql else {})))
             return out
         if "posicion, pnl_usd, detalle->'ordenes'" in sql:  # R8: las ordenes y la ultima cifra de cada cierre apuntado
             return [Rec({"posicion": e["posicion"], "pnl": e["pnl"], "o": json.dumps((e["detalle"] or {}).get("ordenes") or [])})
