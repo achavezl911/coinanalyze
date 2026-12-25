@@ -673,13 +673,15 @@ def test_repone_velas_con_lo_recibido(m):
     m.llama("repone-velas", "--recibe", *sello.split(), entrada=crudo)
     recibido = m.raiz / "var/tmp/repone-velas/filas.tsv"
     assert recibido.read_bytes() == crudo and not [x for x in m.llamadas if x.startswith("systemd-run")]
-    for args, mas in ((tramo.format("1min"), ""), (tramo.format("daily"), " --escribe"), (tramo.format("1min"), " --certifica --escribe"), (prueba.format("2026-11-02"), ""), (prueba.format("2026-10"), "")):
+    for args, mas in ((tramo.format("1min"), ""), (tramo.format("daily"), " --escribe"), (tramo.format("1min"), " --certifica --escribe"), (prueba.format("2026-11-02"), ""), (prueba.format("2026-10"), ""),
+                      ("--prueba BTCUSDT-trades-2026-10-27.zip", "")):          # VEL-2: el otro fichero que se recibe
         m.llama("repone-velas", *f"{args} {sello}{mas}".split())
         assert m.llamadas[-2].endswith(f" tools/archivo/repone_velas.py {args} --ficheros {recibido} {sello}{mas}")
     for mal in (f"{tramo.format('ratio')} {sello}", f"{tramo.format('5min')} {sello} {sello}", f"{tramo.format('5min')} {sello[:-1]}",
                 f"{tramo.format('5min')} --sha256", f"{tramo.format('5min')} --escribe {sello}", prueba.format("2026-11-02"),
                 f"{prueba.format('2026-11-02')} {sello} --escribe", f"{prueba.format('../x')} {sello}", f"{prueba.format('2026-11-02')}/../x {sello}",
-                f"--prueba /tmp/BTCUSDT-aggTrades-2026-11-02.zip {sello}", f"--prueba BTCUSDT-metrics-2026-11-02.zip {sello}"):
+                f"--prueba /tmp/BTCUSDT-aggTrades-2026-11-02.zip {sello}", f"--prueba BTCUSDT-metrics-2026-11-02.zip {sello}",
+                f"--prueba BTCUSDT-trades-2026-10.zip {sello}"):
         m.rechaza("repone-velas", *mal.split())
     m.rechaza("repone-velas", "--prueba", "BTCUSDT-aggTrades-2026-11-02.zip\n", *sello.split())
     m.rechaza("repone-velas", "--recibe", "--sha256", _suma(b"otra cosa\n"), entrada=b"otra cosa\n")
