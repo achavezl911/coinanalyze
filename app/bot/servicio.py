@@ -417,7 +417,7 @@ class Bot(al_dia.AlDia):
         self.suspensas: set = set()  # claves en suspenso por una excepcion de la identidad (nada pagado sobre ellas)
         self.cierres_pendientes: dict = {}  # id -> resultado que la base aun no apunto (remate 7: CERRADA una vez)
         self.correcciones_pendientes: dict = {}  # id|orden -> la CORRECCION de una cifra que la base aun no apunto (remate 8)
-        self.por_decir, self.pausa_dicha, self.cierres_dichos = False, None, int(time.time() * 1e6)  # app/bot/al_dia.py
+        self.por_decir, self.pausa_dicha, self.cierres_dichos = False, None, {"desde": int(time.time() * 1e6), "ids": {}}  # al_dia.py
         self.clave_avisada: dict = {}  # expiredAt de la clave -> umbrales de UMBRALES_CLAVE ya avisados (R10)
         self.cargado = True  # (remate 8) False si carga() fallo al arrancar: la seguridad sigue y se reintenta cada tic
         self.cargando = asyncio.Lock()

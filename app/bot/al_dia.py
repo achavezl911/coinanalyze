@@ -22,11 +22,14 @@ from app.bot.errores import nombra
 log = logging.getLogger("app.bot")
 LECTURA_VALE_S = 180  # tres lecturas de position/list (una por minuto): mas vieja no es «ahora»
 RELEE_MIN = 15  # min que el centinela vuelve a mirar por detras de lo que ya vio (la ingesta reescribe lo reciente)
-AHORA_US_SQL = "SELECT (extract(epoch FROM now()) * 1000000)::bigint"
-# las filas 'cierre' de despues de la ultima dicha. Las del reparador (repara_cierres.py, con `origen`) no se anuncian
+# un dia de margen, por si el reloj vuelve atras nada mas estrenarlo
+DESDE_US_SQL = "SELECT (extract(epoch FROM now() - interval '1 day') * 1000000)::bigint"
+DICHOS_MAX = 200  # cierres dichos que se recuerdan uno a uno (semanas): lo de antes del mas viejo ya esta dicho
+# las filas 'cierre' sin decir: por su id y no por su hora, que el reloj de la maquina puede volver atras. Las del reparador
+# (repara_cierres.py, con `origen`) no se anuncian
 CIERRES_SQL = (
-    "SELECT (extract(epoch FROM ts) * 1000000)::bigint us, posicion, veredicto, pnl_usd, acierto, detalle FROM bot_evaluacion"
-    " WHERE tipo = 'cierre' AND (extract(epoch FROM ts) * 1000000)::bigint > $1"
+    "SELECT id::text id, (extract(epoch FROM ts) * 1000000)::bigint us, posicion, veredicto, pnl_usd, acierto, detalle FROM bot_evaluacion"
+    " WHERE tipo = 'cierre' AND (extract(epoch FROM ts) * 1000000)::bigint > $1 AND id::text <> ALL($2::text[])"
     " AND detalle->'correccion'->>'origen' IS NULL ORDER BY ts")
 
 
@@ -124,8 +127,9 @@ def texto_cierre(f) -> str:
 class AlDia:
     """La parte de Bot que mira la edad de lo que sabe y si lo que dijo llego."""
 
-    # us de la ultima fila 'cierre' que Telegram recibio (o no se sabe si recibio). El reparador no la tiene: no anuncia
-    cierres_dichos: int | None
+    # {"desde": us, "ids": {id: us}}: las filas 'cierre' de despues de `desde` que Telegram recibio (o no se sabe si recibio).
+    # El reparador no lo tiene: no anuncia
+    cierres_dichos: dict | None
     por_decir: bool  # puede haber filas sin decir: al cargar el estado y tras cada fila
     pausa_dicha: tuple | None  # la lectura vieja de la que ya se dijo que el seguimiento esta parado
 
@@ -183,7 +187,18 @@ class AlDia:
         if isinstance(g.get("centinela_desde"), int):
             self.desde_minuto = g["centinela_desde"]
         x = g.get("cierres_dichos")
-        self.cierres_dichos, self.por_decir = x if isinstance(x, int) else await self.db.fetchval(AHORA_US_SQL), True
+        if not (isinstance(x, dict) and isinstance(x.get("desde"), int) and isinstance(x.get("ids"), dict)):
+            desde = await self.db.fetchval(DESDE_US_SQL)
+            x = {"desde": desde, "ids": {f["id"]: f["us"] for f in await self.db.fetch(CIERRES_SQL, desde, [])}}
+        self.cierres_dichos, self.por_decir = x, True
+
+    def cierre_dicho(self, f):
+        """Apunta una fila como dicha. Pasadas DICHOS_MAX, la mas vieja sale de la lista y `desde` sube hasta ella."""
+        d = self.cierres_dichos
+        d["ids"][f["id"]] = f["us"]
+        while len(d["ids"]) > DICHOS_MAX:
+            viejo = min(d["ids"], key=d["ids"].get)
+            d["desde"] = max(d["desde"], d["ids"].pop(viejo))
 
     async def di_cierres(self):
         """Las CERRADA y CORRECCION que faltan por decir, por orden de su fila en la base, que es quien las recuerda: lo que
@@ -192,7 +207,7 @@ class AlDia:
         if getattr(self, "cierres_dichos", None) is None or not self.por_decir or self._pide_esperar(time.time()):
             return
         try:
-            filas = await self.db.fetch(CIERRES_SQL, self.cierres_dichos)
+            filas = await self.db.fetch(CIERRES_SQL, self.cierres_dichos["desde"], list(self.cierres_dichos["ids"]))
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
             return self.anota("BASE", f"no pude leer los cierres por decir: {nombra(e)}", "cierres por decir")
         self.bien("cierres por decir")
@@ -202,7 +217,8 @@ class AlDia:
                 texto = texto_cierre(f)
             except Exception as e:  # noqa: BLE001 - una fila que no se entiende no para las lecturas ni a las de detras
                 self.anota("BASE", f"no entiendo el cierre de {f['posicion']}: {nombra(e)}", "cierre ilegible")
-                self.cierres_dichos, dichos = f["us"], dichos + 1
+                self.cierre_dicho(f)
+                dichos += 1
                 continue
             llego, nota = await self._manda_sin_repetir(texto)
             if not llego and self.tg:
@@ -210,7 +226,8 @@ class AlDia:
                 break
             if nota:
                 self.anota("TELEGRAM", f"no se si llego: {texto.split(chr(10))[0]}", "cierre sin confirmar")
-            self.cierres_dichos, dichos = f["us"], dichos + 1
+            self.cierre_dicho(f)
+            dichos += 1
         if dichos:
             try:
                 await self.latido()

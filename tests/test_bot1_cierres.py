@@ -172,7 +172,7 @@ async def test_sin_telegram_no_se_acumula(base):  # noqa: F811
     await bot.carga()
     bot.evaluadas[L] = {"veredicto": "A FAVOR", "posicion": {"id": L}}
     await bot.cierre(L, {"pnl": 1.0, "ordenes": ["o"], "nota": None})
-    assert bot.por_decir is False and await base.fetch(al_dia.CIERRES_SQL, bot.cierres_dichos) == []
+    assert bot.por_decir is False and await base.fetch(al_dia.CIERRES_SQL, bot.cierres_dichos["desde"], list(bot.cierres_dichos["ids"])) == []
 
 
 # ------------------------------------------------------------------------------------------------ 03, el informe semanal
@@ -208,3 +208,42 @@ async def test_10_una_vida_vieja_que_ya_no_esta_en_el_libro_no_vuelve(base):  # 
                        json.dumps({"libro": {"v": 8, "claves": {"SOLUSDT:Buy": {"runs": runs, "vacia": None}}}}))
     bot = await _bot(base, Mundo([]))
     assert set(bot.evaluadas) == {L}
+
+
+@pytest.mark.parametrize("salto_min", [-10, -600, -3000])
+@pytest.mark.parametrize("reinicio", [False, True])
+async def test_el_reloj_que_salta_no_se_lleva_ni_repite_una_cerrada(base, monkeypatch, salto_min, reinicio):  # noqa: F811
+    """La hora de la fila la pone la maquina: si el reloj vuelve atras, la CERRADA siguiente tiene una hora anterior a la ya dicha.
+    El salto se planta en la primera fila (dicha con una hora `-salto_min` min distinta de la de ahora)."""
+    t = int(time.time() * 1000) // M * M
+    mundo = Mundo([])
+    bot = await _bot(base, mundo)
+
+    async def cierra(i, desvio_min=0):
+        await base.execute("INSERT INTO bot_evaluacion (ts, tipo, posicion, veredicto, pnl_usd, detalle) VALUES"
+                           " (now() + make_interval(mins => $1), 'cierre', $2, 'A FAVOR', 1.0, '{}')", desvio_min, i)
+        bot.por_decir = True
+        await tic(bot, monkeypatch, t)
+    await cierra(L, -salto_min)
+    if reinicio:
+        bot = await _bot(base, mundo)
+    await cierra(C)
+    bot = await _bot(base, mundo)
+    await cierra("BTCUSDT:Buy:1792400000002")
+    dichas = ["CERRADA SOLUSDT LARGO: +1.00 USD", "CERRADA SOLUSDT CORTO: +1.00 USD", "CERRADA BTCUSDT LARGO: +1.00 USD"]
+    assert _dichas(mundo) == dichas
+
+
+async def test_lo_dicho_no_crece_sin_fin_ni_vuelve_a_salir(base, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(al_dia, "DICHOS_MAX", 3)
+    t = int(time.time() * 1000) // M * M
+    mundo = Mundo([])
+    bot = await _bot(base, mundo)
+    for n in range(7):
+        await base.execute("INSERT INTO bot_evaluacion (tipo, posicion, veredicto, pnl_usd, detalle) VALUES ('cierre', $1, 'A FAVOR', $2, '{}')",
+                           f"SOLUSDT:Buy:{n}", float(n))
+        if n % 2:
+            bot = await _bot(base, mundo)
+        bot.por_decir = True
+        await tic(bot, monkeypatch, t + n * M)
+    assert _dichas(mundo) == [f"CERRADA SOLUSDT LARGO: +{n}.00 USD" for n in range(7)] and len(bot.cierres_dichos["ids"]) == 3
