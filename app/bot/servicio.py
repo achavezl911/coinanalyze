@@ -809,11 +809,11 @@ class Bot(al_dia.AlDia):
             entradas = fuente | {"velas": {a: tramo(a, m - u.W - u.BASE, m)}}
             await self.evento("rafaga", a, m, fresca and await self.manda(cen.texto_rafaga(r)), lado=r["lado"],
                               detalle=det | {"entradas": entradas})
-            p, vieja = next((p for p in self.pos.values() if p["symbol"] == a), None), self.lectura_vieja()
-            if fresca and vieja and (p or not self.clave_rechazada()):  # (BOT-1) no se paga por una posicion que no se sabe
+            ps, vieja = [p for p in self.pos.values() if p["symbol"] == a], self.lectura_vieja()
+            if fresca and vieja and (ps or not self.clave_rechazada()):  # (BOT-1) no se paga por una posicion que no se sabe
                 await self.manda(f"ESCALADO {a}: no evaluable: {vieja}")
-            elif fresca and p:
-                self.lanza(self.escala(p, cen.texto_rafaga(r)), f"escala {a}")
+            elif fresca and ps:
+                self.lanza(self.escala(ps[0], cen.texto_rafaga(r), *ps[1:]), f"escala {a}")
         if r["clase"] and ("clase", a, m) not in self.vistos:
             self.vistos.add(("clase", a, m))
             fresca = ahora - m <= 10 + u.DECIDE
@@ -821,13 +821,17 @@ class Bot(al_dia.AlDia):
             await self.evento("clase", a, m, fresca and await self.manda(cen.texto_clase(r)), lado=r["lado"], clase=r["clase"],
                               detalle=det | {"clase_min": r["clase_min"], "entradas": entradas})
 
-    async def escala(self, p: dict, alerta: str):
+    async def escala(self, p: dict, alerta: str, *otras: dict):
+        """`otras`: las demas abiertas de la misma moneda (cobertura) a las que tambien toca la alerta: van en la MISMA llamada."""
+        quien, suyas = p["symbol"], [p, *otras]
+        if sum(x["symbol"] == quien for x in self.pos.values()) > 1:  # (BOT-1) con las dos abiertas, se dice de cual se habla
+            quien += " " + " y ".join("LARGO" if x["lado"] > 0 else "CORTO" for x in suyas)
         try:
             ctx, dec = await self.sobre(p["symbol"])
         except LookupError as e:
-            return await self.manda(f"ESCALADO {p['symbol']}: {e}")
-        r = await self.opus("escala", mensaje("ESCALA", alerta=alerta, posicion=p, dec=dec, ctx=ctx))
-        await self.manda(f"ESCALADO {p['symbol']} (propuesta, no orden):\n{r['texto'] or r['error']}")
+            return await self.manda(f"ESCALADO {quien}: {e}")
+        r = await self.opus("escala", mensaje("ESCALA", alerta=alerta, posicion=suyas if otras else p, dec=dec, ctx=ctx))
+        await self.manda(f"ESCALADO {quien} (propuesta, no orden):\n{r['texto'] or r['error']}")
 
     # ---------- C2 y el historial de Bybit ----------
     async def lee_clave(self):
