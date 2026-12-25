@@ -1507,6 +1507,9 @@ def price_barrier_read(
             ]
             if intraday_status != "complete"
             else []
-        ),
+        ) + ([] if daily_atr else [
+            f"Sin ATR diario ({len(daily)} sesiones con las que medirlo): las zonas se juntan con la tolerancia mínima, el 0,35 % "
+            "del precio, y no con la que pide el movimiento del día."
+        ]),
         "warning": "La dificultad es evidencia historica, no volumen oculto ni probabilidad. Una ruptura exige cierre 15m, volumen relativo, delta direccional y retest; no basta una mecha.",
     }
