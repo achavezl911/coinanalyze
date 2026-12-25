@@ -423,3 +423,21 @@ async def test_el_cierre_de_ayer_es_el_de_la_vela_que_acaba_a_medianoche(monkeyp
         for marco, antes, px in velas:
             await precio(c, T.replace(hour=0) - antes * MIN, px, marco)
         assert (await sl.reference_levels(c, S))["previous_day"]["close"] == cierre
+
+
+# ----------------------------------------------------------------------------------------- 5 · la zona pide dos sesiones distintas
+@pytest.mark.parametrize("dos", [False, True], ids=["una_sesion_con_oi", "control_dos_iguales"])
+async def test_un_cambio_de_interes_abierto_pide_dos_sesiones(dos):
+    async with mercado("daily_session_agg", "ohlcv") as c:
+        fin = T.replace(hour=0)
+        for i in range(13):
+            await vela(c, fin + (i - 12) * 4 * HORA, 94400 + (i // 6) * 800, 50, "4hour", compra=30)
+        await diarias(c, [18, 19])
+        await c.execute(
+            "UPDATE daily_session_agg SET oi_open=10000*price_close, oi_close=10000*price_close, oi_low=10000*price_close,"
+            " oi_high=10000*price_close, oi_5m_samples=288 WHERE session_date=$1 OR $2::boolean", fin.date() - DIA, dos)
+        visita = (await sl.zone_analysis(c, S, 79000, 97000, hasta=fin))["visits"][0]
+        oi = next(x for x in visita["components"] if x["key"] == "open_interest")
+        assert visita["available"] and visita["sessions"] == 2
+        assert (visita["measurements"]["oi_cambio_pct"], oi["status"], visita["evidence_coverage_pct"]) == (
+            (0, "measured", 85) if dos else (None, "unavailable", 70))
