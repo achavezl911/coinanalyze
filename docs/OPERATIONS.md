@@ -144,7 +144,7 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA
 # 5. Lo que arrancaba solo, con las unidades ya en /etc/systemd/system, la maquina vieja apagada y las del bot solo si ya tiene
 # sus claves. Sin esto todo anda hasta el siguiente corte de luz, y entonces no arranca nada. Las habilita; no las arranca
 systemctl daemon-reload
-xargs -r -d '\n' systemctl enable < recuperado/metadata/habilitadas.txt
+xargs -r -d '\n' -n 1 systemctl enable < recuperado/metadata/habilitadas.txt
 # 6. El interruptor de la reposicion diaria de la cinta. Si no esta en el respaldo, estaba apagada y se queda asi
 install -d -o coinalyze -g coinalyze -m 750 /var/lib/coinalyze-cinta
 install -o coinalyze -g coinalyze -m 640 recuperado/rootfs/var/lib/coinalyze-cinta/encendida.json /var/lib/coinalyze-cinta/

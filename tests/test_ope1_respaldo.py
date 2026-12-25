@@ -72,7 +72,8 @@ def test_del_bot_van_los_nombres_y_nada_mas(banco):
 
 @pytest.mark.parametrize("cinta", ["encendida", "ilegible", "apagada"])
 def test_los_pasos_5_y_6_como_estan_escritos(banco, tmp_path, cinta):
-    """Con un systemctl y un install que apuntan. Los nombres raros llegan enteros, y una lista vacia no llama a systemctl enable."""
+    """Con un systemctl y un install que apuntan. Los nombres raros llegan enteros, y una lista vacia no llama a systemctl enable. De una
+    en una: systemctl no habilita ninguna de la orden si le falta el fichero de una sola."""
     unidades = ["coinalyze-api.service", "coinalyze-raro\\x2duno.service"] if cinta != "apagada" else []
     habilita(banco, *unidades)
     f = banco.raiz / "var/lib/coinalyze-cinta/encendida.json"
@@ -98,7 +99,7 @@ def test_los_pasos_5_y_6_como_estan_escritos(banco, tmp_path, cinta):
     r = subprocess.run(["bash", "-c", pasos(OPERACIONES.read_text())], cwd=tmp_path, capture_output=True, text=True,
                        env={**os.environ, "PATH": f"{cajon}:{os.environ['PATH']}"})
     llamadas = (tmp_path / "systemctl.txt").read_text().splitlines()
-    assert llamadas == ["daemon-reload", *([f"enable {' '.join(sorted(unidades))}"] if unidades else [])]
+    assert llamadas == ["daemon-reload", *(f"enable {u}" for u in sorted(unidades))]
     puesto = tmp_path / "var/lib/coinalyze-cinta/encendida.json"
     assert puesto.exists() == (cinta == "encendida") == (r.returncode == 0)
     if cinta == "encendida":
