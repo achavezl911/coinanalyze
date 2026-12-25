@@ -1248,6 +1248,12 @@ def _segundos(lib: Libro, minuto: int, hasta: float) -> tuple[int, float]:
     return lib.cob.segundos(minuto, hasta, [x[:2] for x in ratos]), max((x[2] for x in ratos), default=0.0)
 
 
+def con_fotos(segundos: int, fotos: int) -> int:
+    """CAP-10 · un minuto sin sus fotos no dice que se oyo entero. Si el reloj salta adelante, los minutos saltados se cierran antes de que el
+    fotografo despierte y corte los tramos, y salian con 60 s sin una foto. En 7 dias de 140, los 115.004 minutos de 60 s tienen las suyas."""
+    return min(59, fotos * FOTO_S) if segundos == 60 and fotos < 60 // FOTO_S else segundos
+
+
 def fotografia(libros: list[Libro], alm: Almacen, g: int) -> None:
     """CIN1-R (CIN1-N5): un libro valido que lleva mas de RANCIA_S sin aplicar ningun cambio (el ultimo, por la hora del venue o por la nuestra, la que
     sea mas tarde) esta parado, aunque su conexion siga entregando lo de los otros: Coinbase BTC, 2026-12-15 00:26-02:35Z. Deja de valer: no se
@@ -1363,23 +1369,27 @@ async def escribe_minuto(conn: asyncpg.Connection, alm: Almacen, libros: list[Li
         await conn.executemany(FOTO_SQL, fotos)
     filas, huecos, corto = [], [], alm.corto.get(minuto)
     for lib in libros:
-        seg, tarde = _segundos(lib, minuto, _hasta(lib, salud, ahora))
+        oidos, tarde = _segundos(lib, minuto, _hasta(lib, salud, ahora))
         n = alm.n_fotos.get((lib.venue, lib.activo, minuto), 0) - muertas[(lib.venue, lib.activo)]
+        seg = con_fotos(oidos, n)
+        sin_fotos = f"{n} fotos de {60 // FOTO_S}: el reloj del servidor salto adelante o no se fotografio" if seg < oidos else ""
         filas.append((_ts(minuto), lib.venue, lib.activo, seg, n,
                       lib.saltos.get(minuto, 0), lib.resyncs.get(minuto, 0),
                       salud["reconexiones"].get((lib.venue, minuto), 0)))
         if corto:
             filas[-1] = (*filas[-1][:3], seg := min(seg, 60 - corto.segundos), *filas[-1][4:])
         if seg < 60:
-            huecos.append((lib, seg, tarde))
+            huecos.append((lib, seg, tarde, sin_fotos))
     await conn.execute(COBERTURA_SQL, *map(list, zip(*filas, strict=True)))
-    for lib, seg, tarde in huecos:
+    for lib, seg, tarde, sin_fotos in huecos:
         motivos = [lib.motivo] if lib.motivo else []
+        if sin_fotos:
+            motivos.append(sin_fotos)
         if corto:
             motivos.append(corto.motivo)
         if tarde:
             motivos.append(f"hasta {tarde:.1f} s por detras de la bolsa; a mas de {LIBRO_TARDE_S:.0f} no cuenta")
-        evidencia = corto.evidencia if corto else _evidencia(lib, minuto, inicio, apagando, tarde > 0)
+        evidencia = corto.evidencia if corto else _evidencia(lib, minuto, inicio, apagando or bool(sin_fotos), tarde > 0)
         await declara_hueco(conn, lib.venue, lib.activo, minuto, minuto + 60, evidencia,
                             f"libro: minuto con {seg} s de 60 con libro valido de {lib.venue} ({'; '.join(motivos) or 'ok'})")
     alm.tanteo = (minuto, await conn.fetchval(XACTO_SQL), len(filas), len(fotos))
@@ -1446,7 +1456,7 @@ def recoge_reposicion(alm: Almacen, libros: list[Libro], minuto: int, ahora: flo
         try:
             lib.rep.rueda(lib, minuto + 60)
             m = lib.rep.cerrados.pop(minuto, None)
-            seg, _ = _segundos(lib, minuto, _hasta(lib, salud, ahora))
+            seg = con_fotos(_segundos(lib, minuto, _hasta(lib, salud, ahora))[0], alm.n_fotos.get((lib.venue, lib.activo, minuto), 0))
             if m is None or not seg:
                 continue
             (c_mas, c_menos, c_n, c_entra, c_sale), (v_mas, v_menos, v_n, v_entra, v_sale) = m.cuentas
