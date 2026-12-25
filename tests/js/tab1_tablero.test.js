@@ -57,3 +57,18 @@ test('el funding lleva la hora de su barra y el parado no se pinta como actual',
   assert.equal(f.Predicho, 'Sin dato · la última es del 2026-08-31 10:05 UTC');
   assert.equal(filas({ current_pct: null, current_ts: null })['Funding actual'], 'Sin dato');
 });
+
+test('la tarjeta de un setup no da por cumplido lo que no se pudo mirar', () => {
+  const pinta = cambios => {
+    app.renderSetups({ setups: [{ id: 'A', name: 'Distribución', bias: 'SHORT', horizon: 'corto', reading: 'El spot vende.', invalidation: 'x',
+      confidence: 85, state: 'activo', matched: ['a'], missing: [], sin_dato: [], ...cambios }] });
+    const n = nodo('setups').children[0];
+    const de = c => (n.children.find(x => x.className === c) || {}).textContent;
+    return { cifra: n.children[0].children[1].textContent, sesgo: de('setup-bias'), lectura: de('setup-reading'), falta: de('setup-falta') };
+  };
+  assert.deepEqual(pinta({}), { cifra: '85/100', sesgo: 'ACTIVO · SHORT', lectura: 'El spot vende.', falta: 'Le falta: nada, cumple todo lo suyo.' });
+  assert.equal(pinta({ sin_dato: ['Funding'] }).falta, 'Sin dato: Funding');
+  assert.equal(pinta({ missing: ['OI'], sin_dato: ['Funding'] }).falta, 'Le falta: OI. Sin dato: Funding');
+  assert.deepEqual(pinta({ confidence: null, state: null, matched: [], sin_dato: ['Funding', 'OI'] }),
+    { cifra: 'Sin dato', sesgo: 'SIN EVALUAR · SHORT', lectura: undefined, falta: 'Sin dato: Funding · OI' });
+});
