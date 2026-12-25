@@ -135,7 +135,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic.cross_asset` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._beta` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._binned` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-scalp_logic.md) |

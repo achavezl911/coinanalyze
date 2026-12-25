@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_context` · `app/rutas/operacion.py:112` (cuerpo hasta la 126) · decorador en la linea 111.
+Handler `ai_context` · `app/rutas/operacion.py:113` (cuerpo hasta la 127) · decorador en la linea 112.
 
 ## Parametros de entrada
 
@@ -91,7 +91,7 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:371`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
   - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
-- `daily_verdict_outcome` — `sql/schema.sql:2633`, 10 columnas
+- `daily_verdict_outcome` — `sql/schema.sql:2532`, 10 columnas
   - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:940`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
   - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:783`
@@ -141,7 +141,7 @@ LEE:
   - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
   - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1810`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1818`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:846`
   - la llena `app.scalp_collector._write_enteros` (INSERT) — `app/scalp_collector.py:875`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
@@ -537,7 +537,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | — | `app/rutas/operacion.py:122` | el propio handler |
+| 422 | — | `app/rutas/operacion.py:123` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

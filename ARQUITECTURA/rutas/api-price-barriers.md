@@ -49,7 +49,7 @@ LEE:
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:554`
   - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:593`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1810`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1818`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:846`
   - la llena `app.scalp_collector._write_enteros` (INSERT) — `app/scalp_collector.py:875`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas

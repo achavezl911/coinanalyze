@@ -77,7 +77,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K112-banco.py:160`, `harness/checks/K113-raton.py:417`, `harness/checks/K113-raton.py:454`, `harness/checks/K113-raton.py:967` _(+1)_ | `harness/checks/K111-banco.py:255`, `harness/checks/K113-raton.py:415` |
+| **checks** | `harness/checks/K112-banco.py:146`, `harness/checks/K113-raton.py:417`, `harness/checks/K113-raton.py:454`, `harness/checks/K113-raton.py:967` _(+1)_ | `harness/checks/K111-banco.py:255`, `harness/checks/K113-raton.py:415` |
 | **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:133`, `tests/js/terminal_escalera.test.js:248`, `tests/test_k113_carrera_del_vivo.py:35` _(+2)_ | — |
 
 **No la llama el panel**, pero si 11 linea(s) de codigo fuera de el.

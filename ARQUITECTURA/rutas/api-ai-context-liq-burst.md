@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_context_liq_burst` · `app/rutas/operacion.py:152` (cuerpo hasta la 162) · decorador en la linea 151.
+Handler `ai_context_liq_burst` · `app/rutas/operacion.py:153` (cuerpo hasta la 163) · decorador en la linea 152.
 
 ## Parametros de entrada
 
@@ -19,10 +19,10 @@ Handler `ai_context_liq_burst` · `app/rutas/operacion.py:152` (cuerpo hasta la 
 
 | campo | de donde sale |
 |---|---|
-| `generated_at` | literal en app/rutas/operacion.py:162 |
-| `symbols` | literal en app/rutas/operacion.py:162 |
-| `symbols.liq_burst` | literal en app/rutas/operacion.py:161 |
-| `symbols.symbol` | literal en app/rutas/operacion.py:161 |
+| `generated_at` | literal en app/rutas/operacion.py:163 |
+| `symbols` | literal en app/rutas/operacion.py:163 |
+| `symbols.liq_burst` | literal en app/rutas/operacion.py:162 |
+| `symbols.symbol` | literal en app/rutas/operacion.py:162 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -136,7 +136,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
 | `app.liq_escucha._lectura` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha._silencios` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |

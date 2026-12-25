@@ -153,7 +153,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.metrics.optional_finite` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.cobertura_suficiente` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
-| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.medidas_precio._entera` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.medidas_precio._inicio` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |

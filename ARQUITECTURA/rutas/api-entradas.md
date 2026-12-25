@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `entradas` · `app/rutas/operacion.py:59` (cuerpo hasta la 92) · decorador en la linea 58.
+Handler `entradas` · `app/rutas/operacion.py:60` (cuerpo hasta la 93) · decorador en la linea 59.
 
 ## Parametros de entrada
 
@@ -96,13 +96,13 @@ LEE:
   - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:614`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
-- `entrada_latido` — `sql/schema.sql:3060`, 8 columnas
+- `entrada_latido` — `sql/schema.sql:2959`, 8 columnas
   - la llena `app.entradas.registro.latir` (INSERT) — `app/entradas/registro.py:222`
-- `entrada_registro` — `sql/schema.sql:3023`, 26 columnas
+- `entrada_registro` — `sql/schema.sql:2922`, 26 columnas
   - la llena `app.entradas.registro.insertar` (INSERT) — `app/entradas/registro.py:31`
-- `entrada_reglamento` — `sql/schema.sql:3013`, 6 columnas
+- `entrada_reglamento` — `sql/schema.sql:2912`, 6 columnas
   - la llena `app.entradas.registro.registrar_reglamento` (INSERT) — `app/entradas/registro.py:85`
-- `entrada_resultado` — `sql/schema.sql:3202`, 12 columnas
+- `entrada_resultado` — `sql/schema.sql:3101`, 12 columnas
   - la llena `app.entradas.resultados.guardar` (INSERT) — `app/entradas/resultados.py:62`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
   - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
@@ -117,7 +117,7 @@ LEE:
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
-- `entrada_resultado` — `sql/schema.sql:3202`, 12 columnas
+- `entrada_resultado` — `sql/schema.sql:3101`, 12 columnas
 
 ## Funciones que la componen
 
@@ -203,7 +203,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
-| 422 | — | `app/rutas/operacion.py:87` | el propio handler |
+| 422 | — | `app/rutas/operacion.py:88` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

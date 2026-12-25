@@ -72,7 +72,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K109-banco.py:85`, `harness/checks/K112-banco.py:155` | — |
+| **checks** | `harness/checks/K109-banco.py:85`, `harness/checks/K112-banco.py:141` | — |
 | **herramientas** | `tools/compara_rutas.py:92`, `tools/dato_sintetico.py:90` | — |
 | **tests** | `tests/test_compara_rutas.py:59`, `tests/test_rutas_mercado.py:129` | — |
 

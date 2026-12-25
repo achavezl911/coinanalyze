@@ -215,7 +215,7 @@ solape un reinicio pasa por completo), que leen las paradas del journal y no de 
 
 ### bot_estado
 
-`sql/schema.sql:4066`, 3 columnas.
+`sql/schema.sql:3815`, 3 columnas.
 
 La escriben:
 
@@ -271,7 +271,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2633`, 10 columnas.
+`sql/schema.sql:2532`, 10 columnas.
 
 La escriben:
 
@@ -366,7 +366,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3609`, 10 columnas.
+`sql/schema.sql:3504`, 10 columnas.
 
 La escriben:
 
@@ -378,7 +378,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:3060`, 8 columnas.
+`sql/schema.sql:2959`, 8 columnas.
 
 La escriben:
 
@@ -391,7 +391,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:3023`, 26 columnas.
+`sql/schema.sql:2922`, 26 columnas.
 
 La escriben:
 
@@ -404,7 +404,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:3013`, 6 columnas.
+`sql/schema.sql:2912`, 6 columnas.
 
 La escriben:
 
@@ -417,7 +417,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3202`, 12 columnas.
+`sql/schema.sql:3101`, 12 columnas.
 
 La escriben:
 
@@ -470,7 +470,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1810`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1818`
 - `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:846`
 - `app.scalp_collector._write_enteros` — **INSERT** en `app/scalp_collector.py:875`
 
@@ -817,7 +817,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3284`, 2 columnas.
+`sql/schema.sql:3179`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -936,7 +936,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2825`, 8 columnas.
+`sql/schema.sql:2724`, 8 columnas.
 
 La escriben:
 

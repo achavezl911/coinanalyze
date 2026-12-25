@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ohlcv` · `app/rutas/series.py:604` (cuerpo hasta la 688) · decorador en la linea 603.
+Handler `ohlcv` · `app/rutas/series.py:606` (cuerpo hasta la 690) · decorador en la linea 605.
 
 ## Parametros de entrada
 
@@ -21,12 +21,12 @@ Handler `ohlcv` · `app/rutas/series.py:604` (cuerpo hasta la 688) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:585 |
-| `data_gaps` | literal en app/rutas/series.py:586 |
-| `interval` | literal en app/rutas/series.py:583 |
-| `nativas` | asignado en app/rutas/series.py:687 |
-| `rows` | literal en app/rutas/series.py:584 |
-| `symbol` | literal en app/rutas/series.py:582 |
+| `coverage` | literal en app/rutas/series.py:587 |
+| `data_gaps` | literal en app/rutas/series.py:588 |
+| `interval` | literal en app/rutas/series.py:585 |
+| `nativas` | asignado en app/rutas/series.py:689 |
+| `rows` | literal en app/rutas/series.py:586 |
+| `symbol` | literal en app/rutas/series.py:584 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -108,7 +108,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:40`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:438`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:440`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 - `app.rutas.series.sirve_velas_nativas` — `app/rutas/series.py:89`
 - `app.rutas.series.unpriced_candles_are_not_covered` — `app/rutas/series.py:64`
@@ -164,7 +164,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:100`, `harness/checks/K20-cincoxx.sh:115` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:80`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:381` | — |
-| **tests** | `tests/pool1_carga.py:35`, `tests/test_compara_rutas.py:62`, `tests/test_compara_rutas.py:64`, `tests/test_l35p_parada.py:228` _(+3)_ | `tests/test_compara_rutas.py:370`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+9)_ |
+| **tests** | `tests/pool1_carga.py:35`, `tests/test_compara_rutas.py:62`, `tests/test_compara_rutas.py:64`, `tests/test_l35p_parada.py:228` _(+3)_ | `tests/test_compara_rutas.py:370`, `tests/test_contrato_rutas.py:25`, `tests/test_fin1_divergencia.py:142`, `tests/test_huecos_r1_apagon_postgres.py:38` _(+10)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -204,19 +204,19 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
+| `app.cutoffs.tramo_certificado` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-cutoffs.md) |
+| `app.rutas.series.cubierto` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.cubos_sin_fila` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.cubos_tolerados` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
-| `app.cutoffs.tramo_certificado` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-cutoffs.md) |
+| `app.rutas.series.lo_pedido` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.rutas.series.anula_sin_barrido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.barridos_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.cubierto` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.cubos_sin_fila` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.cubos_tolerados` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.declared_series_response` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.lo_pedido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.minutos_de_las_filas` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.une_tramos` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.comun.mask_gapped_series_rows` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |

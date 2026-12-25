@@ -18,7 +18,7 @@
 | `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
 | `/api/cvd` | GET | 6 | 4 | 26 | [ficha](rutas/api-cvd.md) |
 | `/api/cvd-matrix` | GET | 18 | 1 | 28 | [ficha](rutas/api-cvd-matrix.md) |
-| `/api/cvd/divergence` | GET | 13 | 3 | 14 | [ficha](rutas/api-cvd-divergence.md) |
+| `/api/cvd/divergence` | GET | 14 | 3 | 22 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 6 | 4 | 26 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 4 | 26 | [ficha](rutas/api-daily.md) |
 | `/api/dashboard/state` | GET | 168 | 16 | 83 | [ficha](rutas/api-dashboard-state.md) |
@@ -110,7 +110,7 @@
 | `/flujo` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/flujo.md) |
 | `/libro` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/libro.md) |
 | `/mesa` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/mesa.md) |
-| `/metrics` | GET | **0 · PENDIENTE** | 6 | 1 | [ficha](rutas/metrics.md) |
+| `/metrics` | GET | **0 · PENDIENTE** | 6 | 6 | [ficha](rutas/metrics.md) |
 | `/panel` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/panel.md) |
 
 ## Rutas cuyos campos NO se han podido derivar

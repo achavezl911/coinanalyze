@@ -142,9 +142,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
-| `app.db.estado_de_latido` | 7 | **0** | 14 ↑ | **7** | [impacto](../impacto/app-db.md) |
-| `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
+| `app.db._ingest_required_max_ages` | 6 | **0** | 14 ↑ | **6** | [impacto](../impacto/app-db.md) |
+| `app.db.estado_de_latido` | 8 | **0** | 14 ↑ | **8** | [impacto](../impacto/app-db.md) |
+| `app.db.required_heartbeat_failures` | 6 | **0** | 14 ↑ | **6** | [impacto](../impacto/app-db.md) |
 | `app.ai_context.data_confidence_row` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
 | `app.ai_context.quality_score` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
 | `app.db.ai_context_required_max_ages` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-db.md) |

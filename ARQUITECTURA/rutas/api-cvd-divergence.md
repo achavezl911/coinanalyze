@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:1036` (cuerpo hasta la 1172) · decorador en la linea 1035.
+Handler `cvd_divergence` · `app/rutas/series.py:1121` (cuerpo hasta la 1260) · decorador en la linea 1120.
 
 ## Parametros de entrada
 
@@ -17,23 +17,24 @@ Handler `cvd_divergence` · `app/rutas/series.py:1036` (cuerpo hasta la 1172) ·
 
 ## Campos que publica
 
-13 campos derivados. La procedencia dice de donde sale cada uno.
+14 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:1171 |
-| `coverage.served_window` | literal en app/rutas/series.py:1171 |
+| `coverage` | literal en app/rutas/series.py:1258 |
+| `coverage.served_window` | literal en app/rutas/series.py:1258 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:288 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:286 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:287 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:289 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:285 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:284 |
-| `coverage.status` | literal en app/rutas/series.py:1171 |
-| `interval` | literal en app/rutas/series.py:1168 |
-| `rows` | literal en app/rutas/series.py:1169 |
-| `symbol` | literal en app/rutas/series.py:1167 |
-| `tramos` | literal en app/rutas/series.py:1170 |
+| `coverage.status` | literal en app/rutas/series.py:1258 |
+| `data_gaps` | literal en app/rutas/series.py:1259 |
+| `interval` | literal en app/rutas/series.py:1255 |
+| `rows` | literal en app/rutas/series.py:1256 |
+| `symbol` | literal en app/rutas/series.py:1254 |
+| `tramos` | literal en app/rutas/series.py:1257 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -105,11 +106,12 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 - `comun`
 - `comun.bucket`
+- `lados`
 - `required`
 
 ## Funciones que la componen
 
-14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+22 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -121,16 +123,24 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:983`
+- `app.rutas.series._reloj` — `app/rutas/series.py:1037`
+- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:985`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
+- `app.rutas.series.patas_hasta_ahora` — `app/rutas/series.py:1062`
 
-<details><summary>Alcanzables de forma indirecta (5)</summary>
+<details><summary>Alcanzables de forma indirecta (11)</summary>
 
+- `app.cutoffs.tramo_certificado` — `app/cutoffs.py:50`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
+- `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:907`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:929`
+- `app.rutas.series.cubierto` — `app/rutas/series.py:275`
+- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:333`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:216`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:368`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:909`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:931`
 
 </details>
 
@@ -166,7 +176,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:160` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:455` | — |
-| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:105` |
+| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_fin1_divergencia.py:1`, `tests/test_l34_series.py:106`, `tests/test_ojo11_02.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -210,13 +220,21 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.metrics.optional_finite` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.cobertura_suficiente` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
+| `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
+| `app.cutoffs.tramo_certificado` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-cutoffs.md) |
+| `app.rutas.series.cubierto` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.cubos_sin_fila` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.cubos_tolerados` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.lo_pedido` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.minutos_que_faltan` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.suma_por_tramos` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series._reloj` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cvd_divergence` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.divergencia_por_tramos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.patas_hasta_ahora` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

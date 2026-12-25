@@ -24,12 +24,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`heartbeat_shard`](#heartbeat-shard) | 655 | 0 | **14** | 30 ↑ | **14** |
 | [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 748 | 0 | **12** | 26 ↑ | **12** |
 | [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 773 | 0 | **0** | 26 ↑ | **0** |
-| [`_ingest_required_max_ages`](#-ingest-required-max-ages) | 47 | 5 | **0** | 14 ↑ | **5** |
+| [`_ingest_required_max_ages`](#-ingest-required-max-ages) | 47 | 6 | **0** | 14 ↑ | **6** |
 | [`db_identity`](#db-identity) | 121 | 1 | **0** | 14 ↑ | **1** |
-| [`estado_de_latido`](#estado-de-latido) | 171 | 7 | **0** | 14 ↑ | **7** |
-| [`healthz_required_max_ages`](#healthz-required-max-ages) | 54 | 1 | **0** | 14 ↑ | **1** |
-| [`heartbeat_max_age`](#heartbeat-max-age) | 152 | 1 | **0** | 14 ↑ | **1** |
-| [`required_heartbeat_failures`](#required-heartbeat-failures) | 186 | 5 | **0** | 14 ↑ | **5** |
+| [`estado_de_latido`](#estado-de-latido) | 171 | 8 | **0** | 14 ↑ | **8** |
+| [`healthz_required_max_ages`](#healthz-required-max-ages) | 54 | 2 | **0** | 14 ↑ | **2** |
+| [`heartbeat_max_age`](#heartbeat-max-age) | 152 | 2 | **0** | 14 ↑ | **2** |
+| [`required_heartbeat_failures`](#required-heartbeat-failures) | 186 | 6 | **0** | 14 ↑ | **6** |
 | [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 717 | 0 | **12** | 12 | **12** |
 | [`mark_feed_connected`](#mark-feed-connected) | 707 | 0 | **12** | 12 | **12** |
 | [`mark_feed_degraded`](#mark-feed-degraded) | 728 | 0 | **0** | 12 ↑ | **0** |
@@ -2310,9 +2310,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:47` · clave completa `app.db._ingest_required_max_ages`
 
-**Radio exacto: 5 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 6 rutas** de 105 · **cota superior: 14** (mas ancha)
 
-### Por llamada — 5 rutas
+### Por llamada — 6 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -2321,6 +2321,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/metrics`](../rutas/metrics.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2354,7 +2355,7 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**9 rutas se enteran SOLO por el dato**, sin
+**8 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/cvd`](../rutas/api-cvd.md)
@@ -2365,9 +2366,8 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## db_identity
 
@@ -2436,9 +2436,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:171` · clave completa `app.db.estado_de_latido`
 
-**Radio exacto: 7 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 14** (mas ancha)
 
-### Por llamada — 7 rutas
+### Por llamada — 8 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -2449,6 +2449,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/metrics`](../rutas/metrics.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2482,7 +2483,7 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**7 rutas se enteran SOLO por el dato**, sin
+**6 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/cvd`](../rutas/api-cvd.md)
@@ -2491,21 +2492,21 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 10 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 11 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## healthz_required_max_ages
 
 `app/db.py:54` · clave completa `app.db.healthz_required_max_ages`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 14** (mas ancha)
 
-### Por llamada — 1 rutas
+### Por llamada — 2 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/metrics`](../rutas/metrics.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2539,7 +2540,7 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**13 rutas se enteran SOLO por el dato**, sin
+**12 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -2554,21 +2555,21 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat_max_age
 
 `app/db.py:152` · clave completa `app.db.heartbeat_max_age`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 14** (mas ancha)
 
-### Por llamada — 1 rutas
+### Por llamada — 2 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/metrics`](../rutas/metrics.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2602,7 +2603,7 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**13 rutas se enteran SOLO por el dato**, sin
+**12 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -2617,17 +2618,16 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## required_heartbeat_failures
 
 `app/db.py:186` · clave completa `app.db.required_heartbeat_failures`
 
-**Radio exacto: 5 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 6 rutas** de 105 · **cota superior: 14** (mas ancha)
 
-### Por llamada — 5 rutas
+### Por llamada — 6 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -2636,6 +2636,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/metrics`](../rutas/metrics.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2669,7 +2670,7 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**9 rutas se enteran SOLO por el dato**, sin
+**8 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/cvd`](../rutas/api-cvd.md)
@@ -2680,9 +2681,8 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _mark_feed_unhealthy
 
