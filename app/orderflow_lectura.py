@@ -570,14 +570,27 @@ async def grandes(conn: Any, *, symbol: str, desde: str | None, hasta: str | Non
             "operaciones": [{**_operacion(f), "umbral_usd": texto(f["umbral_usd"])} for f in filas[:limit]]}
 
 
+async def _completos_desde(conn: Any, activo: str, a: datetime) -> datetime:
+    """CAP-9 · desde cuando se guardan los minutos completos: la poda del colector los tira a los ORDERFLOW_CELL_RETENTION_DAYS y deja los
+    cortos. Va cada hora: si en la ventana queda alguno mas viejo, desde el."""
+    corte = _ahora() - timedelta(days=get_settings().ORDERFLOW_CELL_RETENTION_DAYS)
+    corte += (ORIGEN - corte) % timedelta(minutes=1)
+    if a >= corte:
+        return corte
+    viejo = await conn.fetchval("SELECT min(ts) FROM orderflow_cobertura WHERE symbol = $1 AND segundos = 60 AND ts >= $2 AND ts < $3",
+                                activo, a, corte)
+    return viejo or corte
+
+
 async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
                     venues: str | None) -> dict[str, Any]:
     activo = activo_de(symbol)
     a, b = instante(desde, "desde"), instante(hasta, "hasta")
     ventana(a, b, RANGO_MAXIMO)
     vs = venues_de(venues)
-    esperados = int((b - a) // timedelta(minutes=1))
     async with _instantanea(conn):
+        completos_desde = await _completos_desde(conn, activo, a)
+        esperados = max(0, int((b - max(a, completos_desde)) // timedelta(minutes=1)))
         filas = {f["venue"]: f for f in await conn.fetch(
             """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
                       sum(segundos)::bigint AS segundos, sum(operaciones)::bigint AS operaciones,
@@ -615,7 +628,7 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
                    "declarados en data_gap; un minuto incompleto se declara y no se rellena"
                    + _sin_ajenos(ajenos, "van completos, y de sus operaciones solo se cuentan las que se oyeron en vivo"),
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "tope_huecos": TOPE_HUECOS,
-            "venues": por_venue}
+            "completos_desde": iso(completos_desde), "venues": por_venue}
 
 
 async def referencia(conn: Any) -> dict[str, Any]:

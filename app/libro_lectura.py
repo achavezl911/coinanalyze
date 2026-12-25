@@ -363,13 +363,26 @@ async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
             "tope_celdas": TOPE_CELDAS, "tope_velas": TOPE_VELAS, "tope_fotos": TOPE_FOTOS_MAPA, **matriz}
 
 
+async def _completos_desde(conn: Any, activo: str, a: datetime) -> datetime:
+    """CAP-9 · desde cuando se guardan los minutos completos: libro.poda() los tira a los LIBRO_RETENTION_DAYS y deja los cortos. La poda va
+    cada hora: si en la ventana queda alguno mas viejo, desde el."""
+    corte = datetime.now(UTC) - timedelta(days=get_settings().LIBRO_RETENTION_DAYS)
+    corte += (ORIGEN - corte) % timedelta(minutes=1)
+    if a >= corte:
+        return corte
+    viejo = await conn.fetchval("SELECT min(ts) FROM libro_cobertura WHERE symbol = $1 AND segundos = 60 AND ts >= $2 AND ts < $3",
+                                activo, a, corte)
+    return viejo or corte
+
+
 async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
                     venues: str | None) -> dict[str, Any]:
     activo = activo_de(symbol)
     a, b = instante(desde, "desde"), instante(hasta, "hasta")
     ventana(a, b, RANGO_FOTOS)  # en minutos enteros, como la cobertura de ordenes: una fila es un minuto y no se parte
     vs = venues_de(venues)
-    esperados = int((b - a) // timedelta(minutes=1))
+    completos_desde = await _completos_desde(conn, activo, a)
+    esperados = max(0, int((b - max(a, completos_desde)) // timedelta(minutes=1)))
     filas = {f["venue"]: f for f in await conn.fetch(
         """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
                   sum(segundos)::bigint AS segundos, sum(fotos)::bigint AS fotos, sum(saltos)::bigint AS saltos,
@@ -389,7 +402,7 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
     return {"que": "la cobertura del libro: por venue, minutos con fila, minutos completos (60 s con libro valido), "
                    "fotos, saltos de numeracion y huecos declarados en data_gap; un minuto incompleto se declara y no "
                    "se rellena", "symbol": activo, "desde": iso(a), "hasta": iso(b), "fotos_por_minuto_completo":
-            60 // FOTO_S, "tope_huecos": TOPE_HUECOS,
+            60 // FOTO_S, "tope_huecos": TOPE_HUECOS, "completos_desde": iso(completos_desde),
             "venues": [{"venue": v, "minutos_esperados": esperados,
                         **{k: int(filas[v][k]) if v in filas else 0 for k in claves},
                         "huecos_declarados": huecos.get(v, [])} for v in vs]}
