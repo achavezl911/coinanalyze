@@ -106,7 +106,7 @@ FEEDS = ("libro", "orderflow")
 SERIES = len(ACTIVOS) * len(VENUES)
 VELA = {f"{a}USDT_PERP.A": a for a in ACTIVOS}  # la unica vela de 1 min que se guarda: el perpetuo de Binance
 OTROS_FEEDS = ("ohlcv_1min", "ohlcv_5min", "open_interest_5min", "funding_rate", "predicted_funding_rate",
-               "long_short_ratio", "derivados", "liquidations")
+               "long_short_ratio", "derivados", "liquidations", "liquidations_history")
 # Las unidades de 140 que no paran (deploy/140/unidades.txt, sin las que lanza un timer)
 DERIVADOS = "coinalyze-derivados"
 UNIDADES = ("coinalyze-api", "coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily",

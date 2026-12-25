@@ -367,6 +367,15 @@ async def test_la_noche_y_el_proveedor(base, tmp_path):
     assert len(faltan) == 5 and sum("perdido (tamaños)" in x for x in faltan) == 3 and sum("sin flujo medido" in x for x in faltan) == 2
 
 
+async def test_un_tramo_de_liquidaciones_que_no_vino_se_cuenta_aparte(base):
+    """ING-1: el hueco del historico de liquidaciones, que declara la ingesta, sale con los demas del proveedor."""
+    await base.execute("INSERT INTO data_gap(feed, feed_class, exchange, market, symbol, granularity, start_ts, end_ts, evidence_type, "
+                       "detection_reason, detection_source) VALUES ('liquidations_history', 'event_stream', 'binance', 'perpetual', "
+                       "'BTCUSDT_PERP.A', '5min', $1, $2, 'source_failure', 'x', 'ingest.liquidations_history')", A, A + 20 * MIN)
+    filas = await base.fetch(p72.q_ajenos(int(A.timestamp()), int(B.timestamp())))
+    assert [(f["feed"], f["n"], f["mayor"]) for f in filas if f["feed"].startswith("liq")] == [("liquidations_history", 1, 1200)]
+
+
 async def test_el_limite_de_cada_consulta_corta(base, tmp_path, monkeypatch):
     """Las once, con el limite que ellas mismas ponen y cien veces mas lentas que el: ninguna llega a contestar."""
     monkeypatch.setattr(p72, "CONSULTA_MS", 100)
