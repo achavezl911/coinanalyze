@@ -44,6 +44,8 @@ from app.edad import funding_actual, funding_previsto, precio_actual
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
 from app.flujo_ventana import evento_hasta as _evento_hasta
 from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
+from app.giros import giros as _swings
+from app.giros import patron as _pivot_structure
 from app.interpretation import (
     BARRIER_INTRADAY_TARGET_BARS,
     MARKET_MEMORY_DAYS,
@@ -998,24 +1000,6 @@ def as_float(value: object) -> float | None:
 
 
 # ---------------- estructura de mercado (micro / mid / macro) ----------------
-def _pivot_structure(highs: list, lows: list, k: int = 3) -> str | None:
-    """HH/HL vs LH/LL comparando los dos ultimos swing highs/lows (fractal de ancho k)."""
-    highs = [as_float(v) for v in highs]
-    lows = [as_float(v) for v in lows]
-    if any(v is None for v in highs) or any(v is None for v in lows):
-        return None
-    ph = [highs[i] for i in range(k, len(highs) - k) if highs[i] == max(highs[i - k : i + k + 1])]
-    pl = [lows[i] for i in range(k, len(lows) - k) if lows[i] == min(lows[i - k : i + k + 1])]
-    if len(ph) < 2 or len(pl) < 2:
-        return None
-    hh, hl = ph[-1] > ph[-2], pl[-1] > pl[-2]
-    if hh and hl:
-        return "HH/HL"
-    if ph[-1] < ph[-2] and pl[-1] < pl[-2]:  # un empate no es un descenso
-        return "LH/LL"
-    return "mixta"
-
-
 def _sign_vote(value: float | None) -> bool | None:
     if value is None or value == 0:
         return None
@@ -2173,20 +2157,6 @@ async def divergence_scan(
 
 
 # ---------------- Fase 1: pivotes verificables + matriz CVD por-venue ----------------
-def _swings(highs, lows, times, k):
-    """Devuelve (swing_highs, swing_lows) como listas (timestamp, precio), fractal ancho k."""
-    sh, sl = [], []
-    n = len(highs)
-    for i in range(k, n - k):
-        seg_h = [x for x in highs[i - k : i + k + 1] if x is not None]
-        seg_l = [x for x in lows[i - k : i + k + 1] if x is not None]
-        if highs[i] is not None and seg_h and highs[i] == max(seg_h):
-            sh.append((times[i], highs[i]))
-        if lows[i] is not None and seg_l and lows[i] == min(seg_l):
-            sl.append((times[i], lows[i]))
-    return sh, sl
-
-
 def _structure_from_swings(highs, lows, times, close, k=2) -> dict[str, Any]:
     """Estructura auditable: swings, estado, BOS/CHoCH e invalidación con distancias %."""
     sh, sl = _swings(highs, lows, times, k)
