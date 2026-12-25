@@ -149,3 +149,22 @@ async def test_un_libro_quieto_pero_vivo_no_se_declara(tmp_path):
     async with esquema() as c:
         await fotos(c, "BTC", d, 5)
         assert await corre(c, tmp_path, d, d + timedelta(hours=1), escribe=True) == (0, f"{V} BTC huecos=0 segundos_bajados=0")
+
+
+async def test_dos_ratos_parados_que_comparten_minuto_tambien_se_deshacen(tmp_path):
+    """AUD-CAB2: parado, un cambio suelto en el minuto 7 y parado otra vez. Ese minuto baja dos veces, y la copia lo guarda una: como estaba."""
+    d = dia()
+    async with esquema() as c:
+        await c.execute("INSERT INTO market_assets(base_asset) VALUES('BTC') ON CONFLICT DO NOTHING")
+        await fotos(c, "BTC", d, 16)
+        uno, dos = d + 4 * MIN + 3 * SEG, d + 7 * MIN + 12 * SEG
+        for tabla in ("libro_foto", "libro_minuto"):
+            for a, b in ((uno, dos), (dos, d + 11 * MIN)):
+                await c.execute(f"UPDATE {tabla} SET ts_libro = $1 WHERE ts > $1 AND ts <= $2", a, b)
+        antes = await todo(c)
+        assert (await corre(c, tmp_path, d, d + 60 * MIN, escribe=True))[0] == 2
+        s, hecho = await segundos(c), await todo(c)
+        assert s[:4] == s[12:] == [60] * 4 and max(s[4:12]) < 60
+        assert (await corre(c, tmp_path, d, d + 60 * MIN, escribe=True))[0] == 0 and await todo(c) == hecho
+        copia, = tmp_path.glob("hueco-libro-*.json.gz")
+        assert await P.deshace(c, copia, escribe=True) == 2 + 8 and await todo(c) == antes

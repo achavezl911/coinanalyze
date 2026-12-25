@@ -99,7 +99,7 @@ async def _huecos(conn: Any, ids: list[int]) -> dict[int, str]:
 async def declara(conn: Any, venue: str, activo: str, desde: datetime, hasta: datetime, *, escribe: bool, copias: Path | None = None,
                   log: Callable[[str], None] = print) -> int:
     """Cuantas filas de data_gap se abren (o se abririan)."""
-    lote, nuevos, bajados = f"hueco-libro-{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z", [], []
+    lote, nuevos, bajados = f"hueco-libro-{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z", [], {}
     n = 0
     if escribe:
         R._cabe(copias)
@@ -132,11 +132,13 @@ async def declara(conn: Any, venue: str, activo: str, desde: datetime, hasta: da
                     json.dumps(prueba)))
             await libro.rebaja_parados(conn, venue, activo, bajan)
             quedan = {f["ts"]: f["fila"] for f in await conn.fetch(COBERTURA_SQL, venue, activo, ini, fin)}
-            bajados += [[f["fila"], quedan[f["ts"]]] for f in filas if f["ts"] in bajan]
+            for f in filas:                                              # un minuto con dos ratos parados baja dos veces: en la copia, como estaba y como queda
+                if f["ts"] in bajan:
+                    bajados.setdefault(f["ts"], [f["fila"], ""])[1] = quedan[f["ts"]]
         if nuevos or bajados:
             hay = await _huecos(conn, nuevos)
             S._guarda(copias / f"{lote}.json.gz", {"v": 1, "lote": lote, "venue": venue, "activo": activo,  # type: ignore[operator]
-                                                   "huecos": [[i, hay[i]] for i in nuevos], "cobertura": bajados})
+                                                   "huecos": [[i, hay[i]] for i in nuevos], "cobertura": list(bajados.values())})
     log(f"{venue} {activo} huecos={n}" + ((f" segundos_bajados={len(bajados)}" + (f" lote={lote}" if nuevos or bajados else "")) if escribe else " ensayo"))
     return n
 
