@@ -163,6 +163,7 @@ def test_d_cierre_de_imports(tmp_path):
         # K132: tambien la poda de la cinta y el juicio de los tamanos
         lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()
         l67 = {"app/libro_reposicion.py"} if modulo == "app.libro" else set()  # la escritura de su tabla
+        l67 |= {"app/respuestas_venue.py"} if modulo == "app.libro" else set()  # CAB-2 (N22): el freno de la bolsa; no toca la base
         l73s = {"app/escucha.py"}  # si una conexion callada sigue viva; no toca la base (scalp ya la importaba)
         # CAP3: el juicio de las ventanas de flujo entra por app.scalp_logic; solo lee
         cap3 = {"app/flujo_ventana.py"} if modulo == "app.scalp_collector" else set()

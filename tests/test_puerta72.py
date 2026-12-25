@@ -349,7 +349,7 @@ def test_un_despliegue_sus_arranques_son_ordenados_pero_sus_segundos_cuentan(cor
     _despliegue(banco, A + 6000)
     _, d = corre()
     solo_falla(d, 0)
-    assert d["condiciones"][0]["datos"]["segundos"] == 119 and d["condiciones"][3]["datos"] == {"solos": [], "ordenados": 3}
+    assert d["condiciones"][0]["datos"]["segundos"] == 119 and d["condiciones"][3]["datos"] == {"solos": [], "ordenados": 3, "sabe_desde": d["condiciones"][3]["datos"]["sabe_desde"]}
     assert d["condiciones"][1]["datos"]["pct"] == pytest.approx(100 * 119 / DIA)
     assert [(h["feed"], h["segundos"], len(h["series"])) for h in d["huecos_nuestros"]] == [("libro", 119, 27), ("orderflow", 119, 27)]
     _, out = texto("--detalle")
@@ -1936,7 +1936,7 @@ def test_f5_una_parada_vale_para_un_arranque_y_no_para_el_siguiente(corre, banco
     banco.unidades = [*ciclo(A + 6000, "coinalyze-ws"), (t, linea(t, "systemd[1]", "Started coinalyze-ws.service - Coinalyze."))]
     _, d = corre()
     solo_falla(d, 4)
-    assert d["condiciones"][3]["datos"] == {"solos": [[t, "coinalyze-ws", "arrancó sin una parada ordenada a la vista"]], "ordenados": 1}
+    assert d["condiciones"][3]["datos"] == {"solos": [[t, "coinalyze-ws", "arrancó sin una parada ordenada a la vista"]], "ordenados": 1, "sabe_desde": d["condiciones"][3]["datos"]["sabe_desde"]}
 
 
 # ---------------------------------------------------------------- tarde, repetido y desordenado

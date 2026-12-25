@@ -288,3 +288,6 @@ app/zones.py	zone_character_read	baseline.get('median_abs_cvd_spot') or 0.0	1	0 
 app/zones.py	zone_character_read	baseline.get('median_bar_volume_usd') or 0.0	1	0 es verdad	guarda «> 0»: sin la mediana el componente va a unavailable y no vota: test_aus1_no_puede_faltar.py::test_sin_las_medianas_de_referencia_no_se_vota_ni_se_compara
 app/zones.py	zone_character_read	sessions.get('count') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	_measured_event_sum	0.0 if value is None else value	1	0 es verdad	ventana medida y sin sucesos
+app/libro.py	_espera_freno	FOTO_FRENADA.get(v.venue, 0.0)	1	0 es verdad	sin freno apuntado no hay que esperar
+app/libro.py	_foto_rest	FOTO_FRENADA.get(v.venue, 0.0)	1	0 es verdad	sin freno apuntado no hay que esperar
+app/libro.py	_frena_foto	FOTO_FRENADA.get(venue, 0.0)	1	0 es verdad	el primer freno; se queda el mas largo

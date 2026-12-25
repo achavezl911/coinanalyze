@@ -233,6 +233,7 @@ def _arbol(commit: str, destino: Path) -> Path:
 
 POOL1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
 PAN2 = {"app/oi_monedas.py"}  # PAN-2: lo importa app/metrics.py (el cambio del OI en monedas); solo lee ohlcv
+CAB2 = {"app/respuestas_venue.py"}  # N22: el freno de la bolsa, por app.libro; no toca la base
 L73S = {"app/escucha.py"}  # L73-S: lo importa app/orderflow.py (si una conexion callada sigue viva); no toca la base
 # PAN-1 y MOT-1: los importa app.scalp_logic; reciben filas y no leen la base
 PAN1 = {"app/direccion.py", "app/medidas_precio.py", "app/divergencias.py"}  # REV-1: la ultima, solo lee
@@ -256,10 +257,10 @@ def test_d_cierre_de_imports(tmp_path):
         if modulo == "app.daily_agg":  # CAP-6: suma la sesion con las dos capturas; esa consulta solo lee
             assert "app/minuto_entero.py" in ganados
             ganados -= {"app/minuto_entero.py"}
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB2, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | {"app/flujo_ventana.py"} | {"app/minuto_entero.py"}  # CAP-3 y CAP-6: solo leen
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB2 | {"app/flujo_ventana.py"} | {"app/minuto_entero.py"}  # CAP-3 y CAP-6: solo leen
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)
