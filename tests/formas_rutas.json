@@ -294,17 +294,11 @@
     "limitations": {"[]": "texto"},
     "windows": {
      "[]": {
-      "context": {
-       "band": "null|texto",
-       "reference?": {"p50,p75,p90,p95": "num"},
-       "robust_z": "null|num",
-       "sample_count?": "num",
-       "status": "texto"
-      },
+      "context": {"band,robust_z": "null", "status": "texto"},
       "coverage,window": "texto",
       "coverage_complete": "bool",
       "impact_bps_per_musd,internal_gap_minutes,net_delta_musd,price_move_bps": "num",
-      "reading": "null|texto"
+      "reading": "null"
      }
     }
    },
@@ -373,10 +367,10 @@
    },
    "price_barriers": {
     "active_zone": {
-     "absorption_rate,age_days,center,high,high_rejections,low,low_rejections,reaction_atr,score,score_weight_pct,touches,volume_multiple,weighted_touches": "num",
+     "absorption_rate": "null",
+     "age_days,center,high,high_rejections,low,low_rejections,reaction_atr,score,score_weight_pct,touches,volume_multiple,weighted_touches": "num",
      "difficulty,last_touch": "texto",
-     "scored_components,sources": {"[]": "texto"},
-     "unavailable_components": "[]",
+     "scored_components,sources,unavailable_components": {"[]": "texto"},
      "volume_reference_usd": {"1d": "null", "4h": "num"}
     },
     "available": "bool",
@@ -1059,20 +1053,20 @@
       "en_curso": "bool",
       "high,low": "null",
       "velas": 0,
-      "velas_posibles": 487,
+      "velas_posibles": 427,
       "window_utc": "texto"
      },
      "new_york": {
-      "duracion_min": 540,
+      "duracion_min": 390,
       "en_curso": "bool",
       "high,low": "null",
       "velas": 0,
-      "velas_posibles": 127,
+      "velas_posibles": 37,
       "window_utc": "texto"
      }
     }
    },
-   "rough_token_estimate": 24246,
+   "rough_token_estimate": 24911,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1480,17 +1474,11 @@
       "limitations": {"[]": "texto"},
       "windows": {
        "[]": {
-        "context": {
-         "band": "null|texto",
-         "reference?": {"p50,p75,p90,p95": "num"},
-         "robust_z": "null|num",
-         "sample_count?": "num",
-         "status": "texto"
-        },
+        "context": {"band,robust_z": "null", "status": "texto"},
         "coverage,window": "texto",
         "coverage_complete": "bool",
         "impact_bps_per_musd,internal_gap_minutes,net_delta_musd,price_move_bps": "num",
-        "reading": "null|texto"
+        "reading": "null"
        }
       }
      },
@@ -1563,11 +1551,10 @@
      },
      "price_barriers": {
       "active_zone": {
-       "(o)": "null",
-       "absorption_rate,age_days,center,high,high_rejections,low,low_rejections,reaction_atr,score,score_weight_pct,touches,volume_multiple,weighted_touches": "num",
+       "(o),absorption_rate": "null",
+       "age_days,center,high,high_rejections,low,low_rejections,reaction_atr,score,score_weight_pct,touches,volume_multiple,weighted_touches": "num",
        "difficulty,last_touch": "texto",
-       "scored_components,sources": {"[]": "texto"},
-       "unavailable_components": "[]",
+       "scored_components,sources,unavailable_components": {"[]": "texto"},
        "volume_reference_usd": {"1d": "null", "4h": "num"}
       },
       "available": "bool",
@@ -1821,7 +1808,7 @@
      }
     }
    },
-   "rough_token_estimate": 41719,
+   "rough_token_estimate": 42715,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2276,20 +2263,20 @@
         "en_curso": "bool",
         "high,low": "null",
         "velas": 0,
-        "velas_posibles": 487,
+        "velas_posibles": 427,
         "window_utc": "texto"
        },
        "new_york": {
-        "duracion_min": 540,
+        "duracion_min": 390,
         "en_curso": "bool",
         "high,low": "null",
         "velas": 0,
-        "velas_posibles": 127,
+        "velas_posibles": 37,
         "window_utc": "texto"
        }
       }
      },
-     "rough_token_estimate": 24246,
+     "rough_token_estimate": 24911,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -2883,10 +2870,10 @@
   "con_dato": {
    "barriers": {
     "active_zone": {
-     "absorption_rate,age_days,center,high,high_rejections,low,low_rejections,reaction_atr,score,score_weight_pct,touches,volume_multiple,weighted_touches": "num",
+     "absorption_rate": "null",
+     "age_days,center,high,high_rejections,low,low_rejections,reaction_atr,score,score_weight_pct,touches,volume_multiple,weighted_touches": "num",
      "difficulty,last_touch": "texto",
-     "scored_components,sources": {"[]": "texto"},
-     "unavailable_components": "[]",
+     "scored_components,sources,unavailable_components": {"[]": "texto"},
      "volume_reference_usd": {"1d": "null", "4h": "num"}
     },
     "available": "bool",
@@ -3311,15 +3298,15 @@
        "en_curso": "bool",
        "high,low": "null",
        "velas": 0,
-       "velas_posibles": 487,
+       "velas_posibles": 427,
        "window_utc": "texto"
       },
       "new_york": {
-       "duracion_min": 540,
+       "duracion_min": 390,
        "en_curso": "bool",
        "high,low": "null",
        "velas": 0,
-       "velas_posibles": 127,
+       "velas_posibles": 37,
        "window_utc": "texto"
       }
      }
@@ -4314,17 +4301,11 @@
    "limitations": {"[]": "texto"},
    "windows": {
     "[]": {
-     "context": {
-      "band": "null|texto",
-      "reference?": {"p50,p75,p90,p95": "num"},
-      "robust_z": "null|num",
-      "sample_count?": "num",
-      "status": "texto"
-     },
+     "context": {"band,robust_z": "null", "status": "texto"},
      "coverage,window": "texto",
      "coverage_complete": "bool",
      "impact_bps_per_musd,internal_gap_minutes,net_delta_musd,price_move_bps": "num",
-     "reading": "null|texto"
+     "reading": "null"
     }
    }
   },
@@ -5405,10 +5386,10 @@
  "price-barriers": {
   "con_dato": {
    "active_zone": {
-    "absorption_rate,age_days,center,high,high_rejections,low,low_rejections,reaction_atr,score,score_weight_pct,touches,volume_multiple,weighted_touches": "num",
+    "absorption_rate": "null",
+    "age_days,center,high,high_rejections,low,low_rejections,reaction_atr,score,score_weight_pct,touches,volume_multiple,weighted_touches": "num",
     "difficulty,last_touch": "texto",
-    "scored_components,sources": {"[]": "texto"},
-    "unavailable_components": "[]",
+    "scored_components,sources,unavailable_components": {"[]": "texto"},
     "volume_reference_usd": {"1d": "null", "4h": "num"}
    },
    "available": "bool",
@@ -5623,15 +5604,15 @@
      "en_curso": "bool",
      "high,low": "null",
      "velas": 0,
-     "velas_posibles": 487,
+     "velas_posibles": 427,
      "window_utc": "texto"
     },
     "new_york": {
-     "duracion_min": 540,
+     "duracion_min": 390,
      "en_curso": "bool",
      "high,low": "null",
      "velas": 0,
-     "velas_posibles": 127,
+     "velas_posibles": 37,
      "window_utc": "texto"
     }
    }
