@@ -44,7 +44,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
 | [`orderbook_snapshot`](#orderbook-snapshot) | 2 | 15 | 0 |
 | [`orderflow_paso`](#orderflow-paso) | **0 · PENDIENTE** | 1 | 0 |
-| [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
+| [`pipeline_heartbeat`](#pipeline-heartbeat) | 4 | 14 | 1 |
 | [`predicted_funding_rate`](#predicted-funding-rate) | 2 | 3 | 0 |
 | [`scalp_signal_snapshot`](#scalp-signal-snapshot) | 1 | 5 | 0 |
 | [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 1 | 0 |
@@ -840,8 +840,9 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 La escriben:
 
 - `app.db.heartbeat` — **INSERT** en `app/db.py:558`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:614`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:687`
+- `app.db.retira_latido` — **DELETE** en `app/db.py:575`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:619`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:692`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -1038,7 +1039,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1292`, `app/daily_agg.py:872`
-- `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
+- `external_api_rate_event` — la escriben 3: `app/coinalyze.py:120`, `app/coinalyze.py:75`, `app/coinalyze.py:94`
 - `libro_cobertura` — la escriben 5: `app/libro.py:1354`, `app/libro.py:1382`, `app/libro.py:1391`, `app/libro.py:1480`
 - `libro_foto` — la escriben 1: `app/libro.py:1350`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:195`
