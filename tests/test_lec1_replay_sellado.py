@@ -4,6 +4,8 @@ LEC-1 anadio `session_vwap_coverage` al resumen sin subir SCALP_SIGNAL_LOGIC_VER
 la llevan, salia una clave de mas y su huella no era la guardada (K24, ensayo del 2026-12-25: 203 de 203). La clave sale solo si esta en el marco."""
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from test_signal_replay import _ctx
 
@@ -16,9 +18,25 @@ from app.signal_replay import (
 
 # Sacadas con el codigo del release 4caece34, el que guardo los primeros marcos de v3. Si una cambia: o sobra el cambio, o sube la version.
 SELLOS = {"scalp-summary-v3": {"entero": "d4cdcf0a20ac3e5e", "sin_libro": "3b5073f17a4a8166",
-                               "con_vwap": "a9e56a792026babd", "vende": "c7827f998b84c7f3"}}
+                               "con_vwap": "a9e56a792026babd", "vende": "c7827f998b84c7f3",
+                               "todo": "16c37dfdd6c0bfe9", "pata_caida": "04f1e3546c128ecc"}}
+MS = 1_786_300_000_000.0  # el now_ms de _ctx
+
+
+def _h(s: float) -> str:
+    return (datetime.fromtimestamp(MS / 1000, UTC) - timedelta(seconds=s)).isoformat()
+
+
+# «todo»: las ramas que los otros no pisan (liquidaciones escuchadas, interes abierto y precio a 15 min, vara de absorcion, VWAP cerca)
+LIQ = {"liquidation_window_start": _h(300), "long_liq": 9_000.0, "short_liq": 250_000.0,
+       **{f"liq_{e}_{k}": v for e in ("binance", "bybit")
+          for k, v in (("status", "ok"), ("healthy_since", _h(9_000)), ("updated_at", _h(2)), ("last_loss_at", None))}}
+OI = {"oi_window_status": "complete", "oi_start": 1_000.0, "oi_now": 1_010.0, "oi_px_start": 100.0, "oi_px_now": 100.0, "oi_window_samples": 4,
+      "first_px_15m": 99.0, "last_px_15m": 100.0, "bars_15m": 15, "price_move_15m_coverage": "complete"}
 CASOS = {"entero": {}, "sin_libro": {"book_status": "missing"}, "con_vwap": {"session_vwap": 101.0},
-         "vende": {"fut_delta_1m": -600.0, "fut_delta_3m": -1_500.0, "spot_delta_3m": -900.0, "last_px_3m": 99.0}}
+         "vende": {"fut_delta_1m": -600.0, "fut_delta_3m": -1_500.0, "spot_delta_3m": -900.0, "last_px_3m": 99.0},
+         "todo": {"session_vwap": 99.9, "fut_delta_3m": 900.0, "fut_buckets_3m": 36, "baseline_3m": {"p50": 0.05, "p75": 0.12, "p90": 0.3, "n": 500}, **LIQ, **OI},
+         "pata_caida": {"fut_event_ms": MS - 400_000.0}}
 
 
 @pytest.mark.parametrize("caso", CASOS)
