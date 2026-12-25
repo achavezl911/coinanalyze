@@ -71034,8 +71034,8 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_ctr1_noche.py:230",
-            "tests/test_ctr1_noche.py:232"
+            "tests/test_ctr1_noche.py:236",
+            "tests/test_ctr1_noche.py:238"
           ],
           "menciones": [
             "tests/test_lec1_cvd.py:1"
@@ -72198,7 +72198,7 @@
             "harness/checks/K72-campos.js:46",
             "harness/checks/K72-campos.js:52",
             "harness/checks/K72-campos.js:58",
-            "harness/checks/K72-campos.js:178",
+            "harness/checks/K72-campos.js:179",
             "harness/checks/K90-control.bash:147",
             "harness/checks/K90-la-senal-no-dura-su-rotulo.sh:97",
             "harness/checks/K90-la-senal-no-dura-su-rotulo.sh:116",
@@ -79196,7 +79196,7 @@
             "harness/checks/K112-banco.py:136",
             "harness/checks/K123-banco.py:36",
             "harness/checks/K123-control.bash:127",
-            "harness/checks/K123-espacio.py:350"
+            "harness/checks/K123-espacio.py:360"
           ],
           "menciones": [
             "harness/checks/K109-banco.py:12",
@@ -88452,11 +88452,11 @@
             "harness/checks/K123-banco.py:94",
             "harness/checks/K123-control.bash:121",
             "harness/checks/K123-control.bash:134",
-            "harness/checks/K123-espacio.py:326",
-            "harness/checks/K123-espacio.py:339",
-            "harness/checks/K123-espacio.py:344",
-            "harness/checks/K123-espacio.py:346",
-            "harness/checks/K123-espacio.py:349"
+            "harness/checks/K123-espacio.py:336",
+            "harness/checks/K123-espacio.py:349",
+            "harness/checks/K123-espacio.py:354",
+            "harness/checks/K123-espacio.py:356",
+            "harness/checks/K123-espacio.py:359"
           ],
           "menciones": [
             "harness/checks/K123-banco.py:2",
@@ -88600,8 +88600,8 @@
             "harness/checks/K121-trazos.py:526",
             "harness/checks/K123-banco.py:34",
             "harness/checks/K123-banco.py:48",
-            "harness/checks/K123-espacio.py:118",
-            "harness/checks/K123-espacio.py:349",
+            "harness/checks/K123-espacio.py:137",
+            "harness/checks/K123-espacio.py:359",
             "harness/checks/K44-control.bash:1125",
             "harness/checks/K44-control.bash:1126",
             "harness/checks/K44-control.bash:1154",
@@ -88797,7 +88797,7 @@
             "harness/checks/K120-liq.py:228",
             "harness/checks/K120-liq.py:496",
             "harness/checks/K123-banco.py:34",
-            "harness/checks/K123-espacio.py:349",
+            "harness/checks/K123-espacio.py:359",
             "harness/checks/K44-control.bash:1186",
             "harness/checks/K44-control.bash:1187",
             "harness/checks/K44-control.bash:1197"
@@ -88966,7 +88966,7 @@
             "harness/checks/K123-banco.py:34",
             "harness/checks/K123-banco.py:48",
             "harness/checks/K123-control.bash:129",
-            "harness/checks/K123-espacio.py:349",
+            "harness/checks/K123-espacio.py:359",
             "harness/checks/K44-control.bash:901",
             "harness/checks/K44-control.bash:902",
             "harness/checks/K44-control.bash:905",
