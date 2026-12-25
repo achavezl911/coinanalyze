@@ -61,24 +61,26 @@
     pintar();
   }
 
-  // Re-agrupa los niveles del payload en bloques de `f` pasos y arma la matriz columna x fila.
+  // Re-agrupa los niveles del payload en bloques de `f` pasos y arma la matriz columna x fila. La fila es un indice ENTERO
+  // (PAG-1 F9, como terminal-libro.js): con 190.02 / 0.01 en flotante la orden caia en la fila de al lado, y el raton,
+  // que multiplica en vez de dividir, no la encontraba. `lo`, `hi` y `nv` son solo su precio, para escribirlo.
   function matriz(d, f) {
     const paso = n(d.paso), blk = paso * f;
     const velas = (d.velas || []).map((v) => ({ t: Date.parse(v.ts), ok: v.estado === 'HECHO', niv: v.niveles || [] }));
     const cel = new Map();
-    let lo = Infinity, hi = -Infinity;
+    let kLo = Infinity, kHi = -Infinity;
     velas.forEach((v, i) => v.niv.forEach((x) => {
-      const nv = Math.floor(n(x.nivel) / blk) * blk;
-      const k = i + '|' + nv;
-      const c = cel.get(k) || { i, nv, cu: 0, vu: 0, cn: 0, vn: 0, mg: 0 };
+      const fila = Math.floor(Math.round(n(x.nivel) / paso) / f);
+      const k = i + '|' + fila;
+      const c = cel.get(k) || { i, fila, nv: fila * blk, cu: 0, vu: 0, cn: 0, vn: 0, mg: 0 };
       c.cu += n(x.compra?.usd) || 0; c.vu += n(x.venta?.usd) || 0;
       c.cn += n(x.compra?.n) || 0; c.vn += n(x.venta?.n) || 0;
       c.mg += (n(x.compra?.muy_grande?.n) || 0) + (n(x.venta?.muy_grande?.n) || 0);
       cel.set(k, c);
-      if (nv < lo) lo = nv;
-      if (nv > hi) hi = nv;
+      if (fila < kLo) kLo = fila;
+      if (fila > kHi) kHi = fila;
     }));
-    return { velas, cel, lo, hi, blk, paso };
+    return { velas, cel, kLo, kHi, lo: kLo * blk, hi: kHi * blk, blk, paso };
   }
 
   function factorAuto(d) {
@@ -107,14 +109,14 @@
     const L = 70, B = 24, T = 6, R = 8, pw = W - L - R, ph = H - B - T;
     E.geo = { L, T, pw, ph, M };
     if (!M.velas.length) return M;
-    const filas = isFinite(M.lo) ? Math.round((M.hi - M.lo) / M.blk) + 1 : 0;
+    const filas = isFinite(M.kLo) ? M.kHi - M.kLo + 1 : 0;
     const cw = pw / M.velas.length, ch = filas ? ph / filas : ph;
     // velas sin dato: sombreadas (FALTA DATO), no se confunden con «cero ordenes»
     M.velas.forEach((v, i) => { if (!v.ok) { g.fillStyle = '#2a2f3a'; g.fillRect(L + i * cw, T, Math.max(1, cw), ph); } });
     const us = [...M.cel.values()].map((c) => c.cu + c.vu).filter((u) => u > 0);
     const mn = Math.min(...us), mx = Math.max(...us), lg = (u) => (mx > mn ? (Math.log(u) - Math.log(mn)) / (Math.log(mx) - Math.log(mn)) : 1);
     M.cel.forEach((c) => {
-      const x = L + c.i * cw, y = T + (M.hi - c.nv) / M.blk * ch;
+      const x = L + c.i * cw, y = T + (M.kHi - c.fila) * ch;
       g.fillStyle = color(lg(c.cu + c.vu));
       g.fillRect(x, y, Math.max(1.5, cw), Math.max(2, ch));
       if (c.mg > 0) { g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.strokeRect(x - 1, y - 1, Math.max(1.5, cw) + 2, Math.max(2, ch) + 2); }
@@ -122,8 +124,9 @@
     // ejes
     g.fillStyle = '#93a6be'; g.font = '11px Consolas,monospace'; g.textAlign = 'right';
     for (let k = 0; k <= 5 && filas; k++) {
-      const nv = M.hi - Math.round((filas - 1) * k / 5) * M.blk;
-      const y = T + (M.hi - nv) / M.blk * ch + ch / 2;
+      const baja = Math.round((filas - 1) * k / 5);
+      const nv = (M.kHi - baja) * M.blk;
+      const y = T + baja * ch + ch / 2;
       g.fillText(num(nv, M.blk < 1 ? 2 : 0), L - 6, y + 4);
       g.fillStyle = '#223042'; g.fillRect(L, y, pw, 1); g.fillStyle = '#93a6be';
     }
@@ -142,9 +145,9 @@
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, { L, T, pw, ph, M } = E.geo;
     if (x < L || x > L + pw || y < T || y > T + ph) { t.hidden = true; return; }
     const i = Math.min(M.velas.length - 1, Math.floor((x - L) / (pw / M.velas.length)));
-    const filas = Math.round((M.hi - M.lo) / M.blk) + 1;
-    const nv = M.hi - Math.min(filas - 1, Math.floor((y - T) / (ph / filas))) * M.blk;
-    const v = M.velas[i], c = M.cel.get(i + '|' + nv);
+    const filas = M.kHi - M.kLo + 1;
+    const fila = M.kHi - Math.min(filas - 1, Math.floor((y - T) / (ph / filas))), nv = fila * M.blk;
+    const v = M.velas[i], c = M.cel.get(i + '|' + fila);
     let h = '<b>' + fecha(v.t) + ' CDMX</b><br>' + num(nv, M.blk < 1 ? 2 : 0) + ' — ' + num(nv + M.blk, M.blk < 1 ? 2 : 0) + '<br>';
     if (!v.ok) h += '<span class="warn">FALTA DATO en esta vela</span>';
     else if (!c) h += '<span class="mut">sin órdenes grandes en este nivel</span>';
