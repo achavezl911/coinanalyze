@@ -15,14 +15,17 @@ CAP-9: tampoco si una de las dos de Binance trae una hora de mas de OI_ATRAS_S (
 otra: su motor contesta pero ya no actualiza ese dato. Lo dice la HORA del dato, no que la cifra se repita. Sin hora no hay muestra.
 
 UNA FILA por serie como mucho cada FILA_S, con su ultima muestra, SOLO si la muestra es nueva desde la fila anterior y
-algun valor cambio: un valor que no cambio no se escribe, ni con la ts del sondeo ni con ninguna. oi_base en monedas
+algun valor cambio: un valor que no cambio no da otra fila. Las dos horas de la fila dicen cosas distintas (REV-3): `ts`, cuando
+cambio; `recibido`, la ultima vez que la bolsa contesto con esos valores. Si contesta lo mismo, solo se mueve `recibido` de esa
+fila: sin eso, una bolsa sana y quieta mas de VIEJO_S salia `viejo`. Son como mucho las mismas escrituras: una por serie y corte.
+oi_base en monedas
 del activo (Bybit: openInterest, el de su /v5/market/open-interest); oi_usd = oi_base x marca en centimos, en los dos
 venues (en Bybit casa con su openInterestValue).
 
 VENUE CAIDO: la edad de una serie es lo que va desde que se recibio su ultima muestra. Pasado VIEJO_S la serie esta
 `viejo` (el latido sale degradado y la ruta lo dice); pasado HUECO_S se declara en data_gap desde esa recepcion y el
 hueco se alarga mientras dure; al volver, se cierra en la recepcion de la primera muestra nueva. Una interrupcion que
-empieza y acaba entre dos cortes se declara igual, al llegar esa muestra (L44). Nunca se repite un valor.
+empieza y acaba entre dos cortes se declara igual, al llegar esa muestra (L44). Nunca se repite una fila.
 
 LOS MOTIVOS DE UN HUECO (LG2-U): la fila guarda en recovery_metadata.motivos todos los que tuvo, en orden y con sus segundos:
 [[25.0, "Rota: ..."], [600.2, "HTTPStatusError: ..."]]. Cada lectura fallida explica el rato que va de la anterior a ella, y como
@@ -46,7 +49,7 @@ import re
 import signal
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -338,7 +341,7 @@ class Serie:
     inicio: float  # desde cuando se pide: de ahi cuenta su edad mientras no llegue la primera muestra
     muestra: Muestra | None = None
     cortada: Muestra | None = None  # la ultima muestra que paso por un corte
-    escrita: tuple[Any, ...] | None = None  # los valores de la ultima fila
+    escrita: Muestra | None = None  # la de la ultima fila: sus valores y cuando cambiaron
     avisada: Muestra | None = None
     aviso_t: float = float("-inf")
     hueco_desde: float | None = None
@@ -477,14 +480,15 @@ class Colector:
         await asyncio.gather(*(self._uno(venue, a, reloj) for a in ACTIVOS))
 
     def corte(self, ahora: float) -> None:
-        """El paso de cada FILA_S: la fila de cada serie (regla de D1) y sus huecos en curso (los cierra _recibe)."""
+        """El paso de cada FILA_S: la fila de cada serie (regla de D1), o la misma con la hora en que volvio a contestar (REV-3), y
+        sus huecos en curso (los cierra _recibe)."""
         for s in self.series.values():
             m = s.muestra
             if m is not None and m is not s.cortada:
                 s.cortada = m
-                if m.valores() != s.escrita:
-                    s.escrita = m.valores()
-                    self.filas.append(m.fila())
+                if s.escrita is None or m.valores() != s.escrita.valores():
+                    s.escrita = m
+                self.filas.append(replace(s.escrita, recibido=m.recibido).fila())
             if ahora - s.ultima > self.hueco_s:
                 if s.hueco_desde is None:
                     s.hueco_desde = s.ultima
@@ -676,7 +680,13 @@ class Trimestrales(Colector):
 # --------------------------------------------------------------------------------------------- la base
 FILA_SQL = """INSERT INTO derivados_vivo(ts,recibido,venue,symbol,oi_base,oi_usd,marca,indice,funding_previsto,
                                          funding_proximo)
-              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING"""
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+              ON CONFLICT (symbol, ts, venue) DO UPDATE SET recibido = excluded.recibido
+               WHERE derivados_vivo.recibido < excluded.recibido
+                 AND (derivados_vivo.oi_base, derivados_vivo.marca, derivados_vivo.indice, derivados_vivo.funding_previsto,
+                      derivados_vivo.funding_proximo)
+                     IS NOT DISTINCT FROM (excluded.oi_base, excluded.marca, excluded.indice, excluded.funding_previsto,
+                                           excluded.funding_proximo)"""
 
 
 def _ts(segundos: float) -> datetime:

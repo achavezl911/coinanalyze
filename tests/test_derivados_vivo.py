@@ -189,11 +189,15 @@ async def test_b_una_fila_cada_5_s_por_serie(banco):
     assert not col.huecos
 
 
-async def test_b_un_valor_que_no_cambio_no_se_escribe(banco):
+async def test_b_un_valor_que_no_cambio_no_da_otra_fila(banco):
+    """REV-3: la misma fila (su ts, la clave) vuelve con la hora de la ultima respuesta; antes no volvia y la ruta la daba por vieja."""
     srv, col = banco
     srv.congelado = True  # el servidor contesta (con su hora nueva) pero ningun valor cambia
     await simula(srv, col, 0, 60)
-    assert {k: len(filas_de(col, *k)) for k in col.series} == dict.fromkeys(col.series, 1)
+    for k in col.series:
+        filas = filas_de(col, *k)
+        assert len({(f[0], *f[2:]) for f in filas}) == 1 and len(filas) == 12  # una fila, y una escritura por corte como mucho
+        assert [f[1] for f in filas] == sorted({f[1] for f in filas}) and srv.ahora - filas[-1][1].timestamp() <= 5
     assert all(e == "ok" for e, _ in col.estados(srv.ahora).values())  # contesta: no es un venue caido
 
 

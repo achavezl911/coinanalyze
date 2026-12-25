@@ -289,10 +289,12 @@ async def test_valores_sin_cambiar_o_respuesta_mas_vieja_no_dan_fila():
     async with banco(VENCE - 86400) as (v, _, tri):
         v.congelado = True
         await minutos(v, tri, v.ahora, 3)
-        assert len(de(v, C2)) == 1 and not tri.huecos
+        # REV-3: la misma fila, escrita en cada corte con la hora de la ultima respuesta; antes, una sola escritura
+        assert len({f[0] for f in de(v, C2)}) == 1 and not tri.huecos
+        antes = de(v, C2)
         v.congelado = False
         await minutos(v, tri, VENCE - 86400 - 60, 1)  # fuera de orden: hora anterior a la que ya hay
-        assert len(de(v, C2)) == 1
+        assert de(v, C2) == antes
 
 
 async def test_relevo_al_vencer_a_las_08_con_tres_contratos_listados():
