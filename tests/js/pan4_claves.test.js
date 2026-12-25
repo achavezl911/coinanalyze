@@ -19,7 +19,7 @@ const OPCIONALES = [
   [/^desk\/state\.components\.reference_levels\.previous_day\.duracion_min$/, 'solo en los niveles que son una sesion corta'],
   [/^scalp\/signals\.since$/, 'la ruta no lo sirve y la nota se pinta sin el'],
   [/^orderflow\/footprint\.paso_auto$/, 'solo viene cuando la ruta elige el paso'],
-  [/^orderflow\/grandes-ahora\.(dato_desde|desde|etiqueta_fuerte|horas_sin_dato|paso)$/, 'cabeceras de otras rutas en la misma plantilla (PAN-3)'],
+  [/^orderflow\/grandes-ahora\.(dato_desde|desde|etiqueta_fuerte|falta_dato|horas_sin_dato|paso)$/, 'cabeceras de otras rutas en la misma plantilla (PAN-3)'],
 ];
 const SECCIONES = ['coste', 'flujo', 'liquidez', 'estructura', 'derivados', 'calidad', 'replay', 'contexto'];
 const todas = async (evalua, cala) => {
