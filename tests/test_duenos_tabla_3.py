@@ -291,6 +291,7 @@ def test_d_cierre_de_imports(tmp_path):
     for modulo in ("app.scalp_collector", "app.bot", "app.bot.vigia"):  # REV-1: las ventanas de minutos; solo lee
         ganan[modulo] |= {"app/divergencias.py"}
         ganan[modulo] |= {"app/edad.py", "app/presion.py", "app/giros.py"}  # TAB-1: salieron de app.scalp_logic; solo leen
+        ganan[modulo] |= {"app/impacto.py", "app/razones_flujo.py", "app/sesiones_plaza.py", "app/ventana_corta.py"}  # CAB-1: los importa app.scalp_logic; la ultima lee el cubo de 5 s, las otras no tocan la base
     for modulo in ganan:  # POOL-1: app.db abre el pool por aqui; no escribe nada
         ganan[modulo] |= {"app/conexiones.py"}
     for modulo in ("app.bot", "app.bot.vigia"):  # VIG-1: la ultima lectura buena de cada fuente informativa; solo lee

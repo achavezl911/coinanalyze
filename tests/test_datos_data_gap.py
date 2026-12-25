@@ -172,7 +172,9 @@ def test_d_cierre_de_imports(tmp_path):
         pan2 = {"app/oi_monedas.py"} if modulo == "app.scalp_collector" else set()  # el cambio del OI en monedas; solo lee ohlcv
         # TAB-1: los giros, el esfuerzo de 15 minutos y la edad del dato, que salieron de app.scalp_logic; solo leen
         tab1 = {"app/edad.py", "app/presion.py", "app/giros.py"} if modulo == "app.scalp_collector" else set()
-        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1 | pan2 | tab1, modulo
+        # CAB-1: los importa app.scalp_logic; la ultima lee el cubo de 5 s, las otras no tocan la base
+        cab1 = {"app/impacto.py", "app/razones_flujo.py", "app/sesiones_plaza.py", "app/ventana_corta.py"} if modulo == "app.scalp_collector" else set()
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1 | pan2 | tab1 | cab1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)
