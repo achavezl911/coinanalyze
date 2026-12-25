@@ -29,7 +29,8 @@ PRECIO = {"input_tokens": 4e-6, "output_tokens": 20e-6,
 
 
 def coste(usage: dict) -> float:
-    return sum(p * (usage.get(k) or 0) for k, p in PRECIO.items())
+    """Solo la cache puede no venir (la respuesta la omite cuando no la hubo): sin la entrada o la salida no hay coste (AUS-1)."""
+    return sum(p * ((usage.get(k) or 0) if k.startswith("cache_") else usage[k]) for k, p in PRECIO.items())
 
 
 def reserva(tokens_entrada: int, effort: str) -> float:
@@ -76,8 +77,11 @@ async def llama(http: httpx.AsyncClient, clave: str, estable: str, texto: str, g
     if not u:
         return {**peor, "ms": ms, "error": f"Anthropic HTTP {r.status_code} sin usage: apunto el peor caso"}
     cache = {"leida": int(u.get("cache_read_input_tokens") or 0), "escrita": int(u.get("cache_creation_input_tokens") or 0)}
-    hecho = {**nada, "llamada": True, "entrada": int(u.get("input_tokens") or 0) + cache["leida"] + cache["escrita"],
-             "salida": int(u.get("output_tokens") or 0), "coste": coste(u), "cache": cache, "ms": ms}
+    if u.get("input_tokens") is None or u.get("output_tokens") is None:  # no dice lo que gasto: el peor caso, como sin usage (AUS-1)
+        hecho = {**peor, "cache": cache, "ms": ms}
+    else:
+        hecho = {**nada, "llamada": True, "entrada": int(u["input_tokens"]) + cache["leida"] + cache["escrita"],
+                 "salida": int(u["output_tokens"]), "coste": coste(u), "cache": cache, "ms": ms}
     if r.status_code != 200:
         return {**hecho, "error": f"Anthropic HTTP {r.status_code}"}
     texto = "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text").strip()
