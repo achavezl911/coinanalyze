@@ -44,10 +44,12 @@ bolsa mas de lo que admite la vara de arriba, tiene un hueco declarado, o ya la 
                primera, los 100 incluidos, y es del minuto de la primera. Medido ese dia, en las tres monedas y fuera del agujero: 1.411 de
                1.411 minutos iguales en sus ocho campos, y las 1.904.634 ordenes iguales una a una. Que los numeros de operacion sigan NO es
                parte de la regla: una orden agregada pasa por encima de los que faltan (exigirlo parte 1.793, en uno de cada cinco minutos)
-  VALE         el minuto en que: entre la ultima operacion de antes y la primera de despues no falta ningun numero (SIN_NUMERO); su volumen,
-               su cuenta y su volumen comprador son los de la vela que publica la bolsa, exactos; y ese dia juntar da los aggTrades en
-               CASAN_TRADES de los minutos enteros de fuera del agujero. Si algo falla se queda sin juzgar, y se dice que. El primer minuto
-               del dia y el ultimo no tienen con que probar su borde
+  VALE         el minuto en que: su volumen, su cuenta y su volumen comprador son los de la vela que publica la bolsa, exactos: es la prueba de que
+               esta entero, y con una operacion de menos no sale; ese dia juntar da los aggTrades en CASAN_TRADES de los minutos enteros de
+               fuera del agujero; y entre la ultima operacion de antes y la primera de despues no faltan mas de SIN_NUMERO numeros seguidos.
+               Que falten sueltos es lo normal (el 2026-10-27, de 7.891 a 12.120 en el dia, cinco seguidos como mucho): los aggTrades
+               saltan los mismos y la vela publicada no los cuenta. Si algo falla se queda sin juzgar, y se dice que. El primer minuto del
+               dia y el ultimo no tienen con que probar su borde
   ENTERO       el minuto que el agujero corta (00:02 y 00:30) sale todo del `trades`, nunca mezclado. La vela mayor suma los minutos de los
                dos ficheros, y si uno de los suyos no vale tampoco ella
 
@@ -154,7 +156,7 @@ CABECERA = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_ti
 ESPERA_CERTIFICA = timedelta(days=9)           # el proveedor aun puede dar lo de las ultimas 192 h (scripts/recupera_huecos.py HORIZONTE)
 CABECERA_TRADES = "id,price,qty,quote_qty,time,is_buyer_maker"
 JUNTA_MS = 100                                 # hasta cuanto despues de la primera se junta otra operacion en la misma orden (VEL-2)
-SIN_NUMERO = 0                                 # cuantos numeros pueden faltar entre dos operaciones seguidas de un minuto que vale
+SIN_NUMERO = 5                                 # cuantos numeros seguidos pueden faltar en un minuto que vale: lo mas visto en un dia bueno
 CASAN_TRADES = Decimal("0.995")                # de los minutos enteros de fuera del agujero, los que tienen que salir iguales al juntar
 AGUJERO = "al fichero le faltan ordenes en ese tramo"
 ZIP = re.compile(r"([A-Z]+)-(?:aggTrades-(\d{4}-\d\d)(-\d\d)?|trades-(\d{4}-\d\d)(-\d\d))\.zip", re.ASCII)
@@ -669,7 +671,7 @@ def de_trades(minutos: dict[int, Fila], cortados: list[int], dia: date, o: Orden
         elif suyo is None or not o.primera[1] // 60_000 * 60 < t < o.ultima[1] // 60_000 * 60:
             no[t] = "el fichero trades no trae una operacion de antes y otra de despues de ese minuto"
         elif suyo[3] > SIN_NUMERO:
-            no[t] = "en el fichero trades faltan numeros de operacion en ese minuto"
+            no[t] = f"en el fichero trades faltan {suyo[3]} numeros de operacion seguidos en ese minuto"
         elif t not in publicadas:
             no[t] = "el fichero de velas de la bolsa no habla de ese minuto"
         elif suyo[:3] != publicadas[t][:3]:

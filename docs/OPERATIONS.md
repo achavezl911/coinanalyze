@@ -391,8 +391,9 @@ Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros 
 **Un agujero de las órdenes, desde el fichero `trades`.** Los minutos que un agujero así toca salen del `trades` del mismo día, y solo si a
 alguna vela de ese rato le hace falta: no está, se aparta de la que publica la bolsa, tiene un hueco declarado o ya la puso esta orden. Si
 no, se queda «sin juzgar» como siempre y no se pide nada más que el fichero de velas de ese día. Un minuto vale con tres cosas, y si falla
-una se queda sin juzgar y la línea dice cuál: no le falta ningún número de operación, sus operaciones suman exactamente lo que dice la vela
-publicada, y juntándolas salen los minutos de fuera del agujero iguales que en las órdenes (el 99,5 %). No se mezcla un minuto de los dos
+una se queda sin juzgar y la línea dice cuál: sus operaciones suman exactamente lo que dice la vela publicada (volumen, cuenta y volumen
+comprador), juntándolas salen los minutos de fuera del agujero iguales que en las órdenes (el 99,5 %), y no le faltan más de cinco números
+de operación seguidos (`SIN_NUMERO`; que falten sueltos es lo normal en ese fichero). No se mezcla un minuto de los dos
 ficheros. La fila que queda en `data_gap` dice en `repone.trades` qué minutos salieron de él. No se prueban el primer minuto del día ni el
 último, que no tienen dentro del fichero una operación a cada lado. Leer el de BTC o el de ETH de ese día ocupa un núcleo unos 15 s y
 menos de 100 MB; con `--sha256` tiene que venir en lo recibido, y si no viene se dice.
@@ -403,14 +404,16 @@ La orden de ese día lleva los dos días de la sesión que contiene las 00:03Z (
 coin-op repone-velas --desde 2026-10-26 --hasta 2026-10-28 --intervalo 1min
 ```
 
-HOY NO PONE LAS TRES VELAS DE LAS 00:03Z: al `trades` de las tres monedas le faltan números sueltos en ese minuto (3, 5 y 5), como en casi
-todos los de ese día, y la regla es que no falte ninguno (`SIN_NUMERO` en `tools/archivo/repone_velas.py`, VEL2-N1).
+Lo que hace ese día, ensayado con las filas de producción del 2026-12-25: por moneda corrige la vela de las 00:02Z, que se guardó a medias, y
+pone las 28 de 00:03 a 00:30Z, que faltan todas, no solo la de las 00:03Z; en total, 87 de 1min, 25 de 5min, 9 de 4hour, 6 de daily y 3
+sesiones. Se cierran los seis huecos abiertos y los 348 archivados de ese rato, y K04 queda en verde. Sale 2 aunque todo vaya bien: la sesión
+del 26, que tiene minutos repuestos antes, empieza el 25 y se dice «sin mirar». La segunda vez no escribe nada.
 
 Un hueco declarado de esas velas no lo cierra nada solo si tiene alguna guardada dentro. `coin-op repone-velas --desde 2026-10-27 --hasta
 2026-10-28 --intervalo 1min --certifica` dice cuáles cerraría y por qué, y con `--escribe` las cierra como «la bolsa no lo tiene»: la fila
 guarda la pregunta, los ficheros con su sha256, cuándo se miró y qué contestó, y K04 la vuelve a comprobar. No escribe ninguna vela, no
 acepta un fichero al que le salten los números de orden, y si el fichero trae la vela lo dice y no cierra nada. Tampoco cierra la que la bolsa
-publica con alguna operación en su fichero de velas de un minuto: es el caso de las seis filas de ese día, que siguen abiertas. `--deshace LOTE --escribe`
+publica con alguna operación en su fichero de velas de un minuto: es el caso de las seis filas de ese día, que cierra la orden de arriba al poner sus velas. `--deshace LOTE --escribe`
 las vuelve a abrir. Vale para `1min` y `5min`, con más de nueve días.
 
 **Declarar un libro que se guardó parado** (140). Un libro cuya conexión sigue entregando lo de los otros, y que ya no se mueve, se guardaba

@@ -256,8 +256,8 @@ def salta(filas_: list[str], t: int, cuantos: int) -> list[str]:
 
 
 @pytest.mark.parametrize(("que", "dice"), [
-    ("cortado antes del final", "solo "), ("cortado a mitad del minuto", "solo "), ("sin una operacion del minuto", "faltan numeros de operacion"),
-    ("faltan numeros y las sumas salen", "faltan numeros de operacion"), ("faltan numeros entre un minuto y otro", "faltan numeros de operacion"),
+    ("cortado antes del final", "solo "), ("cortado a mitad del minuto", "solo "), ("sin una operacion del minuto", "no suman lo que dice la vela"),
+    ("faltan seis numeros y las sumas salen", "faltan 6 numeros de operacion"), ("faltan seis entre un minuto y otro", "faltan 6 numeros de operacion"),
     ("de otro dia", "no vale"), ("vacio", "no trae ninguna operacion"), ("sin su huella", "no es el del CHECKSUM"), ("sin publicar", "no esta publicado"),
     ("repetida", "no sigue a la"), ("otra cabecera", "cabecera inesperada"), ("un lado que no se entiende", "no vale"),
     ("la vela dice una operacion mas", "no suman lo que dice la vela"), ("la vela dice otro volumen comprador", "no suman lo que dice la vela"),
@@ -273,11 +273,11 @@ async def test_lo_que_no_se_prueba_no_se_escribe_y_se_dice(web, tmp_path, que, d
             ops = [x for x in ops if int(x.split(",")[4]) < t * 1000 + 59_000]
         elif que == "sin una operacion del minuto":
             ops = quita(ops, t)
-        elif que == "faltan numeros y las sumas salen":
-            ops = salta(ops, t, 1)
-        elif que == "faltan numeros entre un minuto y otro":              # entre la ultima del 2 y la primera del 3
+        elif que == "faltan seis numeros y las sumas salen":
+            ops = salta(ops, t, 6)
+        elif que == "faltan seis entre un minuto y otro":                  # entre la ultima del 2 y la primera del 3
             k = next(i for i, x in enumerate(ops) if int(x.split(",")[4]) >= t * 1000)
-            ops = ops[:k] + [f"{int(x.split(',')[0]) + 1},{x.split(',', 1)[1]}" for x in ops[k:]]
+            ops = ops[:k] + [f"{int(x.split(',')[0]) + 6},{x.split(',', 1)[1]}" for x in ops[k:]]
         elif que == "de otro dia":
             ops = mundo(D - UN_DIA).operaciones()
         elif que == "vacio":
@@ -309,15 +309,15 @@ async def test_lo_que_no_se_prueba_no_se_escribe_y_se_dice(web, tmp_path, que, d
         assert any(dice in x for x in dicho.splitlines() if x.startswith("sin juzgar")), dicho
 
 
-@pytest.mark.parametrize("numeros", [0, 1])
-def test_ni_un_numero_puede_faltar(D, numeros):
+@pytest.mark.parametrize("numeros", [0, 1, 5, 6])
+def test_cinco_numeros_seguidos_pueden_faltar_y_seis_no(D, numeros):
     m = mundo(D)
     t, nombre = m.ini + 180, f"{PAR}-trades-{D}.csv"
     with zipfile.ZipFile(io.BytesIO(zip_de(nombre[:-4], salta(m.operaciones(), t, numeros), V.CABECERA_TRADES))) as z:
         o = V.lee_trades(z, nombre, m.ini, m.ini + 86_400)
     buenos = {x: m.verdad(x, 60) for x in range(m.ini, m.ini + 86_400, 60) if m.verdad(x, 60)}
     valen, no, dicho = V.de_trades(buenos, [t, t + 60], D, o, publicadas_de(m))
-    assert (sorted(valen), sorted(no)) == (([t, t + 60], []) if not numeros else ([t + 60], [t])) and f"faltan_seguidos={numeros}" in dicho
+    assert (sorted(valen), sorted(no)) == (([t, t + 60], []) if numeros < 6 else ([t + 60], [t])) and f"faltan_seguidos={numeros}" in dicho
     assert o.sin_numero == numeros and o.minutos == buenos                # juntar no mira el numero: la orden pasa por encima
 
 
@@ -370,9 +370,9 @@ def test_la_orden_que_cruza_el_minuto_es_del_de_su_primera_y_la_suelta_del_suyo(
 
 
 @pytest.mark.parametrize("par", list(REAL))
-def test_con_lo_real_del_2026_10_27(monkeypatch, par):
-    """El minuto 1 esta en los dos ficheros y sale igual; el 2, el 3 y sus vecinas suman lo que dice la vela de la bolsa. Pero a los tres les
-    faltan numeros sueltos de operacion, como a casi todos los de ese dia: con SIN_NUMERO a cero ninguno vale (VEL2-N1)."""
+def test_con_lo_real_del_2026_10_27(par):
+    """El minuto 1 esta en los dos ficheros y sale igual; el 2, el 3 y sus vecinas suman lo que dice la vela de la bolsa. A los tres les
+    faltan numeros sueltos de operacion, como a casi todos los de ese dia, y valen (VEL2-N1); sin una operacion de verdad, el 3 no."""
     d, filas_, i, ms = V.date(2026, 10, 27), [], 0, 0
     ini = V._seg(d)
     for x in REAL[par]["trades"]:
@@ -392,10 +392,15 @@ def test_con_lo_real_del_2026_10_27(monkeypatch, par):
                                     "ETHUSDT": (2323.91, 2325.56, 2323.3, 2324.32, 1926.213, 1305.355, 739, 409),
                                     "SOLUSDT": (100.93, 101.02, 100.9, 100.95, 8498.35, 5479.89, 243, 125)}[par]
     cortados, nuestros = [ini + 120, ini + 180], {ini + 60: suyo.minutos[ini + 60]}
+    valen, no, dicho = V.de_trades(nuestros, cortados, d, o, publicadas)
+    assert valen == {t: o.minutos[t] for t in cortados} and not no and "seguidos=0" not in dicho    # les faltan de verdad
+    k = next(i for i, x in enumerate(filas_) if int(x.split(",")[4]) >= (ini + 180) * 1000 + 20_000)
+    with zipfile.ZipFile(io.BytesIO(zip_de("x", filas_[:k] + filas_[k + 1:], V.CABECERA_TRADES))) as z:
+        o = V.lee_trades(z, "x.csv", ini, ini + 86_400)
+    for borde in (0, 240):
+        del o.minutos[ini + borde]
     valen, no, _ = V.de_trades(nuestros, cortados, d, o, publicadas)
-    assert not valen and set(no.values()) == {"en el fichero trades faltan numeros de operacion en ese minuto"}
-    monkeypatch.setattr(V, "SIN_NUMERO", 2)                               # lo que mas falta seguido en esos dos minutos
-    assert list(V.de_trades(nuestros, cortados, d, o, publicadas)[0]) == cortados
+    assert list(valen) == cortados[:1] and no == {ini + 180: "las operaciones del fichero trades no suman lo que dice la vela de la bolsa"}
 
 
 # ------------------------------------------------------------------------------------------------- lo leido, lo recibido y la prueba
@@ -409,7 +414,7 @@ async def test_lo_leido_del_trades_sirve_la_segunda_vez_y_solo_si_es_del_mismo_f
         assert not {f"trades-{D}.zip", f"aggTrades-{D}.zip"} & set(pide(web))
         web.pon(f"{PAR}-trades-{D}", zip_de(f"{PAR}-trades-{D}", quita(m.operaciones(), m.ini + 180), V.CABECERA_TRADES))   # la bolsa lo cambia
         rc, dicho = await corre(c, D, D + UN_DIA, "1min", tmp_path)
-        assert rc == 2 and f"trades-{D}.zip" in pide(web) and "faltan numeros" in dicho
+        assert rc == 2 and f"trades-{D}.zip" in pide(web) and "no suman lo que dice la vela" in dicho
 
 
 async def test_recibido_sale_lo_mismo_sin_bajar_ordenes_y_la_prueba_lo_compara(web, tmp_path, capsys, D):  # noqa: F811
