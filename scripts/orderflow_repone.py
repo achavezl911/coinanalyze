@@ -3292,7 +3292,8 @@ async def _conexion(dsn: str | None) -> AsyncIterator[Any]:
         from app.config import get_settings
 
         dsn = get_settings().pg_dsn
-    conn = await asyncpg.connect(dsn)
+    # El guion que la abre dice su nombre a la base: sin el, K77 la toma por una del pool que perdio su configuracion (CTR1-N1).
+    conn = await asyncpg.connect(dsn, server_settings={"application_name": Path(sys.argv[0]).stem or "orderflow_repone"})
     try:
         await conn.execute("SET TIME ZONE 'UTC'")
         yield conn

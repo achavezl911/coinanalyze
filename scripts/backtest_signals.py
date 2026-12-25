@@ -119,7 +119,7 @@ async def _run(args: argparse.Namespace) -> None:
         outcome_version=args.outcome_version,
     )
 
-    conn = await asyncpg.connect(settings.pg_dsn)
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"application_name": "backtest_signals"})
     try:
         # One consistent read snapshot while collectors keep writing.
         async with conn.transaction(isolation="repeatable_read", readonly=True):

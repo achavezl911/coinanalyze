@@ -279,7 +279,7 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
     options = _build_options(args)
     settings = get_settings()
 
-    conn = await asyncpg.connect(settings.pg_dsn)
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"application_name": "freeze_walk_forward_manifest"})
     try:
         async with conn.transaction(isolation="serializable"):
             manifest = await freeze_walk_forward_manifest(conn, options)

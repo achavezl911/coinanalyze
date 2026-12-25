@@ -125,7 +125,7 @@ async def _run(args: argparse.Namespace) -> None:
         outcome_version=args.outcome_version,
     )
 
-    conn = await asyncpg.connect(settings.pg_dsn)
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"application_name": "attribute_signals"})
     try:
         async with conn.transaction(isolation="repeatable_read", readonly=True):
             report = await build_signal_attribution_report(conn, options)

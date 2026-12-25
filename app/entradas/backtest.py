@@ -168,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("el backtest no corre sobre el espejo: haz una copia desechable")
 
     async def _corre() -> dict:
-        conn = await asyncpg.connect(args.dsn, server_settings={"timezone": "UTC"})
+        conn = await asyncpg.connect(args.dsn, server_settings={"timezone": "UTC", "application_name": "entradas-backtest"})
         try:
             return await correr(
                 conn,

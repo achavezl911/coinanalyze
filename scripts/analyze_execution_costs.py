@@ -143,7 +143,7 @@ async def _run(args: argparse.Namespace) -> None:
         min_group_n=args.min_group_n,
     )
 
-    conn = await asyncpg.connect(settings.pg_dsn)
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"application_name": "analyze_execution_costs"})
     try:
         async with conn.transaction(isolation="repeatable_read", readonly=True):
             report = await build_execution_cost_report(conn, options)

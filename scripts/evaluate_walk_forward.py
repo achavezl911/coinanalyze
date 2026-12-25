@@ -178,7 +178,7 @@ def _gate_count(value: int | None) -> str:
 
 async def _run(args: argparse.Namespace) -> dict[str, Any]:
     settings = get_settings()
-    conn = await asyncpg.connect(settings.pg_dsn)
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"application_name": "evaluate_walk_forward"})
     try:
         async with conn.transaction(
             isolation="repeatable_read",
