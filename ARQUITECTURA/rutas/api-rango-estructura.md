@@ -21,19 +21,19 @@ Handler `rango_estructura` · `app/rutas/estructura.py:368` (cuerpo hasta la 391
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rango.py:401 |
-| `control` | literal en app/rango.py:397 |
-| `fin_abierto` | literal en app/rango.py:398 |
-| `pruebas` | literal en app/rango.py:399 |
-| `symbol` | literal en app/rango.py:395 |
-| `ventana` | literal en app/rango.py:396 |
-| `veredicto` | literal en app/rango.py:400 |
-| `veredicto.estructura` | literal en app/rango.py:370 |
-| `veredicto.no_es_prediccion` | literal en app/rango.py:377 |
-| `veredicto.porque` | literal en app/rango.py:371 |
-| `veredicto.pruebas_que_votan` | literal en app/rango.py:372 |
-| `veredicto.pruebas_totales` | literal en app/rango.py:373 |
-| `veredicto.reparto` | literal en app/rango.py:374 |
+| `as_of` | literal en app/rango.py:402 |
+| `control` | literal en app/rango.py:398 |
+| `fin_abierto` | literal en app/rango.py:399 |
+| `pruebas` | literal en app/rango.py:400 |
+| `symbol` | literal en app/rango.py:396 |
+| `ventana` | literal en app/rango.py:397 |
+| `veredicto` | literal en app/rango.py:401 |
+| `veredicto.estructura` | literal en app/rango.py:371 |
+| `veredicto.no_es_prediccion` | literal en app/rango.py:378 |
+| `veredicto.porque` | literal en app/rango.py:372 |
+| `veredicto.pruebas_que_votan` | literal en app/rango.py:373 |
+| `veredicto.pruebas_totales` | literal en app/rango.py:374 |
+| `veredicto.reparto` | literal en app/rango.py:375 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -79,7 +79,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rango.estructura_de_rango` — `app/rango.py:382`
+- `app.rango.estructura_de_rango` — `app/rango.py:383`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
@@ -90,14 +90,14 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.rango._hechos` — `app/rango.py:306`
+- `app.rango._hechos` — `app/rango.py:307`
 - `app.rango._minutos_esperados` — `app/rango.py:61`
-- `app.rango._prueba` — `app/rango.py:162`
-- `app.rango._pruebas` — `app/rango.py:166`
+- `app.rango._prueba` — `app/rango.py:163`
+- `app.rango._pruebas` — `app/rango.py:167`
 - `app.rango._redondea` — `app/rango.py:77`
 - `app.rango._sobre_minutos` — `app/rango.py:69`
 - `app.rango._ventana` — `app/rango.py:95`
-- `app.rango._veredicto` — `app/rango.py:327`
+- `app.rango._veredicto` — `app/rango.py:328`
 
 </details>
 
