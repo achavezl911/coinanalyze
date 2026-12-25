@@ -58,6 +58,25 @@ class NoMedido(Exception):
     pass
 
 
+def lo_comun(f: dict) -> tuple[float, float]:
+    """El tramo de precio que ensenan a la vez BTC 1m y BTC 5m; al reves (lo > hi) si no se tocan."""
+    e0, e1 = f["m"][0]["escala"], f["m"][1]["escala"]
+    return max(e0["lo"], e1["lo"]), min(e0["hi"], e1["hi"])
+
+
+async def junta_los_precios(f: dict, gesto, v) -> dict:
+    """CTR1-N12: la escala sigue a la ultima vela y ensena unas decenas de dolares; con el mercado movido, la de 1m y la de 5m no se tocan
+    (el 12-24 y el 12-25 se quedo sin medir por 24 y por 31 USD). Ctrl+rueda aleja el precio de una y otra, ALEJA veces cada una."""
+    for k in (0, 1) * ALEJA:
+        lo, hi = lo_comun(f)
+        if lo <= hi:
+            break
+        m = f["m"][k]
+        f = await gesto("alejar el precio", k, lambda m=m: v.rueda(
+            m["lz"][0] + m["ancho"] * 0.4, m["lz"][1] + (m["escala"]["arriba"] + m["escala"]["abajo"]) / 2, 240, "ctrl"))
+    return f
+
+
 def _env() -> dict:
     return dict(re.findall(r"^(\w+)=(\S+)", pathlib.Path(f"{H}/env").read_text(), re.M))
 
@@ -239,18 +258,9 @@ async def recorrido(K, T, url: str, cab: dict, J: Juez, out: dict) -> None:  # n
                 m0 = f["m"][0]
                 await v.clic(m0["lz"][0] + m0["ancho"] * 0.4, m0["lz"][1] + (m0["escala"]["arriba"] + m0["escala"]["abajo"]) / 2)
                 f = await gesto("Fin", 0, lambda: v.tecla("End"))
+                f = await junta_los_precios(f, gesto, v)
                 m0, e0, e1 = f["m"][0], f["m"][0]["escala"], f["m"][1]["escala"]
-                lo, hi = max(e0["lo"], e1["lo"]), min(e0["hi"], e1["hi"])
-                # CTR1-N12: la escala sigue a la ultima vela y ensena unas decenas de dolares; con el mercado movido, la de 1m y la de 5m no
-                # se tocan (el 12-24 y el 12-25 se quedo sin medir por 24 y por 31 USD). Ctrl+rueda aleja el precio de las dos hasta que si.
-                for k in (0, 1) * ALEJA:
-                    if lo <= hi:
-                        break
-                    m = f["m"][k]
-                    f = await gesto("alejar el precio", k, lambda m=m: v.rueda(m["lz"][0] + m["ancho"] * 0.4,
-                                                                     m["lz"][1] + (m["escala"]["arriba"] + m["escala"]["abajo"]) / 2, 240, "ctrl"))
-                    m0, e0, e1 = f["m"][0], f["m"][0]["escala"], f["m"][1]["escala"]
-                    lo, hi = max(e0["lo"], e1["lo"]), min(e0["hi"], e1["hi"])
+                lo, hi = lo_comun(f)
                 if lo > hi:
                     raise NoMedido(f"con BTC 1m y BTC 5m al presente sus rangos no se tocan ({e0['lo']}-{e0['hi']} y {e1['lo']}-{e1['hi']})")
                 yy = e0["arriba"] + (e0["hi"] - (lo + hi) / 2) / (e0["hi"] - e0["lo"]) * (e0["abajo"] - e0["arriba"])

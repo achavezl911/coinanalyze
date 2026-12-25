@@ -5,6 +5,7 @@ del ratio; y K80 condenaba la ventana de liquidaciones que la ruta sirve sin dat
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import os
 import re
@@ -258,3 +259,57 @@ def test_los_controles_de_k72_siguen_sin_pintarse_y_se_siguen_sirviendo():
         campo = camino.rsplit(".", 1)[-1]
         assert campo not in nombres, f"{camino}: static/ ya lo nombra; K72 necesita otro control"
         assert re.search(rf'[",]{campo}[",]', servidas), f"{camino}: ya no lo sirve ninguna ruta"
+
+
+# ---- K123 (la pagina entera la mira K123-control en 143, con navegador)
+def _k123():
+    spec = importlib.util.spec_from_file_location("k123_espacio", CHECKS / "K123-espacio.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+@pytest.mark.parametrize(("hueco", "gestos"), [(-5.0, 0), (0.0, 0), (31.0, 3), (150.0, 8), (1e9, 12)])
+async def test_k123_aleja_el_precio_de_las_dos_hasta_que_se_tocan(hueco, gestos):
+    """Una pagina de mentira: cada Ctrl+rueda ensancha un 50 % el rango del marco que esta bajo el raton. `hueco` son los USD que las separan."""
+    k, hechos = _k123(), []
+    marcos = [{"lz": [x, 0], "ancho": 100, "escala": {"arriba": 0, "abajo": 50, "lo": lo, "hi": lo + 40.0}} for x, lo in ((0, 100.0 - 40.0), (500, 100.0 + hueco))]
+
+    class Raton:
+        async def rueda(self, x, y, cuanto, tecla):
+            assert (y, tecla) == (25, "ctrl") and cuanto > 0
+            i = int(x >= 500)
+            e = marcos[i]["escala"]
+            medio, ancho = (e["lo"] + e["hi"]) / 2, (e["hi"] - e["lo"]) * 1.5
+            marcos[i]["escala"] = {**e, "lo": medio - ancho / 2, "hi": medio + ancho / 2}
+            hechos.append(i)
+
+    async def gesto(_que, _i, hace):
+        await hace()
+        return {"m": [dict(m) for m in marcos]}
+
+    f = await k.junta_los_precios({"m": [dict(m) for m in marcos]}, gesto, Raton())
+    lo, hi = k.lo_comun(f)
+    assert hechos == ([0, 1] * 6)[:gestos] and (lo <= hi) == (hueco < 1e6), (hechos, lo, hi)
+
+
+# ---- K80-control
+@pytest.mark.parametrize("declarado", [True, False])
+async def test_k80_control_no_culpa_al_criterio_de_un_apagon_declarado(tmp_path, declarado):
+    """CTR1-N15: el control miraba todo lo retenido, que ya son semanas: un apagon viejo, o uno de ayer ya declarado, lo dejaba rojo para siempre.
+    Un corte sin declarar sigue saliendo rojo."""
+    async with esquema("liquidations", "liquidations_realtime", "data_gap") as (con, dsn):
+        fin = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+        t = [fin - timedelta(minutes=5 * i) for i in range(1, 12 * 24 * 10)]
+        apagon = [(fin - timedelta(hours=30), fin - timedelta(hours=24)), (fin - timedelta(days=8), fin - timedelta(days=7))]
+        usd = {x: 9_000_000.0 if x.hour % 6 == 5 and x.minute == 55 else 1_000.0 for x in t}  # una rafaga al borde de una hora: el caso P1
+        S = "BTCUSDT_PERP.A"
+        await con.executemany("INSERT INTO liquidations (ts, symbol, interval, long_liq, short_liq) VALUES ($1,$2,'5min',$3,0)", [(x, S, u) for x, u in usd.items()])
+        await con.executemany("INSERT INTO liquidations_realtime (ts, symbol, exchange, side, price, qty, notional_usd, event_id) VALUES ($1,$2,'binance','long',1,1,$3,$4)",
+                              [(x, S, u, x.isoformat()) for x, u in usd.items() if not any(a <= x < b for a, b in apagon)])
+        if declarado:
+            await _hueco(con, "liquidations", "binance", S, *apagon[0])
+        h = arnes(tmp_path)
+        p = subprocess.run(["bash", str(CHECKS / "K80-control.bash")], capture_output=True, text=True, timeout=120,
+                           env={**os.environ, "K80_HARNESS": str(h), "BANCO_DSN": dsn})
+    assert (p.returncode, "[FALLA] N4 " in p.stdout or "[FALLA] N4b" in p.stdout) == ((0, False) if declarado else (1, True)), p.stdout + p.stderr
