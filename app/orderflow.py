@@ -66,11 +66,12 @@ from app.db import (
 from app.escucha import Cola, sondea
 from app.guardian import ERRORES_DE_BASE, SALIDA_SIN_PROGRESO, Guardian, base_contesta, vivo_s
 from app.logging_setup import configure_logging
-from app.orderflow_cobertura import (
-    AJENOS,  # noqa: F401
+from app.orderflow_cobertura import (  # noqa: F401
+    AJENOS,
     DESFASE_S,
-    ENTERAS,  # noqa: F401
-    VENUES_CUENTA_AJENA,  # noqa: F401
+    ENTERAS,
+    VENUES_CUENTA_AJENA,
+    XACTO_SQL,
     Cinta,
     Lectura,
     Minuto,
@@ -83,14 +84,17 @@ from app.orderflow_cobertura import (
     _grupos,
     _ms_iso,
     _ts,
+    ajena,
     clase_rara,
     de_las_dudosas,
     dice_salto,
+    entro,
     es_pong,
     estado,
     hereda_saltos,
     hora_de_vida,
     nivel_de,
+    por_piezas,
     senal_de_vida,
     sobran,
 )
@@ -468,29 +472,29 @@ INVERSOS = {"BTC-PERPETUAL", "ETH-PERPETUAL"}
 ACTIVO_DE = {v: {inst: a for a, inst in m.instrumentos.items()} for v, m in MERCADOS.items()}
 
 
-def interpreta(venue: str, raw: str | bytes) -> list[Op]:
-    """Un mensaje crudo -> sus operaciones. Lo que no es una operacion (acks, pongs, la foto de Bitget al
+def interpreta(venue: str, raw: str | bytes | dict[str, Any]) -> list[Op]:
+    """Un mensaje crudo (o ya leido: por_piezas) -> sus operaciones. Lo que no es una operacion (acks, pongs, la foto de Bitget al
     suscribirse, el last_match de Coinbase) devuelve []."""
     if raw in ("pong", b"pong"):
         return []
     m = MERCADOS[venue]
-    msg = DESCODIFICA(raw if isinstance(raw, str) else raw.decode())
+    msg = DESCODIFICA(raw) if isinstance(raw, str) else raw if isinstance(raw, dict) else DESCODIFICA(raw.decode())
     if not isinstance(msg, dict):
         return []
     activo_de = ACTIVO_DE[venue]
     out: list[Op] = []
     if venue in ("binance_spot", "binance_usdm"):
-        x = msg.get("data")
-        if not isinstance(x, dict) or x.get("e") != "aggTrade" or x.get("s") not in activo_de:
-            return []
+        if not isinstance(x := msg.get("data"), dict) or x.get("e") != "aggTrade" or x.get("s") not in activo_de:
+            suya = x.get("s") if isinstance(x, dict) and x.get("e") == "aggTrade" else None  # CAP-9: None en su canal es ilegible
+            return [] if "@aggTrade" not in str(msg.get("stream")) or ajena(suya) else []
         precio, base = _d(x["p"]), _d(x["q"])
         out.append(Op(activo_de[x["s"]], int(x["T"]), precio, base, precio * base, not x["m"], str(x["a"]), x["a"], 1))
     elif venue in ("bybit_spot", "bybit_linear"):
         if not str(msg.get("topic", "")).startswith("publicTrade."):
             return []
         sola = venue == "bybit_spot" and msg["topic"] == "publicTrade.BTCUSDT"  # la unica con cuenta propia (_seguidas)
-        for x in msg.get("data") or []:
-            if x.get("s") not in activo_de:
+        for x in msg["data"]:
+            if x.get("s") not in activo_de and ajena(x.get("s")):
                 continue
             precio, base = _d(x["p"]), _d(x["v"])
             out.append(Op(activo_de[x["s"]], int(x["T"]), precio, base, precio * base, x["S"] == "Buy", str(x["i"]),
@@ -498,9 +502,9 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
     elif venue in ("okx_spot", "okx_swap"):
         if (msg.get("arg") or {}).get("channel") != "trades":
             return []
-        for x in msg.get("data") or []:
+        for x in msg.get("data") or []:  # la respuesta a la suscripcion lleva el canal y no trae datos
             activo = activo_de.get(x.get("instId"))
-            if activo is None:
+            if activo is None and ajena(x.get("instId")):
                 continue
             precio = _d(x["px"])
             base = _d(x["sz"]) * m.multiplicador.get(activo, Decimal(1))
@@ -508,7 +512,7 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
                           _entero(x["tradeId"]), 1 if (n := x.get("count")) == "1" else _entero(n)))
     elif venue == "coinbase_spot":
         # last_match es la ultima operacion ANTERIOR a la suscripcion: no es de esta conexion.
-        if msg.get("type") != "match" or msg.get("product_id") not in activo_de:
+        if msg.get("type") != "match" or msg.get("product_id") not in activo_de and ajena(msg.get("product_id")):
             return []
         precio, base = _d(msg["price"]), _d(msg["size"])
         # side es el lado del MAKER: un maker que vende es un agresor que compra.
@@ -518,10 +522,10 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
         # La foto ("snapshot") al suscribirse trae operaciones de ANTES de esta conexion: se ignora.
         if msg.get("action") != "update":
             return []
-        activo = activo_de.get((msg.get("arg") or {}).get("instId"))
-        if activo is None:
+        activo = activo_de.get(inst := (msg.get("arg") or {}).get("instId"))
+        if activo is None and ajena(inst):
             return []
-        for x in msg.get("data") or []:
+        for x in msg["data"]:
             precio, base = _d(x["price"]), _d(x["size"])
             out.append(Op(activo, int(x["ts"]), precio, base, precio * base, x["side"] == "buy", str(x["tradeId"])))
     elif venue == "deribit_perp":
@@ -533,7 +537,7 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
         for x in datos:
             inst = x.get("instrument_name")
             activo = activo_de.get(inst)
-            if activo is None:
+            if activo is None and ajena(inst):
                 continue
             precio, cantidad = _d(x["price"]), _d(x["amount"])
             if inst in INVERSOS:
@@ -659,12 +663,15 @@ class Almacen(Lectura):
             if activo in ACTIVOS:
                 self._oye(venue, activo, ahora if hora is None else hora)
         for op in ops:
-            if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
+            if not op.usd.is_finite() or op.precio <= 0 or op.base <= 0 or op.usd <= 0:
                 self.descartadas += 1
+                if op.usd != 0:  # a precio o cantidad 0 no falta volumen (CAP-9)
+                    self.calla(venue, (op.activo,), op.ts_ms / 1000, ahora)
                 continue
             minuto = op.ts_ms // 60_000 * 60
             if minuto > ahora + FUTURO_MAX_S or minuto < ahora - 86_400:
                 self.descartadas += 1
+                self.calla(venue, (op.activo,), 0.0, ahora)
                 continue
             clave = (venue, op.activo, minuto)
             if minuto < self.primer_minuto:
@@ -1294,6 +1301,9 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                             except Exception as exc:  # noqa: BLE001
                                 salud["mal_formados"][venue] += 1
                                 alm.raro(venue, f"mal formado {type(exc).__name__}")
+                                ops, malas = por_piezas(interpreta, venue, raw, ACTIVO_DE[venue])  # CAP-9: las demas del lote si valen
+                                for activos, hora in malas:
+                                    alm.calla(venue, activos, hora, ahora)
                             if ops:
                                 ultimo = leido = ahora
                                 if con_vida:  # un mensaje de operaciones es de un solo activo

@@ -117,6 +117,44 @@ def _d(valor: object) -> Decimal:
     raise InvalidOperation(f"cantidad sin texto exacto: {valor!r}")
 
 
+def ajena(instrumento: object) -> bool:
+    """CAP-9 · la operacion no es de los nuestros. Si no dice de cual es, no se puede leer: lanza, y la recoge por_piezas."""
+    if isinstance(instrumento, str) and instrumento:
+        return True
+    raise ValueError("una operacion que no dice de que instrumento es")
+
+
+def por_piezas(interpreta: Any, venue: str, raw: str | bytes, activo_de: dict[str, str]) -> tuple[list[Op], list[tuple[list[str], float]]]:
+    """CAP-9 · el mensaje que no se entendio entero, operacion a operacion: las que se leen y, de cada una que no, sus activos (el suyo; si no
+    lo dice, el del mensaje; si tampoco, todos) y su hora de la bolsa (0: no la dice). Fuera del camino caliente: solo tras un fallo."""
+    try:
+        msg = json.loads(raw, parse_float=Decimal)
+    except ValueError:
+        return [], [(list(activo_de.values()), 0.0)]
+    if not isinstance(msg, dict):
+        return [], []
+    dentro = msg.get("params") if venue == "deribit_perp" else msg
+    lista = dentro.get("data") if isinstance(dentro, dict) else None
+    if isinstance(lista, list):
+        piezas = [(x, {**msg, "params": {**dentro, "data": [x]}} if dentro is not msg else {**msg, "data": [x]}) for x in lista]
+    else:
+        piezas = [(lista if isinstance(lista, dict) else msg, msg)]
+    buenas, malas = [], []
+    for x, pieza in piezas:
+        try:
+            buenas += interpreta(venue, pieza)
+        except Exception:  # noqa: BLE001 - cual es el campo roto no cambia nada
+            x = x if isinstance(x, dict) else {}
+            arg = msg.get("arg") if isinstance(msg.get("arg"), dict) else {}
+            de = [a for a in (activo_de.get(str(x.get(k))) for k in ("s", "instId", "product_id", "instrument_name")) if a]
+            texto = " ".join(str(y).upper() for y in (msg.get("topic"), msg.get("stream"), arg.get("instId"),
+                                                      dentro.get("channel") if isinstance(dentro, dict) else ""))
+            de = de or [a for inst, a in activo_de.items() if inst.upper() in texto] or list(activo_de.values())
+            horas = [int(y) / 1000 for y in (x.get(k) for k in ("T", "ts", "timestamp")) if str(y).isdecimal() and len(str(y)) < 16]
+            malas.append((de, horas[0] if horas else 0.0))
+    return buenas, malas
+
+
 def _entero(valor: object) -> int:
     """El numero de una operacion. Lo que no lo es vale 0 -no se sabe- y no tira la operacion."""
     return int(valor) if isinstance(valor, str) and valor.isdecimal() else valor if type(valor) is int else 0
@@ -545,6 +583,15 @@ class Lectura:
             self.corto[clave] = hora
             self.mudos[venue, op.activo].append((hora, minuto + 60))
 
+    def calla(self, venue: str, activos: Iterable[str], hora: float, ahora: float) -> None:
+        """CAP-9 · una operacion de `activos` que llego y no se guarda porque no se puede leer: ese segundo no se le oyo y su minuto no esta
+        entero, tampoco si ya se cerro (rebajas). La misma respuesta que da el scalp (Escucha.tira). Con una hora que no se cree, el de ahora."""
+        t = float(int(hora if abs(hora - ahora) < 3600 else ahora))
+        for activo in activos:
+            mudos = self.mudos[venue, activo]
+            if not mudos or mudos[-1] != (t, t + 1):
+                mudos.append((t, t + 1))
+
     def _desde(self, venue: str, activo: str) -> float | None:
         """Desde cuando no se oye `activo` en la conexion abierta de `venue` (None si esta cerrada)."""
         cob = self.coberturas[venue]
@@ -739,6 +786,21 @@ async def dice_salto(conn: Any, alm: Almacen, venue: str, activo: str, desde: in
         for x, y in ((a, b if empieza < a else a), (b, acaba)):
             if x < y:
                 await DG.declara_hueco(conn, "orderflow", venue, f["market"], activo, f["evidence_type"], _ts(x), _ts(y), motivo(x))
+
+
+XACTO_SQL = "SELECT pg_current_xact_id()::text"
+
+
+async def entro(conn: Any, xacto: str | None) -> bool:
+    """CAP-9 · ¿confirmo la base la transaccion `xacto` (XACTO_SQL, leido dentro de ella) cuya respuesta se perdio? Lo dice PostgreSQL, sin
+    mirar que filas hay ni de quien son. Si aun no ha acabado -la conexion se corto y su sesion sigue- no se puede ni repetir ni dar por
+    escrita: lanza, y se pregunta en el intento siguiente."""
+    if xacto is None:
+        return False
+    estado = await conn.fetchval("SELECT pg_xact_status($1::text::xid8)", xacto)
+    if estado == "in progress":
+        raise TimeoutError(f"la transaccion {xacto} que se quedo sin respuesta aun no ha acabado")
+    return estado == "committed"
 
 
 async def de_las_dudosas(conn: Any, dudosas: dict[tuple[str, str, int], int]) -> list[tuple[str, str, int, str, bool]]:
