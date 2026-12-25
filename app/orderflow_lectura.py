@@ -1358,14 +1358,18 @@ REGLA_PCT = ("pct_volumen: USD de las ordenes del lado / USD de TODA la cinta de
              "lados) x 100, a 4 decimales; null si la ventana no tiene volumen")
 REGLA_ESCALON = ("escalon k: 2^(k/2) <= usd < 2^((k+1)/2); borde_usd = 2^(k/2) a 2 decimales (el U de orderflow_umbral "
                  "lo redondea al dolar). pct_volumen: USD del escalon / USD de su venue y lado x 100, a 4 decimales")
-UMBRALES_SQL = """
-SELECT u.* FROM unnest($2::text[]) AS t(tipo), unnest($3::text[]) AS n(nivel),
-       LATERAL umbral_vigente($1, t.tipo, n.nivel, $4) u
-"""
+# REV-3: los U que rigieron en algun momento de [$4, $5), con el tramo en que lo hicieron: `desde` y `hasta` son los de
+# umbral_vigente, no los nominales. El semanal rige desde que se calculo (`creada`, minutos despues del lunes 00:00Z) y
+# hasta entonces sigue el anterior; el de arranque, desde su `desde`. Quien los filtraba por su vigencia nominal daba por
+# umbral del lunes a las 00:02 uno que aun no existia.
 UMBRALES_RANGO_SQL = """
-SELECT * FROM orderflow_umbral
- WHERE symbol = $1 AND tipo = ANY($2::text[]) AND nivel = 'grande' AND desde < $4 AND (hasta IS NULL OR hasta > $3)
- ORDER BY tipo, desde
+WITH u AS (
+SELECT *, CASE WHEN origen = 'arranque' THEN desde ELSE greatest(desde, creada) END AS rige
+  FROM orderflow_umbral WHERE symbol = $1 AND tipo = ANY($2::text[]) AND nivel = ANY($3::text[]))
+SELECT u.tipo, u.nivel, u.usd, u.escalon, u.rige AS desde, s.rige AS hasta, u.origen, u.dias, u.calibrada
+  FROM u LEFT JOIN u s ON s.tipo = u.tipo AND s.nivel = u.nivel AND s.desde = u.hasta
+ WHERE u.rige < $5 AND (s.rige IS NULL OR (s.rige > $4 AND s.rige > u.rige))
+ ORDER BY u.tipo, u.nivel, u.desde
 """
 # La ventana de m minutos son las ordenes con milisegundo en (hasta - m, hasta], como `ordenes`. La cinta se lee desde
 # el borde de 60 min ENTERO (ts >= hasta - 60 min) para que el milisegundo del borde salga completo y el WHERE de fuera
@@ -1428,7 +1432,8 @@ SELECT date_bin(interval '1 hour', o.ts, timestamptz '2000-01-01 00:00:00+00') A
 MARCAS_ORDEN_SQL = """
 SELECT min(ts) FILTER (WHERE NOT perdida) AS primera,
        max(ts) FILTER (WHERE NOT perdida AND ts <= $2::timestamptz - interval '1 hour') AS ultima,
-       (SELECT max(d) FROM (SELECT min(desde) AS d FROM orderflow_umbral WHERE symbol = $1 AND nivel = 'grande'
+       (SELECT max(d) FROM (SELECT min(CASE WHEN origen = 'arranque' THEN desde ELSE greatest(desde, creada) END) AS d
+                              FROM orderflow_umbral WHERE symbol = $1 AND nivel = 'grande'
                              GROUP BY tipo) x) AS umbral_desde
   FROM orderflow_orden_hecha WHERE symbol = $1
 """
@@ -1457,8 +1462,8 @@ SELECT d::date AS dia, h.perdida
 
 
 def _umbral_json(f: Any, corte: datetime | None = None) -> dict[str, Any]:
-    """Una fila de orderflow_umbral. Con `corte` (las lecturas de una ventana pedida), su fin no pasa de el: la base lo
-    escribe al llegar el U siguiente, y en el corte no se sabia. El que rige en el corte acaba en el corte."""
+    """Una fila de UMBRALES_RANGO_SQL: el U y el tramo en que rigio. Con `corte` (las lecturas de una ventana pedida), su fin
+    no pasa de el: en el corte no se sabia cual venia detras. El que rige en el corte acaba en el corte."""
     fin = f["hasta"] if corte is None else min(f["hasta"] or corte, corte)
     return {"usd": texto(f["usd"]), "escalon": f["escalon"], "desde": iso(f["desde"]),
             "hasta": iso(fin) if fin else None, "origen": f["origen"], "dias": f["dias"],
@@ -1472,7 +1477,8 @@ def _estado_umbrales(filas: list[Any]) -> str:
 
 
 async def _vigentes(conn: Any, activo: str, momento: datetime) -> dict[tuple[str, str], Any]:
-    filas = await conn.fetch(UMBRALES_SQL, activo, list(TIPOS), list(NIVELES_U), momento)
+    filas = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), list(NIVELES_U), momento,
+                             momento + timedelta(microseconds=1))
     return {(f["tipo"], f["nivel"]): f for f in filas}
 
 
@@ -1497,8 +1503,8 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
     ms = timedelta(milliseconds=1)
     async with _instantanea(conn):
         u = await _vigentes(conn, activo, b)
-        usados = await conn.fetch(UMBRALES_CAPA_SQL, activo, list(TIPOS), b - timedelta(minutes=max(VENTANAS_AHORA)) + ms,
-                                  b + ms)
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), list(NIVELES_U),
+                                  b - timedelta(minutes=max(VENTANAS_AHORA)) + ms, b + ms)
         filas = await conn.fetch(AHORA_SQL, activo, b, list(VENUES_SPOT_CANON), list(VENTANAS_AHORA))
         ultimo = await conn.fetchval(ULTIMO_CINTA_SQL, activo, b)
     u_desde: dict[tuple[str, str], datetime] = {}
@@ -1575,7 +1581,7 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
         c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
         huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
         filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
-        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), ["grande"], a, b)
     niveles: dict[Decimal, dict[str, Any]] = {}
     for f in filas:
         if f["n"] not in niveles:
@@ -1650,7 +1656,7 @@ async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
         marcas = await conn.fetch(HORAS_ORDEN_SQL, activo, a, b)
         filas = await conn.fetch(SPOT_SQL, activo, a, b)
         por = {(f["hora"], f["venue"], f["compra"]): f for f in filas}
-        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], a, b)
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], ["grande"], a, b)
         n_dias = await conn.fetchval(DIAS_ORDEN_SQL, activo)
     tabla = []
     for m in marcas:
@@ -1701,12 +1707,7 @@ SELECT date_bin(interval '1 hour', min(ts) - interval '1 microsecond', '{ORIGEN.
   FROM orderflow_cinta WHERE symbol = $1
 """
 ULTIMO_CAPA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts < $3"
-UMBRALES_CAPA_SQL = """
-SELECT * FROM orderflow_umbral
- WHERE symbol = $1 AND tipo = ANY($2::text[]) AND desde < $4 AND (hasta IS NULL OR hasta > $3)
- ORDER BY tipo, nivel, desde
-"""
-# $3 el tipo de cada venue de $2; $4 el menor U grande del rango (la cinta solo pasa los grupos que pueden llegar);
+# $3 el tipo de cada venue de $2; $4 el menor U grande que rigio en el rango (la cinta solo pasa los grupos que pueden llegar);
 # $5 el paso. El agrupado de la cinta es el de SUMA_ORDEN_SQL: mismo milisegundo, mismo precio_medio. El tipo se pone
 # DESPUES del HAVING (a los pocos grupos que pasan): un join por fila costaba ~10 % del agrupado (P de PR-3b).
 CAPA_SQL = """
@@ -1795,7 +1796,7 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
         marcas = {f["ts"]: f["perdida"] for f in await conn.fetch(MARCAS_CAPA_SQL, activo, a - (a - ORIGEN) % HORA, b)}
         cinta_desde = await conn.fetchval(CINTA_DESDE_SQL, activo)
         trozos = _fuentes(a, b, marcas, cinta_desde, cerrado, marcas_activo["umbral_desde"])
-        usados = await conn.fetch(UMBRALES_CAPA_SQL, activo, sorted(set(tipos)), a, b)
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, sorted(set(tipos)), list(NIVELES_U), a, b)
         suelo = min((f["usd"] for f in usados if f["nivel"] == "grande"), default=None)
         args: list[Any] = [activo, vs, tipos, suelo, p]
         de_orden = _condicion_ts([t for t in trozos if t[2] == "orden"], args)
