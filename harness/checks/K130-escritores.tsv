@@ -32,7 +32,7 @@ funding_rate	app/datos/funding_rate.py	2
 funding_rate	tools/dato_sintetico.py	1
 futures_trades_agg	app/scalp_collector.py	3
 futures_trades_realtime	app/scalp_collector.py	1
-libro_cobertura	app/libro.py	2
+libro_cobertura	app/libro.py	3
 libro_foto	app/libro.py	1
 libro_honda	app/libro_honda.py	1
 libro_minuto	app/libro_minuto.py	1

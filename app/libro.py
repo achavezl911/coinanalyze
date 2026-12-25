@@ -40,6 +40,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import math
 import random
 import signal
 import time
@@ -72,6 +73,7 @@ from app.escucha import Cola, sondea
 from app.guardian import Guardian, base_contesta
 from app.logging_setup import configure_logging
 from app.orderflow import Cobertura, nivel_de
+from app.orderflow_cobertura import XACTO_SQL, entro
 from app.partitioning import apply_temporal_retention
 
 LOGGER = logging.getLogger(__name__)
@@ -107,6 +109,9 @@ CIERRE_S = 2.0  # un minuto se escribe (fotos + cobertura + huecos, juntos) a lo
 # REST que se pide cada 30 s (HONDA_S). Aqui no se mide edad sino lo que tardo en leerse cada cambio.
 LIBRO_TARDE_S = 10.0
 RETRASO_MAX_S = 1.0  # el fotografo que despierta mas tarde que esto no fotografia: ese tiempo no se cubre
+# CAP-9: un paso atras del reloj de hasta esto deja como mucho una foto de FOTO_S sin su sitio: se espera y no se dice. De ahi en
+# adelante, el rato que pasa sin fotos se declara. Un ajuste gradual no retrocede; un paso asi lo da una maquina que se reanuda.
+PASO_ATRAS_S = float(FOTO_S)
 MINUTOS_TOPE = 30  # minutos sin escribir que se guardan en memoria si la base no acepta; el resto se declara
 REFRESCO_S, REFRESCO_MIN_S = 600.0, 30.0  # Binance: foto REST nueva cada 10 min, o antes si el alcance se gasta
 # LG1 · en USD-M, a los 10 s: su foto son 1000 niveles, +-0,27 % en BTC (medido el 2026-12-22), y un movimiento de medio
@@ -1194,6 +1199,15 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
 
 
 # --------------------------------------------------------------------------------------------- la foto y su minuto
+@dataclass(frozen=True)
+class Corto:
+    """CAP-9 · lo que le falta a un minuto en los nueve venues y por que."""
+
+    segundos: int
+    evidencia: str
+    motivo: str
+
+
 class Almacen:
     """Las fotos de los minutos que aun no se escribieron; se escriben juntas con su cobertura y sus huecos."""
 
@@ -1203,6 +1217,11 @@ class Almacen:
         self.proximo = int(inicio) // 60 * 60  # el primer minuto que falta escribir: el del arranque
         self.descartados: list[int] = []  # minutos tirados porque la base no aceptaba: se declaran al volver
         self.escrito = time.time()
+        # CAP-9: (minuto, transaccion, filas de cobertura, fotos) del ultimo que se mando: si la respuesta de su COMMIT se pierde, con esto
+        # se le pregunta a la base si entro.
+        self.tanteo: tuple[int, str, int, int] | None = None
+        self.corto: dict[int, Corto] = {}  # minutos a los que les falta algo que sus tramos no saben, hasta que se declaran
+        self.dicho: str | None = None  # la transaccion que los declaraba
         self.reposicion: deque[tuple[Any, ...]] = deque(maxlen=MINUTOS_TOPE * len(VENUES) * len(ACTIVOS))  # L67
 
 
@@ -1246,14 +1265,34 @@ def fotografia(libros: list[Libro], alm: Almacen, g: int) -> None:
         alm.n_fotos[(lib.venue, lib.activo, g // 60 * 60)] += 1
 
 
+def repetido(alm: Almacen, desde: float, hasta: float) -> None:
+    """CAP-9 · el reloj volvio de `hasta` a `desde`: esos segundos ya estan fotografiados con lo de la primera vez, y los de verdad, que pasan
+    ahora, no se guardan. Sus minutos dejan de estar enteros y lo dicen, tambien los ya escritos (declara_cortos)."""
+    motivo = f"el reloj del servidor retrocedio {hasta - desde:.0f} s y ese rato, ya fotografiado, paso otra vez sin fotos"
+    for m in range(int(desde) // 60 * 60, int(hasta), 60):
+        ya = alm.corto.get(m)
+        seg = min(60, (ya.segundos if ya else 0) + math.ceil(min(hasta, m + 60) - max(desde, m)))
+        alm.corto[m] = Corto(seg, "collector_outage", ya.motivo if ya else motivo)
+
+
 async def fotografo(libros: list[Libro], alm: Almacen) -> None:
     """Cada segundo en punto. Si despierta tarde, ese tiempo no se cubre en NINGUN libro (cada libro cierra su tramo
     en el segundo que tocaba y lo reabre ahora) y no fotografia: un libro que nadie estaba atendiendo no se fotografia
-    como si estuviera al dia."""
-    siguiente = int(time.time()) + 1
+    como si estuviera al dia.
+    CAP-9: la rejilla no retrocede con el reloj. Un segundo fotografiado dos veces choca con la clave de libro_foto, y con el caia su
+    minuto entero. Se espera a que el reloj vuelva a su sitio, mirandolo cada segundo por si salta otra vez, y si el paso es de mas de
+    PASO_ATRAS_S se dice y se declara el rato."""
+    siguiente, visto = int(time.time()) + 1, 0.0
     while True:
-        await asyncio.sleep(max(0.0, siguiente + 0.02 - time.time()))
+        await asyncio.sleep(min(1.02, max(0.0, siguiente + 0.02 - time.time())))
         ahora = time.time()
+        visto, antes = ahora, visto
+        if ahora < siguiente:
+            if ahora < antes and siguiente - ahora > PASO_ATRAS_S:
+                LOGGER.warning("libro_reloj_atras segundos=%.1f: no se fotografia hasta que el reloj vuelva a su sitio, y ese rato se declara",
+                               siguiente - ahora)
+                repetido(alm, ahora, float(siguiente))
+            continue
         g, siguiente = siguiente, int(ahora) + 1
         if ahora - g > RETRASO_MAX_S:
             for lib in libros:
@@ -1318,23 +1357,81 @@ async def escribe_minuto(conn: asyncpg.Connection, alm: Almacen, libros: list[Li
             muertas[(f[1], f[2])] += 1
     if fotos:
         await conn.executemany(FOTO_SQL, fotos)
-    filas, huecos = [], []
+    filas, huecos, corto = [], [], alm.corto.get(minuto)
     for lib in libros:
         seg, tarde = _segundos(lib, minuto, _hasta(lib, salud, ahora))
         n = alm.n_fotos.get((lib.venue, lib.activo, minuto), 0) - muertas[(lib.venue, lib.activo)]
         filas.append((_ts(minuto), lib.venue, lib.activo, seg, n,
                       lib.saltos.get(minuto, 0), lib.resyncs.get(minuto, 0),
                       salud["reconexiones"].get((lib.venue, minuto), 0)))
+        if corto:
+            filas[-1] = (*filas[-1][:3], seg := min(seg, 60 - corto.segundos), *filas[-1][4:])
         if seg < 60:
             huecos.append((lib, seg, tarde))
     await conn.execute(COBERTURA_SQL, *map(list, zip(*filas, strict=True)))
     for lib, seg, tarde in huecos:
         motivos = [lib.motivo] if lib.motivo else []
+        if corto:
+            motivos.append(corto.motivo)
         if tarde:
             motivos.append(f"hasta {tarde:.1f} s por detras de la bolsa; a mas de {LIBRO_TARDE_S:.0f} no cuenta")
-        await declara_hueco(conn, lib.venue, lib.activo, minuto, minuto + 60, _evidencia(lib, minuto, inicio, apagando, tarde > 0),
+        evidencia = corto.evidencia if corto else _evidencia(lib, minuto, inicio, apagando, tarde > 0)
+        await declara_hueco(conn, lib.venue, lib.activo, minuto, minuto + 60, evidencia,
                             f"libro: minuto con {seg} s de 60 con libro valido de {lib.venue} ({'; '.join(motivos) or 'ok'})")
+    alm.tanteo = (minuto, await conn.fetchval(XACTO_SQL), len(filas), len(fotos))
     return len(huecos)
+
+
+async def _ya_entero(conn: asyncpg.Connection, alm: Almacen, minuto: int) -> bool:
+    """CAP-9 · este minuto se mando antes y la respuesta de su COMMIT no llego: si la base lo confirmo, esta escrito. Repetirlo chocaba con sus
+    propias fotos y, sin ellas, contaba su cobertura dos veces."""
+    if alm.tanteo is None or alm.tanteo[0] != minuto or not await entro(conn, alm.tanteo[1]):
+        return False
+    f = await conn.fetchrow("""SELECT (SELECT count(*) FROM libro_cobertura WHERE symbol = ANY($2::text[]) AND ts = $1) AS filas,
+        (SELECT count(*) FROM libro_foto WHERE symbol = ANY($2::text[]) AND ts >= $1 AND ts < $1 + interval '1 minute') AS fotos""",
+                            _ts(minuto), list(ACTIVOS))
+    entero = f["filas"] >= alm.tanteo[2] and f["fotos"] >= alm.tanteo[3]
+    LOGGER.warning("libro_commit_sin_respuesta minuto=%s: la base lo confirmo, filas=%d fotos=%d%s", _ts(minuto).isoformat(), f["filas"],
+                   f["fotos"], "" if entero else f" y se mandaron {alm.tanteo[2]} y {alm.tanteo[3]}")
+    return entero
+
+
+def del_dato(exc: Exception) -> bool:
+    """CAP-9 · ¿rechaza la base (o el driver) lo que lleva el minuto, y lo rechazara siempre? Sin particion no: la hace otro servicio y el
+    minuto espera. Todo lo demas, incluido lo que no se conoce, es de la base y se retiene."""
+    if isinstance(exc, asyncpg.CheckViolationError):
+        return "no partition of relation" not in str(exc)
+    return isinstance(exc, (asyncpg.DataError, asyncpg.IntegrityConstraintViolationError)) or (
+        isinstance(exc, (ValueError, TypeError, ArithmeticError)) and not isinstance(exc, asyncpg.InterfaceError))
+
+
+async def declara_cortos(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen, libros: list[Libro]) -> None:
+    """CAP-9 · los minutos de `corto` que ya no se van a escribir (apartados, o escritos antes de que el reloj retrocediera): su hueco y, si
+    tienen fila, sus segundos: un minuto con hueco no dice 60. Los que aun no se han escrito lo llevan al escribirse (escribe_minuto)."""
+    suyos = {m: c for m, c in sorted(alm.corto.items()) if m < alm.proximo}
+    if not suyos:
+        return
+    async with pool.acquire() as conn:
+        if not await entro(conn, alm.dicho):
+            async with fenced_transaction(conn, own):
+                await conn.execute("""UPDATE libro_cobertura c SET segundos = 60 - x.menos, escrito = now()
+                                        FROM unnest($1::timestamptz[], $2::int[]) AS x(ts, menos)
+                                       WHERE c.symbol = ANY($3::text[]) AND c.ts = x.ts AND c.segundos > 60 - x.menos""",
+                                   [_ts(m) for m in suyos], [c.segundos for c in suyos.values()], list(ACTIVOS))
+                tramos: list[list[Any]] = []
+                for m, c in suyos.items():
+                    if tramos and tramos[-1][1] == m and tramos[-1][2:] == [c.evidencia, c.motivo]:
+                        tramos[-1][1] = m + 60
+                    else:
+                        tramos.append([m, m + 60, c.evidencia, c.motivo])
+                for desde, hasta, evidencia, motivo in tramos:
+                    for lib in libros:
+                        await declara_hueco(conn, lib.venue, lib.activo, desde, hasta, evidencia, f"libro: {motivo}")
+                alm.dicho = await conn.fetchval(XACTO_SQL)
+    alm.dicho = None
+    for m in suyos:
+        del alm.corto[m]
+    alm.escrito = time.time()
 
 
 def recoge_reposicion(alm: Almacen, libros: list[Libro], minuto: int, ahora: float, salud: dict[str, Any]) -> None:
@@ -1359,6 +1456,7 @@ def recoge_reposicion(alm: Almacen, libros: list[Libro], minuto: int, ahora: flo
 
 def _olvida(alm: Almacen, libros: list[Libro], minuto: int, salud: dict[str, Any]) -> None:
     alm.fotos.pop(minuto, None)
+    alm.corto.pop(minuto, None)
     for lib in libros:
         for m in [m for m in lib.rep.cerrados if m <= minuto]:
             del lib.rep.cerrados[m]
@@ -1377,7 +1475,15 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
     """Escribe los minutos cerrados (al apagar, tambien el que estaba en curso, con lo que llego a cubrir). Cada minuto
     en SU transaccion: o entra entero (fotos, cobertura y huecos) o no entra y se reintenta. Devuelve False si un
     minuto no entro (queda retenido: el intento fallido del guardian) y None si no hubo fallo. Un minuto que acabo con
-    la conexion de un libro valido callada espera hasta ESPERA_CORTE_S a que se sepa si es un corte (LG1)."""
+    la conexion de un libro valido callada espera hasta ESPERA_CORTE_S a que se sepa si es un corte (LG1).
+    CAP-9: uno cuya respuesta se perdio no se repite si la base lo confirmo, y uno que la base rechaza por lo que lleva se aparta y se
+    declara: los de detras entran."""
+    try:
+        await declara_cortos(pool, own, alm, libros)
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("libro_huecos_sin_declarar minutos=%d", len(alm.corto))  # se repite en la vuelta siguiente
     limite = int(ahora) // 60 * 60 if apagando else int(ahora - CIERRE_S - 60) // 60 * 60
     while alm.proximo <= limite:
         minuto = alm.proximo
@@ -1386,16 +1492,26 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
             return None
         try:
             async with pool.acquire() as conn:
-                async with fenced_transaction(conn, own):
-                    for m in alm.descartados:
-                        for lib in libros:
-                            await declara_hueco(conn, lib.venue, lib.activo, m, m + 60, "queue_full",
-                                                "libro: minuto tirado de la memoria porque la base no aceptaba")
-                    await escribe_minuto(conn, alm, libros, minuto, ahora, inicio, salud,
-                                         apagando=apagando and minuto == limite)
+                if alm.descartados:  # el que se tiro pudo entrar antes: entonces no falta
+                    alm.descartados = [m for m in alm.descartados if not await _ya_entero(conn, alm, m)]
+                if not await _ya_entero(conn, alm, minuto):
+                    async with fenced_transaction(conn, own):
+                        for m in alm.descartados:
+                            for lib in libros:
+                                await declara_hueco(conn, lib.venue, lib.activo, m, m + 60, "queue_full",
+                                                    "libro: minuto tirado de la memoria porque la base no aceptaba")
+                        await escribe_minuto(conn, alm, libros, minuto, ahora, inicio, salud,
+                                             apagando=apagando and minuto == limite)
         except ServiceOwnershipLost:
             raise
-        except Exception:
+        except Exception as exc:
+            if del_dato(exc):
+                LOGGER.exception("libro_minuto_apartado minuto=%s: la base rechaza lo que lleva; se declara y se sigue con el siguiente",
+                                 _ts(minuto).isoformat())
+                _olvida(alm, libros, minuto, salud)
+                alm.corto[minuto] = Corto(1, "source_failure", f"la base rechazo lo que llevaba el minuto ({type(exc).__name__}) y no se guardo")
+                alm.proximo = minuto + 60
+                return await vuelca(pool, own, alm, libros, ahora, inicio, salud, apagando=apagando)
             LOGGER.exception("libro_flush_failed minuto=%s pendientes=%d", _ts(minuto).isoformat(),
                              (limite - minuto) // 60 + 1)
             if (limite - minuto) // 60 + 1 > MINUTOS_TOPE:
@@ -1445,6 +1561,8 @@ async def escritor(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almace
             guardia.intento(await base_contesta(pool, "libro_flush"), True)
         elif alm.escrito != antes:
             guardia.intento(True, False)
+        elif time.time() < alm.proximo and await base_contesta(pool, "libro_flush"):
+            guardia.progreso()  # CAP-9: el reloj retrocedio y hasta que vuelva no hay minuto que cerrar: la base contesta y no se retiene nada
 
 
 # --------------------------------------------------------------------------------------------- el relevo en vivo
