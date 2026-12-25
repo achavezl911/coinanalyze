@@ -243,8 +243,11 @@ async def prometheus_metrics(request: Request) -> Response:
         "# HELP coinalyze_heartbeat_lag_seconds Seconds since service heartbeat.",
         "# TYPE coinalyze_heartbeat_lag_seconds gauge",
     ]
+    # FIN1-N6 · el juicio de healthz: la palabra guardada no caduca y un colector muerto deja su «ok» puesto.
+    exigidos = healthz_required_max_ages()
+    fallan = required_heartbeat_failures(heartbeats, {row["service"]: heartbeat_max_age(row["service"], exigidos) for row in heartbeats})
     for row in heartbeats:
-        status_ok = 1 if row["status"] == "ok" else 0
+        status_ok = 0 if row["service"] in fallan else 1
         lines.append(
             f'coinalyze_heartbeat_lag_seconds{{service="{row["service"]}"}} {float(row["lag_seconds"]):.3f}'
         )
