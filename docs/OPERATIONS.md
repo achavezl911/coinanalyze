@@ -875,6 +875,8 @@ cada check y falla si alguno sigue en verde. Lo nuevo que puede salir en rojo po
 - K18 `…(ya_no_esta_en_produccion)` y K104 `TABLA QUE YA NO ESTA`: una tabla entera falta en 140. Si se quitó a propósito, K18 la lleva
   en `RETIRADAS` y K104 deja de pedirla al quitar su línea de `K104-tablas.tsv`; hasta entonces sigue en rojo cada noche.
 - K81 `falta SOL`: la sesión recién congelada no tiene la fila de una de las tres monedas, o la viva sigue sin ella dos horas después.
+- K80 `sin comparar`: el canal de liquidaciones se cortó dentro de la ventana y la ruta lo dice. Los cortes de hasta 90 s no se declaran, a
+  propósito; un corte largo que la captura no declarase saldría ahí y no en rojo: en Bybit no lo ve ningún otro control.
 - K80 `sobra N %`: la matriz sirve más de lo que se liquidó. K98 `por debajo del minimo`: queda menos de 1 GiB, haya o no suelo medido.
 - K119 `candidata ACTIVA y parada`: el cursor de la sombra va más de una hora por detrás de la cinta.
 - K125 `falta daemon-reload`: el fichero de la unidad es el bueno y systemd sigue con el de antes.
