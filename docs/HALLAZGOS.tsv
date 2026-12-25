@@ -8,7 +8,7 @@
 id	severidad	estado	tarea	entrega	prueba	hallazgo	motivo
 Z1-01	MEDIA	cerrado	L9	#372	test_bot_l9.py::test_cierre_sin_importe_no_se_puntua test_bot_l9.py::test_dos_importes_ausentes_solo_corrige_al_llegar_el_ultimo	Un cierre sin importe de resultado se puntuaba como cero.	-
 Z1-02	MEDIA	cerrado	L10	#374	test_bot_l10.py::test_reanuda_segunda_pagina_tras_error test_bot_l10.py::test_segunda_de_tres_se_recupera_al_siguiente_tic_sin_posiciones	Tras un fallo a mitad de la paginacion de cierres, las ordenes pendientes no se volvian a leer.	-
-Z1-03	MEDIA	abierto	TR1	-	-	Al reabrir una posicion con los mismos niveles no salen sus avisos.	Lo cura BOT-1 (punto 02) en la limpieza: mientras el bot de ahora mueva dinero, un aviso que no sale es un silencio con la posicion abierta.
+Z1-03	MEDIA	cerrado	BOT1	tren15	test_ojo5_02.py::test_la_posicion_de_hoy_avisa_aunque_la_de_ayer_tuviera_la_misma_entrada_y_stop test_bot1_avisos.py::test_borde_exacto_entre_dos_vidas	Al reabrir una posicion con los mismos niveles no salen sus avisos.	BOT1-N4.
 Z1-04	BAJA	cerrado	L9	#372	test_bot_l9.py::test_no_olvida_tardia_despues_de_una_caida_de_un_dia test_bot_l9.py::test_orden_contradictoria_tras_25_h_retira_la_cifra_una_vez	Pasado un dia, una orden que contradecia un cierre ya puntuado no lo corregia.	-
 Z1-05	BAJA	cerrado	BOT1	tren15	test_ojo5_03.py::test_un_rechazo_de_telegram_no_pierde_el_informe	El informe semanal figura como enviado aunque falle la entrega.	BOT1-N14. El informe sigue apagado.
 Z1-06	BAJA	cerrado	L16	#377	test_l16_sello.py::test_lo_que_llega_durante_la_corrida_no_se_llena_antes_de_llegar	Una propuesta del diario podia entrar a un precio anterior a su llegada.	-
