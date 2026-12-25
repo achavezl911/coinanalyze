@@ -69,7 +69,7 @@
 | `/api/orderflow/tpo` | GET | 1 | 0 | 5 | [ficha](rutas/api-orderflow-tpo.md) |
 | `/api/orderflow/vwap` | GET | 1 | 0 | 5 | [ficha](rutas/api-orderflow-vwap.md) |
 | `/api/passive-flow` | GET | 16 | 3 | 43 | [ficha](rutas/api-passive-flow.md) |
-| `/api/posicion` | GET | 5 | 3 | 9 | [ficha](rutas/api-posicion.md) |
+| `/api/posicion` | GET | 5 | 3 | 13 | [ficha](rutas/api-posicion.md) |
 | `/api/positioning` | GET | 17 | 1 | 3 | [ficha](rutas/api-positioning.md) |
 | `/api/price-barriers` | GET | 15 | 5 | 10 | [ficha](rutas/api-price-barriers.md) |
 | `/api/profile` | GET | 14 | 5 | 53 | [ficha](rutas/api-profile.md) |
