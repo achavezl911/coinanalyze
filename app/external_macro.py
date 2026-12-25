@@ -1197,6 +1197,7 @@ def build_external_macro_context(
             "next_event": next_event,
             "narrative": event_narrative,
             "upcoming": proximos,
+            "upcoming_total": len(upcoming),  # los que hay por delante; la lista lleva seis como mucho (REV2-N5)
         },
         "alignment": {"state": "pendiente", "reading": "Se requiere el sesgo interno del activo para evaluar alineación."},
         "limitations": limitations,
