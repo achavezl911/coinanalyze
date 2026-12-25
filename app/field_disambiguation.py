@@ -318,7 +318,9 @@ def build(
                 "measures": (
                     "PROSA libre sobre el impacto de precio por millon de USD en esa "
                     "ventana. Mismo nombre que passive_flow...reading y para los mismos "
-                    "marcos, y no es lo mismo ni tiene vocabulario cerrado"
+                    "marcos, y no es lo mismo ni tiene vocabulario cerrado. null si la ventana "
+                    "no esta entera o si el neto es casi nada de lo negociado: context.status "
+                    "dice cual, y el cociente de esa ventana no se interpreta"
                 ),
                 "values": None,
             },

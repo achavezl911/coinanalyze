@@ -456,6 +456,8 @@ function renderExecutionCost(result) {
   }
 }
 
+// Sin banda, por que (context.status, app/impacto.py): una ventana a medias o un neto casi nulo no se comparan con nada.
+const SIN_BANDA_DE_IMPACTO = { ventana_incompleta: 'ventana incompleta', neto_bajo_suelo: 'neto casi nulo: no se lee' };
 function renderMarketImpact(result) {
   const body = $('impact-body');
   if (!body) return;
@@ -467,7 +469,7 @@ function renderMarketImpact(result) {
      [w.impact_bps_per_musd == null ? 'No evaluable' : `${number(w.impact_bps_per_musd, 3)} bps/M`, 'neutral'],
      [w.net_delta_musd == null ? '—' : `${number(w.net_delta_musd, 2)} M`, 'neutral'],
      [w.price_move_bps == null ? '—' : `${number(w.price_move_bps, 1)} bps`, 'neutral'],
-     [ctx.band || 'sin baseline', (ctx.band === 'extremo' || ctx.band === 'alto') ? 'negative' : 'neutral'],
+     [ctx.band || SIN_BANDA_DE_IMPACTO[ctx.status] || 'sin baseline', (ctx.band === 'extremo' || ctx.band === 'alto') ? 'negative' : 'neutral'],
      [`${w.coverage}${w.coverage_complete ? '' : ' (parcial)'}`, w.coverage_complete ? 'estado-ok' : 'estado-aviso']].forEach(x => td(tr, x[0], x[1]));
     tr.title = w.reading || '';
     body.append(tr);

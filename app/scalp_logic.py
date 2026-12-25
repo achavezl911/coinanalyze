@@ -8,7 +8,7 @@ from typing import Any
 
 import asyncpg
 
-from app import liq_escucha
+from app import impacto, liq_escucha
 from app.breakout import breakout_read
 from app.config import (
     CLOCK_TOLERANCE_SECONDS,
@@ -5408,90 +5408,17 @@ async def market_impact(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     baselines = await load_baselines(conn, symbol, "impact_bps_per_musd", cutoff)
     windows: list[dict[str, Any]] = []
-    for label, seconds in IMPACT_WINDOWS:
-        row = await conn.fetchrow(
-            """
-            SELECT (array_agg(open ORDER BY ts))[1] AS px_open,
-                   (array_agg(close ORDER BY ts DESC))[1] AS px_close,
-                   SUM(delta) AS delta, SUM(volume) AS volume, COUNT(*)::int AS mins,
-                   -- Contar filas no prueba continuidad: un minuto de mas en un borde puede
-                   -- compensar a uno que falta en medio. El span mide el hueco de verdad.
-                   (EXTRACT(EPOCH FROM max(ts)-min(ts))/60.0)::float8 AS span_minutes
-            FROM ohlcv
-            WHERE symbol=$1 AND interval='1min'
-              AND ts >= $3::timestamptz-($2::int*interval '1 second')
-              AND ts <= $3::timestamptz-interval '1 minute'
-            """,
-            symbol,
-            seconds,
-            cutoff,
-        )
-        mins = int(row["mins"] or 0) if row else 0
-        span = as_float(row["span_minutes"]) if row else None
-        expected_minutes = seconds // 60
-        contiguous = (
-            mins >= expected_minutes
-            and span is not None
-            and abs(span - (mins - 1)) < 0.5
-        )
-        px_open = as_float(row["px_open"]) if row else None
-        px_close = as_float(row["px_close"]) if row else None
-        delta = as_float(row["delta"]) if row else None
-        expected = seconds // 60
-        impact = None
-        delta_musd = None
-        if px_open and px_close and delta is not None:
-            delta_musd = abs(delta) * px_close / 1e6
-            # Dividir por un delta despreciable da un impacto enorme que no significa nada.
-            if delta_musd > 0.01:
-                impact = (abs(px_close - px_open) / px_open * 10000) / delta_musd
-        # TAB-1: con un minuto que falta DENTRO, el precio lleva su movimiento y el flujo no: el cociente no se compara con nada. Si falta
-        # al final (la vela que esta llegando) los dos acaban antes, y se perdona lo que se le perdona siempre a la ultima.
-        seguidas = span is not None and span - (mins - 1) < 0.5 and expected_minutes - mins <= PRECIO_HOLGURA // PRICE_CADENCE
-        context = baseline_band(impact if seguidas else None, baselines.get(label))
-        windows.append(
-            {
-                "window": label,
-                "impact_bps_per_musd": round(impact, 3) if impact is not None else None,
-                "net_delta_musd": round(delta_musd, 3) if delta_musd is not None else None,
-                "price_move_bps": (
-                    round(abs(px_close - px_open) / px_open * 10000, 2)
-                    if px_open and px_close
-                    else None
-                ),
-                # La ventana incompleta se declara: menos minutos = menos flujo y el ratio
-                # sale inflado por construccion.
-                "coverage": f"{mins}/{expected}",
-                # Completa = tantas velas como minutos Y contiguas (span = n-1 minutos).
-                "coverage_complete": contiguous,
-                "internal_gap_minutes": (
-                    round(span - (mins - 1), 1) if span is not None and mins > 1 else None
-                ),
-                "context": context,
-                "reading": (
-                    None
-                    if context.get("band") is None
-                    else {
-                        "bajo": "el mercado absorbe: mucho flujo movio poco precio",
-                        "normal": "impacto en su rango habitual",
-                        "elevado": "el libro empieza a ceder mas de lo normal",
-                        "alto": "libro fino: el precio se mueve facil con poco flujo",
-                        "extremo": "libro muy fino o movimiento no explicado por el flujo agresivo",
-                    }[context["band"]]
-                ),
-            }
-        )
+    for label, seconds in IMPACT_WINDOWS:  # que minutos son y cuando el cociente se puede leer: app/impacto.py
+        fila, comparable, motivo = await impacto.ventana(conn, symbol, label, seconds, cutoff)
+        context = baseline_band(comparable, baselines.get(label))
+        windows.append({**fila, "context": {**context, "status": motivo} if motivo else context, "reading": impacto.LECTURAS.get(context.get("band") or "")})
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
         "metric": "impact_bps_per_musd",
         "definition": "|cambio de precio en bps| / (|delta neto| en millones de USD)",
         "windows": windows,
-        "limitations": [
-            "Es impacto agregado del mercado, no el slippage de una orden concreta.",
-            "Correlacion, no causalidad: el precio tambien se mueve por flujo pasivo y noticias.",
-            "El delta sale del perp de Binance (ohlcv .A), no de los dos venues.",
-        ],
+        "limitations": list(impacto.LIMITACIONES),
     }
 
 
