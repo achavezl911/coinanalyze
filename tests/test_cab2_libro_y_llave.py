@@ -131,3 +131,12 @@ def test_cargan_solos(fichero):
     r = subprocess.run([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider", "-p", "no:xdist", "--collect-only", "-q", f"tests/{fichero}.py"],
                        cwd=RAIZ, capture_output=True, text=True, env={k: x for k, x in os.environ.items() if not k.startswith("PYTEST_")})
     assert r.returncode == 0 and "error" not in r.stdout.lower().splitlines()[-1], r.stdout[-800:]
+
+
+@pytest.mark.parametrize(("dice", "espera"), [("0", 2.0), ("1", 2.0), ("3", 3.0), (None, 60.0), ("Wed, 21 Oct 2026 07:28:00 GMT", 60.0), ("9" * 400, 259200.0)])
+def test_un_retry_after_de_cero_no_es_pedir_en_bucle(dice, espera, monkeypatch):
+    """AUD-CAB2: con 0 no quedaba ninguna espera, ni la de 2 s de cualquier otro fallo."""
+    monkeypatch.setattr(libro, "FOTO_FRENADA", {})
+    r = httpx.Response(429, headers={"Retry-After": dice} if dice else {}, request=httpx.Request("GET", "https://x"))
+    assert libro._frena_foto("binance_spot", httpx.HTTPStatusError("x", request=r.request, response=r), 1000.0)
+    assert libro.FOTO_FRENADA["binance_spot"] == 1000.0 + espera

@@ -1048,6 +1048,7 @@ async def _pinga(ws: Any, texto: str, cada: float) -> None:
 # CAB-2 (N22) · el freno de respuestas_venue para las fotos REST: tras un 403, 418 o 429 no se le pide otra a ese venue hasta que pase lo que diga
 # Retry-After, o FOTO_FRENO_S. Pedirla cada 2 s con cada moneda es lo que convierte un 429 en un veto (418), y el veto es de la direccion.
 FOTO_FRENO_S = 60.0
+FOTO_FRENO_MIN_S, FOTO_FRENO_MAX_S = 2.0, 3 * 86400.0  # «Retry-After: 0» no es pedir en bucle: nunca menos que tras cualquier otro fallo. Ni para siempre
 FOTO_FRENADA: dict[str, float] = {}  # venue -> hasta cuando
 
 
@@ -1056,7 +1057,7 @@ def _frena_foto(venue: str, exc: BaseException, ahora: float) -> bool:
     if not isinstance(exc, httpx.HTTPStatusError) or not RV.frena(venue, http=exc.response.status_code):
         return False
     dice = exc.response.headers.get("Retry-After", "")
-    espera = float(dice) if dice.isascii() and dice.isdigit() else FOTO_FRENO_S
+    espera = min(max(float(dice), FOTO_FRENO_MIN_S), FOTO_FRENO_MAX_S) if dice.isascii() and dice.isdigit() else FOTO_FRENO_S
     FOTO_FRENADA[venue] = max(FOTO_FRENADA.get(venue, 0.0), ahora + espera)
     LOGGER.warning("libro_foto_rest_freno venue=%s http=%d espera=%.0fs", venue, exc.response.status_code, espera)
     return True
