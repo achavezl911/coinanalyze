@@ -16,6 +16,7 @@
 # Tras cada merge el operador las pasa a la foto y vacia la lista: python tests/duenos_hechos.py --asienta
 # ---- lineas declaradas, debajo de esta ----
 funcion app.daily_agg.asienta escribe ohlcv # L39P-N3: la cerrada que el proveedor no dio, con nuestros minutos
+funcion app.datos.ohlcv.pon_rehechas escribe ohlcv # REV4-N3: la cerrada a medias, con nuestros minutos aunque traiga menos volumen
 funcion app.datos.ohlcv.quita escribe ohlcv # L39P-N3: la que se quedo a medias y no se puede rehacer
 funcion app.datos.ohlcv.repone escribe ohlcv # VEL-1: la vela del fichero de la bolsa, o al deshacer la de antes
 funcion app.datos.long_short_ratio.quita escribe long_short_ratio # VEL-1: al deshacer, la fila que puso el lote

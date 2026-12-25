@@ -35,6 +35,27 @@ UPSERT_SQL = """
                AND g.detection_source = 'tools.archivo.repone_velas')
         """
 
+# REV4-N3: la vela cerrada que `daily_agg.asienta` rehace con TODOS nuestros minutos. La regla del volumen protege a una vela entera de una
+# respuesta mas corta; la que se quedo a medias puede traer mas volumen que nuestra suma (el del proveedor se aparta del nuestro hasta un 4,2 %)
+# y pasaba por definitiva con el cierre de una hora antes. Que la guardada es de las terminadas lo dice ella: cierra como nuestro ultimo minuto
+# -las 2.676 de 4 h y de un dia que se podian comparar en produccion, exactas- y nuestro recorrido cabe en el suyo. A esa se le aplica lo de
+# siempre, el volumen; a la que no, la nuestra le gana aunque traiga menos. La repuesta del fichero de la bolsa se queda en los dos casos.
+REHECHA_SQL = """
+        INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+        ON CONFLICT(symbol,interval,ts) DO UPDATE SET
+          open=EXCLUDED.open, high=EXCLUDED.high, low=EXCLUDED.low, close=EXCLUDED.close,
+          volume=EXCLUDED.volume, buy_volume=EXCLUDED.buy_volume, tx=EXCLUDED.tx, btx=EXCLUDED.btx
+          WHERE (EXCLUDED.volume >= ohlcv.volume OR ohlcv.close <> EXCLUDED.close
+                 OR ohlcv.high < EXCLUDED.high OR ohlcv.low > EXCLUDED.low)
+            AND NOT EXISTS (  -- lo que repuso tools/archivo/repone_velas.py desde el fichero de la bolsa se queda
+            SELECT 1 FROM data_gap g WHERE g.feed = 'ohlcv_' || EXCLUDED.interval AND g.exchange = 'binance' AND g.market = 'perpetual'
+               AND g.symbol = EXCLUDED.symbol AND g.granularity = EXCLUDED.interval AND g.start_ts > EXCLUDED.ts - interval '24 hours'
+               AND g.start_ts <= EXCLUDED.ts AND g.end_ts > EXCLUDED.ts AND g.status = 'recovered'
+               AND g.detection_source = 'tools.archivo.repone_velas')
+        RETURNING 1
+        """
+
 # El unico eje que cambia entre la pasada viva y el barrido de recuperacion. Se elige de
 # este diccionario y NUNCA se compone con texto de fuera: la consulta es una sola y por
 # tanto la guarda de los cinco minutos es la MISMA para los dos caminos. Ese es el punto
@@ -244,6 +265,23 @@ async def rehechas(conn: asyncpg.Connection, symbol: str, interval: str, corte: 
         symbol, interval, corte, ultima - DURACION[interval], DURACION[interval],
     )
     return ultima, [tuple(f) for f in filas]
+
+
+async def pon_rehechas(conn: asyncpg.Connection, filas: list[Any]) -> list[Any]:
+    """Escribe las de rehechas() que ganan a lo guardado (REHECHA_SQL) y devuelve esas: las que de verdad entraron."""
+    return [f for f in filas if await conn.fetchval(REHECHA_SQL, *f)]
+
+
+async def entraron(conn: asyncpg.Connection, records: list[tuple[object, ...]]) -> set[tuple[str, datetime]]:
+    """(simbolo, marca) de las filas, todas de un intervalo, que estan guardadas tal cual despues de upsert(): las que su regla rechazo, no."""
+    filas = await conn.fetch(
+        """
+        SELECT o.symbol, o.ts, o.open, o.high, o.low, o.close, o.volume, o.buy_volume, o.tx, o.btx FROM ohlcv o
+        JOIN (SELECT DISTINCT * FROM unnest($1::text[], $2::timestamptz[])) AS k(symbol, ts) ON o.symbol = k.symbol AND o.ts = k.ts
+        WHERE o.interval = $3
+        """, [r[1] for r in records], [r[0] for r in records], records[0][2])
+    dichas = {(r[1], r[0], *r[3:]) for r in records}
+    return {(f["symbol"], f["ts"]) for f in filas if tuple(f) in dichas}
 
 
 async def quita(conn: asyncpg.Connection, symbol: str, interval: str, ts: datetime) -> Any:

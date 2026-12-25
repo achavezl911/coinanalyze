@@ -1422,8 +1422,9 @@ async def asienta(conn: asyncpg.Connection, intervalo: str, corte: datetime,
                   propias: dict[str, tuple[datetime | None, list[Any]]], recibidas: dict[str, set[datetime]]) -> int:
     """L39P-N3: ninguna vela cerrada se queda a medias detras de otra. `propias` se leyo ANTES de escribir lo del proveedor y
     `recibidas` es lo que el dio bien en esta pasada, que empezo despues de esos cierres: su vela manda. Las demas cerradas
-    -la dio mal, no la dio, o `daily` estuvo parado mas que su ventana- se guardan rehechas con nuestros minutos; y la que
-    era la ultima, si tampoco los tenemos todos, se quita, porque con otra detras pasaria por definitiva."""
+    -la dio mal, no la dio, la dio con menos volumen y la tabla no la quiso, o `daily` estuvo parado mas que su ventana- se guardan
+    rehechas con nuestros minutos; y la que era la ultima, si tampoco los tenemos todos, se quita, porque con otra detras pasaria
+    por definitiva. Devuelve las que entraron: la que la tabla rechaza ni se cuenta ni se dice (REV4-N3)."""
     puestas = 0
     for symbol, (ultima, filas) in propias.items():
         if ultima is None:
@@ -1431,14 +1432,14 @@ async def asienta(conn: asyncpg.Connection, intervalo: str, corte: datetime,
         dadas = recibidas.get(symbol, set())
         nueva = max(dadas, default=ultima)
         pon = [f for f in filas if f[0] not in dadas and (f[0] < ultima or f[0] < nueva)]
-        if pon:
-            await ohlcv.upsert(conn, pon)
-            puestas += len(pon)
-        for f in pon:
+        entran = await ohlcv.pon_rehechas(conn, pon)
+        puestas += len(entran)
+        for f in entran:
             LOGGER.warning("vela_rehecha_con_nuestros_minutos interval=%s symbol=%s ts=%s", intervalo, symbol, f[0].isoformat())
         cerrada = ultima + ohlcv.DURACION[intervalo] <= corte
         if cerrada and ultima < nueva and ultima not in dadas and all(f[0] != ultima for f in pon):
-            await ohlcv.quita(conn, symbol, intervalo, ultima)
+            if await ohlcv.quita(conn, symbol, intervalo, ultima) != "DELETE 1":
+                continue  # la repuesta desde el fichero de la bolsa se queda
             LOGGER.warning("vela_a_medias_quitada_sin_nuestros_minutos interval=%s symbol=%s ts=%s", intervalo, symbol,
                            ultima.isoformat())
     return puestas
@@ -1496,15 +1497,15 @@ async def cycle(
             identity = {symbol: symbol for symbol in settings.SYMBOLS}
             spot_identity = {symbol: symbol for symbol in spot_symbols}
             daily_candles = await upsert_ohlcv(
-                conn, daily_payload, identity, start_ts, end_ts, "daily", recibidas["daily"]
+                conn, daily_payload, identity, start_ts, end_ts, "daily", guardadas=recibidas["daily"]
             )
             h4_candles = await upsert_ohlcv(
-                conn, h4_payload, identity, start_4h, end_ts, "4hour", recibidas["4hour"]
+                conn, h4_payload, identity, start_4h, end_ts, "4hour", guardadas=recibidas["4hour"]
             )
             spot_candles = await upsert_ohlcv(
-                conn, spot_daily_payload, spot_identity, start_ts, end_ts, "daily", recibidas["daily"]
+                conn, spot_daily_payload, spot_identity, start_ts, end_ts, "daily", guardadas=recibidas["daily"]
             ) + await upsert_ohlcv(
-                conn, spot_h4_payload, spot_identity, start_4h, end_ts, "4hour", recibidas["4hour"]
+                conn, spot_h4_payload, spot_identity, start_4h, end_ts, "4hour", guardadas=recibidas["4hour"]
             )
             for iv in ohlcv.DURACION:
                 await asienta(conn, iv, corte, propias[iv], recibidas[iv])
