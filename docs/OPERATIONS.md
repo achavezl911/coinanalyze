@@ -1008,7 +1008,8 @@ Un manifiesto nuevo del walk-forward se congela con el spec 5, el de la señal v
 Los manifiestos ya congelados no cambian.
 
 Si se vuelve a una versión anterior y luego otra vez a la nueva dentro de los 30 días, las dos reglas quedan intercaladas. La tarjeta sigue
-bien, pero K90 y K95 recuentan esa ventana sin separar reglas y pueden salir en ROJO sin que la tarjeta falle (SEN1-N12).
+bien, y K90 y K95 cuentan tambien solo la regla en vigor (SEN1-N12). Los dos dicen NO MEDIDO mientras la tarjeta diga «pocos
+casos», y K95 hasta que haya 100 bloques, unos cuatro dias.
 
 ## Las sesiones que se sumaron con minutos cortos (CAP-6)
 
