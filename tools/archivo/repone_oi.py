@@ -1077,6 +1077,8 @@ def escalon(bybit: dict[datetime, Foto], binance: dict[datetime, Foto], dias: It
 
 
 def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
+    if args.salida.exists() or not args.salida.parent.is_dir():  # se crea al final: bajar y juzgar un anio dura horas
+        raise Para(2, f"--salida {args.salida}: tiene que ser una carpeta que no exista, dentro de una que si")
     dias = [args.desde + timedelta(days=i) for i in range((args.hasta - args.desde).days + 1)]
     guardado = _referencias(args.sesiones, args.dias)
     nuestras = lee_propias(args.propias)
@@ -1244,7 +1246,7 @@ class Cuenta:
     hechos: int = 0  # dias de open_interest_daily que no tenian resumen y salen de las barras nuevas
     identicos: int = 0  # los que ya lo tenian, y las barras dan el mismo
     completados: int = 0  # los que lo tenian de las barras vivas, o de las ultimas antes de la poda, y ganan las que les faltaban
-    rechazados: list[str] = field(default_factory=list)  # los que no se escriben
+    rechazados: dict[str, str] = field(default_factory=dict)  # «tabla symbol/dia» -> por que no se escribe
     sesiones: int = 0
     huecos: int = 0
     lote: int | None = None
@@ -1326,7 +1328,7 @@ async def _un_lote(conn: asyncpg.Connection, lote: list[Dia], sha256: str, por_d
         elif suyo == resume(vivas) or (not vivas and suyo == resume(dict(sorted(x.barras.items())[-f["samples"]:]))):
             cuenta.completados += 1
         else:
-            cuenta.rechazados.append(f"{x.tabla} {x.clave}: el resumen guardado ({f['samples']} muestras) no es el que sale de sus barras")
+            cuenta.rechazados[f"{x.tabla} {x.clave}"] = f"el resumen guardado ({f['samples']} muestras) no es el que sale de sus barras"
             continue
         caben.append(x)
     todos, lote = lote, caben
@@ -1434,10 +1436,11 @@ async def repone_historia(conn: asyncpg.Connection, dias: list[Dia], sha256: str
             raise
         tarda = time.monotonic() - empieza
         peor = max(peor, tarda)
-        for x in lote:
-            por_delante[x.tabla, x.symbol] |= x.barras.keys() | {_medianoche(x.dia)}
+        for x in lote:  # las barras de un dia que no se escribe no llenan la sesion que comparte con el de antes (FIN1-N9)
+            por_delante[x.tabla, x.symbol] |= {_medianoche(x.dia)} | (set() if f"{x.tabla} {x.clave}" in c.rechazados else x.barras.keys())
         suma.filas += c.filas
-        for campo in ("estaban", "sin_dato", "hechos", "identicos", "completados", "rechazados", "sesiones", "huecos"):
+        suma.rechazados |= c.rechazados
+        for campo in ("estaban", "sin_dato", "hechos", "identicos", "completados", "sesiones", "huecos"):
             setattr(suma, campo, getattr(suma, campo) + getattr(c, campo))
         filas = c.filas.total()
         puestos += bool(filas)
@@ -1452,7 +1455,7 @@ async def repone_historia(conn: asyncpg.Connection, dias: list[Dia], sha256: str
     print(f"{'repuestas' if escribe else 'repondria'}: {suma.filas.total()} filas en {puestos} lotes; ya_estaban={suma.estaban} "
           f"sin_dato={suma.sin_dato}; resumenes diarios nuevos={suma.hechos}, identicos={suma.identicos}, completados={suma.completados}; sesiones "
           f"sin OI que se llenan={suma.sesiones}; huecos cerrados={suma.huecos}" + (f"; el lote mas largo, {peor:.2f} s" if escribe else ""))
-    sin_escribir = suma.rechazados + [f"{x.tabla} {x.clave}: {x.fuente}" for x in vacios]
+    sin_escribir = [f"{que}: {por}" for que, por in suma.rechazados.items()] + [f"{x.tabla} {x.clave}: {x.fuente}" for x in vacios]
     for x in sin_escribir:
         print(f"NO SE ESCRIBE {x}")
     if sin_escribir:
