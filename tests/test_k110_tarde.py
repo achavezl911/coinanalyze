@@ -79,6 +79,9 @@ async def test_un_libro_leido_tarde_no_puede_contar_sus_segundos(edades, segundo
     ([0, 3, 4, 8, 9, 10, 11], 26, False), ([0, 3, 4, 8, 9, 10, 11], 19, True),  # dos paradas en el mismo minuto
     (list(range(12)), 44, True),                        # sin ningun salto no hubo parada: son fotos rellenadas
     (list(range(2, 12)), 44, True), (list(range(10)), 44, True),  # la parada al principio o al final no parte el minuto
+    ([0, 1, 2, 3, 6, 7, 8, 9, 10, 11], 41, False), ([0, 1, 2, 3, 6, 7, 8, 9, 10, 11], 40, True),  # el borde: 16 + 26 s, menos el que cabe
+    # rellenadas dejando saltos (auditoria): ocho de verdad y dos de mas; cuatro y cuatro; seis sin un segundo contado
+    ([0, 1, 2, 3, 4, 5, 6, 7, 8, 10], 40, True), ([0, 1, 2, 3, 5, 7, 9, 11], 20, True), ([0, 2, 4, 6, 8, 10], 0, True), ([0, 2, 4, 6, 8, 10], 1, True),
 ])
 async def test_una_parada_en_medio_de_un_minuto_lo_deja_en_dos_tramos(quedan, segundos, rojo, base):
     antes, este = M, M + timedelta(minutes=1)

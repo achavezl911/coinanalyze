@@ -247,7 +247,8 @@ def sql_rellenada(w: str, f_: str, n_s: int) -> str:
     las filas no dicen si iba tarde o quieto.
 
     CTR1-N5: una parada en medio de un minuto lo deja en dos tramos, y en cada uno cabe una foto mas que segundos / n_s (la de su primer
-    segundo). Cada salto entre dos fotos del mismo minuto es un tramo mas; rellenar no deja saltos."""
+    segundo, que tambien se conto). Vale UN salto por minuto, haya los que haya: con uno por cada salto, rellenar una si y una no pasaba
+    por bueno hasta sin un solo segundo contado."""
     return f"""
         WITH y AS (SELECT venue, symbol, ts, ts - ts_libro AS edad, ts_libro > lag(ts_libro) OVER v AS avanza,
                           lag(ts) OVER v >= date_trunc('minute', ts) AND ts - lag(ts) OVER v > interval '{n_s} seconds' AS salto FROM libro_foto
@@ -258,7 +259,7 @@ def sql_rellenada(w: str, f_: str, n_s: int) -> str:
                 FROM y GROUP BY 1, 2, 3),
         c AS (SELECT * FROM libro_cobertura WHERE ts >= '{w}' AND ts < '{f_}')
         SELECT (SELECT count(*) FROM c LEFT JOIN x USING (venue, symbol, ts) WHERE coalesce(x.n, 0) <> c.fotos),
-               (SELECT count(*) FROM c JOIN x USING (venue, symbol, ts) WHERE x.al_dia > c.segundos / {n_s} + 1 + x.cortes),
+               (SELECT count(*) FROM c JOIN x USING (venue, symbol, ts) WHERE (x.al_dia - 1 - least(x.cortes, 1)) * {n_s} + least(x.cortes, 1) > c.segundos),
                (SELECT count(*) FROM c WHERE segundos = 60 AND fotos <> 60 / {n_s}),
                (SELECT count(*) FROM x LEFT JOIN c USING (venue, symbol, ts) WHERE c.ts IS NULL),
                (SELECT count(*) FROM c WHERE segundos = 60 AND EXISTS (
