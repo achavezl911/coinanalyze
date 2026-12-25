@@ -3951,7 +3951,8 @@ def metric_quality(
             "value": scalp.get("basis_bps"),
             "coverage": None,
             "source": "futures+spot realtime",
-            "latency_seconds": (scalp.get("basis_detail") or {}).get("max_age_seconds"),
+            "latency_seconds": max((e for k in ("fut", "spot") if (e := (scalp.get("basis_detail") or {}).get(f"{k}_age_seconds")) is not None),
+                                   default=None),  # la de la pata mas vieja, que es la que decide el estado
         },
         {
             "metric": "Open interest",
