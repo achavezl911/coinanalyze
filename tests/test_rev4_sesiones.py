@@ -323,3 +323,49 @@ def test_n2_con_el_mismo_cierre_y_menos_filas_no_se_mueve_nada():
             await calcula(c)
             assert sin_reloj(await fila(c)) == antes
     corre(caso)
+
+
+# ------------------------------------------------------------------------------------------------- 5 · solo las marcas en punto
+async def tasas(c, desde: int, hasta: int, tasa: float = 0.01, corrida: int = 0) -> None:
+    await c.executemany("INSERT INTO funding_rate(ts,symbol,interval,fr_open,fr_high,fr_low,fr_close) VALUES($1,$2,'5min',$3,$3,$3,$3)",
+                        [(INI + timedelta(seconds=300 * i + corrida), BTC, tasa) for i in range(desde, hasta)])
+
+
+@pytest.mark.parametrize("hay", [273, 274])                                  # el 95 % de 288 son 273,6
+@pytest.mark.parametrize("corrida", [None, 1, 60, 299])
+def test_n5_una_muestra_a_deshora_ni_cuenta_ni_entra_en_la_media(hay, corrida):
+    async def caso():
+        async with mercado(*TABLAS) as c:
+            await tasas(c, 0, hay)
+            await interes(c, 0, hay)
+            if corrida:
+                await tasas(c, hay, hay + 1, 5.0, corrida)
+                await interes(c, hay, hay + 1, 900.0, 900.0, 1.0, corrida)
+            await calcula(c)
+            f = await fila(c)
+            assert (f["funding_5m_samples"], f["oi_5m_samples"]) == (hay, hay)
+            assert (f["fr_avg"], f["oi_close"], f["oi_high"]) == ((pytest.approx(0.01), 100, 110) if hay == 274 else (None, None, None))
+    corre(caso)
+
+
+def test_n5_con_la_sesion_entera_una_de_mas_no_para_la_pasada():
+    """289 de 288 no cabe en el CHECK de la fila: una sola muestra a deshora tiraba la transaccion entera de `daily`, cada hora."""
+    async def caso():
+        async with mercado(*TABLAS) as c:
+            await tasas(c, 0, 288)
+            await interes(c, 0, 288)
+            await tasas(c, 100, 101, 5.0, 60)
+            await interes(c, 100, 101, 900.0, 900.0, 1.0, 60)
+            await calcula(c)
+            f = await fila(c)
+            assert (f["funding_5m_samples"], f["oi_5m_samples"], f["fr_avg"], f["oi_high"]) == (288, 288, pytest.approx(0.01), 110)
+    corre(caso)
+
+
+def test_n5_solo_con_muestras_a_deshora_no_hay_fila():
+    async def caso():
+        async with mercado(*TABLAS) as c:
+            await tasas(c, 0, 288, corrida=30)
+            await interes(c, 0, 288, corrida=120)
+            assert not await d.compute_session(c, BTC, "BTC", DIA) and not await c.fetchval("SELECT count(*) FROM daily_session_agg")
+    corre(caso)
