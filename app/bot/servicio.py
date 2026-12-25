@@ -417,7 +417,6 @@ class Bot(al_dia.AlDia, entregas.Entregas):
         self.cierres_pendientes: dict = {}  # id -> resultado que la base aun no apunto (remate 7: CERRADA una vez)
         self.correcciones_pendientes: dict = {}  # id|orden -> la CORRECCION de una cifra que la base aun no apunto (remate 8)
         self.por_decir, self.pausa_dicha, self.cierres_dichos = False, None, {"desde": int(time.time() * 1e6), "ids": {}}  # al_dia.py
-        self.nace_entregas()
         self.clave_avisada: dict = {}  # expiredAt de la clave -> umbrales de UMBRALES_CLAVE ya avisados (R10)
         self.cargado = True  # (remate 8) False si carga() fallo al arrancar: la seguridad sigue y se reintenta cada tic
         self.cargando = asyncio.Lock()
@@ -450,6 +449,7 @@ class Bot(al_dia.AlDia, entregas.Entregas):
             "anthropic": {"clave": bool(e.get("ANTHROPIC_API_KEY")), "tope_usd": self.tope, "esfuerzo": self.esfuerzo},
             "datos": None, "api": None, "validacion": None, "informe": None, "errores": {},
         }
+        self.nace_entregas(e.get("STATE_DIRECTORY"))  # su cola, en un fichero de la carpeta de la unidad
         # ESTRUCTURA R1: los avisos del bridge (app/bot/estructura.py), con BOT_ESTRUCTURA=apagado|sombra|enviar
         self.estructura_u, av = est.Umbrales.desde(e)
         self.estructura = self.estado["estructura"] = est.nuevo()

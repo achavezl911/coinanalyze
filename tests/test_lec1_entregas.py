@@ -57,10 +57,10 @@ class Reloj:
         await self.bot.tic_reintentos()
 
 
-async def _nace(db, monkeypatch, hace, posiciones=()):
+async def _nace(db, monkeypatch, hace, posiciones=(), entorno=ENTORNO):
     mundo = Mundo(list(posiciones))
     tele = Tele(mundo, hace)
-    bot = sv.Bot(ENTORNO, db, mundo.http())
+    bot = sv.Bot(entorno, db, mundo.http())
     await bot.carga()
     return bot, mundo, tele, Reloj(monkeypatch, bot)
 
@@ -98,7 +98,8 @@ async def test_si_llego_y_no_contesto_no_sale_dos_veces(base, monkeypatch, atien
     bot, _, tele, reloj = await _nace(base, monkeypatch, lambda t, n: "calla")
     await bot.responde("hola")
     await reloj.pasa(700)
-    assert tele.chat == ["hola"] and "hola" in bot.estado["errores"].get("TELEGRAM respuesta sin confirmar", {}).get("texto", "")
+    assert tele.chat == ["hola"] and "hola" not in json.dumps(bot.estado["errores"])
+    assert "no se si llego: respuesta de las" in bot.estado["errores"]["TELEGRAM respuesta sin confirmar"]["texto"]  # sin su texto (LEC1-N6)
 
 
 @pytest.mark.parametrize(("que", "vale"), [("respuesta", 600), ("evaluacion", 3600), ("escalado", 3600), ("sombra", 3600)])
@@ -130,19 +131,20 @@ async def test_estado_dice_lo_que_espera_y_sano_no_dice_nada(base, monkeypatch):
 
 
 @pytest.mark.parametrize("rechaza", [502, 429])
-async def test_un_reinicio_ni_pierde_ni_repite(base, monkeypatch, rechaza):  # noqa: F811
+async def test_un_reinicio_ni_pierde_ni_repite(base, monkeypatch, tmp_path, rechaza):  # noqa: F811
     largo = "a" * 4000 + "b" * 4000 + "c"
     bien = []
     hace = lambda t, n: "llega" if bien or t[0] == "a" else rechaza  # noqa: E731 - el primer trozo entra y el segundo no
-    bot, mundo, tele, _ = await _nace(base, monkeypatch, hace)
+    entorno = ENTORNO | {"STATE_DIRECTORY": str(tmp_path)}  # la carpeta de la unidad: la cola espera ahi (LEC1-N6)
+    bot, mundo, tele, _ = await _nace(base, monkeypatch, hace, entorno=entorno)
     await bot.entrega(largo, "evaluacion")
     assert [t[0] for t in tele.chat] == ["a"]
-    otro = sv.Bot(ENTORNO, base, mundo.http())  # sin mas latido que el de la cola
+    otro = sv.Bot(entorno, base, mundo.http())  # sin mas latido que el de la cola
     await otro.carga()
     bien.append(1)
     await Reloj(monkeypatch, otro).pasa(60)
     assert "".join(tele.chat) == largo
-    tercero = sv.Bot(ENTORNO, base, mundo.http())
+    tercero = sv.Bot(entorno, base, mundo.http())
     await tercero.carga()
     await Reloj(monkeypatch, tercero).pasa(60)
     assert "".join(tele.chat) == largo
@@ -168,8 +170,8 @@ async def test_un_429_espera_lo_que_pide(base, monkeypatch, atiende):  # noqa: F
 
 async def test_lo_guardado_que_no_se_entiende_se_tira(base, monkeypatch):  # noqa: F811
     bot, *_ = await _nace(base, monkeypatch, lambda t, n: "llega")
-    for x in (None, [], {"cola": 3}, {"cola": [1, {"que": "otra", "trozos": ["x"], "creado": 1}, {"que": "respuesta", "trozos": [1], "creado": 1}],
-                                      "caducados": ["x", [1]], "en_suspenso": {"k": None, "j": {}}}):
+    for x in (None, [], {"en_espera": 3}, {"en_espera": {"respuesta": "x", "otra": 2}, "caducados": ["x", [1]], "en_suspenso": {"k": None, "j": {}}}):
+        bot.sin_cola = True  # como si el fichero faltara: es cuando se miran las cuentas
         bot.restaura_entregas({"entregas": x})
     assert (bot.cola, bot.caducados, bot.en_suspenso) == ([], [], {})
 
