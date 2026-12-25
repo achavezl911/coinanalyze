@@ -30,10 +30,16 @@ from app.datos import (
 ESQUEMA = (Path(__file__).resolve().parents[1] / "sql/schema.sql").read_text(encoding="utf-8")
 DIA, HORA = timedelta(days=1), timedelta(hours=1)
 S = "BTCUSDT_PERP.A"
-HOY = datetime.now(UTC).replace(minute=20, second=0, microsecond=0)
 OHLC = ("open_interest", "oi_bybit", "funding_rate", "predicted_funding_rate")
 HARD = (*OHLC, "liquidations", "long_short_ratio", "spot_trades_agg")
 SUYA = {"open_interest": "oi", "oi_bybit": "oi", "funding_rate": "fr", "predicted_funding_rate": "pfr"}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _hoy():
+    """La hora de las pruebas, leida al empezarlas y no al importar el fichero (tests/test_reloj_al_importar.py)."""
+    global HOY
+    HOY = datetime.now(UTC).replace(minute=20, second=0, microsecond=0)
 
 
 @pytest.fixture

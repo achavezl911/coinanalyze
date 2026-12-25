@@ -10,12 +10,14 @@ from comun import ENTORNO, Mundo, base, sv  # noqa: F401
 
 from app.bot import vigia
 
-SEM = sv.semana_iso(datetime.now(UTC))
+
+def _sem() -> str:
+    return sv.semana_iso(datetime.now(UTC))
 
 
 async def _lunes(db, tmp_path, rechaza: list):
     """Tres minutos con el informe ya en su carpeta; `rechaza`: las respuestas malas de Telegram, por orden."""
-    (tmp_path / f"{SEM}.txt").write_text("el bot hizo su trabajo", encoding="utf-8")
+    (tmp_path / f"{_sem()}.txt").write_text("el bot hizo su trabajo", encoding="utf-8")
     mundo = Mundo([])
     malas = list(rechaza)
     mundo.falla.append(lambda ruta, r: malas.pop(0) if ruta.endswith("/sendMessage") and malas else None)
@@ -31,7 +33,7 @@ async def _lo_ve_el_vigia(db) -> bool:
     """La consulta y la regla del interruptor (vigia.pasada y vigia.problemas), con todo lo demas sano."""
     fuente = (vigia.__file__)
     assert "tipo = 'informe' AND detalle->>'semana' = $1" in pathlib.Path(fuente).read_text(encoding="utf-8")
-    hay = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1)", SEM)
+    hay = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1)", _sem())
     n = datetime.now(UTC).replace(hour=23)
     p = vigia.problemas(n, {"ActiveState": "active", "SubState": "running", "Result": "success"}, None, None, n, True, hay, None)
     return any(k.startswith("informe:") for k in p)
@@ -39,7 +41,7 @@ async def _lo_ve_el_vigia(db) -> bool:
 
 async def test_control_con_telegram_sano_llega_una_vez(base, tmp_path):  # noqa: F811
     bot, llegados = await _lunes(base, tmp_path, [])
-    assert len(llegados) == 1 and bot.estado_informe() == f"el de {SEM} llego y se envio"
+    assert len(llegados) == 1 and bot.estado_informe() == f"el de {_sem()} llego y se envio"
 
 
 @pytest.mark.parametrize("mala", [httpx.Response(429, json={"parameters": {"retry_after": 1}}), httpx.Response(502, text="bad gateway")])

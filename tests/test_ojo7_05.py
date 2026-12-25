@@ -20,9 +20,16 @@ import pytest
 from app import orderflow as OF
 
 GUION = Path(__file__).resolve().parents[1] / "deploy/143/coin-copia-dato.sh"
-HOY = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-AYER, VENUE, BTC = HOY - timedelta(days=1), "binance_usdm", "BTC"
-MINUTO = AYER + timedelta(hours=5, minutes=7)
+VENUE, BTC = "binance_usdm", "BTC"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _hoy():
+    """El dia de las pruebas, leido al empezarlas y no al importar el fichero (tests/test_reloj_al_importar.py)."""
+    global HOY, AYER, MINUTO
+    HOY = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    AYER = HOY - timedelta(days=1)
+    MINUTO = AYER + timedelta(hours=5, minutes=7)
 
 
 def _celda(usd: int) -> dict[Decimal, list]:
