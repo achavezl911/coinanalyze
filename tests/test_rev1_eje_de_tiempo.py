@@ -376,3 +376,50 @@ async def test_el_cambio_de_24_h_es_contra_la_de_hace_24_h(de_mas, hay):
         d = await sl.positioning_context(c, S)
         assert d["status"] == "VALID"
         assert (d["ratio_change_24h"], d["ratio_24h_ago"], d["ratio_24h_ago_ts"]) == ((0.5, 1, antes) if hay else (None, None, None))
+
+
+# ------------------------------------------------------------------------------------------------ 9 · las aperturas de su periodo
+def _a_la_hora(monkeypatch, hora):
+    class Reloj(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return hora.astimezone(tz)
+
+    monkeypatch.setattr(sl, "datetime", Reloj)
+
+
+@pytest.mark.parametrize("con_medianoche", [False, True], ids=["una_vela_de_la_tarde", "control_con_medianoches"])
+async def test_la_apertura_es_la_de_su_medianoche(monkeypatch, con_medianoche):
+    _a_la_hora(monkeypatch, T)
+    async with mercado("ohlcv") as c:
+        await precio(c, T - MIN, 80010)
+        if con_medianoche:
+            for i in range(3):
+                await precio(c, T.replace(hour=0) - i * DIA, 81010 + i * 1000)
+        d = await sl.reference_levels(c, S)
+        assert tuple(d["opens"].values()) == ((81000, 83000, 82000) if con_medianoche else (None, None, None))
+        assert d["current_day"]["open"] == d["opens"]["daily"]
+
+
+@pytest.mark.parametrize(("marco", "abre"), [("5min", 70000), ("4hour", 70000), ("daily", 70000), (None, None)])
+async def test_cambio_de_mes_sin_la_vela_de_medianoche(monkeypatch, marco, abre):
+    """El 1 de octubre es jueves. Falta su 00:00 de 1 min: vale la vela mayor que empieza a la vez; la de las 00:01, no."""
+    _a_la_hora(monkeypatch, datetime(2026, 10, 1, 9, 30, tzinfo=UTC))
+    mes = datetime(2026, 10, 1, tzinfo=UTC)
+    async with mercado("ohlcv") as c:
+        await precio(c, mes + MIN, 60010)
+        await precio(c, mes + 5 * MIN, 60010, "5min")
+        if marco:
+            await precio(c, mes, 70010, marco)
+        d = await sl.reference_levels(c, S)
+        assert (d["opens"]["monthly"], d["opens"]["daily"], d["opens"]["weekly"]) == (abre, abre, None)
+
+
+@pytest.mark.parametrize(("velas", "cierre"), [([("1min", 1, 70010), ("5min", 5, 60000)], 70010), ([("5min", 5, 70010), ("1min", 2, 60000)], 70010),
+                                               ([("1min", 2, 60000), ("5min", 10, 60000)], None)], ids=["la_ultima", "la_de_5_min", "ninguna"])
+async def test_el_cierre_de_ayer_es_el_de_la_vela_que_acaba_a_medianoche(monkeypatch, velas, cierre):
+    _a_la_hora(monkeypatch, T)
+    async with mercado("ohlcv") as c:
+        for marco, antes, px in velas:
+            await precio(c, T.replace(hour=0) - antes * MIN, px, marco)
+        assert (await sl.reference_levels(c, S))["previous_day"]["close"] == cierre

@@ -3302,11 +3302,12 @@ async def reference_levels(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     month0 = day0.replace(day=1)
 
     async def first_open(since):
+        # REV-1: la vela que empieza JUSTO ahi. La de 5 min, 4 h o diaria del mismo instante abre con la misma operacion; una posterior, no.
         return as_float(
             await conn.fetchval(
-                "SELECT open FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= $2 ORDER BY ts LIMIT 1",
-                symbol,
-                since,
+                "SELECT open FROM ohlcv WHERE symbol=$1 AND interval = ANY($3::text[]) AND ts = $2 "
+                "ORDER BY array_position($3::text[], interval::text) LIMIT 1",
+                symbol, since, ["1min", "5min", "4hour", "daily"],
             )
         )
 
@@ -3335,11 +3336,10 @@ async def reference_levels(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     pd_h, pd_l, pd_n = await hl(day0 - timedelta(days=1), day0)
     pd_close = as_float(
         await conn.fetchval(
-            "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= $2 AND ts < $3 "
-            "ORDER BY ts DESC LIMIT 1",
-            symbol,
-            day0 - timedelta(days=1),
-            day0,
+            # REV-1: el cierre del dia es el de la vela que ACABA a las 00:00, la de 1 min o la de 5; no el de la ultima que haya
+            "SELECT close FROM ohlcv WHERE symbol=$1 AND ((interval='1min' AND ts=$2::timestamptz-interval '1 minute') "
+            "OR (interval='5min' AND ts=$2::timestamptz-interval '5 minutes')) ORDER BY ts DESC LIMIT 1",
+            symbol, day0,
         )
     )
     cd_h, cd_l, cd_n = await hl(day0, now + timedelta(minutes=1))
