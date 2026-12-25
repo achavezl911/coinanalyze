@@ -610,6 +610,18 @@ async def marca_velas(conn: asyncpg.Connection, feed: str, symbol: str, interval
     return await conn.fetchval(MARCA_VELAS_SQL, feed, symbol, intervalo, desde, hasta, fuente, meta)
 
 
+async def declara_libro_parado(conn: asyncpg.Connection, venue: str, mercado: str, activo: str, desde: datetime, hasta: datetime, fuente: str,
+                               motivo: str, prueba: str) -> Any:
+    """CAB-2 (CIN1-N5): un tramo que se guardo como bueno con el libro parado. Su id; la prueba, en la fila. Nunca alarga la de otro."""
+    return await conn.fetchval("""
+        INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                             detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
+        VALUES ('libro','event_stream',$1,$2,$3,'event',$4,$5,'source_failure',$7,$6,'unrecoverable',now(),
+                'decision OF-4a: un libro que no se escucho no se rellena; el minuto queda declarado incompleto',
+                jsonb_build_object('method','libro_sin_cobertura','tabla','libro_cobertura','prueba',$8::jsonb))
+        RETURNING id""", venue, mercado, activo, desde, hasta, fuente, motivo, prueba)
+
+
 async def adjunta_prueba(conn: asyncpg.Connection, feed: str, symbol: str, intervalo: str, desde: datetime, hasta: datetime, fuente: str,
                          meta: str) -> str:
     """CAB-2: a lo recien archivado por `fuente`, que se pregunto, cuando y que contesto la bolsa. K04 no mira esa clave."""

@@ -1295,6 +1295,22 @@ async def declara_hueco(conn: asyncpg.Connection, venue: str, activo: str, desde
                            motivo[:500])
 
 
+async def rebaja_parados(conn: asyncpg.Connection, venue: str, activo: str, segundos: dict[datetime, int]) -> None:
+    """CAB-2 (CIN1-N5), para scripts/libro_parado.py: los segundos que valen de un minuto cuyo libro estaba parado. Solo baja: un minuto con
+    hueco no dice 60. `escrito` se mueve, que es como el archivo sabe que la fila cambio."""
+    await conn.execute("""UPDATE libro_cobertura c SET segundos = x.segundos, escrito = now()
+                            FROM unnest($1::timestamptz[], $2::int[]) AS x(ts, segundos)
+                           WHERE c.symbol = $3 AND c.venue = $4 AND c.ts = x.ts AND c.segundos > x.segundos""",
+                       list(segundos), list(segundos.values()), activo, venue)
+
+
+async def devuelve_cobertura(conn: asyncpg.Connection, filas: list[str]) -> None:
+    """Las de una copia de rebaja_parados, byte a byte. Las que la poda ya se llevo no vuelven."""
+    await conn.execute("""UPDATE libro_cobertura c SET segundos = v.segundos, escrito = v.escrito
+                            FROM json_populate_recordset(NULL::libro_cobertura, $1::json) v
+                           WHERE c.symbol = v.symbol AND c.ts = v.ts AND c.venue = v.venue""", "[" + ",".join(filas) + "]")
+
+
 def _evidencia(lib: Libro, minuto: int, inicio: float, apagando: bool, tarde: bool = False) -> str:
     if minuto < int(inicio) // 60 * 60 + 60 or apagando:
         return "collector_outage"

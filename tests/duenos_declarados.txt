@@ -105,3 +105,6 @@ funcion app.scalp_logic._tr_series pasa a app.medidas_precio.rangos_verdaderos  
 funcion app.scalp_logic._closes_1min retirada  # MOT-1: volatility_context lee las velas cerradas con su hora
 funcion app.scalp_logic._profile.center retirada  # MOT-1: el centro de cada cubo se calcula al hacer las filas
 funcion app.datos.data_gap.adjunta_prueba escribe data_gap  # CAB-2 (N1): que contesto la bolsa, en lo archivado con --certifica
+funcion app.datos.data_gap.declara_libro_parado escribe data_gap  # CAB-2 (N6): el libro que se guardo como bueno estando parado
+funcion app.libro.rebaja_parados escribe libro_cobertura  # CAB-2 (N6): sus segundos bajan
+funcion app.libro.devuelve_cobertura escribe libro_cobertura  # CAB-2 (N6): al deshacer

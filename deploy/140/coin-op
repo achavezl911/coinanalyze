@@ -1,7 +1,7 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
 # puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario, repone-oi, repone-oi-historia,
-# repone-spot, repone-sesiones, repone-velas, bordes-cinta, cinta-diaria, log-bot-calla y repara-cierres.
+# repone-spot, repone-sesiones, repone-velas, hueco-libro, bordes-cinta, cinta-diaria, log-bot-calla y repara-cierres.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
@@ -25,6 +25,8 @@
 # mal; no borra ninguna. Un lote es un día o un mes, y --deshace lo devuelve como estaba. --recibe y --sha256, como
 # repone-sesiones, con lo ya leído de esos ficheros; --prueba lee aquí uno y lo compara con el recibido. Con --certifica no pone ninguna:
 # cierra los huecos de velas que la bolsa no tiene, con el fichero que lo dice guardado en la fila, y --deshace los vuelve a abrir.
+# hueco-libro declara el rato en que un libro se guardó como bueno estando parado: lo prueba la hora de su último cambio, que está
+# guardada con cada foto. No toca las fotos, y --deshace lo devuelve.
 # repone-oi solo inserta barras de interés abierto que faltan, y --deshace quita las de su
 # lote que nadie cambió después. repone-oi-historia, lo mismo por lotes de días enteros.
 # repara-cierres solo dice cuentas: ni una cifra, ni una orden, ni un símbolo.
@@ -579,6 +581,31 @@ diario() {
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
     como_coinalyze "$verbo" "${programa[@]}" "${opciones[@]}"
+}
+
+# CAB-2: el hueco de un libro que se guardó como bueno estando parado. La prueba sale de la base (ts_libro), y va en la fila.
+hueco_libro() {
+    local opciones=("$@") carpeta=coinalyze/hueco-libro unidad rc=0
+    if [[ $1 == --deshace ]]; then
+        [[ $2 =~ ^hueco-libro-[0-9]{8}T[0-9]{12}Z$ ]] || rechaza 'nombre de lote inválido'
+        regular "$raiz/var/lib/$carpeta/$2.json.gz" || rechaza "no hay lote $2"
+        shift 2
+    else
+        [[ $# -ge 8 && $1 == --desde && $3 == --hasta && $5 == --venue && $7 == --activo ]] && momento "$2" && momento "$4" &&
+            [[ $(en_hora "$2") < $(en_hora "$4") ]] ||
+            rechaza 'faltan --desde, --hasta (posterior), --venue o --activo, o una fecha u hora es inválida (AAAA-MM-DD o AAAA-MM-DDTHH, UTC)'
+        [[ $6 =~ ^(binance_spot|binance_usdm|bybit_spot|bybit_linear|okx_spot|okx_swap|coinbase_spot|bitget_usdt|deribit_perp)$ ]] || rechaza 'venue desconocido'
+        [[ $8 =~ ^(BTC|ETH|SOL)$ ]] || rechaza 'el activo es BTC, ETH o SOL'
+        shift 8
+    fi
+    [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
+    unidad=coinop-hueco-libro-$(date -u +%Y%m%dT%H%M%S%NZ)
+    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+        -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
+        -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 -p Nice=10 \
+        "$actual/.venv/bin/python" scripts/libro_parado.py "${opciones[@]}" || rc=$?
+    sistema journalctl --no-pager -u "$unidad" || :
+    return "$rc"
 }
 
 # Un programa del release, con el usuario y el entorno del servicio, en una unidad propia; y su diario.
@@ -1607,6 +1634,7 @@ case "$#:${1-}" in
         sync -- "$conf"
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
+    [3-4]:hueco-libro|9:hueco-libro|10:hueco-libro) hueco_libro "${@:2}" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
     [1-3]:log-bot-calla) log_bot "${@:2}" ;;
     [3-5]:repara-diario|[34]:repone-oi|[3-6]:repone-oi-historia) diario "$@" ;;

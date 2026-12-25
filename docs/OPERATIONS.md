@@ -358,6 +358,13 @@ guarda la pregunta, el fichero con su sha256, cuándo se miró y qué contestó,
 acepta un fichero al que le salten los números de orden, y si el fichero trae la vela lo dice y no cierra nada. `--deshace LOTE --escribe`
 las vuelve a abrir. Vale para `1min` y `5min`, con más de nueve días.
 
+**Declarar un libro que se guardó parado** (140). Un libro cuya conexión sigue entregando lo de los otros, y que ya no se mueve, se guardaba
+como bueno hasta CIN1-R. Lo dice la columna `ts_libro` de `libro_minuto` (y de `libro_foto`, mientras dure): es la hora del último cambio que
+se aplicó, y en un libro parado se repite foto tras foto. `coin-op hueco-libro --desde 2026-12-15T00 --hasta 2026-12-15T03 --venue
+coinbase_spot --activo BTC` dice qué tramo declararía y con qué prueba; con `--escribe` abre el hueco (`libro_sin_cobertura`, con la prueba en
+la fila) y baja los segundos de los minutos que aún digan más de los que valen. Lo ya declarado no se repite, y un tramo que se sale de las
+horas pedidas no se escribe. `--deshace LOTE --escribe` lo devuelve como estaba.
+
 **Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
 `deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
 Es el único camino: el fichero vivo lleva el token interno, y ni se edita a mano ni se pasa el token en los argumentos de una
