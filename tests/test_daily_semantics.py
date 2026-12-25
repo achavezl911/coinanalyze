@@ -520,7 +520,7 @@ async def test_daily_date_limit_applies_to_current_projection_only() -> None:
     assert "session_date <= $3" in selected
     assert "cvd_spot_usd IS NOT NULL" in spot_hist
     assert "cvd_diff_usd IS NOT NULL" in diff_hist
-    assert conn.args == ("BTCUSDT_PERP.A", 60, cutoff)
+    assert conn.args == ("BTCUSDT_PERP.A", 60, cutoff, [], [])  # REV-3: y las sesiones calladas por un hueco
     assert result["temporal_semantics"] == "mutable_current_projection"
     assert result["knowledge_time_replay"] is False
     assert result["quick_read"]["available"] is False

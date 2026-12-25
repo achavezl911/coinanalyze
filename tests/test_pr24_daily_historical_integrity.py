@@ -71,7 +71,7 @@ async def test_daily_is_current_mutable_projection_with_optional_date_limit() ->
     result = await comun.daily_data(conn, SYMBOL, 60, cutoff)
     assert conn.query.count("FROM daily_session_agg") == 3
     assert "daily_session_snapshot" not in conn.query
-    assert conn.args == (SYMBOL, 60, cutoff)
+    assert conn.args == (SYMBOL, 60, cutoff, [], [])  # REV-3: y las sesiones calladas por un hueco, aqui ninguna
     assert result["through_session_date"] == cutoff.isoformat()
     assert result["temporal_semantics"] == "mutable_current_projection"
     assert result["knowledge_time_replay"] is False

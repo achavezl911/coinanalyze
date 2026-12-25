@@ -99,10 +99,14 @@ def dentro(sesion: date, minutos: int = 90) -> tuple[datetime, datetime]:
     return inicio, inicio + MINUTO
 
 
+PERCENTILES = ("cvd_spot_percentile", "cvd_diff_percentile")
+
+
 def anulados(limpia: dict, r: dict, sesion: date) -> set[str]:
     """Los campos que cambian en esa fila; todo cambio tiene que ser a null o a 'sin_dato'."""
     a, b = fila(limpia, sesion), fila(r, sesion)
-    cambian = {c for c in a if a[c] != b[c]}
+    # REV-3: el orden de las demas se hace sin la sesion callada, asi que su percentil se mueve sin que nada lo anule
+    cambian = {c for c in a if a[c] != b[c] and not (c in PERCENTILES and b[c] is not None)}
     assert all(b[c] is None or b[c] == "sin_dato" for c in cambian), {c: b[c] for c in cambian}
     return cambian
 
