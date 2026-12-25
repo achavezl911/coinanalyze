@@ -1066,8 +1066,9 @@ Ninguna de estas frases es una avería de la página: es dato que no hay. Lo que
   sobre todo en las columnas del vivo, donde acaba el libro y empieza la capa honda: al recargar se completa.
 - `/libro`, volumen de debajo: rayado, nadie escuchó ese minuto; raya ámbar arriba, se escuchó a medias. El aviso cuenta los dos.
 - `/libro`, «sin escribir aún» en columnas viejas: la página no las vio y las está pidiendo; si la ruta falla insiste a los 15, 30, 60…
-  hasta 300 s. Solo pasa a HUECO cuando la base contesta que no la tiene.
-- `/terminal`, «FALTA DATO en n de 24 horas»: horas de `orderflow_orden_hecha` sin sumar; las cifras son de las otras.
+  hasta 300 s. Solo pasa a HUECO cuando la base contesta que no la tiene. Con el reloj del ordenador adelantado, igual.
+- `/terminal`, «FALTA DATO en n de 24 horas»: horas de `orderflow_orden_hecha` sin sumar; las cifras son de las otras. La hora recién cerrada
+  se suma a los ~11 min: hasta 20 min después dice «aún no está sumada», que no es una falta.
 
 ## Las sesiones que se sumaron con minutos cortos (CAP-6)
 
