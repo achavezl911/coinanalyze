@@ -380,6 +380,7 @@ async def lo_pedido(
     market: str,
     symbol: str,
     corte: datetime | None = None,
+    hasta: datetime | None = None,
 ) -> dict[str, Any]:
     """La EDAD del sobre y la ventana PEDIDA, al lado de la servida (M-03).
 
@@ -392,7 +393,8 @@ async def lo_pedido(
     sin fila, declarados o no; no sale en el sobre. ``starts`` son los comienzos de lo servido y
     ``paso`` el cubo en que se cuentan: el de la vela, o el nativo del feed cuando es el que
     manda (el OI, a cualquier escala: `undeclared_buckets` cuenta cubos de 5 min). ``corte`` es
-    donde el limite de velas corto lo servido: lo de antes no se pidio y no puede faltar.
+    donde el limite de velas corto lo servido: lo de antes no se pidio y no puede faltar. ``hasta`` es
+    donde acaba lo guardado cuando se sabe al minuto: el ultimo cubo de ``starts`` puede estar a medias.
 
     ``barrido`` es el latido de una serie RALA (/api/liquidations: sin fila = cero, pero
     solo donde el latido `ingest:liquidations_history` lo certifica con estado ok). Ahi la
@@ -401,7 +403,7 @@ async def lo_pedido(
     """
     ahora = ahora or datetime.now(UTC)
     certificado = tramo_certificado(barrido)
-    finales = [m for m in (starts[-1] + paso if starts else None, certificado and certificado[1]) if m]
+    finales = [m for m in (hasta or (starts[-1] + paso if starts else None), certificado and certificado[1]) if m]
     # El cubo en curso acaba en el futuro: lo servido llega, como mucho, hasta ahora.
     as_of = min(max(finales), ahora) if finales else None
     bloque: dict[str, Any] = {
@@ -1034,6 +1036,89 @@ def acumula_por_tramos(
     return tramos
 
 
+def _reloj() -> datetime:
+    return datetime.now(UTC)
+
+
+# FIN1-N2 · Lo que cada pata tiene en lo PEDIDO y fuera de lo servido (sus dos lados), por cubos, y su ultimo minuto. Las cotas,
+# por (interval, ts) y con OFFSET 0, como en la consulta de la ruta: solo sirve la clave, y con las dos vivas son unos minutos.
+PATAS_HASTA_AHORA_SQL = """
+WITH lados(a, b) AS (VALUES ($4::timestamptz, $5::timestamptz), ($6::timestamptz, $7::timestamptz))
+SELECT 'fut' AS pata, date_bin($3::interval, ts, '1970-01-01'::timestamptz) AS bucket, NULL::timestamptz AS ultimo
+  FROM lados CROSS JOIN LATERAL (SELECT ts FROM ohlcv WHERE symbol=$1 AND (interval, ts) >= ('1min', a) AND (interval, ts) < ('1min', b) OFFSET 0) m
+ GROUP BY 2
+UNION ALL
+SELECT 'spot', date_bin($3::interval, ts, '1970-01-01'::timestamptz), NULL
+  FROM lados CROSS JOIN LATERAL (SELECT ts FROM spot_trades_agg WHERE symbol=$2 AND exchange='combined' AND venue_count=2
+                                    AND (interval, ts) >= ('1min', a) AND (interval, ts) < ('1min', b) OFFSET 0) m
+ GROUP BY 2
+UNION ALL
+SELECT 'fut', NULL, (SELECT ts FROM ohlcv WHERE symbol=$1 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                      ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1)
+UNION ALL
+SELECT 'spot', NULL, (SELECT ts FROM spot_trades_agg WHERE symbol=$2 AND exchange='combined' AND venue_count=2
+                         AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                       ORDER BY symbol DESC, exchange DESC, interval DESC, ts DESC LIMIT 1)"""
+
+
+async def patas_hasta_ahora(
+    conn: asyncpg.Connection,
+    rows: list[Any],
+    patas: tuple[tuple[str, str, tuple[str, ...], str, str], ...],
+    *,
+    bucket: timedelta,
+    limit: int,
+    ahora: datetime,
+) -> tuple[dict[str, Any], bool]:
+    """El bloque `data_gaps` de /api/cvd/divergence, medido hasta AHORA y pata a pata, y si alguna no llega (FIN1-N2).
+
+    Las filas acaban donde acaba la pata que antes se para: las horas que la otra tiene detras no son una divergencia y se
+    declaran, no se sirven (estan en /api/cvd y /api/cvd/spot). Una pata esta PARADA cuando su ultimo minuto acabo hace mas
+    que el retraso normal de su feed (RETRASO_TOLERADO, que sale como `max_age_seconds`). Lo demas es la cuenta de
+    `declared_series_response`: a la ventana pedida le faltan mas cubos que los de ese retraso.
+    """
+    fin = align_down(ahora, bucket)
+    inicio = fin - limit * bucket
+    servido = (rows[0]["bucket"], rows[-1]["bucket"] + bucket) if rows else (inicio, inicio)
+    lados = (inicio, servido[0], max(inicio, servido[1]), fin + bucket)
+    fuera = await conn.fetch(PATAS_HASTA_AHORA_SQL, patas[0][4], patas[1][4], bucket, *lados)
+    bloques = []
+    incompleta = False
+    for pata, feed, exchanges, market, identidad in patas:
+        starts = {row["bucket"] for row in rows if row[f"{pata}_minutos"]} | {f["bucket"] for f in fuera if f["pata"] == pata and f["bucket"]}
+        ultimo = next((f["ultimo"] for f in fuera if f["pata"] == pata and f["ultimo"]), None)
+        pedido = await lo_pedido(
+            conn, sorted(s.astimezone(UTC) for s in starts), bucket=bucket, paso=bucket, limit=limit, ahora=ahora, barrido=None,
+            certificados=[], feed=feed, exchanges=exchanges, market=market, symbol=identidad,
+            hasta=ultimo.astimezone(UTC) + MINUTO if ultimo else None,
+        )
+        faltan, ventana, edad = pedido.pop("_faltan"), pedido["requested_window"], pedido["age_seconds"]
+        tolerados = cubos_tolerados(feed, bucket)
+        parada = edad is None or edad > RETRASO_TOLERADO[feed]
+        if edad is None:
+            status = GAP_STATUS_NO_DATA
+        elif parada:
+            apuntada = any(datetime.fromisoformat(h["end"]) > datetime.fromisoformat(pedido["as_of"]) for h in ventana["declared"])
+            status = GAP_STATUS_DECLARED if apuntada else GAP_STATUS_UNDECLARED
+        elif ventana["undeclared_buckets"] > tolerados:
+            status = GAP_STATUS_UNDECLARED
+        else:
+            status = GAP_STATUS_DECLARED if faltan > tolerados or ventana["declared"] else GAP_STATUS_CLEAN
+        incompleta = incompleta or parada or faltan > tolerados
+        bloques.append({"leg": pata, "feed": feed, "exchanges": list(exchanges), "market": market, "symbol": identidad, "status": status,
+                        "max_age_seconds": RETRASO_TOLERADO[feed], **pedido})
+    peor = (GAP_STATUS_NO_DATA, GAP_STATUS_UNDECLARED, GAP_STATUS_DECLARED, GAP_STATUS_CLEAN)
+    edades = [b["age_seconds"] for b in bloques]
+    return {
+        "status": min((b["status"] for b in bloques), key=peor.index),
+        # Lo que se compara llega hasta donde llega la pata que va detras.
+        "as_of": None if None in edades else min(b["as_of"] for b in bloques),
+        "age_seconds": None if None in edades else max(edades),
+        "requested_window": {"window_start": inicio.isoformat(), "window_end": fin.isoformat(), "limit": limit},
+        "legs": bloques,
+    }, incompleta
+
+
 @router.get("/api/cvd/divergence")
 async def cvd_divergence(
     request: Request,
@@ -1113,12 +1198,12 @@ async def cvd_divergence(
             bucket // MINUTO,
         )
         huecos: dict[str, list[tuple[datetime, datetime]]] = {"fut": [], "spot": []}
+        patas = (
+            ("fut", "ohlcv_1min", ("binance",), "perpetual", selected),
+            ("spot", "spot_trades", ("binance", "bybit", "combined"), "spot", ws_symbol),
+        )
         if rows:
             ini, fin = rows[0]["bucket"], rows[-1]["bucket"] + bucket
-            patas = (
-                ("fut", "ohlcv_1min", ("binance",), "perpetual", selected),
-                ("spot", "spot_trades", ("binance", "bybit", "combined"), "spot", ws_symbol),
-            )
             # Una pregunta para las dos patas; las ventanas, solo de la que tenga algun hueco.
             con_hueco = await blocking_requirement_keys(
                 conn,
@@ -1137,6 +1222,8 @@ async def cvd_divergence(
                         (datetime.fromisoformat(h["start"]), datetime.fromisoformat(h["end"])) for h in declarados
                     ]
         result, tramos = divergencia_por_tramos(records(rows), bucket, huecos)
+        # FIN1-N2 · con una pata parada las dos curvas acaban ahi, y la ventana servida, que va de fila a fila, salia entera.
+        data_gaps, incompleta = await patas_hasta_ahora(conn, rows, patas, bucket=bucket, limit=limit, ahora=_reloj())
         # K43 · esta ruta servia un ARRAY PELADO: no tenia donde declarar su ventana, que es
         # justo lo que la familia SERIE promete. Ahora va en sobre. La cobertura lleva las DOS
         # patas por separado porque la serie es un JOIN de futuros y contado: un minuto falta
@@ -1163,7 +1250,7 @@ async def cvd_divergence(
             # cortar la suma de 48 h por siete segundos es otra decision (CAP7-N3).
             segundos = bucket.total_seconds()
             cortos = any(row["spot_sordos"] and not cobertura_suficiente(segundos - row["spot_sordos"], segundos) for row in rows)
-            if cortos or any(tramo["missing_minutes"] for tramo in tramos):
+            if incompleta or cortos or any(tramo["missing_minutes"] for tramo in tramos):
                 cobertura["complete"] = False
     return {
         "symbol": selected,
@@ -1171,6 +1258,7 @@ async def cvd_divergence(
         "rows": result,
         "tramos": tramos,
         "coverage": {"served_window": cobertura, "status": None if result else "no_data"},
+        "data_gaps": data_gaps,
     }
 
 
