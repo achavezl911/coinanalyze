@@ -1,6 +1,7 @@
 """T30a (fase 2, PR 9) · GET /api/derivados/vivo?symbol=BTC: el ultimo valor guardado de cada venue (derivados_vivo,
-app/derivados.py) con su edad y su estado: ok | viejo (edad > VIEJO_S) | sin_dato (ninguna fila). La edad va desde que
-el colector RECIBIO ese valor (su reloj y el de la base son el mismo, el de 140). no-store: el middleware de app/api.py
+app/derivados.py) con su edad y su estado: ok | viejo (edad > VIEJO_S) | sin_dato (ninguna fila). La edad va desde la
+ultima vez que el colector RECIBIO ese valor (`recibido`; su reloj y el de la base son el mismo, el de 140), aunque lleve rato sin
+cambiar: `ts` es de cuando cambio (REV-3). no-store: el middleware de app/api.py
 lo pone en todo /api/. La difusion en vivo (/api/stream) es el PR 15."""
 
 from datetime import datetime
