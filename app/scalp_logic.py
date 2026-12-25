@@ -73,6 +73,7 @@ from app.oi_monedas import (
     precio_de_barra_sql,
 )
 from app.presion import presion_viva
+from app.razones_flujo import CON_CIFRA, LISTA
 from app.sesiones_plaza import de_hoy as sesiones_de_hoy
 from app.setups import (
     DIRECTIONS,
@@ -2929,7 +2930,7 @@ async def cvd_matrix(
             "futures_realtime_retention_hours": get_settings().SCALP_TRADE_RETENTION_HOURS,
             "futures_agg_retention_hours": get_settings().SCALP_MINUTE_RETENTION_HOURS,
             "freshness_rule": "end_gap<=90s fresh, <=180 degraded, >180 stale",
-            "null_reasons": "no_rows, span_incomplete, agg_minutes_missing, agg_minutes_short o agg_coverage_unknown -a la ventana le faltan segundos cubiertos-, partial_coverage, insufficient_retention, missing_recent_bucket, data_gap, internal_gap -faltan filas de 5 s y nada prueba que callaran- o silence_unconfirmed -callada al final y sin una operacion detras que lo pruebe-; con cifra y agg_minutes_short le faltan segundos, como mucho el 2 %; null != flujo balanceado",
+            "null_reasons": f"{LISTA}; {CON_CIFRA}; null != flujo balanceado",
             "as_of_semantics": "cutoff de tiempo de evento compartido; no implica un snapshot MVCC entre statements",
         },
     }
