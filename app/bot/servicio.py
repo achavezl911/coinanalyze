@@ -770,10 +770,10 @@ class Bot(al_dia.AlDia):
         # BOT-SEGURIDAD B2: cada activo con SU «hasta» (antes, el del mas atrasado para los tres)
         hasta = {a: (max(f) + 1 if f else dias[0] - cen.CALIENTA) for a, f in filas.items()}
         hhmm = lambda m: datetime.fromtimestamp(m * 60, UTC).strftime("%H:%MZ")  # noqa: E731
-        peor = min(hasta.values())
-        self.estado["datos"] = {"ultima_vela": hhmm(peor - 1), "retraso_min": ahora - peor,
-                                "activos": {a: {"ultima_vela": hhmm(h - 1), "retraso_min": ahora - h} for a, h in hasta.items()}}
-        await self.vigila_retraso(hasta, ahora)
+        # (BOT-1) sin velas en lo que se mira no se sabe la hora de la ultima: None, y el retraso es «mas de»
+        activos = {a: {"ultima_vela": hhmm(h - 1) if filas[a] else None, "retraso_min": ahora - h} for a, h in hasta.items()}
+        self.estado["datos"] = activos[min(hasta, key=hasta.get)] | {"activos": activos}
+        await self.vigila_retraso(hasta, ahora, [a for a in hasta if not filas[a]])
         for dia in dias:
             for r in cen.rafagas_del_dia(filas, dia, hasta):
                 await self.rafaga(r, ahora, filas)
@@ -781,7 +781,7 @@ class Bot(al_dia.AlDia):
         if all(filas.values()):
             self.bien("velas")
 
-    async def vigila_retraso(self, hasta: dict, ahora: int):
+    async def vigila_retraso(self, hasta: dict, ahora: int, sin_velas=()):
         """(B2) Un aviso UNICO por activo cuando el retraso de sus velas pasa de RETRASO_AVISO min: su clave es el activo y
         la ultima vela que tenia al pasarse; no se repite hasta que vuelva a ir al dia. Solo cuenta como dado si se entrega."""
         for a, h in hasta.items():
@@ -791,11 +791,12 @@ class Bot(al_dia.AlDia):
             clave = self.vigia_retraso.setdefault(a, f"retraso:{a}:{h - 1}")
             if clave in self.avisados_vigia:
                 continue
-            txt = (f"{a[:-4]}: velas de 1 min con {ahora - h} min de retraso (la ultima, "
-                   f"{datetime.fromtimestamp((h - 1) * 60, UTC).strftime('%H:%MZ')}): sin ellas no veo sus rafagas")
+            cuanto = f"mas de {ahora - h} min de retraso" if a in sin_velas else (
+                f"{ahora - h} min de retraso (la ultima, {datetime.fromtimestamp((h - 1) * 60, UTC).strftime('%H:%MZ')})")
+            txt = f"{a[:-4]}: velas de 1 min con {cuanto}: sin ellas no veo sus rafagas"
             if await self.manda(txt):
                 self.avisados_vigia.add(clave)
-                await self.evento("vigia", a, h - 1, True, detalle={"clave": clave, "texto": txt, "retraso_min": ahora - h})
+                await self.evento("vigia", a, None if a in sin_velas else h - 1, True, detalle={"clave": clave, "texto": txt, "retraso_min": ahora - h})
 
     async def rafaga(self, r: dict, ahora: int, filas: dict):
         a, m, u = r["activo"], r["minuto"], cen.UMBRALES
@@ -1502,10 +1503,10 @@ class Bot(al_dia.AlDia):
         mal = s.get("fuentes_mal") or {}  # (VIG-1) la que falla: desde cuando, y no la edad de su latido
         fuentes = ", ".join(f"{k} {mal.get(k) or edad(x)}" for k, x in f.items()) if isinstance(f, dict) else f
         datos = s["datos"]
-        velas = f"velas 1 min: la ultima {datos['ultima_vela']} ({datos['retraso_min']} min de retraso)" if isinstance(datos, dict) else f"velas 1 min: {datos}"
+        velas = f"velas 1 min: {al_dia.ultima_vela(datos, 'la ultima ', ' de retraso')}" if isinstance(datos, dict) else f"velas 1 min: {datos}"
         atras = {a[:-4]: x for a, x in (datos.get("activos") or {}).items() if x["retraso_min"] > RETRASO_AVISO} if isinstance(datos, dict) else {}
         if atras:  # (B2) cada activo atrasado, con su ultima vela
-            velas += " · ATRASADAS: " + ", ".join(f"{a} {x['ultima_vela']} ({x['retraso_min']} min)" for a, x in atras.items())
+            velas += " · ATRASADAS: " + ", ".join(f"{a} {al_dia.ultima_vela(x)}" for a, x in atras.items())
         dias = b.get("dias_clave")
         caduca = f"la clave caduca en {dias} dias ({b['expira']})" if dias is not None and b.get("expira") else "caducidad de la clave: sin dato"
         bybit = (f"clave sin verificar desde {b['sin_verificar']} · {caduca}" if b["activo"] and b.get("sin_verificar") else
