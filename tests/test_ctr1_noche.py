@@ -22,16 +22,21 @@ K70 = "K70-metricas-mudas.sh"
 K80 = "K80-la-matriz-cambia-de-universo.sh"
 PRODSQL = SQL_DE_VERDAD.replace('-c "$1"\n', """-c "$(printf '%s' "$1" | sed "s/nspname='public'/nspname=current_schema()/")"\n""")
 PROD = "#!/bin/sh\nexit 1\n"
-HACE = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(days=5)
+HACE = datetime(2026, 1, 1, tzinfo=UTC)  # lo pone al dia _instante_de_la_prueba, al empezar cada una
 
 
-async def _marca(con, k: int, fuente: str = "app.orderflow", feed: str = "orderflow", meta: str = "{}", detectada: datetime = HACE) -> int:
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba(monkeypatch):
+    monkeypatch.setitem(globals(), "HACE", datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(days=5))
+
+
+async def _marca(con, k: int, fuente: str = "app.orderflow", feed: str = "orderflow", meta: str = "{}", detectada: datetime | None = None) -> int:
     ini = HACE + timedelta(minutes=k)
     return await con.fetchval(
         "INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,detected_at,evidence_type,detection_reason,"
         "detection_source,status,resolved_at,resolution_reason,recovery_metadata) VALUES ($1,'event_stream','bybit','perpetual','BTC','event',"
         "$2,$3,$4,'source_failure','prueba',$5,'unrecoverable',now(),'prueba',$6::jsonb) RETURNING id",
-        feed, ini, ini + timedelta(seconds=30), detectada, fuente, meta)
+        feed, ini, ini + timedelta(seconds=30), detectada or HACE, fuente, meta)
 
 
 async def _censo(tmp_path, dsn: str) -> tuple[int, str]:
