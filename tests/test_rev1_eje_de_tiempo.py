@@ -592,18 +592,18 @@ async def test_el_precio_de_15_minutos_de_las_barreras_no_sale_de_una_vela():
         await vela(c, ahora - MIN, base)
         movio = (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"]
         assert movio is None
-        await vela(c, ahora - 14 * MIN, base / 1.01)
+        await vela(c, ahora - 13 * MIN, base / 1.01)  # a 14, si el minuto cambia por medio, ya son mas de 15
         assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(1.0)
 
 
-@pytest.mark.parametrize(("hace", "movio"), [(6, None), (3, 1.0)], ids=["parado_hace_6_min", "control_hace_3"])
+@pytest.mark.parametrize(("hace", "movio"), [(6, None), (2, 1.0)], ids=["parado_hace_6_min", "control_hace_2"])
 async def test_el_precio_de_15_minutos_de_las_barreras_acaba_ahora(hace, movio):
     """De la auditoria: con el precio parado, el cambio de «los ultimos 15 minutos» acababa donde se paro."""
     async with mercado("ohlcv", "spot_trades_agg", "futures_trades_agg", "orderbook_snapshot", "daily_session_agg") as c:
         ahora = await c.fetchval("SELECT date_trunc('minute',now())")
         for i in range(130):
             await vela(c, ahora.replace(hour=0, minute=0) - (i + 1) * DIA, 80000.0 + 100 * (i % 5), 100, "daily")
-        await vela(c, ahora - 14 * MIN, 80000.0)
+        await vela(c, ahora - 13 * MIN, 80000.0)
         await vela(c, ahora - hace * MIN, 80800.0)
         assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(movio)
 
