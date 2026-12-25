@@ -533,7 +533,7 @@ def sobre(i):
     # todas las observaciones, siempre.
     while len(_sobres) <= i:
         d = cuerpo("/api/ai/context")
-        _sobres.append(d if isinstance(d, dict) else {})
+        _sobres.append(d if isinstance(d, dict) else None if d is False else {})
     return _sobres[i]
 
 # La segunda forma legitima de declarar la ventana, y va DECLARADA por ruta y no deducida:
@@ -600,6 +600,8 @@ def cubre(r):
     if r not in parejas:
         return "sin pareja declarada"
     d = cuerpo(r)
+    if d is False:
+        return None  # no se pudo preguntar: ya esta en no_juzgadas, y ni cumple ni incumple
     if d is None:
         return "sin json"
     fallos = []
@@ -615,6 +617,9 @@ def cubre(r):
                         - nombres(foto[clave], set()))
         for i in (1, 2):
             if not faltan:
+                break
+            if sobre(i) is None:  # la observacion que lo decidiria no contesto: ni absuelve ni acusa
+                faltan = []
                 break
             faltan = [n for n in faltan
                       if n not in nombres(sobre(i).get(clave), set())]
@@ -699,8 +704,9 @@ else:
     cola += (" · informativo, no criterio: 0 de %d sin pedir: el log vio pasar las %d en su "
              "ventana%s" % (len(pintadas), len(pintadas), marca))
 # LAS QUE NO SE PUDIERON PREGUNTAR SE NOMBRAN, y no se cuentan como cumplidoras ni como
-# incumplidoras. Un censo con huecos declarados vale; uno que los tapa, no. Si NINGUNA se pudo
-# preguntar, esto no es un veredicto: es NO MEDIDO.
+# incumplidoras. Con UNA sola sin contestar, y sin nada rojo, esto es NO MEDIDO con sus nombres (CTL1 F5): el porton pedia que no
+# contestara ninguna de `pintadas`, y ahi van tambien las EXENTA, que no se preguntan nunca: no se cumplia jamas.
+no_juzgadas = list(dict.fromkeys(no_juzgadas))
 if no_juzgadas:
     cola += " · %d NO JUZGADAS -no se pudo preguntar-: %s" % (
         len(no_juzgadas), " ".join(no_juzgadas))
@@ -708,14 +714,14 @@ if sin_familia:
     print("%d de las %d rutas que el panel viejo (static/index.html) puede pedir no tienen familia asignada: %s%s"
           % (len(sin_familia), len(pintadas), " ".join(sin_familia), cola))
     raise SystemExit(1)
-if len(no_juzgadas) >= len(pintadas):
-    print("NO MEDIDO: no se pudo preguntar a ninguna de las %d rutas que el panel viejo (static/index.html) pide%s"
-          % (len(pintadas), cola))
-    raise SystemExit(2)
 if incumplen:
     print("%d de %d rutas que el panel viejo (static/index.html) puede pedir no cumplen lo que su familia promete: %s%s"
           % (len(incumplen), len(pintadas), " ".join(incumplen), cola))
     raise SystemExit(1)
+if no_juzgadas:
+    print("NO MEDIDO: %d peticion(es) sin contestar de las %d rutas que el panel viejo (static/index.html) puede pedir; las demas cumplen%s"
+          % (len(no_juzgadas), len(pintadas), cola))
+    raise SystemExit(2)
 # LAS DOS FORMAS DE CUMPLIR VAN EN LA MISMA LINEA (A34): una en el verde y otra escondida no
 # es medir en las dos direcciones. Y las series se cuentan MEDIDAS, no asignadas.
 print(("las %d rutas que el panel viejo (static/index.html) puede pedir estan cubiertas: %d en la foto con sus nombres "
