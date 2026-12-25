@@ -1648,7 +1648,9 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     r("alcance_systemd", lambda: diario_desde(a, "alcance_systemd", *UNIDADES))
     unidades = del_diario("diario_systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1", f"--since=@{a - VUELTA_S}",
                           "-n", str(SYSTEMD_LINEAS), necesita=a - ORDEN_S)
-    sabe = max(unidades[0][0], canal.pierde) if unidades else None
+    # AUD-CAB2: lo de antes del fichero perdido no vale solo: un «Started» suyo diria que corria la que pararon en lo que falta.
+    unidades = [x for x in unidades if x[0] >= canal.pierde] if unidades else unidades
+    sabe = max(unidades[0][0], canal.pierde) if unidades else canal.pierde or None
 
     def cabe_systemd() -> None:
         """Con todas las lineas que se piden, puede haber mas viejas: lo leido empieza en la primera."""

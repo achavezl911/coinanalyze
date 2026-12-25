@@ -136,3 +136,16 @@ def test_si_journald_no_vuelve_queda_como_estaba(j, habia):
 def test_el_despliegue_no_lo_pone_y_el_fichero_dice_lo_pedido():
     assert "journald" not in (DEPLOY / "unidades.txt").read_text(encoding="utf-8")
     assert {"SystemMaxUse=3G", "MaxRetentionSec=60day"} < set(NUEVO.decode().splitlines()) and isinstance(DEPLOY, Path)
+
+
+def test_la_que_pararon_en_el_fichero_perdido_no_sale_corriendo(corre, banco):  # noqa: F811
+    """AUD-CAB2: arranco hace 30 dias, la pararon hace 7 y no volvio hasta que la maquina se apago y arranco, ya despues de la ventana. Con el
+    fichero de su parada perdido, su «Started» de antes no prueba nada."""
+    todas = [x for u in p72.UNIDADES for x in _sube(A - 30 * DIA, u)] + _vuelve_la_maquina(B + 30) + [
+        (B + 31 + i, linea(B + 31 + i, S, f"Started {u}.service - x.")) for i, u in enumerate(p72.UNIDADES)]
+    banco.unidades = sorted(todas + ciclo(A - 7 * DIA, "coinalyze-libro")[:3])
+    assert v(corre()[1])[4] == "no"
+    banco.unidades = sorted(todas)
+    assert v(corre()[1])[4] == "si"                                         # control: sin esa parada, corria
+    banco.cambia["unidades"] = lambda t: t + _apartado(A - 5 * DIA) + "\n"
+    assert v(corre()[1])[4] == "no se puede contestar"
