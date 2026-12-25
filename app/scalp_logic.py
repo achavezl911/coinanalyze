@@ -4650,10 +4650,10 @@ def hypothesis_evidence(
                 detail,
                 "perfil",
             )
-        elif _BIAS_DIRECTION.get(bias) == direction_sign:
-            add("a_favor", f"Capa {name}", detail, "perfil")
+        elif bias not in _BIAS_DIRECTION:  # neutral: medida y sin lado, ni a favor ni en contra de nadie (TAB-1, F5)
+            add("neutral", f"Capa {name}", detail, "perfil")
         else:
-            add("en_contra", f"Capa {name}", detail, "perfil")
+            add("a_favor" if _BIAS_DIRECTION[bias] == direction_sign else "en_contra", f"Capa {name}", detail, "perfil")
 
     absorption = str(scalp.get("absorption") or "")
     lado = _ABSORPTION_DIRECTION.get(absorption)
