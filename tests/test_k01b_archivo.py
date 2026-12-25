@@ -25,6 +25,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from cluster_propio import SUPER, cluster  # noqa: F401 -- la fixture
 
 REPO = Path(__file__).resolve().parents[1]
 CHECK = REPO / "harness" / "checks" / "K01b-respaldo-cifrado.sh"
@@ -49,8 +50,23 @@ def _es_superusuario() -> bool:
     return r.returncode == 0 and r.stdout.strip() == "t"
 
 
-necesita_pg = pytest.mark.skipif(not _es_superusuario(),
-                                 reason="restaurar pide root y un psql superusuario (143 como root; no la CI)")
+@pytest.fixture(scope="module")
+def servidor(request):
+    """Un Postgres en el que se es superusuario: el de la maquina si se corre como root (143), y si no uno propio y desechable (CTL1:
+    antes estas seis se saltaban en la CI, y nadie las corria en 143)."""
+    if _es_superusuario():
+        yield
+        return
+    c = request.getfixturevalue("cluster")
+    with pytest.MonkeyPatch.context() as mp:
+        for k in [k for k in os.environ if k.startswith("PG")]:
+            mp.delenv(k)
+        mp.setenv("PGHOST", str(c.carpeta))
+        mp.setenv("PGUSER", SUPER)
+        yield
+
+
+necesita_pg = pytest.mark.usefixtures("servidor")
 
 
 def _base_existe(nombre: str) -> bool:
@@ -175,7 +191,8 @@ class Pg:
         Path(f"{self.enc}.sha256").write_text(f"{h}  {self.enc.name}\n")
 
     def tablespace(self) -> None:
-        shutil.chown(self.bn.ts, "postgres", "postgres")
+        if os.geteuid() == 0:  # el Postgres propio corre con el usuario de las pruebas
+            shutil.chown(self.bn.ts, "postgres", "postgres")
         self.bn.ts.chmod(0o700)
         r = _psql(f"CREATE TABLESPACE {self.tsname} LOCATION '{self.bn.ts}'")
         assert r.returncode == 0, r.stderr
@@ -187,7 +204,7 @@ class Pg:
 
 
 @pytest.fixture
-def pg(banco):
+def pg(servidor, banco):
     p = Pg(banco, filas_grande=2000)
     p.tablespace()
     yield p

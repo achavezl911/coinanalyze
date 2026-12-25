@@ -31,18 +31,9 @@ import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import pytest
-
 RAIZ = Path(__file__).resolve().parents[1]
 CHECK = RAIZ / "harness" / "checks" / "K52b-la-ruta-no-falla-abierta.sh"
-# El check hace `. /srv/coinanalyze/harness/env` con ruta fija. Donde no exista -CI- no se puede
-# ejecutar, y se dice en vez de fingir que paso.
-ENV_ARNES = Path("/srv/coinanalyze/harness/env")
-
-pytestmark = pytest.mark.skipif(
-    not ENV_ARNES.exists(),
-    reason="K52b carga /srv/coinanalyze/harness/env con ruta fija; aqui no esta (corre en 143)",
-)
+ARNES = "/srv/coinanalyze/harness"  # ruta fija del check: se corre una copia con un arnes vacio (CTL1; antes, en la CI, se saltaban)
 
 ANCHO = timedelta(minutes=15)
 
@@ -86,8 +77,15 @@ def _monta(tmp_path: Path, missing, *, minutos_atras: int = 8) -> tuple[Path, Pa
 
 
 def _correr(cuerpo: Path, journal: Path) -> subprocess.CompletedProcess:
+    arnes = cuerpo.parent / "harness"
+    arnes.mkdir(exist_ok=True)
+    (arnes / "env").write_text("", encoding="utf-8")
+    texto = CHECK.read_text(encoding="utf-8")
+    assert ARNES in texto
+    copia = cuerpo.parent / CHECK.name
+    copia.write_text(texto.replace(ARNES, str(arnes)), encoding="utf-8")
     return subprocess.run(
-        ["bash", str(CHECK)],
+        ["bash", str(copia)],
         env={**os.environ, "K52B_CUERPO": str(cuerpo), "K52B_JOURNAL": str(journal)},
         capture_output=True, text=True, check=False,
     )
