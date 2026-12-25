@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_impact_endpoint` · `app/rutas/contexto.py:117` (cuerpo hasta la 121) · decorador en la linea 116.
+Handler `market_impact_endpoint` · `app/rutas/contexto.py:116` (cuerpo hasta la 120) · decorador en la linea 115.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `market_impact_endpoint` · `app/rutas/contexto.py:117` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5417 |
-| `definition` | literal en app/scalp_logic.py:5419 |
-| `limitations` | literal en app/scalp_logic.py:5421 |
-| `metric` | literal en app/scalp_logic.py:5418 |
-| `symbol` | literal en app/scalp_logic.py:5416 |
-| `windows` | literal en app/scalp_logic.py:5420 |
+| `as_of` | literal en app/scalp_logic.py:5424 |
+| `definition` | literal en app/scalp_logic.py:5426 |
+| `limitations` | literal en app/scalp_logic.py:5428 |
+| `metric` | literal en app/scalp_logic.py:5425 |
+| `symbol` | literal en app/scalp_logic.py:5423 |
+| `windows` | literal en app/scalp_logic.py:5427 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -58,17 +58,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5390`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5397`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
 - `app.impacto.ventana` — `app/impacto.py:49`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
 - `app.metrics.optional_finite` — `app/metrics.py:104`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2367`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:185`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:209`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2373`
 
 </details>
 
@@ -136,9 +136,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |

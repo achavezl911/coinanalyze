@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `oi_context_endpoint` · `app/rutas/contexto.py:321` (cuerpo hasta la 324) · decorador en la linea 320.
+Handler `oi_context_endpoint` · `app/rutas/contexto.py:320` (cuerpo hasta la 323) · decorador en la linea 319.
 
 ## Parametros de entrada
 
@@ -19,23 +19,23 @@ Handler `oi_context_endpoint` · `app/rutas/contexto.py:321` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:3101 |
-| `by_venue` | literal en app/scalp_logic.py:3113 |
-| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3114 |
-| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3115 |
-| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3118 |
-| `by_venue.note` | literal en app/scalp_logic.py:3119 |
-| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3117 |
-| `coverage` | literal en app/scalp_logic.py:3110 |
-| `freshness` | literal en app/scalp_logic.py:3108 |
-| `oi_latest_ts` | literal en app/scalp_logic.py:3106 |
-| `oi_total_usd` | literal en app/scalp_logic.py:3102 |
-| `percentile_1y` | literal en app/scalp_logic.py:3111 |
-| `price_latest_ts` | literal en app/scalp_logic.py:3107 |
-| `quadrant_note` | literal en app/scalp_logic.py:3123 |
-| `symbol` | literal en app/scalp_logic.py:3100 |
-| `windows` | literal en app/scalp_logic.py:3109 |
-| `zscore_1y` | literal en app/scalp_logic.py:3112 |
+| `available` | literal en app/scalp_logic.py:3104 |
+| `by_venue` | literal en app/scalp_logic.py:3116 |
+| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3117 |
+| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3118 |
+| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3121 |
+| `by_venue.note` | literal en app/scalp_logic.py:3122 |
+| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3120 |
+| `coverage` | literal en app/scalp_logic.py:3113 |
+| `freshness` | literal en app/scalp_logic.py:3111 |
+| `oi_latest_ts` | literal en app/scalp_logic.py:3109 |
+| `oi_total_usd` | literal en app/scalp_logic.py:3105 |
+| `percentile_1y` | literal en app/scalp_logic.py:3114 |
+| `price_latest_ts` | literal en app/scalp_logic.py:3110 |
+| `quadrant_note` | literal en app/scalp_logic.py:3126 |
+| `symbol` | literal en app/scalp_logic.py:3103 |
+| `windows` | literal en app/scalp_logic.py:3112 |
+| `zscore_1y` | literal en app/scalp_logic.py:3115 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -77,7 +77,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.oi_context` — `app/scalp_logic.py:2992`
+- `app.scalp_logic.oi_context` — `app/scalp_logic.py:2995`
 
 <details><summary>Alcanzables de forma indirecta (15)</summary>
 
@@ -92,10 +92,10 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:2961`
-- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:2973`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1840`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:2964`
+- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:2976`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1843`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 
 </details>
 

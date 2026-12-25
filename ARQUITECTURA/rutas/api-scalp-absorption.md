@@ -49,7 +49,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5195`
+- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5202`
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
@@ -65,12 +65,12 @@ Llamadas directas del handler:
 - `app.flujo_ventana.suma` — `app/flujo_ventana.py:420`
 - `app.flujo_ventana.totales` — `app/flujo_ventana.py:271`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2367`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:185`
 - `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:228`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:209`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2373`
 
 </details>
 

@@ -30,7 +30,7 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 | `reason` | literal en app/interpretation.py:585 |
 | `sessions` | literal en app/interpretation.py:584 |
 | `source` | literal en app/interpretation.py:689 |
-| `symbol` | literal en app/scalp_logic.py:1735 |
+| `symbol` | literal en app/scalp_logic.py:1738 |
 | `warning` | literal en app/interpretation.py:690 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -58,7 +58,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1719`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1722`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
@@ -133,9 +133,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._session_days` | 6 | **0** | 3 ↑ | **6** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_absent` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |

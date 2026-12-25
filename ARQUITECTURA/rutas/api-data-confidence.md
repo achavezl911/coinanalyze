@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/rutas/contexto.py:367` (cuerpo hasta la 371) · decorador en la linea 366.
+Handler `data_confidence` · `app/rutas/contexto.py:366` (cuerpo hasta la 370) · decorador en la linea 365.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `data_confidence` · `app/rutas/contexto.py:367` (cuerpo hasta la 371) �
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/rutas/contexto.py:371 |
-| `rows.collectors_stale` | asignado en app/ai_context.py:646 |
-| `rows.flow_8h_complete` | asignado en app/ai_context.py:623 |
-| `rows.quality_score` | asignado en app/ai_context.py:658 |
-| `rows.quality_score_basis` | asignado en app/ai_context.py:659 |
-| `rows.status` | asignado en app/ai_context.py:649 |
+| `rows` | literal en app/rutas/contexto.py:370 |
+| `rows.collectors_stale` | asignado en app/ai_context.py:645 |
+| `rows.flow_8h_complete` | asignado en app/ai_context.py:622 |
+| `rows.quality_score` | asignado en app/ai_context.py:657 |
+| `rows.quality_score_basis` | asignado en app/ai_context.py:658 |
+| `rows.status` | asignado en app/ai_context.py:648 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -62,17 +62,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:580`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:579`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.ai_context.quality_score` — `app/ai_context.py:666`
+- `app.ai_context.quality_score` — `app/ai_context.py:665`
 - `app.db._ingest_required_max_ages` — `app/db.py:47`
 - `app.db.ai_context_required_max_ages` — `app/db.py:63`
 - `app.db.estado_de_latido` — `app/db.py:171`
 - `app.db.required_heartbeat_failures` — `app/db.py:186`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 
 </details>
 

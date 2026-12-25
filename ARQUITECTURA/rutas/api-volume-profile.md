@@ -15,27 +15,32 @@ Handler `volume_profile_endpoint` · `app/rutas/estructura.py:219` (cuerpo hasta
 
 ## Campos que publica
 
-17 campos derivados. La procedencia dice de donde sale cada uno.
+18 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3599 |
-| `available` | literal en app/scalp_logic.py:3600 |
-| `note` | literal en app/scalp_logic.py:3610 |
-| `session` | literal en app/scalp_logic.py:3601 |
+| `as_of` | literal en app/scalp_logic.py:3601 |
+| `available` | literal en app/scalp_logic.py:3602 |
+| `note` | literal en app/scalp_logic.py:3614 |
+| `session` | literal en app/scalp_logic.py:3604 |
 | `session.hvn` | literal en app/medidas_precio.py:179 |
 | `session.lvn` | literal en app/medidas_precio.py:180 |
 | `session.poc` | literal en app/medidas_precio.py:176 |
 | `session.vah` | literal en app/medidas_precio.py:177 |
 | `session.val` | literal en app/medidas_precio.py:178 |
-| `symbol` | literal en app/scalp_logic.py:3598 |
-| `vwap` | literal en app/scalp_logic.py:3602 |
-| `vwap.bands` | literal en app/scalp_logic.py:3605 |
-| `vwap.distinct_from` | literal en app/scalp_logic.py:3608 |
-| `vwap.market` | literal en app/scalp_logic.py:3606 |
-| `vwap.session_convention` | literal en app/scalp_logic.py:3607 |
-| `vwap.utc_day` | literal en app/scalp_logic.py:3603 |
-| `vwap.weekly` | literal en app/scalp_logic.py:3604 |
+| `symbol` | literal en app/scalp_logic.py:3600 |
+| `vwap` | literal en app/scalp_logic.py:3605 |
+| `vwap.bands` | literal en app/scalp_logic.py:3609 |
+| `vwap.distinct_from` | literal en app/scalp_logic.py:3612 |
+| `vwap.market` | literal en app/scalp_logic.py:3610 |
+| `vwap.session_convention` | literal en app/scalp_logic.py:3611 |
+| `vwap.utc_day` | literal en app/scalp_logic.py:3606 |
+| `vwap.weekly` | literal en app/scalp_logic.py:3607 |
+| `vwap.weekly_coverage` | literal en app/scalp_logic.py:3608 |
+
+**Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
+
+- el objeto se expande con **dia, que no se resuelve en el arbol: sus campos no se pueden derivar
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -56,21 +61,26 @@ LEE:
 
 ## Funciones que la componen
 
-7 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3554`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3558`
 
-<details><summary>Alcanzables de forma indirecta (5)</summary>
+<details><summary>Alcanzables de forma indirecta (10)</summary>
 
+- `app.llegada.minutos` — `app/llegada.py:46`
+- `app.llegada.tope_minutos` — `app/llegada.py:41`
+- `app.llegada.ultima_escrita` — `app/llegada.py:24`
 - `app.medidas_precio.perfil` — `app/medidas_precio.py:158`
 - `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
+- `app.metrics.optional_finite` — `app/metrics.py:104`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2367`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2373`
 
 </details>
 
@@ -135,8 +145,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.cobertura_suficiente` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.llegada.minutos` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-llegada.md) |
+| `app.llegada.tope_minutos` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-llegada.md) |
+| `app.llegada.ultima_escrita` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-llegada.md) |
 | `app.medidas_precio.value_area` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.medidas_precio.perfil` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.scalp_logic.volume_profile` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-scalp_logic.md) |

@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-50 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+55 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
@@ -11,7 +11,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_acaban_antes`](#-acaban-antes) | 752 | 3 | **0** | 37 ↑ | **3** |
 | [`_anio_ny`](#-anio-ny) | 327 | 0 | **0** | 37 ↑ | **0** |
 | [`_calendario_hasta`](#-calendario-hasta) | 741 | 3 | **0** | 37 ↑ | **3** |
-| [`_get`](#-get) | 1225 | 0 | **0** | 37 ↑ | **0** |
+| [`_get`](#-get) | 1272 | 0 | **0** | 37 ↑ | **0** |
 | [`_pagina_bls`](#-pagina-bls) | 269 | 0 | **0** | 37 ↑ | **0** |
 | [`_recuerda`](#-recuerda) | 734 | 0 | **0** | 37 ↑ | **0** |
 | [`_sin_decir`](#-sin-decir) | 725 | 0 | **0** | 37 ↑ | **0** |
@@ -28,7 +28,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`parse_stablecoin_history`](#parse-stablecoin-history) | 120 | 0 | **0** | 37 ↑ | **0** |
 | [`pasadas_sin_fuente`](#pasadas-sin-fuente) | 655 | 0 | **0** | 37 ↑ | **0** |
 | [`pasados_enteros_fomc`](#pasados-enteros-fomc) | 592 | 0 | **0** | 37 ↑ | **0** |
-| [`refresh_external_macro`](#refresh-external-macro) | 1231 | 0 | **3** | 37 ↑ | **3** |
+| [`refresh_external_macro`](#refresh-external-macro) | 1278 | 0 | **3** | 37 ↑ | **3** |
 | [`retira_fomc`](#retira-fomc) | 612 | 0 | **0** | 37 ↑ | **0** |
 | [`une_bls`](#une-bls) | 409 | 0 | **0** | 37 ↑ | **0** |
 | [`_a_otra_hora`](#-a-otra-hora) | 631 | 0 | **0** | 3 ↑ | **0** |
@@ -36,28 +36,33 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_avisa_retiradas`](#-avisa-retiradas) | 347 | 0 | **0** | 3 ↑ | **0** |
 | [`_bloques_ics`](#-bloques-ics) | 188 | 0 | **0** | 3 ↑ | **0** |
 | [`_btc_return_5d`](#-btc-return-5d) | 785 | 3 | **0** | 0 | **3** |
-| [`_direction`](#-direction) | 844 | 3 | **0** | 0 | **3** |
+| [`_direction`](#-direction) | 881 | 3 | **0** | 0 | **3** |
 | [`_en_su_sitio`](#-en-su-sitio) | 377 | 0 | **0** | 3 ↑ | **0** |
 | [`_es_la_publicacion`](#-es-la-publicacion) | 183 | 0 | **0** | 3 ↑ | **0** |
-| [`_flujo_de`](#-flujo-de) | 832 | 3 | **0** | 0 | **3** |
+| [`_flujo_de`](#-flujo-de) | 843 | 3 | **0** | 0 | **3** |
 | [`_huecos_fomc`](#-huecos-fomc) | 561 | 0 | **0** | 3 ↑ | **0** |
 | [`_ics_alcanza`](#-ics-alcanza) | 357 | 0 | **0** | 3 ↑ | **0** |
 | [`_ics_cubre`](#-ics-cubre) | 623 | 0 | **0** | 3 ↑ | **0** |
 | [`_instante_ics`](#-instante-ics) | 163 | 0 | **0** | 3 ↑ | **0** |
-| [`_metric`](#-metric) | 862 | 3 | **0** | 0 | **3** |
+| [`_metric`](#-metric) | 899 | 3 | **0** | 0 | **3** |
 | [`_misma_publicacion`](#-misma-publicacion) | 331 | 0 | **0** | 3 ↑ | **0** |
 | [`_nombre_bls`](#-nombre-bls) | 179 | 0 | **0** | 3 ↑ | **0** |
 | [`_pasadas_sin_listar`](#-pasadas-sin-listar) | 639 | 0 | **0** | 3 ↑ | **0** |
 | [`_pct_change`](#-pct-change) | 779 | 3 | **0** | 0 | **3** |
-| [`_pillar`](#-pillar) | 909 | 3 | **0** | 0 | **3** |
+| [`_pillar`](#-pillar) | 946 | 3 | **0** | 0 | **3** |
 | [`_plain_html`](#-plain-html) | 475 | 0 | **0** | 3 ↑ | **0** |
-| [`_state`](#-state) | 851 | 3 | **0** | 0 | **3** |
+| [`_sesiones_hasta`](#-sesiones-hasta) | 833 | 3 | **0** | 0 | **3** |
+| [`_state`](#-state) | 888 | 3 | **0** | 0 | **3** |
 | [`_unfold_ics`](#-unfold-ics) | 149 | 0 | **0** | 3 ↑ | **0** |
-| [`align_with_internal`](#align-with-internal) | 1163 | 3 | **0** | 0 | **3** |
-| [`build_external_macro_context`](#build-external-macro-context) | 918 | 3 | **0** | 0 | **3** |
-| [`es_sesion_de_bolsa`](#es-sesion-de-bolsa) | 828 | 3 | **0** | 0 | **3** |
-| [`external_macro_context`](#external-macro-context) | 1190 | 3 | **0** | 0 | **3** |
-| [`festivos_bolsa`](#festivos-bolsa) | 804 | 3 | **0** | 0 | **3** |
+| [`align_with_internal`](#align-with-internal) | 1209 | 3 | **0** | 0 | **3** |
+| [`build_external_macro_context`](#build-external-macro-context) | 955 | 3 | **0** | 0 | **3** |
+| [`cierre_de_bolsa`](#cierre-de-bolsa) | 850 | 3 | **0** | 0 | **3** |
+| [`cierres_del_flujo`](#cierres-del-flujo) | 870 | 3 | **0** | 0 | **3** |
+| [`es_sesion_de_bolsa`](#es-sesion-de-bolsa) | 829 | 3 | **0** | 0 | **3** |
+| [`external_macro_context`](#external-macro-context) | 1236 | 3 | **0** | 0 | **3** |
+| [`festivos_bolsa`](#festivos-bolsa) | 805 | 3 | **0** | 0 | **3** |
+| [`tramo_del_flujo`](#tramo-del-flujo) | 857 | 3 | **0** | 0 | **3** |
+| [`ultima_del_flujo`](#ultima-del-flujo) | 864 | 3 | **0** | 0 | **3** |
 
 ## _acaban_antes
 
@@ -416,7 +421,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _get
 
-`app/external_macro.py:1225` · clave completa `app.external_macro._get`
+`app/external_macro.py:1272` · clave completa `app.external_macro._get`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 37** (mas ancha)
 
@@ -2440,7 +2445,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## refresh_external_macro
 
-`app/external_macro.py:1231` · clave completa `app.external_macro.refresh_external_macro`
+`app/external_macro.py:1278` · clave completa `app.external_macro.refresh_external_macro`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 37** (mas ancha)
 
@@ -3000,7 +3005,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _direction
 
-`app/external_macro.py:844` · clave completa `app.external_macro._direction`
+`app/external_macro.py:881` · clave completa `app.external_macro._direction`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3111,7 +3116,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _flujo_de
 
-`app/external_macro.py:832` · clave completa `app.external_macro._flujo_de`
+`app/external_macro.py:843` · clave completa `app.external_macro._flujo_de`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3308,7 +3313,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _metric
 
-`app/external_macro.py:862` · clave completa `app.external_macro._metric`
+`app/external_macro.py:899` · clave completa `app.external_macro._metric`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3487,7 +3492,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _pillar
 
-`app/external_macro.py:909` · clave completa `app.external_macro._pillar`
+`app/external_macro.py:946` · clave completa `app.external_macro._pillar`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3553,9 +3558,34 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## _sesiones_hasta
+
+`app/external_macro.py:833` · clave completa `app.external_macro._sesiones_hasta`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## _state
 
-`app/external_macro.py:851` · clave completa `app.external_macro._state`
+`app/external_macro.py:888` · clave completa `app.external_macro._state`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3623,7 +3653,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## align_with_internal
 
-`app/external_macro.py:1163` · clave completa `app.external_macro.align_with_internal`
+`app/external_macro.py:1209` · clave completa `app.external_macro.align_with_internal`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3648,7 +3678,57 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## build_external_macro_context
 
-`app/external_macro.py:918` · clave completa `app.external_macro.build_external_macro_context`
+`app/external_macro.py:955` · clave completa `app.external_macro.build_external_macro_context`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## cierre_de_bolsa
+
+`app/external_macro.py:850` · clave completa `app.external_macro.cierre_de_bolsa`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## cierres_del_flujo
+
+`app/external_macro.py:870` · clave completa `app.external_macro.cierres_del_flujo`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3673,7 +3753,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## es_sesion_de_bolsa
 
-`app/external_macro.py:828` · clave completa `app.external_macro.es_sesion_de_bolsa`
+`app/external_macro.py:829` · clave completa `app.external_macro.es_sesion_de_bolsa`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3694,11 +3774,11 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## external_macro_context
 
-`app/external_macro.py:1190` · clave completa `app.external_macro.external_macro_context`
+`app/external_macro.py:1236` · clave completa `app.external_macro.external_macro_context`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3723,7 +3803,32 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## festivos_bolsa
 
-`app/external_macro.py:804` · clave completa `app.external_macro.festivos_bolsa`
+`app/external_macro.py:805` · clave completa `app.external_macro.festivos_bolsa`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## tramo_del_flujo
+
+`app/external_macro.py:857` · clave completa `app.external_macro.tramo_del_flujo`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -3745,4 +3850,29 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## ultima_del_flujo
+
+`app/external_macro.py:864` · clave completa `app.external_macro.ultima_del_flujo`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
