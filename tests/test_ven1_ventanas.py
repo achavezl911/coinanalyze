@@ -198,6 +198,41 @@ async def test_con_una_bolsa_parada_la_otra_se_juzga_con_lo_suyo(pata, parada, v
 
 
 @PATAS
+@pytest.mark.parametrize("viva,parada", [("binance", "bybit"), ("bybit", "binance")])
+async def test_sin_nada_de_las_dos_la_cola_de_la_que_sigue_se_mira_entera(pata, viva, parada):
+    """La otra lleva parada mas de lo que se guardan las filas de 5 s: no queda una fila de las dos, y la costura es el ultimo total de la que sigue,
+    de hace dos horas. Su cola se lee desde ahi y no solo la ultima hora: un minuto perdido hace hora y media no puede salir entero."""
+    async with mercado() as c:
+        await filas(c, pata, CORTE - 3 * HORA, CORTE)
+        await totales(c, pata, CORTE - 9 * HORA, CORTE - 2 * HORA)
+        for tabla in ("realtime", "agg"):
+            await quita(c, pata, CORTE - 5 * HORA, CORTE, ("combined", parada), tabla=tabla)
+        for perdido in (False, True):
+            if perdido:
+                await quita(c, pata, CORTE - 90 * MIN, CORTE - 89 * MIN)
+            for etiquetas in (A, B, C):
+                v = (await pide(c, pata, etiquetas))["8h"]
+                assert {s: v[s]["complete"] for s in SERIES} == {"combined": False, parada: False, viva: not perdido}, (perdido, etiquetas, v)
+
+
+@PATAS
+async def test_el_ultimo_total_de_otra_moneda_no_es_el_de_esta(pata):
+    """Los totales de esta moneda no salen desde hace dos horas y los de la otra si. Con el de la otra por costura, el minuto que a esta le falta
+    hace hora y media no lo miraria nadie."""
+    async with mercado() as c:
+        for p, hasta in ((pata, CORTE - 2 * HORA), (otra(pata), CORTE)):
+            await filas(c, p, CORTE - 3 * HORA, CORTE)
+            await totales(c, p, CORTE - 9 * HORA, hasta)
+        for perdido in (False, True):
+            if perdido:
+                for p in (pata, otra(pata)):  # tampoco se oia a la otra: no es un silencio
+                    await quita(c, p, CORTE - 90 * MIN, CORTE - 89 * MIN)
+            for etiquetas in (A, B, C):
+                v = (await pide(c, pata, etiquetas))["8h"]
+                assert {v[s]["complete"] for s in SERIES} == {not perdido}, (perdido, etiquetas, v)
+
+
+@PATAS
 @pytest.mark.parametrize("tanda", range(6))
 async def test_al_azar_cada_ventana_dice_lo_mismo_sola_que_acompanada(pata, tanda):
     """Historias al azar: hasta donde llegan las filas, desde cuando no hay totales, cubos perdidos de unas series o de todas, minutos cortos

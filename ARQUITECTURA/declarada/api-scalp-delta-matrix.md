@@ -45,7 +45,7 @@ adivinar. **Candidata a familia 1 con defecto declarado.**
 ## PROMESA
 
 **PROMESA · cada ventana dice lo mismo sola que acompanada (VEN-1).** El veredicto y las cifras no dependen de que otras
-ventanas lleve `windows` (`app/flujo_ventana.py`, `_principios`; `tests/test_ven1_ventanas.py`). `spot_trades` y `fut_trades` son la cuenta que da la
+ventanas se calculen con ella (`app/flujo_ventana.py`, `_principios`; `tests/test_ven1_ventanas.py`). `spot_trades` y `fut_trades` son la cuenta que da la
 bolsa, tambien en los minutos rehechos con orderflow (`tests/test_ven1_cuentas.py`); en una ventana que cruza el despliegue de CAP-5 suman dos
 definiciones de operacion (CAP5-N3).
 
