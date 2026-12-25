@@ -95,14 +95,21 @@ serie() {
       SELECT generate_series((SELECT ini FROM lim), (SELECT fin FROM lim),
                              interval '5 min') AS ts),
          sym AS (SELECT unnest(ARRAY[$SIMBOLOS]) AS symbol),
+         -- LOS BUCKETS QUE CUBRE CADA HUECO, y no un EXISTS por bucket (CTR1-N11): con 7.225 filas de long_short_ratio
+         -- eran 77.760 busquedas entre las suyas, no cabian en los 10 s de la consulta y el check salia NO MEDIDO.
+         -- El primero es el multiplo de 5 min que no es anterior a start_ts; el ultimo, el que es anterior a end_ts.
+         tapados AS MATERIALIZED (
+      SELECT DISTINCT g.symbol, b.ts
+        FROM data_gap g CROSS JOIN lim,
+             generate_series(to_timestamp(ceil(extract(epoch FROM greatest(g.start_ts, lim.ini))/300)*300),
+                             least(g.end_ts, lim.fin + interval '1 second') - interval '1 microsecond', interval '5 min') AS b(ts)
+       WHERE g.feed='$feed' AND g.exchange='$exch' AND g.granularity='5min' AND g.symbol IN ($SIMBOLOS)
+         AND g.start_ts <= lim.fin AND g.end_ts > lim.ini),
          j AS (
-      SELECT (m.ts IS NULL) AS ausente,
-             EXISTS (SELECT 1 FROM data_gap g
-                     WHERE g.feed='$feed' AND g.exchange='$exch'
-                       AND g.granularity='5min' AND g.symbol=s.symbol
-                       AND g.start_ts <= v.ts AND g.end_ts > v.ts) AS cubierto
+      SELECT (m.ts IS NULL) AS ausente, (t.ts IS NOT NULL) AS cubierto
       FROM ventana v CROSS JOIN sym s
-      LEFT JOIN $tabla m ON m.ts=v.ts AND m.symbol=s.symbol AND m.interval='5min')
+      LEFT JOIN $tabla m ON m.ts=v.ts AND m.symbol=s.symbol AND m.interval='5min'
+      LEFT JOIN tapados t ON t.ts=v.ts AND t.symbol=s.symbol)
     SELECT count(*) ||'|'|| count(*) FILTER (WHERE NOT ausente)
         ||'|'|| count(*) FILTER (WHERE ausente)
         ||'|'|| count(*) FILTER (WHERE cubierto)

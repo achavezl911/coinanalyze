@@ -1,0 +1,221 @@
+"""CTR1-N10, N11 y N13 · lo que el ensayo de la noche entera del 2026-12-25 dio en rojo o sin medir sin que faltase ningun dato.
+
+K104 condenaba los trozos de marca que coin-op repone-cinta parte y vuelve a juntar; K70 no cabia en los 10 s de su consulta con 7.225 huecos
+del ratio; y K80 condenaba la ventana de liquidaciones que la ruta sirve sin dato, y diciendolo, porque el canal se corto dentro."""
+from __future__ import annotations
+
+import json
+import re
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from banco_checks import CHECKS, SQL_DE_VERDAD, arnes, corre, esquema
+from banco_ojo2 import canal
+
+K104 = next(CHECKS.glob("K104-*.sh")).name
+K70 = "K70-metricas-mudas.sh"
+K80 = "K80-la-matriz-cambia-de-universo.sh"
+PRODSQL = SQL_DE_VERDAD.replace('-c "$1"\n', """-c "$(printf '%s' "$1" | sed "s/nspname='public'/nspname=current_schema()/")"\n""")
+PROD = "#!/bin/sh\nexit 1\n"
+HACE = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(days=5)
+
+
+async def _marca(con, k: int, fuente: str = "app.orderflow", feed: str = "orderflow", meta: str = "{}", detectada: datetime = HACE) -> int:
+    ini = HACE + timedelta(minutes=k)
+    return await con.fetchval(
+        "INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,detected_at,evidence_type,detection_reason,"
+        "detection_source,status,resolved_at,resolution_reason,recovery_metadata) VALUES ($1,'event_stream','bybit','perpetual','BTC','event',"
+        "$2,$3,$4,'source_failure','prueba',$5,'unrecoverable',now(),'prueba',$6::jsonb) RETURNING id",
+        feed, ini, ini + timedelta(seconds=30), detectada, fuente, meta)
+
+
+async def _censo(tmp_path, dsn: str) -> tuple[int, str]:
+    h = tmp_path / "harness"
+    (h / "estado").mkdir(exist_ok=True)
+    (h / "checks").mkdir(exist_ok=True)
+    (h / "checks/K104-tablas.tsv").write_text((CHECKS / "K104-tablas.tsv").read_text(encoding="utf-8"), encoding="utf-8")
+    return corre(tmp_path, K104, dsn=dsn)
+
+
+async def _sembrado(con) -> list[int]:
+    ids = [await _marca(con, k) for k in range(4)]
+    await con.execute("UPDATE data_gap SET recovery_metadata = jsonb_build_object('partido', jsonb_build_object('id', id)) WHERE id = $1", ids[0])
+    trozo = f'{{"partido": {{"id": {ids[0]}}}}}'
+    ids.append(await _marca(con, 10, meta=trozo))                                                    # el trozo, con la fuente de su marca
+    ids.append(await _marca(con, 11, fuente=f"scripts.orderflow_repone#{ids[0]}", meta=trozo))       # y el repuesto
+    ids.append(await _marca(con, 12, fuente="tools.archivo.repone_velas", feed="ohlcv_1min"))        # la de un lote de velas
+    return ids
+
+
+@pytest.mark.parametrize(("cuales", "rc_debido"), [((4, 5, 6), 0), ((1,), 1), ((0,), 1), ((4, 2), 1)])
+async def test_k104_un_trozo_que_se_junta_no_es_perdida_y_una_marca_si(tmp_path, cuales, rc_debido):
+    arnes(tmp_path, prodsql=PRODSQL, prod=PROD)
+    async with esquema("data_gap") as (con, dsn):
+        ids = await _sembrado(con)
+        rc, sale = await _censo(tmp_path, dsn)
+        assert rc == 2 and "SEMBRAR la marca de agua" in sale, sale
+        rc, sale = await _censo(tmp_path, dsn)
+        assert rc == 0, sale
+        await con.execute("DELETE FROM data_gap WHERE id = ANY($1::bigint[])", [ids[i] for i in cuales])
+        rc, sale = await _censo(tmp_path, dsn)
+    assert rc == rc_debido, sale
+    if rc:
+        assert re.search(rf"data_gap\(originales\) +{HACE:%Y-%m-%d} +antes 4 +ahora 3 ", sale) and "1 dia(s)" in sale, sale
+
+
+async def test_k104_la_marca_de_agua_de_antes_no_condena_a_la_nueva(tmp_path):
+    """La noche siguiente al despliegue: el censo guardado cuenta todas las filas, y el de hoy solo las originales."""
+    arnes(tmp_path, prodsql=PRODSQL, prod=PROD)
+    async with esquema("data_gap") as (con, dsn):
+        await _sembrado(con)
+        (tmp_path / "harness/estado").mkdir(exist_ok=True)
+        viejo = tmp_path / "harness/estado/k104-censo-produccion.tsv"
+        viejo.write_text(f"# de antes\ndata_gap\t{HACE:%Y-%m-%d}\t900\n", encoding="utf-8")
+        rc, sale = await _censo(tmp_path, dsn)
+        assert rc == 0, sale
+        assert f"data_gap(originales)\t{HACE:%Y-%m-%d}\t4" in viejo.read_text(encoding="utf-8")
+        assert "data_gap\t" not in viejo.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("quinta", ["sin nombre", "=true", "MAL=true", "a|b=true"])
+async def test_k104_una_quinta_columna_que_no_se_entiende_se_dice_y_no_se_juzga(tmp_path, quinta):
+    arnes(tmp_path, prodsql=PRODSQL, prod=PROD)
+    async with esquema("data_gap", "derivados_vivo") as (con, dsn):
+        await _sembrado(con)
+        await con.execute("INSERT INTO derivados_vivo(ts, recibido, venue, symbol, oi_base, oi_usd, marca, indice, funding_previsto, funding_proximo)"
+                          " SELECT g, g, 'binance_usdm', 'BTC', 1, 1, 1, 1, 0, g FROM generate_series(now()-interval '4 days', now(), interval '3 hours') g")
+        await _censo(tmp_path, dsn)
+        t = tmp_path / "harness/checks/K104-tablas.tsv"
+        t.write_text(f"data_gap\tdetected_at\tsin_poda\tx\t{quinta}\nderivados_vivo\tts\tsin_poda\tx\n", encoding="utf-8")
+        rc, sale = corre(tmp_path, K104, dsn=dsn)
+    assert "data_gap(quinta columna ilegible)" in sale, sale
+
+
+# ---- K70
+SERIES = (("open_interest", "open_interest_5min", "binance"), ("oi_bybit", "open_interest_5min", "bybit"), ("funding_rate", "funding_rate", "binance"),
+          ("predicted_funding_rate", "predicted_funding_rate", "binance"), ("long_short_ratio", "long_short_ratio", "binance"))
+SIMBOLOS = ["BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"]
+
+
+async def _hueco(con, feed: str, exch: str, simbolo: str, ini: datetime, fin: datetime) -> None:
+    await con.execute(
+        "INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,expected_cadence,evidence_type,detection_reason,"
+        "detection_source,status) VALUES ($1,'cadence',$2,'perpetual',$3,'5min',$4,$5,interval '5 min','missing_interval','prueba','prueba','unresolved')", feed, exch, simbolo, ini, fin)
+
+
+async def _series(con, desde: datetime, huecos_sol: int = 0) -> None:
+    for tabla, _, _ in SERIES:
+        cols = await con.fetch("SELECT a.attname AS c, format_type(a.atttypid, a.atttypmod) AS t FROM pg_attribute a WHERE a.attrelid=$1::regclass "
+                               "AND a.attnum > 0 AND a.attnotnull AND a.attgenerated='' AND a.attname NOT IN ('ts','symbol','interval')", tabla)
+        extra = "".join(f", {c['c']}" for c in cols)
+        vals = "".join(", '1'::" + c["t"] if "timestamp" not in c["t"] else ", g" for c in cols)
+        await con.execute(f"INSERT INTO {tabla}(ts, symbol, interval{extra}) SELECT g, s, '5min'{vals} FROM generate_series($1::timestamptz, now(), "
+                          "interval '5 min') g, unnest($2::text[]) s", desde, SIMBOLOS)
+
+
+def _de(sale: str, que: str) -> int:
+    return int(re.search(rf"(\d+) {que}", sale)[1])
+
+
+@pytest.fixture
+def _cinco(tmp_path):
+    arnes(tmp_path, prodsql=PRODSQL)
+    return ["ohlcv", "data_gap", *(t for t, _, _ in SERIES)]
+
+
+async def test_k70_ausente_y_cubierto_salen_igual_que_bucket_a_bucket(tmp_path, _cinco):
+    """Los bordes que un cambio de cuenta romperia: hueco que empieza y acaba fuera de los cinco minutos, dos que se pisan y uno de un segundo."""
+    desde = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=4)
+    m = lambda x: desde + timedelta(minutes=x)  # noqa: E731
+    async with esquema(*_cinco) as (con, dsn):
+        await _series(con, desde)
+        # faltan 100..125 (seis buckets) y 500 en ETH
+        await con.execute("DELETE FROM long_short_ratio WHERE symbol=$1 AND (ts BETWEEN $2 AND $3 OR ts=$4)", SIMBOLOS[1], m(100), m(125), m(500))
+        for ini, fin in ((m(98), m(111)), (m(105), m(110)), (m(115), m(115) + timedelta(seconds=1)), (m(121), m(125))):
+            await _hueco(con, "long_short_ratio", "binance", SIMBOLOS[1], ini, fin)
+        await _hueco(con, "long_short_ratio", "binance", SIMBOLOS[0], m(500), m(505))       # el de otra moneda no tapa el de ETH
+        await _hueco(con, "open_interest_5min", "bybit", SIMBOLOS[1], m(500), m(505))       # ni el de otra serie
+        rc, sale = corre(tmp_path, K70, dsn=dsn)
+        # tapados: 100, 105, 110 (98..111), 115 (un segundo). Mudos: 120 y 125 (121..125 no llega a ninguno) y 500
+        assert rc == 1 and _de(sale, "buckets MUDOS") == 3 and _de(sale, "ausentes") == 7 and "long_short_ratio@binance=3" in sale, sale
+        await _hueco(con, "long_short_ratio", "binance", SIMBOLOS[1], m(120), m(130))
+        await _hueco(con, "long_short_ratio", "binance", SIMBOLOS[1], m(497), m(501))
+        rc, sale = corre(tmp_path, K70, dsn=dsn)
+    assert rc == 0 and _de(sale, "discontinuidades") == 7, sale
+
+
+async def test_k70_cabe_en_su_consulta_con_los_huecos_de_hoy(tmp_path, _cinco):
+    """Noventa dias y 7.000 huecos del ratio, los de produccion el 12-25: con un EXISTS por bucket no cabia en los 10 s."""
+    desde = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=90)
+    async with esquema(*_cinco) as (con, dsn):
+        await _series(con, desde)
+        await con.execute(
+            "INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,expected_cadence,evidence_type,detection_reason,"
+            "detection_source,status) SELECT 'long_short_ratio','cadence','binance','perpetual',$1,'5min',g,g+interval '5 min',interval '5 min','missing_interval','prueba','prueba',"
+            "'unresolved' FROM generate_series($2::timestamptz, $2::timestamptz + interval '20995 minutes' * 5, interval '15 min') g", SIMBOLOS[2], desde)
+        n = await con.fetchval("SELECT count(*) FROM data_gap")
+        assert n >= 6900, n
+        t = datetime.now(UTC)
+        rc, sale = corre(tmp_path, K70, dsn=dsn)
+        tarda = (datetime.now(UTC) - t).total_seconds()
+    assert rc == 0, sale
+    assert tarda < 20, f"las cinco series tardan {tarda:.1f} s"
+
+
+# ---- K80
+def _k80(tmp_path, *, motivo: str | None, corte: str, rc_corte: int = 0, sin_dato=("4h",), servido: float = 200_000.0) -> tuple[int, str]:
+    def fila(w: str) -> dict:
+        if w in sin_dato:
+            return {"window": w, "long_liq": None, "short_liq": None, "venues": [], "reason": motivo}
+        return {"window": w, "long_liq": servido * 0.75, "short_liq": servido * 0.25, "venues": ["binance", "bybit"], "reason": None}
+
+    sql = canal(tmp_path, "prodsql", [("count(DISTINCT exchange)", 0, "2|500000"), ("WITH fin AS", 0, "99.8|7.0|CUBRE|1000000|1002000"),
+                ("SUM(notional_usd)", 0, "200000.00"), ("market_feed_health", rc_corte, corte)])
+    arnes(tmp_path, prodsql=sql, api=canal(tmp_path, "api", [("liquidations", 0, json.dumps({"matrix": [fila(w) for w in ("30m", "1h", "4h")]}))]))
+    return corre(tmp_path, K80)
+
+
+CORTE = "sin dato: el canal de liquidaciones no se escucho durante hasta 1.5 min (binance y bybit)"
+
+
+@pytest.mark.parametrize(("motivo", "corte", "rc_corte", "rc_debido", "dice"), [
+    (CORTE, "2", 0, 0, "6 ventanas comparables"),                       # la ruta lo dice y la base lo prueba
+    (CORTE, "0", 0, 1, "4h de BTC sirve SIN DATO con 200000.00 USD"),   # lo dice y la base no lo prueba
+    (None, "2", 0, 1, "4h de BTC sirve SIN DATO con 200000.00 USD"),    # hubo corte, y la pantalla no dice por que esta vacia
+    (CORTE, "ERROR", 1, 2, "no contesto si el canal"),
+    (CORTE, "", 0, 2, "no contesto si el canal")])
+def test_k80_la_ventana_sin_dato_vale_si_la_base_prueba_el_corte(tmp_path, motivo, corte, rc_corte, rc_debido, dice):
+    rc, sale = _k80(tmp_path, motivo=motivo, corte=corte, rc_corte=rc_corte)
+    assert rc == rc_debido and dice in sale, (rc, sale)
+    assert rc or "la ruta lo dice: 4h/BTC 4h/ETH 4h/SOL" in sale, sale
+
+
+def test_k80_si_todas_salen_sin_dato_no_hay_veredicto_y_lo_dice(tmp_path):
+    rc, sale = _k80(tmp_path, motivo=CORTE, corte="1", sin_dato=("30m", "1h", "4h"))
+    assert rc == 2 and "0 ventanas comparables" in sale and "4h/SOL" in sale, (rc, sale)
+
+
+def test_k80_el_corte_de_una_no_perdona_a_las_otras(tmp_path):
+    rc, sale = _k80(tmp_path, motivo=CORTE, corte="1", servido=100_000.0)
+    assert rc == 1 and "falta 50.0 %" in sale and "SIN DATO" not in sale, (rc, sale)
+
+
+@pytest.mark.parametrize(("sano_hace", "estado", "hueco", "prueba"), [
+    (5 * 3600, "ok", None, False), (4 * 3600 + 60, "ok", None, True), (3600, "ok", None, True), (5 * 3600, "error", None, True),
+    (5 * 3600, "ok", (3 * 3600, 3 * 3600 - 100), True), (5 * 3600, "ok", (5 * 3600, 4 * 3600 + 5), False)])
+async def test_k80_la_consulta_del_corte_contra_la_base(sano_hace, estado, hueco, prueba):
+    guion = (CHECKS / K80).read_text(encoding="utf-8")
+    sql = re.search(r'n=\$\("\$B/bin/prodsql" "(.*?)" 2>/dev/null\) \|\| return 2', guion, re.S)[1].replace("$1", "SOLUSDT_PERP.A").replace("$2", "14400")
+    async with esquema("market_feed_health", "data_gap") as (con, _):
+        cols = {r["attname"] for r in await con.fetch("SELECT attname FROM pg_attribute WHERE attrelid='market_feed_health'::regclass AND attnum > 0")}
+        assert {"feed", "exchange", "status", "healthy_since", "updated_at"} <= cols
+        for e in ("binance", "bybit"):
+            await con.execute("INSERT INTO market_feed_health(feed, exchange, status, healthy_since, updated_at) VALUES ('liquidations', $1, $2, "
+                              "now() - $3 * interval '1 second', now())", e, estado, float(sano_hace))
+        if hueco:
+            await con.execute(
+                "INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,"
+                "detection_source,status) VALUES ('liquidations','event_stream','bybit','perpetual','SOLUSDT_PERP.A','event',"
+                "now() - $1 * interval '1 second', now() - $2 * interval '1 second','source_failure','prueba','prueba','unresolved')",
+                float(hueco[0]), float(hueco[1]))
+        assert (int(await con.fetchval(sql)) > 0) is prueba

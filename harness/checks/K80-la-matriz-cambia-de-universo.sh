@@ -166,7 +166,22 @@ python3 -c "import sys; sys.exit(0 if float('$DESVIO')<=15 else 1)" || {
 }
 
 # --- A · consecuencia: lo que la ruta SIRVE contra el total de los dos venues.
-FALLOS=""; COMPARADAS=0; PEOR=0; PEOR_TXT=""
+FALLOS=""; COMPARADAS=0; PEOR=0; PEOR_TXT=""; CALLADAS=""
+# SIN DATO, Y CON MOTIVO (CTR1-N13). La ruta sirve null si algun canal no se escucho dentro de la ventana (app/liq_escucha.py): basta una
+# reconexion de noche, o un despliegue, para que la de 4 h salga asi, y es lo honrado. Se lo cree solo si la fila lo dice en `reason` y ademas
+# la base lo prueba por su cuenta: el canal volvio a oirse dentro de la ventana (90 s de margen, los de LIQ_CORTE_SIN_DECLARAR), no esta
+# sano ahora, o hay un hueco declarado. Esa ventana ni cuadra ni falla: no se compara, y se cuenta aparte.
+callada() {  # simbolo, segundos; 0 si la base prueba el corte, 1 si no, 2 si no contesto
+  local n
+  n=$("$B/bin/prodsql" "
+    SELECT (SELECT count(*) FROM unnest(ARRAY['binance','bybit']) AS v(e) LEFT JOIN market_feed_health h ON h.feed='liquidations' AND h.exchange=v.e
+             WHERE h.status IS DISTINCT FROM 'ok' OR h.healthy_since IS NULL OR h.updated_at < now() - interval '120 seconds'
+                OR h.healthy_since > now() - ($2 + 90) * interval '1 second')
+         + (SELECT count(*) FROM data_gap WHERE feed='liquidations' AND exchange IN ('binance','bybit') AND left(symbol,3)=left('$1',3)
+             AND status IN ('unresolved','unrecoverable') AND start_ts < now() AND end_ts > now() - $2 * interval '1 second')" 2>/dev/null) || return 2
+  n=$(printf '%s\n' "$n" | tr -d ' ' | head -1)
+  case "$n" in ''|*[!0-9]*) return 2 ;; 0) return 1 ;; *) return 0 ;; esac
+}
 for S in $SIMBOLOS; do
   PAYLOAD=$("$B/bin/api" "/api/scalp/liquidations?symbol=$S" 2>/dev/null) || PAYLOAD=""
   [ -n "$PAYLOAD" ] || { echo "NO MEDIDO: /api/scalp/liquidations no contesto para $S"; exit 2; }
@@ -183,7 +198,7 @@ except Exception: sys.exit(0)
 for f in m:
     if f.get('window') == '$VENTANA':
         l, s = f.get('long_liq'), f.get('short_liq')
-        print('' if l is None or s is None else round(float(l)+float(s), 2)); break
+        print(('MOTIVO' if f.get('reason') else '') if l is None or s is None else round(float(l)+float(s), 2)); break
 " 2>/dev/null)
     REAL=$("$B/bin/prodsql" "
       SELECT round((SUM(notional_usd))::numeric,2) FROM liquidations_realtime
@@ -199,6 +214,14 @@ for f in m:
     # la fila 30m de BTC salia null con ~199k USD liquidados en los dos venues. Saltarse este
     # caso -que es lo que hacia la primera version de este check- deja fuera precisamente la
     # forma en que el defecto se ve mas grave en pantalla.
+    if [ "$SERVIDO" = MOTIVO ]; then
+      SERVIDO=""
+      callada "$S" "$SEG"
+      case $? in
+        0) CALLADAS="$CALLADAS $VENTANA/${S%%USDT*}"; COMPARADAS=$((COMPARADAS-1)); continue ;;
+        2) echo "NO MEDIDO: 140 no contesto si el canal de liquidaciones se corto en $VENTANA de $S"; exit 2 ;;
+      esac
+    fi
     [ -n "$SERVIDO" ] || {
       FALLOS="${FALLOS:+$FALLOS · }$VENTANA de ${S%%USDT*} sirve SIN DATO con $REAL USD liquidados en los dos venues"
       PEOR=100; PEOR_TXT="$VENTANA de ${S%%USDT*} (sin dato sobre $REAL USD)"
@@ -214,7 +237,7 @@ for f in m:
   done
 done
 [ "$COMPARADAS" -gt 0 ] || {
-  echo "NO MEDIDO: 0 ventanas comparables -- ninguna llego a 1000 USD en los dos venues. Las liquidaciones van a rafagas y un arco sin importe no distingue una matriz sana de una rota"
+  echo "NO MEDIDO: 0 ventanas comparables -- ninguna llego a 1000 USD en los dos venues${CALLADAS:+ con el canal escuchado entero (sin dato, y lo dicen:$CALLADAS)}. Las liquidaciones van a rafagas y un arco sin importe no distingue una matriz sana de una rota"
   exit 2
 }
 
@@ -247,5 +270,6 @@ if [ -n "$FALLOS" ] || [ "$DECLARA" = 0 ]; then
   exit 1
 fi
 
-printf 'las %d ventanas comparables de la matriz cuadran con el total de los DOS venues dentro del %d %%, y cada fila declara que venues cubre. Control negativo vivo: la tabla liquidations sigue siendo el binance del stream al %s %% sobre una ventana COMPLETA EN LOS DOS LADOS (4 h hasta el ultimo cubo cerrado, %s min por detras de now). Control positivo: %d venues en el arco con %s USD de bybit\n' \
-  "$COMPARADAS" "$UMBRAL" "$CUADRE" "$DRETRASO" "$NVENUES" "$BYBIT"
+printf 'las %d ventanas comparables de la matriz cuadran con el total de los DOS venues dentro del %d %%, y cada fila declara que venues cubre. Control negativo vivo: la tabla liquidations sigue siendo el binance del stream al %s %% sobre una ventana COMPLETA EN LOS DOS LADOS (4 h hasta el ultimo cubo cerrado, %s min por detras de now). Control positivo: %d venues en el arco con %s USD de bybit%s\n' \
+  "$COMPARADAS" "$UMBRAL" "$CUADRE" "$DRETRASO" "$NVENUES" "$BYBIT" \
+  "${CALLADAS:+ · sin comparar, porque el canal se corto dentro y la ruta lo dice:$CALLADAS}"
