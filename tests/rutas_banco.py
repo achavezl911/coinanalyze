@@ -89,7 +89,7 @@ def _une(a: Any, b: Any) -> Any:
             corta = k.rstrip("?")
             va, vb = a.get(corta, a.get(corta + "?")), b.get(corta, b.get(corta + "?"))
             fija = corta in a and corta in b
-            fuera[corta if fija else corta + "?"] = vb if va is None else va if vb is None else _une(va, vb)
+            fuera[corta if fija or corta == OTRO else corta + "?"] = vb if va is None else va if vb is None else _une(va, vb)
         return fuera
     if isinstance(a, dict) or isinstance(b, dict):  # objeto unas veces y null (o lista vacia) otras
         objeto, hoja = (a, b) if isinstance(a, dict) else (b, a)
@@ -427,4 +427,6 @@ def escribe(relojes: list[datetime]) -> None:
 if __name__ == "__main__" and sys.argv[1:] == ["--escribe"]:
     import rutas_banco  # el modulo de verdad: el Caso de los ficheros de prueba es el suyo, no el de __main__
 
-    rutas_banco.escribe([rutas_banco.reloj_de(datetime.now(UTC) - timedelta(days=d)) for d in (0, 7, 14, 21)])
+    # Tambien por delante: una cifra que cambia con la fecha (los eventos del calendario que toca, el 2026-12-31) se escribe como
+    # «num» y no como la de hoy, que pondria en rojo cualquier cambio de esa semana.
+    rutas_banco.escribe([rutas_banco.reloj_de(datetime.now(UTC) - timedelta(days=d)) for d in (0, 7, 14, 21, -7, -30)])
