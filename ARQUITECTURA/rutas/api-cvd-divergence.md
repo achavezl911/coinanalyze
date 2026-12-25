@@ -118,7 +118,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:983`
@@ -128,7 +128,7 @@ Llamadas directas del handler:
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
-- `app.metrics.optional_finite` — `app/metrics.py:101`
+- `app.metrics.optional_finite` — `app/metrics.py:102`
 - `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:907`
 - `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:929`
 
@@ -208,8 +208,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
-| `app.metrics.optional_finite` | 16 | **0** | 9 ↑ | **16** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 13 | **0** | 9 ↑ | **13** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.optional_finite` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
