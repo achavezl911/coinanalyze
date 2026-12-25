@@ -368,8 +368,8 @@
    "positioning": {
     "age_seconds,long_pct,median_sample,percentile_sample,ratio,ratio_24h_ago,ratio_change_24h,sample_count,sample_days,short_pct": "num",
     "limitations": {"[]": "texto"},
-    "sample_is_full_month": "bool",
-    "status,symbol,ts,unit": "texto"
+    "ratio_24h_ago_ts,status,symbol,ts,unit": "texto",
+    "sample_is_full_month": "bool"
    },
    "price_barriers": {
     "active_zone": {
@@ -1069,7 +1069,7 @@
      }
     }
    },
-   "rough_token_estimate": 23754,
+   "rough_token_estimate": 23774,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1559,7 +1559,7 @@
      "positioning": {
       "age_seconds?,long_pct?,median_sample?,percentile_sample?,ratio?,ratio_24h_ago?,ratio_change_24h?,sample_count?,sample_days?,short_pct?": "num",
       "limitations?": {"[]": "texto"},
-      "reason?,status,symbol,ts?,unit?": "texto",
+      "ratio_24h_ago_ts?,reason?,status,symbol,ts?,unit?": "texto",
       "sample_is_full_month?": "bool"
      },
      "price_barriers": {
@@ -1821,7 +1821,7 @@
      }
     }
    },
-   "rough_token_estimate": 40871,
+   "rough_token_estimate": 40891,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2289,7 +2289,7 @@
        }
       }
      },
-     "rough_token_estimate": 23754,
+     "rough_token_estimate": 23774,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -5364,8 +5364,8 @@
   "con_dato": {
    "age_seconds,long_pct,median_sample,percentile_sample,ratio,ratio_24h_ago,ratio_change_24h,sample_count,sample_days,short_pct": "num",
    "limitations": {"[]": "texto"},
-   "sample_is_full_month": "bool",
-   "status,symbol,ts,unit": "texto"
+   "ratio_24h_ago_ts,status,symbol,ts,unit": "texto",
+   "sample_is_full_month": "bool"
   },
   "vacia": {"reason,status,symbol": "texto"}
  },

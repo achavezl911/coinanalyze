@@ -50,3 +50,18 @@ test('sin ninguna ventana leida el resumen dice que no hay dato', () => {
   pinta({ ...nula, reason: 'agg_minutes_short' }, 'sin_divergencia');
   assert.equal(texto('divergence-sub'), 'intradía sin divergencia · sesiones sin dato');
 });
+
+const posiciones = mas => {
+  app.renderPositioning({
+    status: 'VALID', ratio: 1.5, long_pct: 60, short_pct: 40, ts: '2026-12-25T12:00:00Z', ratio_change_24h: 0.5, ratio_24h_ago: 1,
+    ratio_24h_ago_ts: '2026-12-24T12:00:00Z', median_sample: 1.2, percentile_sample: 50, sample_count: 9, sample_days: 3, ...mas,
+  });
+  return texto('positioning-list');
+};
+
+test('el cambio de 24 h dice contra que muestra es y sin ella lo dice', () => {
+  assert.ok(!posiciones({}).includes('min antes'));
+  assert.ok(posiciones({ ratio_24h_ago_ts: '2026-12-24T11:50:00Z' }).includes('(contra la de 10 min antes)'));
+  const t = posiciones({ ratio_change_24h: null, ratio_24h_ago: null, ratio_24h_ago_ts: null });
+  assert.ok(t.includes('sin dato: no hay lectura de hace 24 h') && !t.includes('NaN'), t);
+});
