@@ -429,7 +429,6 @@ async def test_el_aviso_no_inventa_un_lado(monkeypatch, largo, corto, estado, la
 
     monkeypatch.setattr(rutas_scalp, "resolve_matrix_as_of", nada)
     monkeypatch.setattr(rutas_scalp, "scalp_context", nada)
-    monkeypatch.setattr(rutas_scalp, "market_impact", nada)
     monkeypatch.setattr(rutas_scalp, "compute_scalp_summary", lambda _c: {
         "long_score": largo, "short_score": corto, "state": estado, "reason": "x", "absorption": None, "book_status": "ok"})
     peticion = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(pool=_Pool(None))))

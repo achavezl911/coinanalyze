@@ -18,20 +18,6 @@ from app.scalp_logic import IMPACT_WINDOWS
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def impacto(band: str | None, *, completa: bool = True, window: str = "15m") -> dict:
-    return {
-        "windows": [
-            {
-                "window": window,
-                "impact_bps_per_musd": 12.5,
-                "coverage_complete": completa,
-                "context": {"band": band, "robust_z": 3.1},
-                "reading": "libro muy fino",
-            }
-        ]
-    }
-
-
 def test_el_impacto_se_mide_no_se_modela() -> None:
     assert "impact_bps_per_musd" in BASELINE_METRICS
     expr = BASELINE_METRICS["impact_bps_per_musd"]
@@ -48,22 +34,10 @@ def test_las_ventanas_de_impacto_tienen_baseline() -> None:
     assert {label for label, _ in IMPACT_WINDOWS} <= con_baseline
 
 
-def test_solo_alerta_el_extremo_de_liquidez() -> None:
-    """'alto' aparece por definicion el 5-10% del tiempo: alertarlo seria ruido constante."""
-    assert statistical_alerts({}, impacto("alto")) == []
-    assert statistical_alerts({}, impacto("elevado")) == []
-    assert len(statistical_alerts({}, impacto("extremo"))) == 1
-
-
-def test_no_alerta_sobre_una_ventana_incompleta() -> None:
-    """Menos minutos = menos flujo, y el ratio sale inflado por construccion."""
-    assert statistical_alerts({}, impacto("extremo", completa=False)) == []
-
-
-def test_sin_baseline_no_hay_alerta() -> None:
+def test_sin_referencia_medida_no_hay_alerta() -> None:
     """Callar es correcto: sin distribucion no se puede decir que algo sea extremo."""
-    assert statistical_alerts({}, impacto(None)) == []
-    assert statistical_alerts({}, {"windows": []}) == []
+    assert statistical_alerts({}) == []
+    assert statistical_alerts({"absorption_context": {"band": None, "status": "sin_baseline"}}) == []
 
 
 @pytest.mark.parametrize(("band", "espera"), [("bajo", 0), ("normal", 0), ("alto", 1), ("extremo", 1)])
@@ -72,7 +46,7 @@ def test_alerta_de_flujo_agresivo_por_banda(band, espera) -> None:
         "absorption_context": {"band": band, "robust_z": 2.4, "sample_count": 6673},
         "absorption_delta_ratio": 0.51,
     }
-    assert len(statistical_alerts(summary, {"windows": []})) == espera
+    assert len(statistical_alerts(summary)) == espera
 
 
 def test_la_alerta_lleva_la_evidencia_no_solo_el_veredicto() -> None:
@@ -80,7 +54,7 @@ def test_la_alerta_lleva_la_evidencia_no_solo_el_veredicto() -> None:
         "absorption_context": {"band": "extremo", "robust_z": 3.9, "sample_count": 6673},
         "absorption_delta_ratio": 0.72,
     }
-    alerta = statistical_alerts(summary, {"windows": []})[0]
+    alerta = statistical_alerts(summary)[0]
     assert "0.72" in alerta["detail"]
     assert "3.9" in alerta["detail"]
     assert "6673" in alerta["detail"]

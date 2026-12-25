@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from slc_base import MIN, SEG, S, mercado, vela
 from test_slc_umbral import umbral
 
+from app.rutas import scalp as rutas_scalp
 from app.scalp_logic import IMPACT_WINDOWS, PRECIO_HOLGURA, market_impact
 
 T = datetime(2026, 9, 2, 16, tzinfo=UTC)
@@ -89,3 +92,27 @@ def test_la_espera_de_la_vela_es_la_de_siempre():
     from app import impacto
 
     assert impacto.LLEGA == PRECIO_HOLGURA and set(impacto.LECTURAS.values()) == FRASES
+
+
+async def test_el_impacto_extremo_no_avisa(monkeypatch) -> None:
+    """Con la ventana entera el aviso saltaria mas de 40 veces al dia por moneda y no adelanta nada: la ruta sigue callada."""
+    async def nada(*_a, **_k):
+        return {}
+
+    async def extremo(*_a, **_k):
+        return {"windows": [{"window": "5m", "impact_bps_per_musd": 99.0, "coverage_complete": True,
+                             "context": {"band": "extremo", "robust_z": 9.0}, "reading": "x"}]}
+
+    @asynccontextmanager
+    async def acquire():
+        yield None
+
+    monkeypatch.setattr(rutas_scalp, "resolve_matrix_as_of", nada)
+    monkeypatch.setattr(rutas_scalp, "scalp_context", nada)
+    monkeypatch.setattr(rutas_scalp, "market_impact", extremo, raising=False)
+    monkeypatch.setattr(rutas_scalp, "compute_scalp_summary", lambda _c: {
+        "state": "No Trade", "reason": "x", "absorption": None, "book_status": "ok",
+        "absorption_context": {"band": "extremo", "robust_z": 3.0, "sample_count": 50}, "absorption_delta_ratio": 0.7})
+    peticion = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(pool=SimpleNamespace(acquire=acquire))))
+    r = await rutas_scalp.scalp_alerts(peticion, "BTC")
+    assert [a["message"] for a in r["alerts"]] == ["Flujo agresivo extremo en 3m"]  # el control: el otro aviso si sale
