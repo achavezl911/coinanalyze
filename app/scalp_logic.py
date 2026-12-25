@@ -462,7 +462,7 @@ async def scalp_context(
             AND ts >= $5
             AND ts <  $6
         ), vwap AS (
-          SELECT SUM(close*volume)/NULLIF(SUM(volume),0) AS session_vwap
+          SELECT SUM(close*volume)/NULLIF(SUM(volume),0) AS session_vwap,(COUNT(*) FILTER (WHERE ts <= $10))::int AS vwap_minutos
           FROM ohlcv
           WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts <= $8::timestamptz-interval '1 minute'  -- cerrada, como price (Z3-05)
         ), liq_feed AS (
@@ -501,7 +501,7 @@ async def scalp_context(
                  ELSE 'stale'
                END AS book_status,
                EXTRACT(EPOCH FROM $8::timestamptz-COALESCE(book.oldest_source_ts,book.ts))::float8 AS book_lag_seconds,
-               liq.long_liq,liq.short_liq,oi.oi_now,oi.oi_start,oi.oi_px_now,oi.oi_px_start,vwap.session_vwap,
+               liq.long_liq,liq.short_liq,oi.oi_now,oi.oi_start,oi.oi_px_now,oi.oi_px_start,vwap.session_vwap,vwap.vwap_minutos,
                $5::timestamptz AS oi_window_start,
                $6::timestamptz AS oi_window_end,
                oi.oi_samples AS oi_window_samples,
@@ -541,8 +541,10 @@ async def scalp_context(
         liquidation_window_start,
         cutoff,
         desde_minuto(cutoff, 180),
+        tope := llegada.tope_minutos(cutoff),
     )
     ctx = dict(row) if row else {}
+    ctx["session_vwap_coverage"] = llegada.minutos(session_start, tope, ctx.pop("vwap_minutos", None))
     reloj = ctx.pop("reloj", None)
     # CAP-3: una pata a la que le falta un minuto no entra: va sin dato, y no con la suma de lo que hay.
     for tabla, moneda, pata, etiquetas in (("futures_trades_realtime", symbol, "fut", {"1m": 60, "3m": 180}),
@@ -979,6 +981,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         "price_move_15m_coverage": coverage_15m,
         "oi_price_status": oi_price_status,
         "session_vwap": vwap,
+        "session_vwap_coverage": ctx.get("session_vwap_coverage"),
         "vwap_dist_pct": vwap_dist_pct,
         "absorption": absorption_label,
         "absorption_delta_ratio": round(delta_ratio_3m, 4) if delta_ratio_3m is not None else None,
@@ -3561,11 +3564,9 @@ async def volume_profile(
     day0 = cutoff.replace(hour=0, minute=0, second=0, microsecond=0)
     week0 = day0 - timedelta(days=day0.weekday())
     rows = await conn.fetch(
-        "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "  # velas CERRADAS al corte (Z3-05)
+        "SELECT ts, close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "  # velas CERRADAS al corte (Z3-05)
         "AND ts >= $2 AND ts <= $3::timestamptz-interval '1 minute' ORDER BY ts",
-        symbol,
-        day0,
-        cutoff,
+        symbol, day0, cutoff,
     )
     prices = [as_float(r["close"]) for r in rows]
     vols = [as_float(r["volume"]) or 0.0 for r in rows]
@@ -3577,11 +3578,9 @@ async def volume_profile(
         var = sum(v * (p - vwap_s) ** 2 for p, v in zip(prices, vols, strict=True) if p) / total
         sd = var**0.5
     wr = await conn.fetch(
-        "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "
+        "SELECT ts, close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "
         "AND ts >= $2 AND ts <= $3::timestamptz-interval '1 minute'",
-        symbol,
-        week0,
-        cutoff,
+        symbol, week0, cutoff,
     )
     wp = [as_float(r["close"]) for r in wr]
     wv = [as_float(r["volume"]) or 0.0 for r in wr]
@@ -3595,14 +3594,18 @@ async def volume_profile(
             "plus_2sigma": round(vwap_s + 2 * sd, 2),
             "minus_2sigma": round(vwap_s - 2 * sd, 2),
         }
+    tope = llegada.tope_minutos(cutoff)  # TAB1-N17: la cifra se queda como esta, y dice con cuantos minutos salio
+    dia, semana = (llegada.minutos(t0, tope, sum(r["ts"] <= tope for r in velas)) for t0, velas in ((day0, rows), (week0, wr)))
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
         "available": prof is not None,
+        **dia,
         "session": prof,
         "vwap": {
             "utc_day": round(vwap_s, 2) if vwap_s else None,
             "weekly": round(vwap_w, 2) if vwap_w else None,
+            "weekly_coverage": semana,
             "bands": bands,
             "market": "futures (close de velas 1min)",
             "session_convention": "dia UTC 00:00",
