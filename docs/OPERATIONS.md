@@ -986,6 +986,32 @@ bolsa sola lo da también en vivo mientras la otra está cortada, si calla un cu
 El total del minuto no ve que se calle una sola moneda con la conexión viva: dice 60 s porque se oía a otra, hasta que lleva 180 s sin operar. Con él,
 esa pérdida pasa por silencio confirmado (CAP8-N4).
 
+### Lo que se oyó y no se pudo guardar (CAP-9)
+
+Todo lo que llega de una bolsa queda escrito o queda declarado en `data_gap`. Qué se ve en cada caso:
+
+| En el journal | De quién | Qué pasó | Qué queda |
+|---|---|---|---|
+| `libro_commit_sin_respuesta` | libro | la base guardó el minuto y la respuesta se perdió | el minuto, una vez; no hay que hacer nada |
+| `libro_minuto_apartado` | libro | la base rechaza ese minuto por lo que lleva | hueco `source_failure` de un minuto por serie; los demás entran. Con más de uno, mirar la traza que va detrás |
+| `libro_reloj_atras` | libro | el reloj del servidor retrocedió más de 5 s | no se fotografía hasta que vuelve a su sitio. Hueco `collector_outage` de todo ese rato, y los minutos ya escritos en él dejan de decir 60 s. Mirar `timedatectl` |
+| `libro_huecos_sin_declarar` | libro | la base no aceptó uno de esos huecos | se repite cada segundo |
+| `liquidation_stop_lost` | scalp | al parar, la base no aceptó en 10 s las liquidaciones pendientes | hueco `collector_outage` por moneda y bolsa. Si delante no hay más que `scalp_drain_failed`, tampoco se pudo declarar y solo quedan esas dos horas del log |
+| `liquidation_unreadable` | scalp | una liquidación sin precio, cantidad, lado o fecha, o leída más de 120 s tarde | hueco `source_failure` de un segundo |
+| `opciones_oi_foto_sin_escribir` | ingesta | la base no guardó la foto de opciones | se vuelve a pedir a los 1, 3 y 10 minutos |
+
+- Una operación ilegible de orderflow ya no se lleva el mensaje entero. Suma uno en `mal_formados` del latido, como antes, y además su minuto dice
+  59 s y se declara. Si `mal_formados` crece sin parar, la bolsa cambió su formato.
+- Derivados: `el OI de la respuesta es de mas de 60 s antes que su marca` en el motivo de un hueco es que Binance contesta con un interés abierto
+  que ya no se mueve. En los trimestrales el plazo es de 1.800 s: se quedan quietos hasta 14 minutos sin que falle nada.
+- Una foto de opciones con un grupo sin filas útiles sale `parcial` (o `error`) con `ninguna fila util` en `detalle`; antes salía `ok`.
+- `completos_desde`, en `/api/libro/cobertura` y `/api/orderflow/cobertura`, es desde cuándo se guardan los minutos completos
+  (`LIBRO_RETENTION_DAYS` y `ORDERFLOW_CELL_RETENTION_DAYS`): los esperados se cuentan desde ahí, y los cortos de antes siguen en `filas`.
+- `/api/orderflow/grandes-ahora` dice `FALTA DATO`, con los importes en `null`, en una ventana sin una sola operación de la moneda en la cinta.
+
+Al parar, `coinalyze-scalp` tiene 30 s de systemd y a los 25 corta sus conexiones con la base. Con la base sana las liquidaciones pendientes son
+un `INSERT` a la vez que los minutos. Con la tabla cerrada: hasta 10 s de cerrar las tareas, 10 de intentarlo y lo que cueste declararlo.
+
 ### Hasta dónde llega cada fuente (VEN-1)
 
 Una ventana más larga que las filas de 5 s se sirve en dos trozos: lo cerrado, con los totales de 1 min y su cuenta de segundos (V-12, 98 %), y
