@@ -541,16 +541,6 @@ class Bot(al_dia.AlDia):
                 "SELECT tipo, symbol, (extract(epoch FROM minuto)::bigint / 60)::int FROM bot_evento"
                 " WHERE tipo IN ('rafaga', 'clase') AND minuto >= now() - interval '2 days'"):
             self.vistos.add((t, a, m))
-        # el PRIMER veredicto de cada posicion (el registrado antes del resultado; un /evalua a mano no lo pisa: bug 5)
-        for i, v, p, ms, f, vd, aud, ll in await self.db.fetch(
-                "SELECT DISTINCT ON (posicion) posicion, veredicto, detalle->'posicion', (extract(epoch FROM ts) * 1000)::bigint,"
-                " detalle->>'fuente', veredicto_decide, detalle->'auditor', detalle->>'llamada'"
-                " FROM bot_evaluacion e WHERE tipo = 'veredicto' AND ts >= now() - interval '30 days'"
-                " AND detalle->>'motivo' LIKE 'posicion nueva%'"
-                " AND NOT EXISTS (SELECT 1 FROM bot_evaluacion c WHERE c.tipo = 'cierre' AND c.posicion = e.posicion)"
-                " ORDER BY posicion, ts"):
-            self.evaluadas[i] = {"veredicto": v, "posicion": json.loads(p) if isinstance(p, str) else p, "visto": ms,
-                                 "apertura": calidad.apertura(v, f, vd, aud, ll)}  # lo que se sabia al abrir (AUDITOR R2)
         # (clave_aviso, tipo) de cada aviso de seguridad; los de R5 (sin «visto»), por la posicion que guardaron. Sin limite de
         # dias: de que vida es cada uno lo dice su updatedTime (BOT-1), y una posicion puede durar meses
         self.avisado_en = al_dia.avisos_dados(await self.db.fetch(
@@ -564,6 +554,17 @@ class Bot(al_dia.AlDia):
             guardado = (json.loads(e["estado"]) if isinstance(e["estado"], str) else e["estado"]) if e else None
         except ValueError:
             guardado = "ilegible"
+        # el PRIMER veredicto de cada posicion (el registrado antes del resultado; un /evalua a mano no lo pisa: bug 5): de los ultimos
+        # 30 dias, y de cualquier fecha si su vida sigue en el libro (BOT-1: no se evalua otra vez por ser vieja)
+        for i, v, p, ms, f, vd, aud, ll in await self.db.fetch(
+                "SELECT DISTINCT ON (posicion) posicion, veredicto, detalle->'posicion', (extract(epoch FROM ts) * 1000)::bigint,"
+                " detalle->>'fuente', veredicto_decide, detalle->'auditor', detalle->>'llamada'"
+                " FROM bot_evaluacion e WHERE tipo = 'veredicto' AND (ts >= now() - interval '30 days' OR posicion = ANY($1::text[]))"
+                " AND detalle->>'motivo' LIKE 'posicion nueva%'"
+                " AND NOT EXISTS (SELECT 1 FROM bot_evaluacion c WHERE c.tipo = 'cierre' AND c.posicion = e.posicion)"
+                " ORDER BY posicion, ts", al_dia.vidas_del_libro(guardado)):
+            self.evaluadas[i] = {"veredicto": v, "posicion": json.loads(p) if isinstance(p, str) else p, "visto": ms,
+                                 "apertura": calidad.apertura(v, f, vd, aud, ll)}  # lo que se sabia al abrir (AUDITOR R2)
         filas = [{"orden": o, "symbol": s, "q": q, "e": en, "x": x, "pnl": pnl, "b": vidas.hora_fila(c, ms),
                   "h": vidas.hora_fila(c, ms, tarde=True)}
                  for o, s, q, en, x, pnl, ms, c in await self.db.fetch(
