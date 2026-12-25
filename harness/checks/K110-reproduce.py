@@ -90,11 +90,12 @@ def planta(nombre: str, lineas: list[dict]) -> None:
         HUECO["bybit_linear"] = (mitad, mitad + 4000)
         original = lb.Libro.invalida
 
-        def rellena(self, ahora, motivo, evidencia):
-            original(self, ahora, motivo, evidencia)
+        def rellena(self, ahora, motivo, evidencia, ts_ms=None):
+            original(self, ahora, motivo, evidencia, ts_ms)
             self.cob.abre(ahora)
 
         lb.Libro.invalida = rellena
+        lb.con_fotos = lambda segundos, fotos: segundos  # la otra guarda (CAP10-N5): sin fotos, un minuto ya no se da por entero
     elif nombre:
         raise SystemExit(f"planta desconocida: {nombre}")
 
