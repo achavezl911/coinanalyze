@@ -507,7 +507,7 @@ INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts
                      resolution_reason,recovery_metadata)
 VALUES ($1,'event_stream','binance','perpetual',$2,$3,$4,$5,'source_failure',
         'filas que faltaban o no eran las de la bolsa',$6,'recovered',now(),now(),$6,
-        'puesto desde el fichero publico de la bolsa, fila entera',jsonb_build_object('repone', $7::jsonb))
+        $8,jsonb_build_object('repone', $7::jsonb))
 ON CONFLICT DO NOTHING RETURNING id"""
 QUITA_MARCAS_SPOT_SQL = "DELETE FROM data_gap WHERE id = ANY($1::bigint[]) AND feed = 'spot_trades' AND detection_source = $2"
 
@@ -614,9 +614,9 @@ async def quita_marcas_spot(conn: asyncpg.Connection, ids: list[int], fuente: st
 
 
 async def marca_velas(conn: asyncpg.Connection, feed: str, symbol: str, intervalo: str, desde: datetime, hasta: datetime,
-                      fuente: str, meta: str) -> Any:
+                      fuente: str, meta: str, razon: str = "puesto desde el fichero publico de la bolsa, fila entera") -> Any:
     """Su id, o None si ese tramo ya lo decia otra reposicion."""
-    return await conn.fetchval(MARCA_VELAS_SQL, feed, symbol, intervalo, desde, hasta, fuente, meta)
+    return await conn.fetchval(MARCA_VELAS_SQL, feed, symbol, intervalo, desde, hasta, fuente, meta, razon)
 
 
 async def declara_libro_parado(conn: asyncpg.Connection, venue: str, mercado: str, activo: str, desde: datetime, hasta: datetime, fuente: str,

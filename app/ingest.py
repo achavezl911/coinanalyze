@@ -13,7 +13,7 @@ from typing import Any, NamedTuple
 
 import asyncpg
 
-from app import conexiones, libro_minuto, opciones_oi, ratio_posiciones
+from app import conexiones, libro_minuto, opciones_oi, ratio_posiciones, vela_contraste
 from app.coinalyze import (
     CoinalyzeClient,
     CoinalyzeError,
@@ -1758,6 +1758,16 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                         )
                     ),
                 )
+            # VEL-3 · la vela que el proveedor dio corta, corregida con las ordenes de la bolsa. Fuera de critical_tasks: lenta, caida o
+            # frenada, las velas y sus latidos siguen. El latido va aparte: una pasada puede esperar minutos a su cuota.
+            contraste = vela_contraste.Contraste(pool, settings.SYMBOLS, service_lock)
+            extras += tuple(
+                asyncio.create_task(run_aligned_feed(stop, hace, cadence_seconds=cada, offset_seconds=desfase, name=nombre))
+                for hace, cada, desfase, nombre in (
+                    (contraste.pasada_segura, vela_contraste.CADA_S, vela_contraste.DESFASE_S, "vela_contraste"),
+                    (contraste.late, vela_contraste.LATIDO_CADA_S, vela_contraste.LATIDO_DESFASE_S, "vela_contraste_latido"),
+                )
+            )
             await wait_for_stop_or_lock_loss(
                 stop,
                 lock_monitor,
@@ -1769,6 +1779,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
             task.cancel()
         lock_monitor.cancel()
         await asyncio.gather(*tasks, *extras, lock_monitor, return_exceptions=True)
+        await vela_contraste.despide(pool, service_lock)
         await pool.close()
         await service_lock.close()
 

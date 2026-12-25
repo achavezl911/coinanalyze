@@ -17,6 +17,9 @@
 #    nuestras dos capturas de futuros de Binance (orderflow y scalp), que son dos procesos con su propia conexion. ROJA, con su minuto, si
 #    las dos oyeron sus 60 s y lo mismo (a menos del 0,1 %) y a la vela le falta mas del 1 %. Si no oyeron lo mismo no se sabe quien falla,
 #    y se cuentan. En la muestra de produccion del 2026-12-07 al 14, de 28.527 minutos iguales salen 120 velas cortas y ninguna larga.
+#    Desde VEL-3 la ingesta corrige sola la de 1min corta y la de 5min que la contiene (app/vela_contraste.py: cada 10 minutos, las de hace entre
+#    5 min y 48 h, con las ordenes de la bolsa y solo si la prueban entera). ROJA aqui es una que no pudo: el latido ingest:velas dice cuantas
+#    esperan. Las de 4hour y daily no las toca: si el maximo o el minimo de una estaba en lo que faltaba, la 1 la dice y se pone a mano.
 # LO QUE NO VE NADIE: una vela vieja mal en todos los intervalos, o sin otro con que comparar. K137_DIA=AAAA-MM-DD mira ese dia en vez de ayer;
 # tools/archivo/repone_velas.py compara tramos enteros, y es quien los arregla.
 #

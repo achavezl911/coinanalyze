@@ -241,6 +241,7 @@ TAB1 = {"app/edad.py", "app/presion.py", "app/giros.py"}  # TAB-1: salieron de a
 CAB1 = {"app/impacto.py", "app/razones_flujo.py", "app/sesiones_plaza.py", "app/ventana_corta.py"}  # CAB-1: los importa app.scalp_logic; la ultima lee el cubo de 5 s, las otras no tocan la base
 
 LEC1 = {"app/llegada.py"}  # LEC-1: hasta que barra ya se ha podido escribir; lo importa app.scalp_logic y solo lee
+VEL3 = {"app/vela_contraste.py"}  # VEL-3: la vela corta corregida sola; la importa app.ingest y escribe con app/datos/ohlcv.py y data_gap.py
 
 
 def test_d_cierre_de_imports(tmp_path):
@@ -260,10 +261,10 @@ def test_d_cierre_de_imports(tmp_path):
         if modulo == "app.daily_agg":  # CAP-6: suma la sesion con las dos capturas; esa consulta solo lee
             assert "app/minuto_entero.py" in ganados
             ganados -= {"app/minuto_entero.py"}
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB1 | CAB2 | LEC1, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB1 | CAB2 | LEC1 | VEL3, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB1 | CAB2 | LEC1 | {"app/flujo_ventana.py"} | {"app/minuto_entero.py"}  # CAP-3 y CAP-6: solo leen
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | PAN2 | TAB1 | CAB1 | CAB2 | LEC1 | VEL3 | {"app/flujo_ventana.py"} | {"app/minuto_entero.py"}  # CAP-3 y CAP-6: solo leen
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

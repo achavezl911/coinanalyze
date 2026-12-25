@@ -221,7 +221,8 @@ def main() -> int:
         print("ROJO: velas que no cuadran")
         print("\n".join(mal))
         print(f"  medido: {'; '.join(medido)}")
-        print("  Se comparan y se ponen con coin-op repone-velas --desde A --hasta B --intervalo I (docs/OPERATIONS.md)")
+        print("  La de 1min corta de las ultimas 48 h la corrige sola la ingesta (app/vela_contraste.py), si las ordenes de la bolsa la prueban: el latido")
+        print("  ingest:velas dice cuantas esperan. Lo demas se compara y se pone con coin-op repone-velas --desde A --hasta B --intervalo I (docs/OPERATIONS.md)")
     for x in sin:
         print(f"NO MEDIDO: {x}")
     if not mal and not sin:
