@@ -990,6 +990,26 @@ sola o con 5m, 15m, 1h y 4h, y entera con su cifra si se pedía también 3 h; a 
 se dio una mala. En producción no llegó a pasar: del 2026-11-18 al 12-25 los totales solo faltaron más de una hora el 12-19 (19:00-22:02Z) y el 12-22
 (09:59-12:06Z), con todos los servicios parados, y entonces tampoco había filas de 5 s.
 
+## Cuando cambia la regla de la señal (SEN-1)
+
+La tarjeta «tasa base», la supervivencia y la persistencia se miden solo con las observaciones de la regla que se escribe hoy
+(`SCALP_SIGNAL_LOGIC_VERSION`). Tras instalar una versión nueva la cuenta empieza de cero, y es lo esperado:
+
+- la tarjeta dice «pocos casos: N bloques de 60 min …» con la regla y su fecha, hasta tener 30 bloques con su resultado. Son 30 horas
+  distintas con alguna señal accionable y cumplida: un día y pico como poco, y más si hay pocas señales;
+- la persistencia dice «pocos casos: N episodios …» hasta tener 30, y su `dias` son los que lleva la regla, con decimales;
+- nada se borra: las filas de antes siguen guardadas y los informes por versión las leen.
+
+`scripts/calibrate_signals.py` lee `scalp_signal_snapshot`, que no guarda la versión. La fecha del cambio la saca de `signal_observation` y
+corta ahí cada moneda; la salida y `signal_rule` del informe dicen dónde cortó, o que el cambio no consta y las filas
+pueden ser de reglas distintas.
+
+Un manifiesto nuevo del walk-forward se congela con el spec 5, el de la señal v3 (la orden entera está en `docs/SIGNAL_WALK_FORWARD.md`).
+Los manifiestos ya congelados no cambian.
+
+Si se vuelve a una versión anterior y luego otra vez a la nueva dentro de los 30 días, las dos reglas quedan intercaladas. La tarjeta sigue
+bien, pero K90 y K95 recuentan esa ventana sin separar reglas y pueden salir en ROJO sin que la tarjeta falle (SEN1-N12).
+
 ## Las sesiones que se sumaron con minutos cortos (CAP-6)
 
 `cvd_fut_2v_usd` y `cvd_spot_usd` de `daily_session_agg` se suman minuto a minuto con las dos capturas: un minuto que la tabla del colector
