@@ -41,6 +41,7 @@ cd "$DIR" || exit 2          # se demuestra que no depende del cwd
 fallos=0; pasan=0
 
 mkdir -p "$DIR/repo/static" "$DIR/repo/app" "$DIR/bin"
+printf 'SCALP_SIGNAL_LOGIC_VERSION = "regla-de-mentira"\n' > "$DIR/repo/app/signal_replay.py"  # SEN1-N12: K90 lee de aqui la regla en vigor
 
 # --- el panel de mentira -----------------------------------------------------------------
 # EL PANEL DE MENTIRA LLEVA LA FORMA QUE EL DESCUBRIDOR EXIGE, y el check lo DESCUBRE en vez
@@ -212,13 +213,13 @@ repo = Path(sys.argv[1])
 m = SourceFileLoader("arq", str(repo / "harness/bin/arquitectura")).load_module()
 cat = m.lee_catalogo(repo)
 cols = set(cat["tablas"].get("signal_observation", {}).get("columnas", []))
-faltan = [c for c in ("observed_minute", "is_periodic", "actionable", "symbol") if c not in cols]
+faltan = [c for c in ("observed_minute", "is_periodic", "actionable", "symbol", "logic_version") if c not in cols]
 falsos = [c for c in ("ts", "columna_que_no_existe") if c in cols]
 print("FALTAN" if faltan else ("FALSOS" if falsos else "OK"), faltan or falsos)
 PY
 2>&1)
   case "$res" in
-    OK*) pasan=$((pasan+1)); printf '  [ok   ] %-54s las 4 estan; ts y la inventada NO\n' "E1 esquema de signal_observation" ;;
+    OK*) pasan=$((pasan+1)); printf '  [ok   ] %-54s las 5 estan; ts y la inventada NO\n' "E1 esquema de signal_observation" ;;
     *)   fallos=$((fallos+1)); printf '  [FALLA] %-54s %s\n' "E1 esquema de signal_observation" "$res" ;;
   esac
 fi

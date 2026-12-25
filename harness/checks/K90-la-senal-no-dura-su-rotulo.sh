@@ -122,11 +122,14 @@ pub_med=$1 pub_p90=$2 pub_ctrl=$3 pub_dias=$4
 
 # --- 3 · LO MEDIDO ---------------------------------------------------------------------
 [ -x "$PRODSQL" ] || { echo "NO MEDIDO: no hay canal a produccion ($PRODSQL)"; exit 2; }
+# SOLO LA REGLA EN VIGOR (SEN1-N12), como la ruta. Tras una vuelta atras, los dias publicados llevan otra regla en medio.
+REGLA=$(sed -n 's/^SCALP_SIGNAL_LOGIC_VERSION = "\([A-Za-z0-9._-]*\)"$/\1/p' "$REPO/app/signal_replay.py" 2>/dev/null | head -1)
+[ -n "$REGLA" ] || { echo "NO MEDIDO: $REPO/app/signal_replay.py no dice que regla de la señal esta en vigor (SCALP_SIGNAL_LOGIC_VERSION)"; exit 2; }
 SQL="
 WITH u AS (
   SELECT DISTINCT symbol, observed_minute AS m, (actionable IS TRUE) AS acc
   FROM signal_observation
-  WHERE is_periodic IS TRUE AND symbol = '$SIMB'
+  WHERE is_periodic IS TRUE AND logic_version = '$REGLA' AND symbol = '$SIMB'
     AND observed_minute >= now() - interval '$pub_dias days'
 ),
 g AS (
@@ -150,7 +153,7 @@ if [ "$rc" != "0" ] || printf '%s\n' "$salida" | grep -q 'ERROR:'; then
 fi
 fila=$(printf '%s\n' "$salida" | grep -E '^[[:space:]]*[0-9]+\|' | head -1)
 if [ -z "$fila" ]; then
-  echo "NO MEDIDO: la consulta no devolvio ninguna fila utilizable"
+  echo "NO MEDIDO: la consulta no devolvio ninguna fila utilizable de la regla $REGLA"
   echo "  primera linea: $(printf '%s\n' "$salida" | head -1 | cut -c1-100)"
   exit 2
 fi

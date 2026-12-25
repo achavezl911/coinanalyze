@@ -33,6 +33,8 @@ sys.path.insert(0, str(RAIZ / "tools"))
 import compara_rutas as cr  # noqa: E402
 from test_rutas_senales import GRUPOS, censo  # noqa: E402
 
+from app.signal_replay import SCALP_SIGNAL_LOGIC_VERSION  # noqa: E402
+
 CONTEXTO = GRUPOS["26b2"]
 URLS_26B2 = RAIZ / "tests" / "compara_rutas_26b2.json"
 EXCLUSIVOS = ("BASE_RATE_ALCANCE_SQL", "BASE_RATE_DIAS", "BASE_RATE_HORIZONTE_MIN", "BASE_RATE_SQL", "BASE_RATE_TTL_S",
@@ -215,7 +217,8 @@ SIEMBRA_K95 = f"""
 DROP SCHEMA IF EXISTS {ESQUEMA_K95} CASCADE;
 CREATE SCHEMA {ESQUEMA_K95};
 CREATE TABLE {ESQUEMA_K95}.signal_observation (observation_id bigint PRIMARY KEY, symbol text, is_periodic boolean,
-  direction text, actionable boolean, reference_price float8, observed_at timestamptz);
+  direction text, actionable boolean, reference_price float8, observed_at timestamptz,
+  logic_version text DEFAULT '{SCALP_SIGNAL_LOGIC_VERSION}');  -- SEN1-N12: K95 mide solo la regla en vigor
 CREATE TABLE {ESQUEMA_K95}.signal_outcome (observation_id bigint, status text, horizon_minutes int, end_price float8,
   directional_return_pct float8, market_return_pct float8, window_start timestamptz, finalized_at timestamptz,
   outcome_version smallint, entry_reference_price float8, final_reason text,
@@ -279,6 +282,8 @@ def _corre(check: Path, arbol: Path) -> subprocess.CompletedProcess:
                           env={**os.environ, "K95_REPO": str(arbol), "VENV_PY": sys.executable})
 
 
+# SEN1-N12: la lectura nombra tambien la regla; sin ella, 140 corre el codigo anterior.
+CON_REGLA = f"frase · regla {SCALP_SIGNAL_LOGIC_VERSION} desde el 2026-12-25 10:00 UTC · resultado version 2, desde"
 ENTRADA = ("(CASE WHEN p.direction='long' THEN 1 ELSE -1 END)\n"
            "             * 100.0*(p.reference_price - m.pm)/m.pm")
 
@@ -312,8 +317,8 @@ def test_k95_lee_la_tasa_base_en_app_rutas_contexto(tmp_path):
             return _corre(check, RAIZ)
 
         anterior = con_payload("frase", "9.9999")
-        vivo = con_payload("frase · resultado version 2, desde", cifras["bruta"])
-        falso = con_payload("frase · resultado version 2, desde", "9.9999")
+        vivo = con_payload(CON_REGLA, cifras["bruta"])
+        falso = con_payload(CON_REGLA, "9.9999")
         # L56-R: el arbol parte otra vez del precio de la version 1 pero sigue diciendo «version 2»
         (tmp_path / "parte").mkdir()
         otro = _arbol(tmp_path / "parte")
