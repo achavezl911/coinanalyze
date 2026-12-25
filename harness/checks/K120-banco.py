@@ -133,8 +133,8 @@ def siembra(dsn: str, hasta: str, fuente: str) -> int:
 def acerca(dsn: str, hasta: str) -> int:
     b = datetime.fromisoformat(hasta.replace("Z", "+00:00"))
     dias = max(0, (datetime.now(UTC) - b) // timedelta(days=1) - 1)
-    if dias:
-        _psql(dsn, f"UPDATE libro_foto SET ts = ts + interval '{dias} days', ts_libro = ts_libro + interval '{dias} days';")
+    if dias:  # en horas: «days» en una sesion con hora de verano corre 1 h de mas o de menos al cruzar el cambio (FIN1-N10)
+        _psql(dsn, f"UPDATE libro_foto SET ts = ts + interval '{dias * 24} hours', ts_libro = ts_libro + interval '{dias * 24} hours';")
     print((b + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     return 0
 
