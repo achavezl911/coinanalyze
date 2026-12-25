@@ -93,13 +93,14 @@ def test_bot_sin_el_total_no_se_sabe_si_se_oyo_a_las_dos():
     assert seg._por_bloque(_filas(300)[:2]) == {}
 
 
-async def test_bot_las_dos_consultas_traen_los_segundos_del_bloque():
+@pytest.mark.parametrize("segundos", [20, None])
+async def test_bot_las_dos_consultas_traen_los_segundos_del_bloque(segundos):
     async with mercado() as c:
         ini = datetime(2026, 9, 2, 12, tzinfo=UTC)
         m = int(ini.timestamp() // 60)
         for pata, sql, simbolo in ((CONTADO, seg.SQL_FLUJO_CONT, W), (FUTUROS, seg.SQL_FLUJO_PERP, S)):
             await minutos(c, ini, ini + 10 * MIN, 100, 40, pata)
-            await corto(c, ini + 6 * MIN, 20, f"{pata[0]}_trades_agg", "bybit")
+            await corto(c, ini + 6 * MIN, segundos, f"{pata[0]}_trades_agg", "bybit")
             assert seg._por_bloque(await c.fetch(sql, simbolo, m, m + 10)) == {m: 600.0}
 
 
