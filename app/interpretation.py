@@ -459,16 +459,21 @@ def _percentile(value: float, sample: list[float]) -> float:
     return sum(item <= value for item in sample) / len(sample) * 100.0
 
 
-def _memory_days(rows: list[dict[str, Any]]) -> dict[date, dict[str, Any]]:
-    """Las velas diarias por su fecha. Un dia sin fila, con dos, o sin maximo, minimo y cierre que sean un precio, no esta."""
+_MEMORY_AGO = tuple(timedelta(days=k) for k in range(59, -1, -1))  # los 60 dias del rango, del mas viejo al de hoy
+
+
+def _memory_days(rows: list[dict[str, Any]]) -> dict[date, dict[str, float]]:
+    """Las velas diarias por su fecha, ya en numeros: cada una entra en 60 regimenes, y convertirla en cada uno era un tercio de lo que tardaba.
+    Un dia sin fila, con dos, o sin maximo, minimo y cierre que sean un precio, no esta."""
     days = {}
     for day, row in zip(_session_days(rows, "date", "bucket"), rows, strict=True):
-        if day is not None and all(math.isfinite(v := number(row.get(key))) and v > 0 for key in ("close", "high", "low")):
-            days[day] = row
+        candle = {key: number(row.get(key)) for key in ("close", "high", "low", "volume_usd")}
+        if day is not None and all(math.isfinite(candle[key]) and candle[key] > 0 for key in ("close", "high", "low")):
+            days[day] = candle
     return days
 
 
-def _memory_features(days: dict[date, dict[str, Any]], day: date) -> dict[str, float] | None:
+def _memory_features(days: dict[date, dict[str, float]], day: date) -> dict[str, float] | None:
     """El regimen de un dia, por FECHA (REV-1): contar filas daba el retorno de 6 dias con el nombre del de 5.
 
     LA REGLA DE LO QUE FALTA. Los retornos van de cierre a cierre de su fecha exacta: sin la vela de hace 5 o de hace 20 dias ese dia no
@@ -476,18 +481,18 @@ def _memory_features(days: dict[date, dict[str, Any]], day: date) -> dict[str, f
     COBERTURA_MINIMA (59 de 60; con 58, no) y salen de los que estan. Asi un dia ausente apaga 2 lecturas y no 60, y la respuesta dice
     en `warning` cual falta.
     """
-    window = [other for k in range(59, -1, -1) if (other := day - timedelta(days=k)) in days]
+    window = [other for ago in _MEMORY_AGO if (other := day - ago) in days]
     before = [days.get(day - timedelta(days=k)) for k in (5, 20)]
     if day not in days or None in before or not cobertura_suficiente(len(window), 60):
         return None
-    close = {other: number(days[other].get("close")) for other in window}
-    low_60 = min(number(days[other].get("low")) for other in window)
-    high_60 = max(number(days[other].get("high")) for other in window)
-    volumes = {other: number(days[other].get("volume_usd")) for other in window}
+    close = {other: days[other]["close"] for other in window}
+    low_60 = min(days[other]["low"] for other in window)
+    high_60 = max(days[other]["high"] for other in window)
+    volumes = {other: days[other]["volume_usd"] for other in window}
     returns = [
         (close[other] / close[previous] - 1) * 100
-        for k in range(19, -1, -1)
-        if (other := day - timedelta(days=k)) in close and (previous := other - timedelta(days=1)) in close
+        for previous, other in zip(window, window[1:], strict=False)
+        if (day - other).days < 20 and (other - previous).days == 1
     ]
     span = high_60 - low_60
     valid_volumes = [value for value in volumes.values() if math.isfinite(value) and value > 0]
@@ -586,8 +591,8 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
     analogs: list[dict[str, Any]] = []
     for distance, day, features in selected:
-        close = number(days[day].get("close"))
-        future_closes = [number(days[day + timedelta(days=ahead)].get("close")) for ahead in range(1, 21)]
+        close = days[day]["close"]
+        future_closes = [days[day + timedelta(days=ahead)]["close"] for ahead in range(1, 21)]
         future = {f"return_{ahead}d_pct": (future_closes[ahead - 1] / close - 1) * 100 for ahead in (5, 10, 20)}
         analogs.append(
             {
@@ -619,9 +624,9 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     else:
         phase = "transición de régimen"
 
-    highs = [number(row.get("high")) for row in days.values()]
-    lows = [number(row.get("low")) for row in days.values()]
-    close = number(days[last].get("close"))
+    highs = [candle["high"] for candle in days.values()]
+    lows = [candle["low"] for candle in days.values()]
+    close = days[last]["close"]
     return {
         "available": True,
         "coverage": {

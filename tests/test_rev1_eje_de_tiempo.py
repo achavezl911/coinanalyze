@@ -395,6 +395,14 @@ async def test_lo_que_paso_despues_de_un_analogo_va_por_fecha():
         assert a["state"]["return_5d_pct"] == round((cierre[d] / cierre[d - 5 * DIA] - 1) * 100, 2)
 
 
+async def test_cada_vela_de_la_memoria_se_pasa_a_numero_una_vez(monkeypatch):
+    """De la auditoria: 650 regimenes de 60 dias convertian cada vela unas 200 veces, en el hilo que atiende a todas las rutas."""
+    veces, de_verdad = [], interpretation.number
+    monkeypatch.setattr(interpretation, "number", lambda *a: veces.append(1) or de_verdad(*a))
+    assert interpretation.market_memory_read(_dias(n=730))["available"]
+    assert len(veces) <= 5 * 730
+
+
 async def test_el_volumen_de_5_dias_es_el_de_esos_5_dias():
     """De la auditoria: falta el de hace 2 dias y el de hace 5 (el sexto) movio nueve veces mas; no entra a ocupar su sitio."""
     fin, volumen = date(2026, 12, 20), {0: 1e6, 1: 2e6, 3: 3e6, 4: 4e6, 5: 9e6}
