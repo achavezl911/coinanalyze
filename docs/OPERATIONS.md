@@ -140,6 +140,14 @@ pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" volcado.dump
 
 # Solo la base, con sitio para una vez el fichero (en lugar de los pasos 2, 3 y 4):
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzOf - --wildcards 'database/coinalyze.dump*' > solo.dump
+
+# 5. Lo que arrancaba solo, con las unidades ya en /etc/systemd/system, la maquina vieja apagada y las del bot solo si ya tiene
+# sus claves. Sin esto todo anda hasta el siguiente corte de luz, y entonces no arranca nada. Las habilita; no las arranca
+systemctl daemon-reload
+xargs -r -d '\n' systemctl enable < recuperado/metadata/habilitadas.txt
+# 6. El interruptor de la reposicion diaria de la cinta. Si no esta en el respaldo, estaba apagada y se queda asi
+install -d -o coinalyze -g coinalyze -m 750 /var/lib/coinalyze-cinta
+install -o coinalyze -g coinalyze -m 640 recuperado/rootfs/var/lib/coinalyze-cinta/encendida.json /var/lib/coinalyze-cinta/
 ```
 
 Así la base queda a nombre de root y vale para mirar los datos. Para que la use la aplicación tienen que existir antes del
@@ -162,6 +170,20 @@ nombre, y la línea de cada día lo repite hasta la prueba siguiente: no es un r
 
 **No van dentro, a propósito:** `/etc/coinalyze-bot` y `/var/lib/coinalyze-bot`, que tienen las claves y los datos privados
 del bot. Sin ellos el bot no arranca: hay que volver a poner sus claves a mano y lo que tenía guardado se pierde.
+
+**Qué copia tiene cada cosa** para rehacer 140 desde cero. Los respaldos anteriores a la OPE-1 no traen `metadata/habilitadas.txt` ni el
+interruptor de la cinta.
+
+| Qué | Dónde está |
+|---|---|
+| La base, `/opt/coinalyze`, el puente y su `state.db`, `/etc/coinalyze`, el sitio de nginx con su lista de IP, sus claves y su certificado, las unidades `coinalyze-*`, `/etc/postgresql`, `/etc/sudoers.d`, los ajustes de systemd de postgresql y nginx, `/var/lib/coinalyze` (hasta 1 GiB) | respaldo cifrado |
+| Qué unidades `coin*` arrancan solas (`metadata/habilitadas.txt`) y el interruptor de la cinta (`/var/lib/coinalyze-cinta/encendida.json`) | respaldo cifrado |
+| `coin-op` y `deploy-coinalyze` de `/usr/local/sbin`, el rol `coinalyze_ro` (`deploy/140/roles.sql`), `archiva.sh`, `nodo-json.sh`; el `.venv` se vuelve a hacer con los requisitos fijados | solo el repositorio |
+| Las cuentas del sistema `coinalyze`, `coinalyze-ai` y `coinalyze_ro`; los atributos de los roles `coinalyze` y `coinalyze-ai`; la lista de paquetes; `/etc/nginx/nginx.conf`; si nginx y postgresql estaban habilitados; el acceso ssh de 143 y de los despliegues; la memoria, el disco y la red del contenedor | **ninguna copia** que el repositorio nombre |
+| `/var/lib/coin-op`, `/var/lib/coin-op-nginx`, `/var/lib/coinalyze-recupera` y el resto de `/var/lib/coinalyze-cinta` | **ninguna copia**: es estado que se rehace con el uso, salvo lo que hace falta para deshacer un `log-bot-calla` |
+| El programa del nodo que saca el cifrado de 140 y lo lleva a `/mnt/k01b/copias` | no está en el repositorio, solo quien lo lee (`tools/copia_fuera.py`) |
+| `/etc/coinalyze-bot`, `/var/lib/coinalyze-bot` | fuera a propósito, por lo dicho arriba |
+| La llave del respaldo | en 140 y con el dueño; dentro del respaldo no va |
 
 **Reponer minutos del order-flow** (140, como root). `coin-op repone-cinta --desde D --hasta D --venue V` dice
 qué haría y lo contrasta con minutos oídos enteros; con `--escribe` guarda una copia de lo que quita y repone.

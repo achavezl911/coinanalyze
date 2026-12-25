@@ -57,7 +57,8 @@ def test_va_todo_menos_lo_excluido_y_el_manifiesto_lo_nombra_todo(banco, tmp_pat
     assert {n.replace("\\\\", "\\") for n in manifiesto} == ficheros - {"MANIFEST.sha256"}
     o, e = "rootfs/opt/coinalyze", "rootfs/etc"
     assert ficheros == {
-        "RESTORE.txt", "MANIFEST.sha256", "metadata/versions.txt", "metadata/piezas.txt", *(f"database/coinalyze.dump.{i:06d}" for i in (1, 2, 3, 4)),
+        "RESTORE.txt", "MANIFEST.sha256", "metadata/versions.txt", "metadata/piezas.txt", "metadata/habilitadas.txt",  # OPE1-N4
+        *(f"database/coinalyze.dump.{i:06d}" for i in (1, 2, 3, 4)),
         f"{o}/releases/aaaa/app/uno.py", f"{o}/releases/aaaa/app/ñandú con espacio.txt", f"{o}/releases/aaaa/vacio",
         f"{o}/justo.bin", f"{o}/grande.bin", f"{o}/otro-nombre.py", "rootfs/opt/coinalyze-ai-bridge/puente.py",
         f"{e}/coinalyze/coinalyze.env", f"{e}/coinalyze-ai-bridge/puente.env", f"{e}/nginx/sites-available/coinalyze",
