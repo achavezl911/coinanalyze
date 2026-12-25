@@ -43,10 +43,36 @@ def test_k01b_lo_malo_manda_sobre_lo_que_no_se_pudo_mirar(tmp_path):
     ("INSERT INTO plan_registry VALUES (51, 'de mas')", 0),              # 140 puede haber borrado
     ("CREATE TABLE symbols(x int); INSERT INTO symbols VALUES (1)", 0)])  # solo esta en la copia
 def test_k01b_filas_de_menos_solo_en_las_que_crecen(tmp_path, monkeypatch, estropea, rc_debido):
-    monkeypatch.setattr(test_ojo2_08, "SQL", test_ojo2_08.SQL + "CREATE TABLE signal_outcome(id int); INSERT INTO signal_outcome SELECT generate_series(1,9);")
+    monkeypatch.setattr(test_ojo2_08, "SQL", test_ojo2_08.SQL + "CREATE TABLE signal_outcome(id int, created_at timestamptz);"
+                        "INSERT INTO signal_outcome SELECT i, '2026-12-24T23:59:50Z'::timestamptz + i * interval '1 s' FROM generate_series(1,18) i;")
     rc, sale = _corre(tmp_path, estropea)
     assert rc == rc_debido, sale
     assert ("no crece por el final" in sale) == ("plan_registry WHERE" in estropea), sale
+
+
+@pytest.mark.parametrize("copia", ["DROP TABLE signal_outcome", "TRUNCATE signal_outcome"])
+@pytest.mark.parametrize(("primera", "rc_debido"), [("2026-12-25T00:00:00Z", 0), ("2026-12-24T23:59:59Z", 1)])
+def test_k01b_la_tabla_estrenada_despues_de_la_copia_se_nombra_y_no_falla(tmp_path, monkeypatch, copia, primera, rc_debido):
+    """El borde es el dia de la copia: con una sola fila de antes, tenia que estar."""
+    monkeypatch.setattr(test_ojo2_08, "SQL", test_ojo2_08.SQL + "CREATE TABLE signal_outcome(id int, created_at timestamptz);"
+                        f"INSERT INTO signal_outcome SELECT i, '{primera}'::timestamptz + i * interval '1 h' FROM generate_series(0,8) i;")
+    rc, sale = _corre(tmp_path, copia)
+    assert rc == rc_debido, sale
+    assert ("1 sin una fila de antes de la copia: signal_outcome" in sale) == (rc_debido == 0), sale
+
+
+def test_k01b_si_no_se_sabe_de_cuando_son_sus_filas_es_sin_juzgar(tmp_path, monkeypatch):
+    monkeypatch.setattr(test_ojo2_08, "SQL", test_ojo2_08.SQL + "CREATE TABLE signal_outcome(id int, created_at timestamptz);"
+                        "INSERT INTO signal_outcome VALUES (1, '2026-12-01Z');")
+    rc, sale = _corre(tmp_path, "TRUNCATE signal_outcome", calla='"signal_outcome" WHERE')
+    assert rc == 2 and "si son de antes, no se sabe" in sale, sale
+
+
+@pytest.mark.parametrize(("borra", "calla", "rc_debido"), [("DELETE FROM cinta_p20261221", "", 0), ("SELECT 1", "", 1), ("SELECT 1", "cinta_p20261221", 2)])
+def test_k01b_la_particion_que_falta_solo_es_fallo_si_en_140_tiene_filas(tmp_path, monkeypatch, borra, calla, rc_debido):
+    monkeypatch.setattr(test_ojo2_08, "SQL", test_ojo2_08.SQL + borra + ";")
+    rc, sale = _corre(tmp_path, "DROP TABLE cinta_p20261221", calla=calla)
+    assert rc == rc_debido and "cinta_p20261221" in sale, sale
 
 
 def test_k01b_la_particion_del_dia_de_la_copia_no_se_exige(tmp_path):

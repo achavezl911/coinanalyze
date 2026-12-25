@@ -63,6 +63,9 @@
 #   · las demas tablas, por su cuenta de filas: si 140 tiene filas y la copia no la trae o la trae vacia, FALLO; con menos filas que
 #     140, FALLO salvo las que crecen por el final (en K104-tablas.tsv, las que tienen columna de tiempo; y CRECEN). Con mas filas,
 #     nada: la retencion borra en 140 despues de copiar. Las particiones del dia de la copia y las de despues no se miran;
+#   · la que en 140 no tiene NI UNA fila de antes del dia de la copia (por su columna de tiempo de K104-tablas.tsv) nacio o se estreno
+#     despues: se nombra y no falla. Entre la copia (09:19Z) y su prueba (19:30Z) cabe un despliegue. Y una particion cerrada que en 140
+#     esta vacia no tiene nada que faltar;
 #   · de una tabla solo se pide su count(*), nunca su contenido, y solo si el rol de lectura ya puede (has_table_privilege): la que
 #     no puede leer se nombra y se mira solo si esta;
 #   · lo que 140 no contesto, a la segunda, deja la corrida en SIN JUZGAR con su cuenta: ni OK ni FALLO.
@@ -107,6 +110,7 @@ p140() {
 TABLAS=${K01B_TABLAS:-$B/checks/K104-tablas.tsv}
 # las que crecen sin tener en esa lista una columna de tiempo: marcas de hora hecha, sucesos y migraciones
 CRECEN="orderflow_hora_hecha orderflow_minuto_hecha orderflow_orden_hecha external_api_rate_event schema_migration"
+cuando() { awk -F'\t' -v t="$1" '$1 == t && $2 != "-" {print $2; exit}' "$TABLAS" 2>/dev/null; }
 crece() { case " $CRECEN " in *" $1 "*) return 0 ;; esac; awk -F'\t' -v t="$1" '$1 == t && $2 != "-" {s=1} END {exit !s}' "$TABLAS"; }
 
 if [ "${K01B_RESTAURA:-0}" = "1" ]; then
@@ -358,7 +362,10 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
   fallos=""; probadas=0; vacias=""; sinvivas=0; n_md5=0; n_gr=0; mudas=""; n_mudas=0
   calla() { mudas="$mudas $1"; n_mudas=$((n_mudas+1)); }
   for t in $(comm -13 <(printf '%s\n' "$copia") <(printf '%s\n' "$de140")); do
-    fallos="$fallos $t(particion cerrada de 140 que no esta en la copia)"
+    h=$(p140 "SELECT count(*) FROM $t" 2>/dev/null </dev/null | grep -E '^[0-9]+$' | head -1)
+    if [ -z "$h" ]; then calla "$t(no esta en la copia, y si tiene filas no se sabe)"
+    elif [ "$h" -eq 0 ]; then vacias="$vacias $t(no esta en la copia, y en 140 no tiene filas)"; sinvivas=$((sinvivas+1))
+    else fallos="$fallos $t(particion cerrada de 140 que no esta en la copia, con $h filas)"; fi
   done
   for t in $comunes; do
     col=$(psql -X -A -t -d "$BASE" -c "SELECT column_name FROM information_schema.columns WHERE table_name='$t' AND column_name='ts'" 2>/dev/null | grep -E '^ts$' | head -1)
@@ -419,7 +426,7 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
   # LAS QUE NO SON PARTICIONES DIARIAS (planes, sesiones, resultados, las del bot): por su cuenta de filas. La lista trae si el rol
   # de lectura puede contarlas y cuanto pesan; las madres particionadas (relkind p) no: sus filas son las de sus hijas.
   resto=$(TODO=1 p140 "SELECT c.relname||'|'||pg_relation_size(c.oid)||'|'||CASE WHEN has_table_privilege(c.oid,'SELECT') THEN 'si' ELSE 'no' END FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname !~ '_p[0-9]{8}\$' ORDER BY 1" 2>/dev/null) || calla "(la lista de sus tablas)"
-  n_tab=0; vedadas=""; n_ved=0
+  n_tab=0; vedadas=""; n_ved=0; nuevas=""; n_nue=0
   while IFS='|' read -r t z puede; do
     [ -n "$puede" ] || continue
     esta=no; printf '%s\n' "$copia" | grep -xF -- "$t" >/dev/null && esta=si
@@ -432,8 +439,15 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     [ -n "$h" ] || { calla "$t"; continue; }
     n_tab=$((n_tab+1))
     [ "$h" -gt 0 ] || continue
+    a=0
+    [ "$esta" = no ] || a=$(psql -X -A -t -d "$BASE" -c "SELECT count(*) FROM \"$t\"" 2>/dev/null </dev/null | grep -E '^[0-9]+$' | head -1)
+    c=$(cuando "$t")
+    if [ "$a" = 0 ] && [ -n "$c" ]; then
+      v=$(p140 "SELECT count(*) FROM \"$t\" WHERE \"$c\" < '$fecha'" 2>/dev/null </dev/null | grep -E '^[0-9]+$' | head -1)
+      [ -n "$v" ] || { calla "$t($h filas en 140 y ninguna en la copia; si son de antes, no se sabe)"; continue; }
+      [ "$v" -gt 0 ] || { nuevas="$nuevas $t"; n_nue=$((n_nue+1)); continue; }
+    fi
     [ "$esta" = si ] || { fallos="$fallos $t($h filas en 140 y no esta en la copia)"; continue; }
-    a=$(psql -X -A -t -d "$BASE" -c "SELECT count(*) FROM \"$t\"" 2>/dev/null </dev/null | grep -E '^[0-9]+$' | head -1)
     if [ "${a:-0}" -eq 0 ]; then fallos="$fallos $t(${a:-ilegible} filas en la copia y $h en 140)"
     elif [ "$a" -lt "$h" ]; then
       [ -r "$TABLAS" ] || { calla "$t($a filas en la copia y $h en 140, y sin $TABLAS no se sabe si crece)"; continue; }
@@ -462,6 +476,7 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
   fi
   COLA_V=""
   COLA_V="$COLA_V · $n_tab tabla(s) mas, por su cuenta de filas"
+  [ "$n_nue" -eq 0 ] || COLA_V="$COLA_V · $n_nue sin una fila de antes de la copia:$nuevas"
   [ "$n_ved" -eq 0 ] || COLA_V="$COLA_V · $n_ved que el rol de lectura no puede contar, solo si estan:$vedadas"
   [ -n "${vacias// /}" ] && COLA_V="$COLA_V · $sinvivas NO JUZGADA(S), con su nombre y su motivo:$vacias"
   COLA_V="$COLA_V$COLA_P"
