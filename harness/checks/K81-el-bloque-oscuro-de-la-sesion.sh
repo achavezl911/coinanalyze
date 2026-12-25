@@ -229,6 +229,11 @@ F_SIN=""
 
 # EL FOCO son las posiciones del reparto de daily_agg.py:302-308 respecto del cierre de sesion
 # (latest_closed_session_date, daily_agg.py:45-49): offset 0 se reescribe, offset 2 ya no.
+# LAS TRES MONEDAS DEL PLAN, por su nombre (CTL1 F7): «el bloque esta en todas las filas que hay» es verdad aunque falte la de SOL, y
+# aunque no haya ninguna. La que falta en la congelada ya no la escribe nadie; en la viva se le dan DOS HORAS desde que cerro, que
+# es la pasada siguiente de daily (la misma espera que harness/bin/puerta72, VEZ_DIA_S).
+MONEDAS="('BTCUSDT_PERP.A'),('ETHUSDT_PERP.A'),('SOLUSDT_PERP.A')"
+N_MONEDAS=3
 SALIDA=$("$B/bin/prodsql" "
 WITH cierre AS (
   SELECT CASE WHEN (now() AT TIME ZONE 'America/New_York')::time >= time '09:30'
@@ -243,11 +248,14 @@ WITH cierre AS (
          (f.sd - 1 + time '09:30') AT TIME ZONE 'America/New_York' AS ini,
          (f.sd     + time '09:30') AT TIME ZONE 'America/New_York' AS fin
   FROM foco f
+), plan(symbol) AS (VALUES $MONEDAS
 ), juicio AS (
   SELECT a.off, a.sd, a.fin,
+         (SELECT string_agg(left(p.symbol, 3), ',' ORDER BY p.symbol) FROM plan p WHERE NOT EXISTS (
+            SELECT 1 FROM daily_session_agg d WHERE d.session_date=a.sd AND d.symbol=p.symbol)) AS faltan,
          (c.desde <= a.ini AND c.hasta >= a.fin)::int AS cubre,
-         (SELECT count(*) FROM daily_session_agg d WHERE d.session_date=a.sd) AS filas,
-         (SELECT count(d.long_liq_usd) FROM daily_session_agg d WHERE d.session_date=a.sd) AS bloque,
+         (SELECT count(*) FROM daily_session_agg d JOIN plan USING (symbol) WHERE d.session_date=a.sd) AS filas,
+         (SELECT count(d.long_liq_usd) FROM daily_session_agg d JOIN plan USING (symbol) WHERE d.session_date=a.sd) AS bloque,
          coalesce((SELECT (max(d.updated_at) >= a.fin)::int FROM daily_session_agg d
                    WHERE d.session_date=a.sd), 0) AS visto
   FROM arcos a, crudo c
@@ -268,17 +276,19 @@ SELECT (SELECT l FROM cierre),
                  FROM daily_session_agg WHERE liquidation_source_start_at IS NOT NULL), '-'),
        (SELECT count(DISTINCT session_date) FROM daily_session_agg
           WHERE long_liq_usd IS NOT NULL
-            AND session_date > (SELECT l FROM cierre) - 13)
+            AND session_date > (SELECT l FROM cierre) - 13),
+       (SELECT coalesce(faltan, '-') FROM juicio WHERE off=0), (SELECT coalesce(faltan, '-') FROM juicio WHERE off=2),
+       (SELECT (now() - fin > interval '2 hours')::int FROM juicio WHERE off=0)
 " 2>/dev/null) || { rc=$?; echo "NO MEDIDO (CANAL): prodsql no contesto (rc=$rc). NO es una poblacion vacia: es que no se pudo preguntar."; exit 2; }
 # El rc del canal moria en la tuberia; ahora se captura crudo y se filtra sobre la variable.
 SALIDA=$(printf '%s\n' "$SALIDA" | tr -d ' ' | head -1)
 
-[ "$(printf '%s' "$SALIDA" | tr -cd '|' | wc -c)" = "12" ] || {
+[ "$(printf '%s' "$SALIDA" | tr -cd '|' | wc -c)" = "15" ] || {
   echo "NO MEDIDO: 140 no contesto al foco de sesiones: $(printf '%s' "$SALIDA" | head -c 120)"
   exit 2
 }
 IFS='|' read -r L S0_CUBRE S0_FILAS S0_BLOQUE S0_VISTO S2 S2_CUBRE S2_FILAS S2_BLOQUE \
-                SIN_PROC_VIVAS DEUDA_PARADA VENTANA CORPUS <<EOF
+                SIN_PROC_VIVAS DEUDA_PARADA VENTANA CORPUS S0_FALTAN S2_FALTAN S0_TARDE <<EOF
 $SALIDA
 EOF
 # INFORMATIVO Y NO GATEADO: cuantas de las 13 sesiones que daily_agg mira -- las 12 congeladas
@@ -299,7 +309,10 @@ FALLOS=""; DECLARA="$F_SIN"; VERDES=""; JUZGADO=0
 
 # --- A1 · el mecanismo vivo. Control positivo: con el diseno actual esto SIEMPRE esta cubierto.
 if [ "$S0_CUBRE" = 1 ]; then
-  if [ "$S0_FILAS" = 0 ] || [ "$S0_VISTO" = 0 ]; then
+  if [ "$S0_FALTAN" != - ] && { [ "$S0_TARDE" = 1 ] || [ "$S0_VISTO" = 1 ]; }; then
+    JUZGADO=1
+    FALLOS="la sesion VIVA ($L, offset 0) tiene fila de $S0_FILAS de las $N_MONEDAS monedas: falta $S0_FALTAN, y daily ya la visito o lleva mas de 2 h sin hacerlo"
+  elif [ "$S0_FILAS" = 0 ] || [ "$S0_VISTO" = 0 ]; then
     DECLARA="${DECLARA} · A1 NO JUZGADO: la pasada horaria de daily aun no ha visitado la sesion viva ($L) desde que cerro"
   else
     JUZGADO=1
@@ -328,8 +341,9 @@ esac
 
 # --- A2 · la permanencia. Lo que esta sesion tenga ya no lo cambia nadie.
 if [ "$S2_CUBRE" = 1 ] && [[ "$S2" > "2026-08-13" ]]; then
-  if [ "$S2_FILAS" = 0 ]; then
-    DECLARA="${DECLARA} · A2 NO JUZGADO: la sesion recien congelada ($S2) no tiene ninguna fila"
+  if [ "$S2_FALTAN" != - ]; then
+    JUZGADO=1
+    FALLOS="${FALLOS:+$FALLOS · }la sesion recien congelada ($S2) tiene fila de $S2_FILAS de las $N_MONEDAS monedas: falta $S2_FALTAN, y ya no la escribe nadie"
   else
     JUZGADO=1
     if [ "$S2_BLOQUE" = "$S2_FILAS" ]; then
