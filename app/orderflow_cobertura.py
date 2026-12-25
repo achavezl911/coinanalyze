@@ -17,6 +17,8 @@ from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from math import ceil, inf
 from typing import TYPE_CHECKING, Any
 
+import asyncpg
+
 from app.datos import data_gap as DG
 from app.escucha import DIA_S, MS, Numeros
 
@@ -794,10 +796,14 @@ XACTO_SQL = "SELECT pg_current_xact_id()::text"
 async def entro(conn: Any, xacto: str | None) -> bool:
     """CAP-9 · ¿confirmo la base la transaccion `xacto` (XACTO_SQL, leido dentro de ella) cuya respuesta se perdio? Lo dice PostgreSQL, sin
     mirar que filas hay ni de quien son. Si aun no ha acabado -la conexion se corto y su sesion sigue- no se puede ni repetir ni dar por
-    escrita: lanza, y se pregunta en el intento siguiente."""
+    escrita: lanza, y se pregunta en el intento siguiente. Un id que esta base aun no ha dado es de otra (o de esta antes de volver a una
+    copia): aqui no entro."""
     if xacto is None:
         return False
-    estado = await conn.fetchval("SELECT pg_xact_status($1::text::xid8)", xacto)
+    try:
+        estado = await conn.fetchval("SELECT pg_xact_status($1::text::xid8)", xacto)
+    except asyncpg.InvalidParameterValueError:
+        return False
     if estado == "in progress":
         raise TimeoutError(f"la transaccion {xacto} que se quedo sin respuesta aun no ha acabado")
     return estado == "committed"

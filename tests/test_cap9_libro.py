@@ -121,6 +121,22 @@ async def test_si_la_base_aun_no_ha_acabado_ni_se_repite_ni_se_da_por_escrito():
         await pool.close()
 
 
+@pytest.mark.parametrize("tirado", [False, True], ids=["el_que_toca", "uno_ya_tirado"])
+async def test_una_transaccion_de_otra_base_no_se_lleva_minutos_buenos(tirado):
+    """La base volvio a una copia de antes: el id de lo que se mando es de su futuro. Sin tirar nada mas que lo que ya no esta."""
+    async with Base() as base:
+        pool = await base.pool()
+        m, libros, alm = _mundo(3)
+        alm.tanteo = (m, "99999999999", 2, 24)
+        if tirado:
+            alm.descartados, alm.proximo = [m], m + 60
+        assert await lb.vuelca(pool, None, alm, libros, m + 183.0, m, _salud()) is None and alm.proximo == m + 180
+        todo = await _todo(base.conn)
+        await pool.close()
+    assert all(f[3:5] == (60, 12) for f in todo["cobertura"]) and len(todo["cobertura"]) == (4 if tirado else 6)
+    assert [h[3] for h in todo["huecos"]] == (["queue_full"] * 2 if tirado else []) and not alm.descartados
+
+
 def _repite_foto(*cuales: int):
     def estropea(alm, m):
         for k in cuales:
