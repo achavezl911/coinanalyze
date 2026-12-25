@@ -42,10 +42,11 @@ SELECT width_bucket(m.ts, $2::timestamptz[]) AS tramo, m.venue, count(*) AS ajen
 """
 
 
-def _grupo(dias, nombre, validos):
+def _grupo(dias, nombre, validos, minutos):
     sufijo = "_grande" if nombre == "grandes" else ""
     netos = {}
     compra = venta = None
+    oidos = 0  # del rango de hoy, los minutos-venue de este grupo
     for dia, filas in enumerate(dias):
         if nombre != "grandes":
             filas = [f for f in filas if (f["venue"] in VENUES_SPOT) == (nombre == "spot")]
@@ -57,14 +58,18 @@ def _grupo(dias, nombre, validos):
             netos[dia] = c - v
             if dia == 0:
                 compra, venta = float(c), float(v)
+                oidos = sum(f["minutos"] - (f["sin_oir"] if sufijo else 0) for f in filas)
 
     actual = netos.pop(0, None)
     previos = [neto for dia, neto in netos.items() if dia in validos]
+    bolsas = {"futuros": len(VENUES_CELDA) - len(VENUES_SPOT), "spot": len(VENUES_SPOT)}.get(nombre, len(VENUES_CELDA))
     z = motivo = None
     if len(previos) < 5:
         motivo = "menos de 5 rangos previos con cobertura de al menos 90 %"
     elif actual is None:
         motivo = "sin dato actual"
+    elif oidos * 10 < minutos * bolsas * 9:  # TAB-1, F8: lo que se les pide a los dias de atras; medio dia de hoy no es poco flujo
+        motivo = f"el rango actual cubre {oidos} de {minutos * bolsas} minutos-venue de este grupo: menos del 90 % que se pide a los previos"
     elif sigma := pstdev(previos):
         z = float((actual - mean(previos)) / sigma)
     else:
@@ -86,7 +91,7 @@ def _rango(dias, inicio, fin, ahora, vigente):
     validos = {dia for dia, muestra in enumerate(dias[1:], 1)
                if sum(f["minutos"] for f in muestra) * 10 >= esperados * 9}
     con_grandes = {dia for dia in validos if sum(f["minutos"] - f["sin_oir"] for f in dias[dia]) * 10 >= esperados * 9}
-    grupos = {g: _grupo(dias, g, con_grandes if g == "grandes" else validos) for g in ("futuros", "spot", "grandes")}
+    grupos = {g: _grupo(dias, g, con_grandes if g == "grandes" else validos, (fin - inicio) // MINUTO) for g in ("futuros", "spot", "grandes")}
     # Si no hubo grandes, N1 guarda NULL. En ese caso se informa el corte vigente del activo.
     umbrales = {f[k] for f in filas for k in ("minimo", "maximo") if f[k] is not None}
     grandes = grupos["grandes"]
@@ -161,5 +166,6 @@ async def neto(conn: asyncpg.Connection, *, symbol: str, rango: str | None, desd
         rangos[r]["fin_ts"] = iso(fin) if cierre else None
     return {"symbol": activo, "dias_previos": DIAS_PREVIOS,
             "regla": "Rangos [desde, hasta) hasta la ultima hora publicada por N1. Desvio poblacional "
-                     "contra la misma franja UTC de dias con al menos el 90 % de los minutos-venue esperados." + dicho,
+                     "contra la misma franja UTC de dias con al menos el 90 % de los minutos-venue esperados; "
+                     "sin desvio si el grupo no llega hoy a ese 90 %." + dicho,
             "rangos": rangos}
