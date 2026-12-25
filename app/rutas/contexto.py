@@ -552,6 +552,9 @@ FROM v CROSS JOIN actual a
 # accionable Y su `direction` es LA MISMA. Las tres condiciones: un minuto accionable del lado
 # contrario no es la misma señal.
 #
+# UN MINUTO SIN FILA NO ES UNA SEÑAL MUERTA (OJO6-10): nadie miro. Esa pareja sale tambien del denominador, y por eso el cruce
+# es JOIN y no LEFT JOIN. Con el LEFT JOIN, cada reinicio del colector la daba por acabada.
+#
 # NO CAMBIA NINGUNA CIFRA DE LA TASA BASE. Es un campo mas, y lo que cambia es la frase.
 SUPERVIVENCIA_SQL = """
 WITH o AS (
@@ -564,7 +567,7 @@ WITH o AS (
 s AS (SELECT mi, direction FROM o WHERE actionable IS TRUE AND direction IN ('long','short'))
 SELECT COUNT(*) AS senales,
        COUNT(*) FILTER (WHERE f.actionable IS TRUE AND f.direction = s.direction) AS siguen_vivas
-FROM s LEFT JOIN o f ON f.mi = s.mi + 1
+FROM s JOIN o f ON f.mi = s.mi + 1
 """
 
 
@@ -704,7 +707,7 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         "supervivencia_1min_pct": None,
         "supervivencia_n": 0,
         "supervivencia_definicion": (
-            "el minuto siguiente es periodico, accionable y con la MISMA direccion"
+            "el minuto siguiente es periodico, accionable y con la MISMA direccion; si no se escribio, no cuenta"
         ),
     }
     fs = await conn.fetchrow(con_la_regla_vigente(SUPERVIVENCIA_SQL), symbol, desde, hasta)
