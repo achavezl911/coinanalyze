@@ -178,9 +178,9 @@ function renderWyckoff(result) {
   const rangeGrid = document.createElement('div');
   rangeGrid.className = 'wyckoff-range';
   const rangeItems = [
-    ['Soporte', money(range.low, 2)],
+    ['Soporte', nivel(range.low)],
     ['Mitad', money(range.mid, 2)],
-    ['Resistencia', money(range.high, 2)],
+    ['Resistencia', nivel(range.high)],
     ['Validación', `${validation.passed || 0}/${validation.evaluated || 0} pruebas`],
   ];
   for (const [label, value] of rangeItems) {
@@ -348,8 +348,8 @@ function renderStructureLevels(sd, barriers, wyckoff) {
       }
       const support = barriers && barriers.nearest_support;
       const resistance = barriers && barriers.nearest_resistance;
-      if (support && asNumber(support.distance_pct) <= 5) add(support.center, COLORS.green, `S ${number(support.score, 0)}`);
-      if (resistance && asNumber(resistance.distance_pct) <= 5) add(resistance.center, COLORS.red, `R ${number(resistance.score, 0)}`);
+      if (support && asNumber(support.distance_pct) <= 5) add(support.center, COLORS.green, `S ${number(support.score, 0)} · ${rechazosPorLado(support, 'support').corto}`);
+      if (resistance && asNumber(resistance.distance_pct) <= 5) add(resistance.center, COLORS.red, `R ${number(resistance.score, 0)} · ${rechazosPorLado(resistance, 'resistance').corto}`);
     }
 
     const markers = [];
@@ -574,7 +574,7 @@ function renderDailyBars(daily) {
   priceLabel.textContent = 'Precio por sesión';
   const priceMeta = document.createElement('span');
   priceMeta.textContent = priceDomain
-    ? `OHLC 09:30 ET → 09:30 ET · rango ${money(priceDomain.observed_low, 2)} – ${money(priceDomain.observed_high, 2)} · ${priceDomain.present}/${n} completas`
+    ? `OHLC 09:30 ET → 09:30 ET · rango ${nivel(priceDomain.observed_low)} – ${nivel(priceDomain.observed_high)} · ${priceDomain.present}/${n} completas`
     : 'OHLC 09:30 ET → 09:30 ET · sin velas completas';
   priceHead.append(priceLabel, priceMeta);
   priceTrack.append(priceHead);
@@ -632,7 +632,7 @@ function renderDailyBars(daily) {
       const tip = document.createElementNS(NS, 'title');
       const sessionReturn = (candle.close / candle.open - 1) * 100;
       tip.textContent = `${iso} · OHLC de la misma sesión`
-        + `\nO ${money(candle.open, 2)} · H ${money(candle.high, 2)} · L ${money(candle.low, 2)} · C ${money(candle.close, 2)}`
+        + `\nO ${nivel(candle.open)} · H ${nivel(candle.high)} · L ${nivel(candle.low)} · C ${nivel(candle.close)}`
         + `\nRetorno ${pct(sessionReturn)}`
         + `\nFlujo ${q.label}`
         + `\nRespuesta ${response.label}`;
@@ -713,7 +713,7 @@ function renderDailyBars(daily) {
 
       const candle = sessionOhlc(row);
       const priceDetail = candle
-        ? `OHLC ${money(candle.open, 2)} / ${money(candle.high, 2)} / ${money(candle.low, 2)} / ${money(candle.close, 2)}`
+        ? `OHLC ${nivel(candle.open)} / ${nivel(candle.high)} / ${nivel(candle.low)} / ${nivel(candle.close)}`
         : 'OHLC N/D';
       const tip = document.createElementNS(NS, 'title');
       tip.textContent = `${iso} · ${q.label}`

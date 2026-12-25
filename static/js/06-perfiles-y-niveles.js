@@ -67,12 +67,12 @@ function renderDeltaProfile(result) {
     const clase = delta === null ? 'sin-dato' : (delta >= 0 ? 'up' : 'down');
     const bar = svgEl('rect', { x: PROFILE_BAR_X, y: y + 1, width, height: PROFILE_ROW_HEIGHT - 2, class: `profile-bar ${clase}${row.thin ? ' thin' : ''}` });
     const tip = document.createElementNS(PROFILE_NS, 'title');
-    tip.textContent = `${money(row.price, 2)} · ${money(volume)} (${number(row.share_pct, 2)}% del total) · delta ${delta === null ? 'N/D' : money(delta)} (${number(row.delta_share_pct, 2)}% del nivel)`;
+    tip.textContent = `${nivel(row.price)} · ${money(volume)} (${number(row.share_pct, 2)}% del total) · delta ${delta === null ? 'N/D' : money(delta)} (${number(row.delta_share_pct, 2)}% del nivel)`;
     bar.append(tip);
     svg.append(bar);
     if (index % labelEvery === 0) {
       const label = svgEl('text', { x: PROFILE_LABEL_X, y: y + PROFILE_ROW_HEIGHT - 1, class: 'profile-price' });
-      label.textContent = money(row.price, 2);
+      label.textContent = nivel(row.price);
       svg.append(label);
     }
   });
@@ -97,7 +97,7 @@ function renderDeltaProfile(result) {
   container.append(svg);
 
   const netShare = asNumber(result.net_delta_share_pct);
-  rowDL(stats, 'POC', money(result.poc, 2), 'neutral');
+  rowDL(stats, 'POC', nivel(result.poc), 'neutral');
   rowDL(stats, 'Área de valor 70%', `${money(vaLow, 2)} – ${money(vaHigh, 2)}`, 'neutral');
   rowDL(stats, 'Volumen de la ventana', money(result.total_volume_usd), 'neutral');
   rowDL(stats, 'Delta neto', `${money(result.net_delta_usd)} (${pct(netShare)})`, signClass(result.net_delta_usd));
@@ -134,7 +134,7 @@ function liqProfileRow(price, longV, shortV, events, scale) {
   row.className = 'liq-row';
   const label = document.createElement('span');
   label.className = 'liq-price';
-  label.textContent = money(price, 2);
+  label.textContent = nivel(price);
   const track = document.createElement('div');
   track.className = 'liq-track';
   for (const [side, value] of [['long', longV], ['short', shortV]]) {
@@ -206,7 +206,7 @@ function liqProfileMark(price) {
   mark.className = 'liq-row liq-mark';
   const label = document.createElement('span');
   label.className = 'liq-price';
-  label.textContent = money(price, 2);
+  label.textContent = nivel(price);
   const line = document.createElement('div');
   line.className = 'liq-mark-line';
   const tag = document.createElement('span');
@@ -227,6 +227,7 @@ function rechazosPorLado(zone, cls) {
   const lados = [`${abajo} como soporte`, `${arriba} como resistencia`];
   return {
     palabra: !fuerte || propios > 0 ? String(zone.difficulty).toUpperCase() : propios === null ? 'LADO SIN DATO' : 'SIN RECHAZO PROPIO',
+    corto: abajo === null || arriba === null ? 'lado sin dato' : `${propios} de ${abajo + arriba} de su lado`,  // en la linea del grafico
     texto: abajo === null || arriba === null ? `${cuantos}, de qué lado sin dato`
       : `${cuantos}: ${(cls === 'support' ? lados : lados.reverse()).join(', ')}`,
   };
@@ -251,7 +252,7 @@ function renderBarrierZone(label, zone, cls) {
   }
   const price = document.createElement('div');
   price.className = 'barrier-price';
-  price.textContent = `${money(zone.low, 2)} – ${money(zone.high, 2)}`;
+  price.textContent = `${nivel(zone.low)} – ${nivel(zone.high)}`;
   const reading = document.createElement('p');
   // reaction_atr es la MEDIANA de las reacciones (interpretation.py), no lo que hizo cada
   // toque: la mitad de los rechazos se quedaron por debajo de esa cifra.
@@ -307,7 +308,8 @@ function renderBarriers(result) {
     renderBarrierZone('RESISTENCIA', result.nearest_resistance, 'resistance'),
   );
   const sub = $('barrier-sub');
-  if (sub) { const delta = asNumber(live.delta_ratio_15m); sub.textContent = `Precio ${money(result.current_price, 2)} · delta 15m ${delta === null ? '—' : pct(delta * 100, 1)} · book ${number(live.book_imbalance_l5, 2)}`; }
+  const hora = /de las (\d{2}:\d{2}) UTC\.$/.exec(String(result.warning || ''));  // la de la vela de la que sale el precio
+  if (sub) { const delta = asNumber(live.delta_ratio_15m); sub.textContent = `Precio ${nivel(result.current_price)}${hora ? ` (${hora[1]} UTC)` : ''} · delta 15m ${delta === null ? '—' : pct(delta * 100, 1)} · book ${number(live.book_imbalance_l5, 2)}`; }
 }
 
 function horizonCard({ name, time, action, side, thesis, trigger, invalidation, metric, baseRate, link, linkText }) {
