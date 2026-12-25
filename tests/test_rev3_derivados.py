@@ -102,10 +102,13 @@ async def test_repetida_o_en_desorden_la_hora_de_la_respuesta_no_retrocede(vivo)
     assert round(ahora - f["recibido"].timestamp()) == 10 and round(ahora - f["ts"].timestamp()) == 30
 
 
-async def test_la_misma_hora_con_otros_valores_no_da_por_contestada_la_que_hay(vivo) -> None:
+@pytest.mark.parametrize("otro", [{"oi_base": Decimal(777)}, {"marca": Decimal(777)}, {"indice": Decimal(777)}, {"funding_previsto": Decimal(7)},
+                                  {"funding_proximo_ms": 1798214400000}], ids=lambda o: next(iter(o)))
+async def test_la_misma_hora_con_otros_valores_no_da_por_contestada_la_que_hay(vivo, otro) -> None:
+    """Cualquiera de los cinco que cambie: la fila guardada ya no es lo que contesta la bolsa."""
     c, ahora = vivo
     await c.execute(d.FILA_SQL, *ticker(ahora - 30).fila())
-    await c.execute(d.FILA_SQL, *ticker(ahora - 5, "777", hora=ahora - 30).fila())
+    await c.execute(d.FILA_SQL, *d.replace(ticker(ahora - 5, hora=ahora - 30), **otro).fila())
     (f,) = await c.fetch("SELECT recibido, oi_base FROM derivados_vivo")
     assert str(f["oi_base"]) == "100" and round(ahora - f["recibido"].timestamp()) == 30
 

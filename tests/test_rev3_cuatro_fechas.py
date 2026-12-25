@@ -28,3 +28,12 @@ def test_la_lectura_no_depende_del_orden_de_las_filas_y_una_fecha_repetida_no_al
     defensa = fila(0, -5.0, price_response="venta_sin_caida", cvd_spot_percentile=10)
     assert daily_flow_read([fila(3, 5.0), defensa, fila(1, 1.0)])["state"] == "confirmando"
     assert daily_flow_read([fila(4, 5.0), defensa, fila(1, 1.0)])["state"] == "demanda"
+
+
+@pytest.mark.parametrize(("rango", "estado"), [(25.0, "confirmando"), (25.4, "demanda")])
+def test_la_defensa_tambien_se_decide_con_el_rango_sin_redondear(rango, estado) -> None:
+    """25,4 se sirve como 25 y no esta en el cuartil vendedor."""
+    defensa = {"session_date": D0, "cvd_spot_usd": -5.0, "cvd_fut_usd": -5.0, "price_chg_pct": 1.0, "price_response": "venta_sin_caida",
+               "cvd_spot_percentile": 25.0, "cvd_spot_rank": rango}
+    compra = {"session_date": D0 + DIA, "cvd_spot_usd": 5.0, "cvd_fut_usd": 5.0, "price_chg_pct": 1.0, "cvd_spot_percentile": 90.0, "cvd_spot_rank": 90.0}
+    assert daily_flow_read([defensa, compra])["state"] == estado
