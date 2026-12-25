@@ -276,7 +276,15 @@ def compara_footprint(servido: dict, rec: dict, desde: datetime, marco_min: int)
                "minutos_completos": sum(1 for s, _ in cob if s == 60), "segundos": sum(s for s, _ in cob)}
         if any(vela.get("cobertura", {}).get(k2) != v2 for k2, v2 in mia.items()):
             malos.append(f"vela {vela['ts']}: cobertura servida {vela.get('cobertura')} != recalculada {mia}")
-    return malos
+    # y al reves (CTL1 F6): lo recalculado que la ruta no sirvio. Recorrer solo lo servido daba por bueno servir cero velas
+    servidas = set()
+    for vela in servido.get("velas") or []:
+        try:
+            servidas.add(int(datetime.fromisoformat(str(vela.get("ts")).replace("Z", "+00:00")).timestamp()))
+        except ValueError:
+            pass  # ya dicho arriba
+    return malos + [f"vela {_iso(datetime.fromtimestamp(k, UTC))}: con celdas en los minutos y sin vela servida"
+                    for k, niv in sorted(rec["velas"].items()) if niv and k not in servidas]
 
 
 def compara_perfil(servido: dict, rec: dict) -> list[str]:
@@ -1011,10 +1019,6 @@ def juzga() -> int:
                 raise Canal(f"/api/orderflow/footprint 1h {activo} no tiene la forma de un footprint")
             rec = recalcula(db, activo, desde_h, hasta_h, paso, 60, "base")
             malos = compara_footprint(fp, rec, desde_h, 60)
-            servidas = {int(datetime.fromisoformat(str(v.get("ts")).replace("Z", "+00:00")).timestamp())
-                        for v in fp["velas"]}
-            malos += [f"vela {_iso(datetime.fromtimestamp(k, UTC))}: con celdas en los minutos y sin vela servida"
-                      for k, niv in sorted(rec["velas"].items()) if niv and k not in servidas]
             if malos:
                 rojos.append(f"(d) {activo} horas {_iso(desde_h)}-{_iso(hasta_h)} paso {texto(paso)}: {malos[0]}"
                              + (f" (y {len(malos) - 1} mas)" if len(malos) > 1 else ""))
