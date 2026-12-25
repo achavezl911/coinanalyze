@@ -117,6 +117,7 @@ class _MissingPriceConn:
     async def fetchrow(self, _query, *_args):
         return {
             "price": None, "price_ts": None, "price_1h": None,
+            **dict.fromkeys(("velas_3m", "velas_15m", "velas_1h", "velas_24h", "velas_session"), 0),  # REV-3: sin sumas
             "oi_now": None, "oi_ts": None, "oi_old": None,
         }
 

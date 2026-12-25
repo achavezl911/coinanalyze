@@ -46,6 +46,8 @@ _FILA = {
     # en la CTE `spot`. Un dia entero escuchado, y el minuto de sesion que hay.
     "spot_covered_24h": 86400.0,
     "spot_covered_session": 60.0,
+    # REV-3: y las velas de futuros, que tambien se cuentan: todas, y el minuto de sesion que hay.
+    "velas_3m": 3, "velas_15m": 15, "velas_1h": 60, "velas_24h": 1440, "velas_session": 1,
 }
 
 

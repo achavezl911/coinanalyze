@@ -246,6 +246,7 @@ class _StatefulMetricsConnection(_CycleConnection):
             "price": 101.0,
             "price_ts": datetime(2026, 8, 9, 12, 4, tzinfo=UTC),
             "price_1h": 100.0,
+            **dict.fromkeys(("velas_3m", "velas_15m", "velas_1h", "velas_24h", "velas_session"), 0),  # REV-3: sin sumas
             "oi_now": self.oi,
             "oi_ts": self.oi_ts,
             "oi_old": 100.0,

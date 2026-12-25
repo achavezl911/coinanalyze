@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -25,6 +26,7 @@ from app.datos import metrics_snapshot
 from app.db import INGEST_COMPONENT_MAX_AGES
 from app.oi_monedas import cambio_pct, monedas, precio_de_barra_sql
 
+LOGGER = logging.getLogger(__name__)
 NY = ZoneInfo("America/New_York")
 WHALE_ACTIVITY_MIN = WHALE_THRESHOLD_MAP
 
@@ -427,6 +429,18 @@ async def certified_metrics_cutoff(conn: asyncpg.Connection, floor: datetime) ->
     return previo if certificado == previo else floor
 
 
+VENTANAS_DE_VELAS = ("delta_3min", "btr_15m", "btr_1h", "btr_24h", "vol_24h", "cvd_session", "cvd_nyse_session")
+
+
+def _ventanas_sin_dato(foto: dict[str, Any]) -> str:
+    """Por que una cifra de futuros de la foto es null teniendo precio (REV-3): a su ventana le falta alguna vela. Vacio si no falta."""
+    nulas = [k for k in VENTANAS_DE_VELAS if k in foto and foto[k] is None]
+    if foto.get("price") is None or not nulas:
+        return ""
+    return (f". En 'snapshot', {', '.join(nulas)} van sin dato (null, no cero): una cifra de N minutos sale solo con sus N velas "
+            "de 1 min, y a su ventana le falta alguna, o aun no tiene ninguna")
+
+
 def corte_de_las_liquidaciones(foto: dict[str, Any] | None) -> str:
     """Donde acaban las sumas de liquidaciones de 24 h de una foto, al lado de su metrics_cutoff_at (LR5-N1).
 
@@ -435,7 +449,8 @@ def corte_de_las_liquidaciones(foto: dict[str, Any] | None) -> str:
     """
     if not foto:
         return ""
-    texto = (". Las liquidaciones de 24 h de 'snapshot' (long_liq_24h, short_liq_24h, liq_ratio_24h) suman 24 h que acaban 5 min "
+    sin = _ventanas_sin_dato(foto)
+    texto = (sin + ". Las liquidaciones de 24 h de 'snapshot' (long_liq_24h, short_liq_24h, liq_ratio_24h) suman 24 h que acaban 5 min "
              "antes que las de las demas cifras: el barrido no certifica sus ultimos 5 min")
     corte = foto.get("metrics_cutoff_at")
     if not isinstance(corte, datetime) or foto.get("long_liq_24h") is None or foto.get("short_liq_24h") is None:
@@ -468,7 +483,13 @@ fut AS (
       (SUM(btx) FILTER (WHERE ts >= $4 - interval '1 hour'))::double precision /
         NULLIF(SUM(tx) FILTER (WHERE ts >= $4 - interval '1 hour'), 0) AS btr_1h,
       (SUM(btx) FILTER (WHERE ts >= $4 - interval '24 hours'))::double precision /
-        NULLIF(SUM(tx) FILTER (WHERE ts >= $4 - interval '24 hours'), 0) AS btr_24h
+        NULLIF(SUM(tx) FILTER (WHERE ts >= $4 - interval '24 hours'), 0) AS btr_24h,
+      -- REV-3: cuantas velas tiene cada ventana (la clave es una por minuto). La que no las tiene todas no se publica.
+      COUNT(*) FILTER (WHERE ts >= $4 - interval '3 minutes') AS velas_3m,
+      COUNT(*) FILTER (WHERE ts >= $4 - interval '15 minutes') AS velas_15m,
+      COUNT(*) FILTER (WHERE ts >= $4 - interval '1 hour') AS velas_1h,
+      COUNT(*) FILTER (WHERE ts >= $4 - interval '24 hours') AS velas_24h,
+      COUNT(*) FILTER (WHERE ts >= $3) AS velas_session
     FROM ohlcv
     WHERE symbol = $1 AND interval = '1min'
       AND ts >= $4 - interval '25 hours' AND ts < $4
@@ -534,6 +555,7 @@ liq AS (
 SELECT
   fut.price, fut.price_ts, fut.vol_24h, fut.cvd_24h, fut.cvd_session, fut.delta_3min,
   fut.btr_15m, fut.btr_1h, fut.btr_24h,
+  fut.velas_3m, fut.velas_15m, fut.velas_1h, fut.velas_24h, fut.velas_session,
   price_1h.value AS price_1h,
   spot.cvd_24h AS spot_cvd_24h, spot.vol_24h AS spot_vol_24h,
   spot.cvd_session AS spot_cvd_session,
@@ -674,6 +696,16 @@ async def compute_snapshot(
     for campo, edad, calla in CADUCAN:
         if data.get(campo) is not None and price_cutoff - data[campo] > edad:
             blocked.update(calla)
+    # REV-3: una suma de N minutos son sus N velas. El ciclo de las metricas puede publicar antes de que entre la del ultimo minuto, y
+    # entonces ningun hueco lo dice: se cuentan. Una vela es el minuto entero, asi que aqui no hay segundos que perdonar (V-12).
+    pedidas = {"fut_3m": 3.0, "fut_15m": 15.0, "fut_1h": 60.0, "fut_24h": 1440.0,
+               "fut_session": max(0.0, (price_cutoff - session_start) / timedelta(minutes=1))}
+    hay = {k: data[k.replace("fut_", "velas_")] for k in pedidas}  # un COUNT: siempre es un numero
+    cortas = [k for k, n in pedidas.items() if k not in blocked and hay[k] < n]
+    if cortas:
+        LOGGER.warning("snapshot_ventana_incompleta symbol=%s hasta=%s %s", symbol, price_cutoff.isoformat(),
+                       " ".join(f"{k}={hay[k]}/{pedidas[k]:.0f}" for k in cortas))
+    blocked.update(cortas)
     # La pata spot no pregunta a data_gap: el feed «spot_trades» no lo escribe nadie (M-01).
     # Se CUENTA en la CTE `spot`, minuto a minuto, contra los segundos de la ventana.
     if not cobertura_suficiente(data.get("spot_covered_24h"), 24 * 3600):
@@ -704,8 +736,10 @@ async def compute_snapshot(
     if "fut_1h" in blocked:
         data["btr_1h"] = None
         # La direccion de 1 h compara contra el precio de hace 1 h: con la hora bloqueada
-        # no hay referencia medida, y un price_1h de antes del hueco no lo es (F9 H3).
-        data["price_1h"] = None
+        # no hay referencia medida, y un price_1h de antes del hueco no lo es (F9 H3). Con una vela que solo falta no: no es una
+        # suma, son dos cierres, y el suelo de cada uno ya dice hasta donde vale (L43).
+        if "fut_1h" not in cortas:
+            data["price_1h"] = None
     if "spot_24h" in blocked:
         for key in ("spot_cvd_24h", "spot_vol_24h", "inst_buy", "inst_sell"):
             data[key] = None

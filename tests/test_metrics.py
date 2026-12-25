@@ -109,6 +109,7 @@ class _SnapshotConnection:
             "price": 100.0,
             "price_ts": datetime(2026, 8, 9, 12, 4, tzinfo=UTC),
             "price_1h": 99.0,
+            **dict.fromkeys(("velas_3m", "velas_15m", "velas_1h", "velas_24h", "velas_session"), 0),  # REV-3: sin sumas
             "oi_now": 250.0,
             "oi_ts": datetime(2026, 8, 9, 12, 0, tzinfo=UTC),
             "oi_old": 100.0,
