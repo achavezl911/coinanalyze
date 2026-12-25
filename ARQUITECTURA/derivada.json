@@ -71889,7 +71889,6 @@
         "scalp.price_move_3m_pct": "literal en app/scalp_logic.py:941",
         "scalp.reason": "literal en app/scalp_logic.py:917",
         "scalp.session_vwap": "literal en app/scalp_logic.py:983",
-        "scalp.session_vwap_coverage": "literal en app/scalp_logic.py:984",
         "scalp.short_liq_5m": "literal en app/scalp_logic.py:950",
         "scalp.short_score": "literal en app/scalp_logic.py:914",
         "scalp.spot_delta_3m": "literal en app/scalp_logic.py:921",
@@ -79194,7 +79193,7 @@
             "harness/checks/K112-banco.py:136",
             "harness/checks/K123-banco.py:36",
             "harness/checks/K123-control.bash:127",
-            "harness/checks/K123-espacio.py:339"
+            "harness/checks/K123-espacio.py:350"
           ],
           "menciones": [
             "harness/checks/K109-banco.py:12",
@@ -84226,9 +84225,9 @@
           "llamadas": [
             "harness/checks/K43-foto-unica.sh:158",
             "harness/checks/K43-foto-unica.sh:227",
-            "harness/checks/K80-la-matriz-cambia-de-universo.sh:171",
-            "harness/checks/K80-la-matriz-cambia-de-universo.sh:172",
-            "harness/checks/K80-la-matriz-cambia-de-universo.sh:175"
+            "harness/checks/K80-la-matriz-cambia-de-universo.sh:186",
+            "harness/checks/K80-la-matriz-cambia-de-universo.sh:187",
+            "harness/checks/K80-la-matriz-cambia-de-universo.sh:190"
           ],
           "menciones": []
         },
@@ -84653,7 +84652,6 @@
         "price_move_3m_pct": "literal en app/scalp_logic.py:941",
         "reason": "literal en app/scalp_logic.py:917",
         "session_vwap": "literal en app/scalp_logic.py:983",
-        "session_vwap_coverage": "literal en app/scalp_logic.py:984",
         "short_liq_5m": "literal en app/scalp_logic.py:950",
         "short_score": "literal en app/scalp_logic.py:914",
         "spot_delta_3m": "literal en app/scalp_logic.py:921",
@@ -84666,7 +84664,9 @@
         "wall_down_pct": "literal en app/scalp_logic.py:948",
         "wall_up_pct": "literal en app/scalp_logic.py:947"
       },
-      "campos_pendientes": [],
+      "campos_pendientes": [
+        "por **compute_scalp_summary: el objeto se expande con **expresion, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
       "cierre": [
         "app.config.realtime_leg_fresh",
         "app.flujo_ventana._al_minuto",
@@ -88449,11 +88449,11 @@
             "harness/checks/K123-banco.py:94",
             "harness/checks/K123-control.bash:121",
             "harness/checks/K123-control.bash:134",
-            "harness/checks/K123-espacio.py:315",
-            "harness/checks/K123-espacio.py:328",
-            "harness/checks/K123-espacio.py:333",
-            "harness/checks/K123-espacio.py:335",
-            "harness/checks/K123-espacio.py:338"
+            "harness/checks/K123-espacio.py:326",
+            "harness/checks/K123-espacio.py:339",
+            "harness/checks/K123-espacio.py:344",
+            "harness/checks/K123-espacio.py:346",
+            "harness/checks/K123-espacio.py:349"
           ],
           "menciones": [
             "harness/checks/K123-banco.py:2",
@@ -88597,8 +88597,8 @@
             "harness/checks/K121-trazos.py:526",
             "harness/checks/K123-banco.py:34",
             "harness/checks/K123-banco.py:48",
-            "harness/checks/K123-espacio.py:117",
-            "harness/checks/K123-espacio.py:338",
+            "harness/checks/K123-espacio.py:118",
+            "harness/checks/K123-espacio.py:349",
             "harness/checks/K44-control.bash:1125",
             "harness/checks/K44-control.bash:1126",
             "harness/checks/K44-control.bash:1154",
@@ -88794,7 +88794,7 @@
             "harness/checks/K120-liq.py:228",
             "harness/checks/K120-liq.py:496",
             "harness/checks/K123-banco.py:34",
-            "harness/checks/K123-espacio.py:338",
+            "harness/checks/K123-espacio.py:349",
             "harness/checks/K44-control.bash:1186",
             "harness/checks/K44-control.bash:1187",
             "harness/checks/K44-control.bash:1197"
@@ -88963,7 +88963,7 @@
             "harness/checks/K123-banco.py:34",
             "harness/checks/K123-banco.py:48",
             "harness/checks/K123-control.bash:129",
-            "harness/checks/K123-espacio.py:338",
+            "harness/checks/K123-espacio.py:349",
             "harness/checks/K44-control.bash:901",
             "harness/checks/K44-control.bash:902",
             "harness/checks/K44-control.bash:905",

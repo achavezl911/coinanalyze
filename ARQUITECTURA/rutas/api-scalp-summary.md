@@ -15,7 +15,7 @@ Handler `scalp_summary` · `app/rutas/scalp.py:49` (cuerpo hasta la 53) · decor
 
 ## Campos que publica
 
-70 campos derivados. La procedencia dice de donde sale cada uno.
+69 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
@@ -77,7 +77,6 @@ Handler `scalp_summary` · `app/rutas/scalp.py:49` (cuerpo hasta la 53) · decor
 | `price_move_3m_pct` | literal en app/scalp_logic.py:941 |
 | `reason` | literal en app/scalp_logic.py:917 |
 | `session_vwap` | literal en app/scalp_logic.py:983 |
-| `session_vwap_coverage` | literal en app/scalp_logic.py:984 |
 | `short_liq_5m` | literal en app/scalp_logic.py:950 |
 | `short_score` | literal en app/scalp_logic.py:914 |
 | `spot_delta_3m` | literal en app/scalp_logic.py:921 |
@@ -89,6 +88,10 @@ Handler `scalp_summary` · `app/rutas/scalp.py:49` (cuerpo hasta la 53) · decor
 | `vwap_dist_pct` | literal en app/scalp_logic.py:985 |
 | `wall_down_pct` | literal en app/scalp_logic.py:948 |
 | `wall_up_pct` | literal en app/scalp_logic.py:947 |
+
+**Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
+
+- por **compute_scalp_summary: el objeto se expande con **expresion, que no se resuelve en el arbol: sus campos no se pueden derivar
 
 Forma de la respuesta segun el AST: objeto.
 

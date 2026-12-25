@@ -981,7 +981,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         "price_move_15m_coverage": coverage_15m,
         "oi_price_status": oi_price_status,
         "session_vwap": vwap,
-        "session_vwap_coverage": ctx.get("session_vwap_coverage"),
+        **({"session_vwap_coverage": ctx["session_vwap_coverage"]} if "session_vwap_coverage" in ctx else {}),  # LEC1-N10
         "vwap_dist_pct": vwap_dist_pct,
         "absorption": absorption_label,
         "absorption_delta_ratio": round(delta_ratio_3m, 4) if delta_ratio_3m is not None else None,

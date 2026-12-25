@@ -15,7 +15,7 @@ Handler `dashboard_state` Â· `app/rutas/contexto.py:785` (cuerpo hasta la 812) Â
 
 ## Campos que publica
 
-165 campos derivados. La procedencia dice de donde sale cada uno.
+164 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
@@ -115,7 +115,6 @@ Handler `dashboard_state` Â· `app/rutas/contexto.py:785` (cuerpo hasta la 812) Â
 | `scalp.price_move_3m_pct` | literal en app/scalp_logic.py:941 |
 | `scalp.reason` | literal en app/scalp_logic.py:917 |
 | `scalp.session_vwap` | literal en app/scalp_logic.py:983 |
-| `scalp.session_vwap_coverage` | literal en app/scalp_logic.py:984 |
 | `scalp.short_liq_5m` | literal en app/scalp_logic.py:950 |
 | `scalp.short_score` | literal en app/scalp_logic.py:914 |
 | `scalp.spot_delta_3m` | literal en app/scalp_logic.py:921 |
