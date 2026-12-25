@@ -22,7 +22,7 @@ function lecturaTasaBase(tasaBase) {
   }
   // Detras del motivo la ruta anade con que version y cuantas filas se midio; eso lo dice origenTasaBase.
   const motivo = codigo === 'sin_dato'
-    ? String(tasaBase.lectura || '').replace(/^sin dato:\s*/, '').replace(/ · resultado version .*$/, '') : '';
+    ? String(tasaBase.lectura || '').replace(/^sin dato:\s*/, '').replace(/ · (?:regla|resultado version) .*$/, '') : '';
   return `Sin dato${motivo ? ` (${motivo})` : ''}: esta cifra no dice si hay ventaja.`;
 }
 // SIN DATO NO ES ESPERAR (L37-P). «ESPERAR» afirma que se midio todo lo que decide y no hay ventaja; si una
@@ -91,6 +91,11 @@ function origenTasaBase(tasaBase) {
   if (!fuera) return '';
   const una = Number(fuera[1]) === 1;
   return `, medido desde el precio medio de Binance; ${number(fuera[1], 0)} ${una ? 'minuto' : 'minutos'} sin precio válido ${una ? 'queda' : 'quedan'} fuera`;
+}
+// OJO6-09: con que regla de la señal se midio y desde cuando rige, copiado de `lectura`. Una sola: la que hoy se escribe.
+function reglaTasaBase(tasaBase) {
+  const regla = / · regla ([\w-]+) desde el (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC( o antes)?(?: · |$)/.exec(String(tasaBase.lectura || ''));
+  return regla ? ` de la regla ${regla[1]} (en vigor desde el ${regla[2]} UTC${regla[3] || ''})` : '';
 }
 // PAN-1 · EL LADO DE LA TARJETA DECIDE EL LADO DEL NIVEL. Un LONG deja de valer si el precio pierde el ultimo minimo de
 // su estructura; un SHORT, si sube por encima del ultimo maximo. Aqui decia «al perder» para los dos. Un nivel que el
@@ -195,7 +200,7 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
         // del mismo bloque leen el MISMO tramo de mercado: no son dos muestras de tiempo, y
         // publicarlos como si lo fueran doblaba la muestra en la unica cifra cuyo proposito
         // es ser honesta sobre el tamaño de muestra. Encontrado por el operador el 09-06.
-        `sobre ${number(tasaBase.observaciones, 0)} observaciones en ${number(tasaBase.n_efectiva, 0)} bloques distintos de ${number(tasaBase.horizonte_min, 0)} min, ${number(tasaBase.dias_de_arco, 1)} días de arco${origenTasaBase(tasaBase)}.`,
+        `sobre ${number(tasaBase.observaciones, 0)} observaciones${reglaTasaBase(tasaBase)} en ${number(tasaBase.n_efectiva, 0)} bloques distintos de ${number(tasaBase.horizonte_min, 0)} min, ${number(tasaBase.dias_de_arco, 1)} días de arco${origenTasaBase(tasaBase)}.`,
         // LA FRASE CAMBIO EL 2026-09-06 Y LO QUE CAMBIO ES LA LECTURA, NO LA MEDIDA.
         // Decia: «El coste de entrada es del orden de la ventaja: es un problema de ejecución,
         // no de acierto.» La primera mitad sigue medida y sigue aquí. La segunda no se

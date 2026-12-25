@@ -26,6 +26,7 @@ from fastapi import FastAPI
 from reloj_fijo import RelojFijo
 
 from app.rutas import comun, contexto
+from app.signal_replay import SCALP_SIGNAL_LOGIC_VERSION
 
 BTC = "BTCUSDT_PERP.A"
 
@@ -49,7 +50,8 @@ FROM v CROSS JOIN actual a
 
 TABLAS = """
 CREATE TABLE {e}.signal_observation (observation_id bigint PRIMARY KEY, symbol text, is_periodic boolean,
-  direction text, actionable boolean, reference_price float8, observed_at timestamptz, observed_minute timestamptz);
+  direction text, actionable boolean, reference_price float8, observed_at timestamptz, observed_minute timestamptz,
+  logic_version text NOT NULL DEFAULT '{regla}');  -- SEN-1: las lecturas filtran por ella
 CREATE TABLE {e}.signal_outcome (observation_id bigint, status text, horizon_minutes int, end_price float8,
   directional_return_pct float8, market_return_pct float8, window_start timestamptz,
   outcome_id bigint GENERATED ALWAYS AS IDENTITY, outcome_version smallint NOT NULL DEFAULT 1, final_reason text,
@@ -96,7 +98,7 @@ async def conn(monkeypatch):
     tx = c.transaction()
     await tx.start()
     esquema = f"l8_{uuid.uuid4().hex[:10]}"
-    await c.execute(f"CREATE SCHEMA {esquema}; SET LOCAL search_path = {esquema}, public;" + TABLAS.format(e=esquema))
+    await c.execute(f"CREATE SCHEMA {esquema}; SET LOCAL search_path = {esquema}, public;" + TABLAS.format(e=esquema, regla=SCALP_SIGNAL_LOGIC_VERSION))
     monkeypatch.setattr(contexto, "_BASE_RATE_CACHE", {})
     monkeypatch.setattr(comun, "_PERSISTENCIA_CACHE", {})
     # un solo instante para app/ y para la base, el de esta transaccion: es tambien el de su CURRENT_DATE
@@ -164,7 +166,8 @@ async def _tasa_z4(c, monkeypatch) -> dict:
 async def test_a_z4_12_sin_historia_diaria_se_conserva_la_tasa_sin_alcance(conn, monkeypatch):
     await _z4(conn)
     r = await _tasa_z4(conn, monkeypatch)  # antes: DivisionByZeroError
-    assert r["available"] and not r["alcance"]["available"]
+    # SEN-1: un bloque son «pocos casos» y la tarjeta no lo da por medido; las cifras y el alcance siguen en la respuesta.
+    assert not r["available"] and r["lectura_codigo"] == "pocos_casos" and not r["alcance"]["available"]
     assert r["alcance"]["motivo"] == "sin dato: ohlcv daily sin el cierre de 2026-12-10 o el de 2026-12-11"
 
 
@@ -174,7 +177,7 @@ async def test_a_z4_13_con_cero_ventaja_y_sin_estadistico_no_se_afirma_ventaja_m
     r = await _tasa_z4(conn, monkeypatch)
     assert r["n_efectiva"] == 1 and r["t_neta"] is None
     assert r["ventaja_neta_pct"] == r["coste_entrada_pct"] == 0
-    assert r["lectura"].startswith("sin dato")
+    assert r["lectura"].startswith("pocos casos: 1 bloques") and not r["available"]  # SEN-1; antes «sin dato»: tampoco ventaja
 
 
 async def test_a_z4_25_no_se_publica_un_retorno_de_dos_dias_como_un_dia(conn, monkeypatch):
@@ -279,8 +282,8 @@ async def test_d_la_ruta_da_el_codigo_de_cada_salida(conn, monkeypatch, t, entra
     assert status == 200, estado
     tb = estado["signal_base_rate"]
     assert tb["available"] and tb["lectura_codigo"] == codigo
-    # L56-R: la frase de siempre y, detras, con que version del resultado se midio y con cuantas filas.
-    assert tb["lectura"] == contexto.LECTURAS_TASA_BASE[codigo] + (
+    # L56-R: la frase de siempre y, detras, con que version del resultado se midio y con cuantas filas. SEN-1: y con que regla.
+    assert tb["lectura"] == contexto.LECTURAS_TASA_BASE[codigo] + f" · regla {SCALP_SIGNAL_LOGIC_VERSION}, aun sin observaciones" + (
         " · resultado version 2, desde el punto medio de Binance: 300 filas, 100 guardadas y 200 calculadas sobre filas "
         "de la version 1; 7 sin libro valido de Binance, no evaluables")
     assert sorted(contexto.LECTURAS_TASA_BASE) == ["desventaja", "se_come", "sin_dato", "ventaja"]

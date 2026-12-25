@@ -108,6 +108,38 @@ test('origen · sin el recuento (ruta anterior) o con otra cosa en su sitio no s
   }
 });
 
+// SEN-1 (OJO6-09) · la tarjeta nombra la UNICA regla de la señal con que se midio y desde cuando rige.
+const conRegla = (codigo, regla) => tasa(codigo, { lectura: `${tasa(codigo).lectura} · ${regla}${detras(80)}` });
+
+test('regla · se nombra y se dice desde cuando, en las cuatro salidas', () => {
+  for (const codigo of ['se_come', 'ventaja', 'desventaja', 'sin_dato']) {
+    assert.match(filaTasaBase(conRegla(codigo, 'regla scalp-summary-v3 desde el 2026-12-24 20:05 UTC')),
+      /sobre 300 observaciones de la regla scalp-summary-v3 \(en vigor desde el 2026-12-24 20:05 UTC\) en 150 bloques/);
+    assert.match(filaTasaBase(conRegla(codigo, 'regla scalp-summary-v3 desde el 2026-11-25 03:00 UTC o antes')),
+      /\(en vigor desde el 2026-11-25 03:00 UTC o antes\) en 150 bloques/);
+  }
+  assert.match(filaTasaBase(conRegla('sin_dato', 'regla scalp-summary-v3 desde el 2026-12-24 20:05 UTC')),
+    /Sin dato \(sin t_neta o sin coste de entrada que comparar\): esta cifra/);
+});
+
+test('regla · con pocos casos se dice cuantos y no se pinta ninguna cifra', () => {
+  const motivo = 'pocos casos: 10 bloques de 60 min con señal y base a la vez y hacen falta 30 · regla scalp-summary-v3 desde el 2026-12-24 20:05 UTC';
+  const f = filaTasaBase(tasa('se_come', { available: false, lectura_codigo: 'pocos_casos', motivo, lectura: motivo }));
+  assert.equal(f, `Sin medida (${motivo})`);
+});
+
+test('regla · una respuesta sin ella, o con otra cosa en su sitio, no nombra ninguna', () => {
+  for (const regla of ['regla <b>x</b> desde el 2026-12-24 20:05 UTC', 'regla scalp-summary-v3, aun sin observaciones']) {
+    assert.match(filaTasaBase(conRegla('ventaja', regla)), /sobre 300 observaciones en 150 bloques/);
+  }
+});
+
+test('regla · la ruta la escribe con las palabras que el panel busca', () => {
+  const escribe = fs.readFileSync(path.join(__dirname, '../../app/signal_replay.py'), 'utf8');
+  assert.match(escribe, /f"regla \{SCALP_SIGNAL_LOGIC_VERSION\} desde el \{self\.desde\.astimezone\(UTC\):%Y-%m-%d %H:%M\} UTC"/);
+  assert.match(escribe, /" o antes" if self\.cubre_la_ventana else ""/);
+});
+
 test('origen · la ruta sigue escribiendo el recuento con las palabras que el panel busca', () => {
   const ruta = fs.readFileSync(path.join(__dirname, '../../app/rutas/contexto.py'), 'utf8');
   assert.match(ruta, /filas_sin_libro'\]\} sin libro valido de Binance, no evaluables"/);

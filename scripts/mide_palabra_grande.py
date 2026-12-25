@@ -20,7 +20,8 @@ USO:  python scripts/mide_palabra_grande.py serie.txt        el informe
 Cada evaluacion se clasifica con la MISMA classify_signal_observation del registro, por su estado y su libro.
 La cobertura no se registra, pero va dentro del estado (compute_scalp_summary escribe «Sin datos suficientes»
 por debajo de 50) y se pasa como 100; la calidad tampoco se registra: es puerta del instante y aqui no se
-simula. En cada refresco t lo visible son las evaluaciones con ts <= t; la palabra del instante es la de la
+simula. TAMPOCO se registra con que version de la regla se escribio cada evaluacion: si la serie cruza un cambio de version
+(signal_observation.logic_version dice cuando), mezcla las dos, y hay que pedirla con ts >= el cambio. En cada refresco t lo visible son las evaluaciones con ts <= t; la palabra del instante es la de la
 mas reciente, y si esa no es evaluable la grande tampoco.
 """
 
@@ -212,6 +213,7 @@ def leer(ruta: str) -> dict[str, Serie]:
 
 
 def informe(ruta: str) -> None:
+    print("AVISO: scalp_signal_snapshot no guarda la version de la regla; si la serie cruza un cambio, esto mezcla las dos")
     for sym, s in leer(ruta).items():
         ws = s.ws
         cambia = sum(a != b for a, b in zip(ws, ws[1:], strict=False))
