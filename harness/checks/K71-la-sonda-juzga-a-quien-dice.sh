@@ -80,7 +80,8 @@ esac
 # ventana, y exigirle sonda seria pedirle a la herramienta que mienta sobre el.
 INV=$("$B/bin/prodsql" "SELECT feed||' '||exchange FROM data_gap
        WHERE status='unresolved' AND feed_class='cadence'
-       GROUP BY 1 ORDER BY 1" 2>/dev/null | grep -E '^[a-z0-9_]+ [a-z0-9_]+$')
+       GROUP BY 1 ORDER BY 1" 2>/dev/null) || { echo "NO MEDIDO: 140 no contesto que feeds tienen huecos sin resolver"; exit 2; }
+INV=$(printf '%s\n' "$INV" | grep -E '^[a-z0-9_]+ [a-z0-9_]+$')
 
 # --- control positivo, medido en 140 en esta misma pasada ------------------------------
 DIF=$("$B/bin/prodsql" "SELECT round(min(abs(b.oi_close-y.oi_close)
