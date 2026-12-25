@@ -15,6 +15,8 @@ from app.external_macro import (
     build_external_macro_context,
     external_macro_context,
     parse_bls_calendar,
+    tramo_del_flujo,
+    ultima_del_flujo,
 )
 
 
@@ -72,7 +74,10 @@ def _institucional(cierres: list[float | None], flujo: float = 40e6, fechas: lis
     precios = [{"price_close": c} for c in cierres]
     for fila, fecha in zip(precios, fechas or [], strict=False):
         fila["session_date"] = fecha
-    return build_external_macro_context(entradas, [], precios, now=AHORA, etf_configured=True)["institutional_flows"]
+    # LEC-1 (REV2-N4): la frase se lee contra BTC en las sesiones del flujo; aqui, el mismo primer y ultimo cierre
+    tramo = tramo_del_flujo(ultima_del_flujo(entradas, AHORA.date()))
+    dos = {t: c for t, c in zip(tramo, (cierres[-6], cierres[-1]), strict=True) if c is not None} if len(cierres) >= 6 and None not in cierres[-6:] else {}
+    return build_external_macro_context(entradas, [], precios, now=AHORA, etf_configured=True, btc_cierres=dos)["institutional_flows"]
 
 
 def test_regresion_z2_18_cierres_nulos_no_son_precio_plano():
