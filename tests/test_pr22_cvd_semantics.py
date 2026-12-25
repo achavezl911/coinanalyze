@@ -359,7 +359,7 @@ async def test_pr22_cvd_matrix_uses_one_as_of_for_all_windows(
     cutoff = datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
     seen: list[datetime] = []
 
-    async def fake_cvd(_conn, _table, _symbol, _is_agg, as_of=None):
+    async def fake_cvd(_conn, _table, _symbol, _is_agg, as_of=None, _ventanas=None):  # LEC-1: cvd_matrix le dice cuales
         seen.append(as_of)
         values = {
             exchange: {
@@ -860,7 +860,7 @@ async def test_pr22_ai_bundle_shares_cvd_flow_as_of(monkeypatch) -> None:
     monkeypatch.setattr(ai_context, "resolve_matrix_as_of", fixed_as_of)
     monkeypatch.setattr(ventana_corta, "delta_matrix", fake_delta)
     for name in (
-        "cvd_matrix",
+        "cvd",  # LEC-1: la de app/ventana_corta.py
         "market_structure",
         "_passive_flow",
         "_trend_matrix",
@@ -1111,7 +1111,7 @@ async def test_k83_cvd_matrix_publica_futuros_cuando_solo_el_empalme_cubre(
     realtime_arc = timedelta(hours=12)
     agg_arc = timedelta(hours=36)
 
-    async def fake_cvd(_conn, _table, _symbol, _is_agg, as_of=None):
+    async def fake_cvd(_conn, _table, _symbol, _is_agg, as_of=None, _ventanas=None):  # LEC-1: cvd_matrix le dice cuales
         values = {
             exchange: {
                 label: {"delta": seconds * 2.0, "volume": seconds * 10.0, "n": 1}
