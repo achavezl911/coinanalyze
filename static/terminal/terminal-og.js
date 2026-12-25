@@ -127,9 +127,13 @@ function vAhora(a) {
 const HORA_SUMA_S = 1200;
 const porSumar = (d, x) => x.motivo === 'sin marca' && Date.parse(d.as_of) < Date.parse(x.hora) + 3600e3 + HORA_SUMA_S * 1000;
 
-/* PAG-1 F6: las horas de la ventana que no estan sumadas ({n, de, con, texto, aun}); lo que se ve es de las `con` otras. */
+/* PAG-1 F6: las horas de la ventana que no estan sumadas ({n, de, con, texto, aun}); lo que se ve es de las `con` otras.
+ * CAB-1: tambien las de `falta_dato`, los tramos de antes de la primera hora con marca: no salian en la cuenta y pasaban por sumadas. */
 function sinSumar(d) {
-  const todas = d.horas_sin_dato || [];
+  const todas = (d.falta_dato || []).flatMap((x) => {
+    const ini = Date.parse(x.desde), horas = Math.ceil((Date.parse(x.hasta) - ini) / 3600e3) || 0;
+    return Array.from({ length: Math.max(0, horas) }, (_, k) => ({ hora: new Date(ini + k * 3600e3).toISOString(), motivo: 'antes del dato' }));
+  }).concat(d.horas_sin_dato || []);
   const xs = todas.filter((x) => !porSumar(d, x));
   const pronto = todas.filter((x) => porSumar(d, x)).map((x) => hh(x.hora)).join(', ');
   const de = Math.max(todas.length, Math.round((Date.parse(d.hasta) - Date.parse(d.desde)) / 3600e3) || 0);
