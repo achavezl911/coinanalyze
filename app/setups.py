@@ -472,6 +472,10 @@ def _eval_rechazo(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
     haya cierres aceptados fuera. Sin el retorno medido, "el precio tocó y hay flujo
     contrario" describe una reaccion, no un rechazo consumado.
     """
+    from app.scalp_logic import (
+        _ABSORPTION_DIRECTION,  # aqui dentro: scalp_logic importa este modulo
+    )
+
     price, level = ctx.get("price"), ctx.get("barrier_level")
     tocado = ctx.get("touched_level")
     fuera = _beyond(price, level, -signo) if signo else None
@@ -502,14 +506,16 @@ def _eval_rechazo(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
         # se espera delta vendedor, o sea del mismo signo que la direccion de la tesis.
         _flow_check("flujo contrario al nivel", ctx.get("fut_delta"), signo, "delta futuros", CONFIRMATION),
     ]
+    # La absorcion tiene LADO, y es el del nucleo de la señal (OJO6-05): la de ventas sostiene al largo y la de compras, al corto.
     absorcion = ctx.get("absorption")
+    lado = _ABSORPTION_DIRECTION.get(str(absorcion))
     reqs.append(
         _req(
             "absorcion en el nivel",
             NO_EVALUABLE
             if absorcion in (None, "", "No evaluable", "Sin datos")
-            else (CUMPLE if "Absorción" in str(absorcion) else NO_CUMPLE),
-            str(absorcion or "sin lectura"),
+            else (CUMPLE if lado is not None and lado == signo else NO_CUMPLE),
+            f"{absorcion}: sostiene el lado contrario" if lado is not None and lado == -signo else str(absorcion or "sin lectura"),
             nivel=SECONDARY,
         )
     )
