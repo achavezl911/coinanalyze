@@ -118,6 +118,7 @@ from app.orderflow_poda import (  # noqa: F401
     SIN_MINUTO_SQL,
     SIN_SUMAR_SQL,
     _disco_libre_gb,
+    _particion_hora,
     _poda_cinta,
     espera_vuelta,
     horas_archivadas,
@@ -1459,23 +1460,6 @@ async def vuelta_horaria(pool: asyncpg.Pool, own: ServiceOwnership | None, avisa
         raise
     except Exception:
         LOGGER.exception("orderflow_ordenes_failed")
-
-
-async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None, dia: date,
-                          tabla: str = "orderflow_celda_hora") -> None:
-    """La particion diaria de orderflow_celda_hora (u orderflow_minuto u orderflow_orden) para un dia PASADO (el relleno).
-    ensure_temporal_partitions crearia ese dia en todas las tablas gestionadas; aqui solo en esta, bajo su mismo
-    cerrojo y con su mismo nombre."""
-    assert tabla in ("orderflow_celda_hora", "orderflow_minuto", "orderflow_orden")
-    nombre = f"{tabla}_p{dia:%Y%m%d}"
-    if await conn.fetchval("SELECT to_regclass(format('%I.%I', current_schema(), $1::text))", nombre) is not None:
-        return
-    async with fenced_transaction(conn, own):
-        await conn.execute(
-            "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':ensure_temporal_partitions', 0))")
-        await conn.execute(
-            f"CREATE TABLE IF NOT EXISTS {nombre} PARTITION OF {tabla} "
-            f"FOR VALUES FROM ('{dia.isoformat()} 00:00:00+00') TO ('{(dia + timedelta(days=1)).isoformat()} 00:00:00+00')")
 
 
 # F2 PR 6 (T7a) · LA CINTA SE PODA SOLO TIRANDO HIJAS ENTERAS (decision D5 del dueno, 12-09). Hoy y ayer (UTC) se
