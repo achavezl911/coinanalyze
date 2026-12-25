@@ -176,7 +176,7 @@ def test_pr24_version_boundaries_and_regime_guards() -> None:
     assert SESSION_COVERAGE_VERSION == 2
     assert LIQUIDATION_COVERAGE_VERSION == 1
     # L26-V: v5 es OTRA regla. Subirla mueve la lista Y la pareja con el regimen 3 del CHECK de la base.
-    # PAN-1: v6 cambia de donde salen dos votos; su sitio en el CHECK espera al operador (PAN1-N1).
+    # PAN-1: v6 cambia de donde salen dos votos. CAB-1 (PAN1-N1): ya esta en el CHECK, en la lista y solo en la pareja del regimen 3.
     assert DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v6"
     assert DAILY_VERDICT_OUTCOME_VERSION == 1
     assert DAILY_VERDICT_OUTCOME_HORIZONS == (7, 14)
@@ -188,8 +188,9 @@ def test_pr24_version_boundaries_and_regime_guards() -> None:
     # es un cable trampa -- que salte es lo que obliga a mirar los tres CHECK.
     assert SIGNAL_EVIDENCE_VERSION == 7
     assert "evidence_version NOT IN (3,4,5)" in schema
-    assert "'daily-verdict-v2','daily-verdict-v3','daily-verdict-v4','daily-verdict-v5')" in schema
-    assert "logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND regime_logic_version" in schema
+    assert "'daily-verdict-v2','daily-verdict-v3','daily-verdict-v4','daily-verdict-v5','daily-verdict-v6')" in schema
+    assert "(logic_version <> 'daily-verdict-v6' AND regime_logic_version IS NOT DISTINCT FROM 2)" in schema
+    assert "logic_version IN ('daily-verdict-v4','daily-verdict-v5','daily-verdict-v6') AND regime_logic_version" in schema
     assert SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v3"
     assert SIGNAL_SAMPLING_VERSION == 1
     assert REPLAY_CONTEXT_VERSION == 1
