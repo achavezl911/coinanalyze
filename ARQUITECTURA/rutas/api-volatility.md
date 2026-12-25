@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `volatility_endpoint` · `app/rutas/contexto.py:327` (cuerpo hasta la 330) · decorador en la linea 326.
+Handler `volatility_endpoint` · `app/rutas/contexto.py:328` (cuerpo hasta la 331) · decorador en la linea 327.
 
 ## Parametros de entrada
 

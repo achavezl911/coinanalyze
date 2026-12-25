@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/rutas/contexto.py:366` (cuerpo hasta la 370) · decorador en la linea 365.
+Handler `data_confidence` · `app/rutas/contexto.py:367` (cuerpo hasta la 371) · decorador en la linea 366.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `data_confidence` · `app/rutas/contexto.py:366` (cuerpo hasta la 370) �
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/rutas/contexto.py:370 |
+| `rows` | literal en app/rutas/contexto.py:371 |
 | `rows.collectors_stale` | asignado en app/ai_context.py:646 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:623 |
 | `rows.quality_score` | asignado en app/ai_context.py:658 |

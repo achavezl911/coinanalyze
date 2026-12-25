@@ -9,12 +9,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`venues_de`](#venues-de) | 73 | 2 | **0** | 0 | **2** |
-| [`_escalera`](#-escalera) | 650 | 1 | **0** | 0 | **1** |
-| [`mensaje`](#mensaje) | 667 | 1 | **0** | 0 | **1** |
-| [`parametros`](#parametros) | 678 | 1 | **0** | 0 | **1** |
+| [`_escalera`](#-escalera) | 662 | 1 | **0** | 0 | **1** |
+| [`mensaje`](#mensaje) | 679 | 1 | **0** | 0 | **1** |
+| [`parametros`](#parametros) | 690 | 1 | **0** | 0 | **1** |
 | [`paso_de`](#paso-de) | 83 | 1 | **0** | 0 | **1** |
 | [`reagrega`](#reagrega) | 95 | 1 | **0** | 0 | **1** |
-| [`ultimo`](#ultimo) | 815 | 1 | **0** | 0 | **1** |
+| [`ultimo`](#ultimo) | 827 | 1 | **0** | 0 | **1** |
 
 ## venues_de
 
@@ -42,7 +42,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _escalera
 
-`app/libro_lectura.py:650` · clave completa `app.libro_lectura._escalera`
+`app/libro_lectura.py:662` · clave completa `app.libro_lectura._escalera`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -65,7 +65,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mensaje
 
-`app/libro_lectura.py:667` · clave completa `app.libro_lectura.mensaje`
+`app/libro_lectura.py:679` · clave completa `app.libro_lectura.mensaje`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -88,7 +88,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## parametros
 
-`app/libro_lectura.py:678` · clave completa `app.libro_lectura.parametros`
+`app/libro_lectura.py:690` · clave completa `app.libro_lectura.parametros`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -157,7 +157,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ultimo
 
-`app/libro_lectura.py:815` · clave completa `app.libro_lectura.ultimo`
+`app/libro_lectura.py:827` · clave completa `app.libro_lectura.ultimo`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

@@ -47,9 +47,9 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
 | [`predicted_funding_rate`](#predicted-funding-rate) | 2 | 3 | 0 |
 | [`scalp_signal_snapshot`](#scalp-signal-snapshot) | 1 | 5 | 0 |
-| [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 2 | 0 |
+| [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 1 | 0 |
 | [`signal_observation`](#signal-observation) | 1 | 7 | 0 |
-| [`signal_outcome`](#signal-outcome) | 4 | 3 | 0 |
+| [`signal_outcome`](#signal-outcome) | 4 | 2 | 0 |
 | [`signal_outcome_final_visibility`](#signal-outcome-final-visibility) | 1 | 1 | 0 |
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 9 | 13 | 0 |
@@ -895,9 +895,8 @@ La escriben:
 
 - `app.signal_execution.persist_signal_execution_snapshots` — **INSERT** en `app/signal_execution.py:483`
 
-**Si cambia el contenido o el esquema de `signal_execution_snapshot`, estas 2 rutas lo notan:**
+**Si cambia el contenido o el esquema de `signal_execution_snapshot`, estas 1 rutas lo notan:**
 
-- [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](rutas/api-signals-execution.md)
 
 ### signal_observation
@@ -929,9 +928,8 @@ La escriben:
 - `app.signal_outcomes._defer_missing_path` — **UPDATE** en `app/signal_outcomes.py:395`
 - `app.signal_outcomes._finalize_evaluated` — **UPDATE** en `app/signal_outcomes.py:421`
 
-**Si cambia el contenido o el esquema de `signal_outcome`, estas 3 rutas lo notan:**
+**Si cambia el contenido o el esquema de `signal_outcome`, estas 2 rutas lo notan:**
 
-- [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/signals/outcomes`](rutas/api-signals-outcomes.md)
 - [`/api/signals/visibility`](rutas/api-signals-visibility.md)
 
@@ -1033,8 +1031,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1242`, `app/daily_agg.py:825`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
-- `libro_cobertura` — la escriben 3: `app/libro.py:1313`, `app/libro.py:1418`, `app/libro.py:1672`
-- `libro_foto` — la escriben 1: `app/libro.py:1309`
+- `libro_cobertura` — la escriben 3: `app/libro.py:1322`, `app/libro.py:1431`, `app/libro.py:1685`
+- `libro_foto` — la escriben 1: `app/libro.py:1318`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:195`
 - `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
 - `libro_reposicion` — la escriben 1: `app/libro_reposicion.py:30`
@@ -1043,18 +1041,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:204`, `app/opciones_oi.py:63`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:295`, `app/opciones_oi.py:68`
 - `open_interest_daily` — la escriben 3: `app/daily_agg.py:1016`, `app/daily_agg.py:1016`, `app/daily_agg.py:1054`
-- `orderflow_celda` — la escriben 8: `app/orderflow.py:1029`, `app/orderflow.py:1034`, `app/orderflow.py:800`, `app/orderflow.py:803`
-- `orderflow_celda_hora` — la escriben 5: `app/orderflow.py:1067`, `app/orderflow.py:1086`, `app/orderflow.py:1127`, `app/orderflow.py:1556`
-- `orderflow_cobertura` — la escriben 11: `app/orderflow.py:1038`, `app/orderflow.py:1043`, `app/orderflow.py:1132`, `app/orderflow.py:1189`
-- `orderflow_grande` — la escriben 5: `app/orderflow.py:1054`, `app/orderflow.py:1511`, `app/orderflow.py:964`, `app/orderflow.py:964`
-- `orderflow_hora_hecha` — la escriben 4: `app/orderflow.py:1076`, `app/orderflow.py:1111`, `app/orderflow.py:1519`, `app/orderflow.py:193`
-- `orderflow_minuto` — la escriben 5: `app/orderflow.py:1061`, `app/orderflow.py:1084`, `app/orderflow.py:1084`, `app/orderflow.py:1123`
-- `orderflow_minuto_hecha` — la escriben 5: `app/orderflow.py:1081`, `app/orderflow.py:1081`, `app/orderflow.py:1112`, `app/orderflow.py:1523`
-- `orderflow_orden` — la escriben 3: `app/orderflow.py:1000`, `app/orderflow.py:1619`, `app/orderflow.py:998`
-- `orderflow_orden_hecha` — la escriben 3: `app/orderflow.py:1527`, `app/orderflow.py:301`, `app/orderflow.py:305`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1663`, `app/orderflow.py:352`
-- `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:334`, `app/orderflow.py:356`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1871`, `app/orderflow.py:1874`
+- `orderflow_celda` — la escriben 8: `app/orderflow.py:1025`, `app/orderflow.py:1030`, `app/orderflow.py:796`, `app/orderflow.py:799`
+- `orderflow_celda_hora` — la escriben 5: `app/orderflow.py:1063`, `app/orderflow.py:1082`, `app/orderflow.py:1123`, `app/orderflow.py:1555`
+- `orderflow_cobertura` — la escriben 11: `app/orderflow.py:1034`, `app/orderflow.py:1039`, `app/orderflow.py:1128`, `app/orderflow.py:1185`
+- `orderflow_grande` — la escriben 5: `app/orderflow.py:1050`, `app/orderflow.py:1510`, `app/orderflow.py:960`, `app/orderflow.py:960`
+- `orderflow_hora_hecha` — la escriben 4: `app/orderflow.py:1072`, `app/orderflow.py:1107`, `app/orderflow.py:1518`, `app/orderflow.py:199`
+- `orderflow_minuto` — la escriben 5: `app/orderflow.py:1057`, `app/orderflow.py:1080`, `app/orderflow.py:1080`, `app/orderflow.py:1119`
+- `orderflow_minuto_hecha` — la escriben 5: `app/orderflow.py:1077`, `app/orderflow.py:1077`, `app/orderflow.py:1108`, `app/orderflow.py:1522`
+- `orderflow_orden` — la escriben 3: `app/orderflow.py:1618`, `app/orderflow.py:994`, `app/orderflow.py:996`
+- `orderflow_orden_hecha` — la escriben 3: `app/orderflow.py:1526`, `app/orderflow.py:307`, `app/orderflow.py:311`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1662`, `app/orderflow.py:357`
+- `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:339`, `app/orderflow.py:361`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1874`, `app/orderflow.py:1877`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:75`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 2: `app/db.py:404`, `app/db.py:410`

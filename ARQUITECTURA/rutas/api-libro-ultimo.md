@@ -49,21 +49,21 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.libro_lectura.ultimo` — `app/libro_lectura.py:815`
+- `app.libro_lectura.ultimo` — `app/libro_lectura.py:827`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.libro_lectura._escalera` — `app/libro_lectura.py:650`
-- `app.libro_lectura.mensaje` — `app/libro_lectura.py:667`
-- `app.libro_lectura.parametros` — `app/libro_lectura.py:678`
+- `app.libro_lectura._escalera` — `app/libro_lectura.py:662`
+- `app.libro_lectura.mensaje` — `app/libro_lectura.py:679`
+- `app.libro_lectura.parametros` — `app/libro_lectura.py:690`
 - `app.libro_lectura.paso_de` — `app/libro_lectura.py:83`
 - `app.libro_lectura.reagrega` — `app/libro_lectura.py:95`
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:73`
-- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:86`
-- `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:111`
-- `app.orderflow_lectura.texto` — `app/orderflow_lectura.py:64`
+- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:87`
+- `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:112`
+- `app.orderflow_lectura.texto` — `app/orderflow_lectura.py:65`
 
 </details>
 

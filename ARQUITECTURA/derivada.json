@@ -2103,18 +2103,18 @@
     },
     "app.libro_lectura._escalera": {
       "fichero": "app/libro_lectura.py",
-      "linea": 650,
-      "sitio": "`app/libro_lectura.py:650`"
+      "linea": 662,
+      "sitio": "`app/libro_lectura.py:662`"
     },
     "app.libro_lectura.mensaje": {
       "fichero": "app/libro_lectura.py",
-      "linea": 667,
-      "sitio": "`app/libro_lectura.py:667`"
+      "linea": 679,
+      "sitio": "`app/libro_lectura.py:679`"
     },
     "app.libro_lectura.parametros": {
       "fichero": "app/libro_lectura.py",
-      "linea": 678,
-      "sitio": "`app/libro_lectura.py:678`"
+      "linea": 690,
+      "sitio": "`app/libro_lectura.py:690`"
     },
     "app.libro_lectura.paso_de": {
       "fichero": "app/libro_lectura.py",
@@ -2128,8 +2128,8 @@
     },
     "app.libro_lectura.ultimo": {
       "fichero": "app/libro_lectura.py",
-      "linea": 815,
-      "sitio": "`app/libro_lectura.py:815`"
+      "linea": 827,
+      "sitio": "`app/libro_lectura.py:827`"
     },
     "app.libro_lectura.venues_de": {
       "fichero": "app/libro_lectura.py",
@@ -2388,28 +2388,28 @@
     },
     "app.orderflow_lectura._barrido_liquidaciones": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 1151,
-      "sitio": "`app/orderflow_lectura.py:1151`"
+      "linea": 1164,
+      "sitio": "`app/orderflow_lectura.py:1164`"
     },
     "app.orderflow_lectura.activo_de": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 86,
-      "sitio": "`app/orderflow_lectura.py:86`"
+      "linea": 87,
+      "sitio": "`app/orderflow_lectura.py:87`"
     },
     "app.orderflow_lectura.barrido_del_simbolo": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 1168,
-      "sitio": "`app/orderflow_lectura.py:1168`"
+      "linea": 1181,
+      "sitio": "`app/orderflow_lectura.py:1181`"
     },
     "app.orderflow_lectura.pasos": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 111,
-      "sitio": "`app/orderflow_lectura.py:111`"
+      "linea": 112,
+      "sitio": "`app/orderflow_lectura.py:112`"
     },
     "app.orderflow_lectura.texto": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 64,
-      "sitio": "`app/orderflow_lectura.py:64`"
+      "linea": 65,
+      "sitio": "`app/orderflow_lectura.py:65`"
     },
     "app.posicion._de_ms": {
       "fichero": "app/posicion.py",
@@ -2586,120 +2586,110 @@
       "linea": 186,
       "sitio": "`app/rutas/comun.py:186`"
     },
-    "app.rutas.contexto._version_de_la_tasa_base": {
-      "fichero": "app/rutas/contexto.py",
-      "linea": 600,
-      "sitio": "`app/rutas/contexto.py:600`"
-    },
     "app.rutas.contexto.carry_matriz": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 97,
-      "sitio": "`app/rutas/contexto.py:97`"
+      "linea": 98,
+      "sitio": "`app/rutas/contexto.py:98`"
     },
     "app.rutas.contexto.context_metadata_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 306,
-      "sitio": "`app/rutas/contexto.py:306`"
+      "linea": 307,
+      "sitio": "`app/rutas/contexto.py:307`"
     },
     "app.rutas.contexto.cross_asset_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 313,
-      "sitio": "`app/rutas/contexto.py:313`"
+      "linea": 314,
+      "sitio": "`app/rutas/contexto.py:314`"
     },
     "app.rutas.contexto.cvd_matrix_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 341,
-      "sitio": "`app/rutas/contexto.py:341`"
+      "linea": 342,
+      "sitio": "`app/rutas/contexto.py:342`"
     },
     "app.rutas.contexto.dashboard_state": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 753,
-      "sitio": "`app/rutas/contexto.py:753`"
+      "linea": 786,
+      "sitio": "`app/rutas/contexto.py:786`"
     },
     "app.rutas.contexto.data_confidence": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 366,
-      "sitio": "`app/rutas/contexto.py:366`"
+      "linea": 367,
+      "sitio": "`app/rutas/contexto.py:367`"
     },
     "app.rutas.contexto.desk_state": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 132,
-      "sitio": "`app/rutas/contexto.py:132`"
+      "linea": 133,
+      "sitio": "`app/rutas/contexto.py:133`"
     },
     "app.rutas.contexto.external_macro_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 356,
-      "sitio": "`app/rutas/contexto.py:356`"
+      "linea": 357,
+      "sitio": "`app/rutas/contexto.py:357`"
     },
     "app.rutas.contexto.flow_spot_vs_perp": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 264,
-      "sitio": "`app/rutas/contexto.py:264`"
+      "linea": 265,
+      "sitio": "`app/rutas/contexto.py:265`"
     },
     "app.rutas.contexto.flujo_neto_ruta": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 794,
-      "sitio": "`app/rutas/contexto.py:794`"
+      "linea": 817,
+      "sitio": "`app/rutas/contexto.py:817`"
     },
     "app.rutas.contexto.funding_context_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 292,
-      "sitio": "`app/rutas/contexto.py:292`"
-    },
-    "app.rutas.contexto.lectura_codigo_tasa_base": {
-      "fichero": "app/rutas/contexto.py",
-      "linea": 584,
-      "sitio": "`app/rutas/contexto.py:584`"
+      "linea": 293,
+      "sitio": "`app/rutas/contexto.py:293`"
     },
     "app.rutas.contexto.liquidation_map_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 299,
-      "sitio": "`app/rutas/contexto.py:299`"
+      "linea": 300,
+      "sitio": "`app/rutas/contexto.py:300`"
     },
     "app.rutas.contexto.macro_context_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 349,
-      "sitio": "`app/rutas/contexto.py:349`"
+      "linea": 350,
+      "sitio": "`app/rutas/contexto.py:350`"
     },
     "app.rutas.contexto.market_impact_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 116,
-      "sitio": "`app/rutas/contexto.py:116`"
+      "linea": 117,
+      "sitio": "`app/rutas/contexto.py:117`"
     },
     "app.rutas.contexto.metric_baselines": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 244,
-      "sitio": "`app/rutas/contexto.py:244`"
+      "linea": 245,
+      "sitio": "`app/rutas/contexto.py:245`"
     },
     "app.rutas.contexto.oi_context_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 320,
-      "sitio": "`app/rutas/contexto.py:320`"
+      "linea": 321,
+      "sitio": "`app/rutas/contexto.py:321`"
     },
     "app.rutas.contexto.passive_flow_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 334,
-      "sitio": "`app/rutas/contexto.py:334`"
+      "linea": 335,
+      "sitio": "`app/rutas/contexto.py:335`"
     },
     "app.rutas.contexto.positioning": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 124,
-      "sitio": "`app/rutas/contexto.py:124`"
-    },
-    "app.rutas.contexto.signal_base_rate": {
-      "fichero": "app/rutas/contexto.py",
-      "linea": 610,
-      "sitio": "`app/rutas/contexto.py:610`"
+      "linea": 125,
+      "sitio": "`app/rutas/contexto.py:125`"
     },
     "app.rutas.contexto.snapshot": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 76,
-      "sitio": "`app/rutas/contexto.py:76`"
+      "linea": 77,
+      "sitio": "`app/rutas/contexto.py:77`"
+    },
+    "app.rutas.contexto.tasa_base_servida": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 775,
+      "sitio": "`app/rutas/contexto.py:775`"
     },
     "app.rutas.contexto.volatility_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 327,
-      "sitio": "`app/rutas/contexto.py:327`"
+      "linea": 328,
+      "sitio": "`app/rutas/contexto.py:328`"
     },
     "app.rutas.estructura._hueco_declarado": {
       "fichero": "app/rutas/estructura.py",
@@ -3910,16 +3900,6 @@
       "fichero": "app/signal_ledger.py",
       "linea": 62,
       "sitio": "`app/signal_ledger.py:62`"
-    },
-    "app.signal_outcomes.outcome_rows_sql": {
-      "fichero": "app/signal_outcomes.py",
-      "linea": 110,
-      "sitio": "`app/signal_outcomes.py:110`"
-    },
-    "app.signal_outcomes.require_outcome_version": {
-      "fichero": "app/signal_outcomes.py",
-      "linea": 89,
-      "sitio": "`app/signal_outcomes.py:89`"
     },
     "app.signal_replay.con_la_regla_vigente": {
       "fichero": "app/signal_replay.py",
@@ -22593,7 +22573,7 @@
           "app.daily_agg.cycle",
           "app.datos.ohlcv.rehechas",
           "app.delta_profile.delta_profile",
-          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.calcula_tasa_base",
           "app.rutas.contexto.flow_spot_vs_perp",
           "app.rutas.contexto.signal_base_rate",
           "app.rutas.estructura.delta_profile_endpoint",
@@ -45305,7 +45285,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1338",
+        "sitio": "app/libro.py:1347",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45376,7 +45356,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1235",
+        "sitio": "app/libro.py:1238",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45451,7 +45431,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1458",
+        "sitio": "app/libro.py:1471",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45526,7 +45506,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1240",
+        "sitio": "app/libro.py:1243",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45600,7 +45580,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1326",
+        "sitio": "app/libro.py:1335",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45676,7 +45656,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1386",
+        "sitio": "app/libro.py:1399",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45721,6 +45701,74 @@
         "total": 19,
         "total_exacto": 0
       },
+      "app.libro.con_fotos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.libro.escribe_minuto",
+          "app.libro.recoge_reposicion",
+          "app.libro.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/libro.py:1251",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.libro.declara_hueco"
+          ],
+          "libro_cobertura": [
+            "app.libro.declara_cortos",
+            "app.libro.escribe_minuto"
+          ],
+          "libro_foto": [
+            "app.libro.escribe_minuto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 19,
+        "total_exacto": 0
+      },
       "app.libro.declara_cortos": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -45751,7 +45799,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1409",
+        "sitio": "app/libro.py:1422",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45851,7 +45899,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/libro.py:1330",
+        "sitio": "app/libro.py:1339",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45928,7 +45976,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1532",
+        "sitio": "app/libro.py:1545",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45998,7 +46046,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1400",
+        "sitio": "app/libro.py:1413",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46073,7 +46121,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1347",
+        "sitio": "app/libro.py:1356",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46151,7 +46199,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1438",
+        "sitio": "app/libro.py:1451",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46226,7 +46274,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:1474",
+        "sitio": "app/libro.py:1487",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46283,7 +46331,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:650",
+        "sitio": "app/libro_lectura.py:662",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -46303,7 +46351,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:667",
+        "sitio": "app/libro_lectura.py:679",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -46323,7 +46371,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:678",
+        "sitio": "app/libro_lectura.py:690",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -46382,7 +46430,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:815",
+        "sitio": "app/libro_lectura.py:827",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49042,7 +49090,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:867",
+        "sitio": "app/orderflow.py:863",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49117,7 +49165,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:1145",
+        "sitio": "app/orderflow.py:1141",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49191,7 +49239,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:862",
+        "sitio": "app/orderflow.py:858",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49286,7 +49334,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/orderflow.py:742",
+        "sitio": "app/orderflow.py:738",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49365,7 +49413,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:1177",
+        "sitio": "app/orderflow.py:1173",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49431,7 +49479,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:853",
+        "sitio": "app/orderflow.py:849",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49497,7 +49545,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:750",
+        "sitio": "app/orderflow.py:746",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49595,7 +49643,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/orderflow.py:833",
+        "sitio": "app/orderflow.py:829",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49674,7 +49722,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:881",
+        "sitio": "app/orderflow.py:877",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -50242,7 +50290,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:1151",
+        "sitio": "app/orderflow_lectura.py:1164",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50284,7 +50332,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:86",
+        "sitio": "app/orderflow_lectura.py:87",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50313,7 +50361,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:1168",
+        "sitio": "app/orderflow_lectura.py:1181",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50343,7 +50391,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:111",
+        "sitio": "app/orderflow_lectura.py:112",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50371,6 +50419,7 @@
           "app.libro_lectura.vivo",
           "app.orderflow_lectura._cabecera",
           "app.orderflow_lectura._cubo",
+          "app.orderflow_lectura._dias_cortos",
           "app.orderflow_lectura._evento",
           "app.orderflow_lectura._lado_capa",
           "app.orderflow_lectura._lados_zona",
@@ -50404,7 +50453,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:64",
+        "sitio": "app/orderflow_lectura.py:65",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52307,23 +52356,55 @@
         "total": 13,
         "total_exacto": 13
       },
-      "app.rutas.contexto._version_de_la_tasa_base": {
-        "cota_mas_ancha_que_k0": false,
+      "app.rutas.contexto.calcula_tasa_base": {
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.rutas.contexto.dashboard_state",
-          "app.rutas.contexto.signal_base_rate"
+          "app.api.lifespan",
+          "app.rutas.contexto.vigila_tasa_base"
         ],
-        "por_llamada": [
-          "/api/dashboard/state"
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
         ],
-        "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:600",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
+        "sitio": "app/rutas/contexto.py:750",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ]
+        },
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 14,
+        "total_exacto": 0
       },
       "app.rutas.contexto.carry_matriz": {
         "cota_mas_ancha_que_k0": false,
@@ -52333,7 +52414,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:97",
+        "sitio": "app/rutas/contexto.py:98",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52348,7 +52429,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:306",
+        "sitio": "app/rutas/contexto.py:307",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52363,7 +52444,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:313",
+        "sitio": "app/rutas/contexto.py:314",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52378,7 +52459,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:341",
+        "sitio": "app/rutas/contexto.py:342",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52393,7 +52474,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:753",
+        "sitio": "app/rutas/contexto.py:786",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52408,7 +52489,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:366",
+        "sitio": "app/rutas/contexto.py:367",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52423,7 +52504,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:132",
+        "sitio": "app/rutas/contexto.py:133",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52438,7 +52519,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:356",
+        "sitio": "app/rutas/contexto.py:357",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52453,7 +52534,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:264",
+        "sitio": "app/rutas/contexto.py:265",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52468,7 +52549,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:794",
+        "sitio": "app/rutas/contexto.py:817",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52483,26 +52564,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:292",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.rutas.contexto.lectura_codigo_tasa_base": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.rutas.contexto.dashboard_state",
-          "app.rutas.contexto.lectura_tasa_base",
-          "app.rutas.contexto.signal_base_rate"
-        ],
-        "por_llamada": [
-          "/api/dashboard/state"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:584",
+        "sitio": "app/rutas/contexto.py:293",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52517,7 +52579,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:299",
+        "sitio": "app/rutas/contexto.py:300",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52532,7 +52594,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:349",
+        "sitio": "app/rutas/contexto.py:350",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52547,7 +52609,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:116",
+        "sitio": "app/rutas/contexto.py:117",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52562,7 +52624,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:244",
+        "sitio": "app/rutas/contexto.py:245",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52577,7 +52639,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:320",
+        "sitio": "app/rutas/contexto.py:321",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52592,7 +52654,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:334",
+        "sitio": "app/rutas/contexto.py:335",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52607,24 +52669,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:124",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.rutas.contexto.signal_base_rate": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.rutas.contexto.dashboard_state"
-        ],
-        "por_llamada": [
-          "/api/dashboard/state"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:610",
+        "sitio": "app/rutas/contexto.py:125",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -52639,12 +52684,78 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:76",
+        "sitio": "app/rutas/contexto.py:77",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 1,
         "total_exacto": 1
+      },
+      "app.rutas.contexto.tasa_base_servida": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.contexto.dashboard_state"
+        ],
+        "por_llamada": [
+          "/api/dashboard/state"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:775",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.vigila_tasa_base": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.api.lifespan"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:764",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 14,
+        "total_exacto": 0
       },
       "app.rutas.contexto.volatility_endpoint": {
         "cota_mas_ancha_que_k0": false,
@@ -52654,7 +52765,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:327",
+        "sitio": "app/rutas/contexto.py:328",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -62782,13 +62893,11 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
         "sitio": "app/signal_execution.py:139",
         "solo_por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "tablas_escritas": {
@@ -62797,7 +62906,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 2,
+        "total": 1,
         "total_exacto": 0
       },
       "app.signal_execution._canonical_json": {
@@ -62855,13 +62964,11 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
         "sitio": "app/signal_execution.py:257",
         "solo_por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "tablas_escritas": {
@@ -62870,7 +62977,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 2,
+        "total": 1,
         "total_exacto": 0
       },
       "app.signal_execution._decode_depth_levels": {
@@ -62881,13 +62988,11 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
         "sitio": "app/signal_execution.py:180",
         "solo_por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "tablas_escritas": {
@@ -62896,7 +63001,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 2,
+        "total": 1,
         "total_exacto": 0
       },
       "app.signal_execution._hash_book_payload": {
@@ -62907,13 +63012,11 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
         "sitio": "app/signal_execution.py:162",
         "solo_por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "tablas_escritas": {
@@ -62922,7 +63025,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 2,
+        "total": 1,
         "total_exacto": 0
       },
       "app.signal_execution._ordered_depth": {
@@ -62933,13 +63036,11 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
         "sitio": "app/signal_execution.py:201",
         "solo_por_tabla": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "tablas_escritas": {
@@ -62948,7 +63049,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 2,
+        "total": 1,
         "total_exacto": 0
       },
       "app.signal_execution.execution_snapshot_record": {
@@ -63074,7 +63175,6 @@
           "/metrics"
         ],
         "por_tabla_k0": [
-          "/api/dashboard/state",
           "/api/signals/execution"
         ],
         "sitio": "app/signal_execution.py:460",
@@ -63112,7 +63212,7 @@
           "signal_execution_snapshot"
         ],
         "total": 11,
-        "total_exacto": 2
+        "total_exacto": 1
       },
       "app.signal_ledger._finite": {
         "cota_mas_ancha_que_k0": true,
@@ -63631,7 +63731,6 @@
           "/metrics"
         ],
         "por_tabla_k0": [
-          "/api/dashboard/state",
           "/api/signals/outcomes",
           "/api/signals/visibility"
         ],
@@ -63666,7 +63765,7 @@
           "signal_outcome"
         ],
         "total": 11,
-        "total_exacto": 3
+        "total_exacto": 2
       },
       "app.signal_outcomes._finalize_evaluated": {
         "cota_mas_ancha_que_k0": true,
@@ -63689,7 +63788,6 @@
           "/metrics"
         ],
         "por_tabla_k0": [
-          "/api/dashboard/state",
           "/api/signals/outcomes",
           "/api/signals/visibility"
         ],
@@ -63724,7 +63822,7 @@
           "signal_outcome"
         ],
         "total": 11,
-        "total_exacto": 3
+        "total_exacto": 2
       },
       "app.signal_outcomes._finalize_not_evaluable": {
         "cota_mas_ancha_que_k0": true,
@@ -63747,7 +63845,6 @@
           "/metrics"
         ],
         "por_tabla_k0": [
-          "/api/dashboard/state",
           "/api/signals/outcomes",
           "/api/signals/visibility"
         ],
@@ -63782,7 +63879,7 @@
           "signal_outcome"
         ],
         "total": 11,
-        "total_exacto": 3
+        "total_exacto": 2
       },
       "app.signal_outcomes._finite_positive": {
         "cota_mas_ancha_que_k0": true,
@@ -64033,43 +64130,6 @@
         "total": 26,
         "total_exacto": 0
       },
-      "app.signal_outcomes.outcome_rows_sql": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.rutas.contexto.dashboard_state",
-          "app.rutas.contexto.signal_base_rate",
-          "app.signal_attribution._aggregate_query",
-          "app.signal_attribution._attribution_cte",
-          "app.signal_attribution._fetch_outcome_summary",
-          "app.signal_attribution.build_signal_attribution_report",
-          "app.signal_backtest._aggregate_query",
-          "app.signal_backtest._cohort_cte",
-          "app.signal_backtest._fetch_outcome_summary",
-          "app.signal_backtest.build_signal_backtest_report",
-          "app.signal_execution._execution_outcome_query",
-          "app.signal_execution._fetch_execution_outcomes",
-          "app.signal_execution._fetch_outcome_summary",
-          "app.signal_execution.build_execution_cost_report",
-          "app.signal_regime._alignment_query",
-          "app.signal_regime._alignment_strength_query",
-          "app.signal_regime._base_cte",
-          "app.signal_regime._component_regime_query",
-          "app.signal_regime._fetch_outcome_summary",
-          "app.signal_regime._signal_regime_query",
-          "app.signal_regime.build_signal_regime_report"
-        ],
-        "por_llamada": [
-          "/api/dashboard/state"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/signal_outcomes.py:110",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
       "app.signal_outcomes.outcome_window": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -64117,47 +64177,6 @@
         "total": 7,
         "total_exacto": 0
       },
-      "app.signal_outcomes.require_outcome_version": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.rutas.contexto.signal_base_rate",
-          "app.signal_attribution._attribution_cte",
-          "app.signal_attribution._fetch_outcome_summary",
-          "app.signal_attribution.build_signal_attribution_report",
-          "app.signal_attribution.validate_attribution_options",
-          "app.signal_backtest._cohort_cte",
-          "app.signal_backtest._fetch_outcome_summary",
-          "app.signal_backtest.build_signal_backtest_report",
-          "app.signal_backtest.validate_backtest_options",
-          "app.signal_execution._execution_outcome_query",
-          "app.signal_execution._fetch_outcome_summary",
-          "app.signal_execution.build_execution_cost_report",
-          "app.signal_execution.validate_execution_cost_options",
-          "app.signal_outcomes.outcome_rows_sql",
-          "app.signal_regime._base_cte",
-          "app.signal_regime._fetch_outcome_summary",
-          "app.signal_regime.build_signal_regime_report",
-          "app.signal_regime.validate_regime_analysis_options",
-          "app.signal_walk_forward._options_from_spec",
-          "app.signal_walk_forward.freeze_walk_forward_manifest",
-          "app.signal_walk_forward.validate_manifest_options"
-        ],
-        "por_llamada": [
-          "/api/dashboard/state"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/signal_outcomes.py:89",
-        "solo_por_tabla": [],
-        "tablas_escritas": {
-          "signal_walk_forward_manifest": [
-            "app.signal_walk_forward.freeze_walk_forward_manifest"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
       "app.signal_outcomes.schedule_signal_outcomes": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -64179,7 +64198,6 @@
           "/metrics"
         ],
         "por_tabla_k0": [
-          "/api/dashboard/state",
           "/api/signals/outcomes",
           "/api/signals/visibility"
         ],
@@ -64218,7 +64236,7 @@
           "signal_outcome"
         ],
         "total": 11,
-        "total_exacto": 3
+        "total_exacto": 2
       },
       "app.signal_replay.canonical_json_object": {
         "cota_mas_ancha_que_k0": true,
@@ -64271,6 +64289,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.rutas.comun.scalp_persistence",
+          "app.rutas.contexto.calcula_tasa_base",
           "app.rutas.contexto.dashboard_state",
           "app.rutas.contexto.signal_base_rate",
           "app.rutas.operacion.mesa_decide"
@@ -64352,6 +64371,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.rutas.comun.scalp_persistence",
+          "app.rutas.contexto.calcula_tasa_base",
           "app.rutas.contexto.dashboard_state",
           "app.rutas.contexto.signal_base_rate",
           "app.rutas.operacion.mesa_decide"
@@ -66536,7 +66556,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 647,
+    "funciones_alcanzables": 643,
     "rutas": 105,
     "rutas_con_campos": 95,
     "rutas_sin_campos": 10,
@@ -68498,11 +68518,11 @@
     {
       "camino": "/api/baselines",
       "campos": {
-        "fallback_min_ratio": "literal en app/rutas/contexto.py:254",
-        "metric": "literal en app/rutas/contexto.py:253",
-        "note": "literal en app/rutas/contexto.py:255",
-        "symbol": "literal en app/rutas/contexto.py:252",
-        "windows": "literal en app/rutas/contexto.py:259"
+        "fallback_min_ratio": "literal en app/rutas/contexto.py:255",
+        "metric": "literal en app/rutas/contexto.py:254",
+        "note": "literal en app/rutas/contexto.py:256",
+        "symbol": "literal en app/rutas/contexto.py:253",
+        "windows": "literal en app/rutas/contexto.py:260"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -68524,7 +68544,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/contexto.py:248",
+          "donde": "app/rutas/contexto.py:249",
           "propio": true
         }
       ],
@@ -68572,19 +68592,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 243,
+      "decorador_linea": 244,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['metric', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 260,
+      "fin": 261,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.metric_baselines",
       "impacto_del_handler": 1,
-      "linea": 244,
+      "linea": 245,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.load_baselines"
@@ -68765,19 +68785,19 @@
         "fichero": "declarada/api-carry-matriz.md",
         "secciones": []
       },
-      "decorador_linea": 96,
+      "decorador_linea": 97,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['dias']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 112,
+      "fin": 113,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.carry_matriz",
       "impacto_del_handler": 1,
-      "linea": 97,
+      "linea": 98,
       "llama_directo": [
         "app.carry.matriz_de_carry",
         "app.rutas.comun.rechaza_parametros_desconocidos"
@@ -68868,19 +68888,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 305,
+      "decorador_linea": 306,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 309,
+      "fin": 310,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.context_metadata_endpoint",
       "impacto_del_handler": 1,
-      "linea": 306,
+      "linea": 307,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.context_metadata"
@@ -68980,19 +69000,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 312,
+      "decorador_linea": 313,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 316,
+      "fin": 317,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.cross_asset_endpoint",
       "impacto_del_handler": 1,
-      "linea": 313,
+      "linea": 314,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.cross_asset"
@@ -69359,19 +69379,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 340,
+      "decorador_linea": 341,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 345,
+      "fin": 346,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.cvd_matrix_endpoint",
       "impacto_del_handler": 1,
-      "linea": 341,
+      "linea": 342,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.cvd_matrix",
@@ -70083,7 +70103,7 @@
     {
       "camino": "/api/dashboard/state",
       "campos": {
-        "barriers": "literal en app/rutas/contexto.py:788",
+        "barriers": "literal en app/rutas/contexto.py:811",
         "barriers.active_zone": "literal en app/interpretation.py:1446",
         "barriers.available": "literal en app/interpretation.py:1443",
         "barriers.current_price": "literal en app/interpretation.py:1444",
@@ -70099,7 +70119,7 @@
         "barriers.symbol": "literal en app/scalp_logic.py:1413",
         "barriers.warning": "literal en app/interpretation.py:1506",
         "barriers.warnings": "literal en app/interpretation.py:1497",
-        "cvd_swing": "literal en app/rutas/contexto.py:787",
+        "cvd_swing": "literal en app/rutas/contexto.py:810",
         "cvd_swing.as_of": "literal en app/interpretation.py:1086",
         "cvd_swing.available": "literal en app/interpretation.py:1085",
         "cvd_swing.backtest": "literal en app/interpretation.py:1104",
@@ -70115,7 +70135,7 @@
         "cvd_swing.strength": "literal en app/interpretation.py:1089",
         "cvd_swing.thesis": "literal en app/interpretation.py:1091",
         "cvd_swing.warning": "literal en app/interpretation.py:1123",
-        "market_memory": "literal en app/rutas/contexto.py:789",
+        "market_memory": "literal en app/rutas/contexto.py:812",
         "market_memory.analog_summary": "literal en app/interpretation.py:675",
         "market_memory.analogs": "literal en app/interpretation.py:674",
         "market_memory.available": "literal en app/interpretation.py:658",
@@ -70129,7 +70149,7 @@
         "market_memory.source": "literal en app/interpretation.py:683",
         "market_memory.symbol": "literal en app/scalp_logic.py:1736",
         "market_memory.warning": "literal en app/interpretation.py:684",
-        "scalp": "literal en app/rutas/contexto.py:781",
+        "scalp": "literal en app/rutas/contexto.py:804",
         "scalp.absorption": "literal en app/scalp_logic.py:981",
         "scalp.absorption_context": "literal en app/scalp_logic.py:983",
         "scalp.absorption_delta_ratio": "literal en app/scalp_logic.py:982",
@@ -70189,7 +70209,7 @@
         "scalp.vwap_dist_pct": "literal en app/scalp_logic.py:980",
         "scalp.wall_down_pct": "literal en app/scalp_logic.py:944",
         "scalp.wall_up_pct": "literal en app/scalp_logic.py:943",
-        "scalp_persistence": "literal en app/rutas/contexto.py:783",
+        "scalp_persistence": "literal en app/rutas/contexto.py:806",
         "scalp_persistence.as_of": "literal en app/rutas/comun.py:516",
         "scalp_persistence.available": "literal en app/rutas/comun.py:507",
         "scalp_persistence.dias": "literal en app/rutas/comun.py:515",
@@ -70200,21 +70220,17 @@
         "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:512",
         "scalp_persistence.p90_min": "literal en app/rutas/comun.py:509",
         "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:513",
-        "setup": "literal en app/rutas/contexto.py:786",
+        "setup": "literal en app/rutas/contexto.py:809",
         "setup.daily_flow_source": "literal en app/interpretation.py:265",
         "setup.daily_slope": "literal en app/interpretation.py:264",
         "setup.daily_streak": "literal en app/interpretation.py:263",
         "setup.primary": "literal en app/interpretation.py:267",
         "setup.setups": "literal en app/interpretation.py:268",
         "setup.warning": "literal en app/interpretation.py:269",
-        "signal_base_rate": "literal en app/rutas/contexto.py:785",
-        "signal_base_rate.as_of": "literal en app/rutas/contexto.py:653",
-        "signal_base_rate.dias_pedidos": "literal en app/rutas/contexto.py:649",
-        "signal_base_rate.horizonte_min": "literal en app/rutas/contexto.py:650",
-        "signal_base_rate.motivo": "asignado en app/rutas/contexto.py:772",
-        "signal_base_rate.ventana_pedida_desde": "literal en app/rutas/contexto.py:651",
-        "signal_base_rate.ventana_pedida_hasta": "literal en app/rutas/contexto.py:652",
-        "snapshot": "literal en app/rutas/contexto.py:780",
+        "signal_base_rate": "literal en app/rutas/contexto.py:808",
+        "signal_base_rate.available": "literal en app/rutas/contexto.py:779",
+        "signal_base_rate.motivo": "literal en app/rutas/contexto.py:779",
+        "snapshot": "literal en app/rutas/contexto.py:803",
         "snapshot.btr_15m": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.btr_1h": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.btr_24h": "columna de metrics_snapshot (sql/schema.sql)",
@@ -70250,7 +70266,7 @@
         "snapshot.vol_24h": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.whale_intensity": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.whale_label": "columna de metrics_snapshot (sql/schema.sql)",
-        "symbol": "literal en app/rutas/contexto.py:779"
+        "symbol": "literal en app/rutas/contexto.py:802"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -70317,9 +70333,7 @@
         "app.rutas.comun.records",
         "app.rutas.comun.scalp_persistence",
         "app.rutas.comun.validate_symbol",
-        "app.rutas.contexto._version_de_la_tasa_base",
-        "app.rutas.contexto.lectura_codigo_tasa_base",
-        "app.rutas.contexto.signal_base_rate",
+        "app.rutas.contexto.tasa_base_servida",
         "app.scalp_logic._as_utc_datetime",
         "app.scalp_logic._closed_5m_oi_bounds",
         "app.scalp_logic._closed_window_move_pct",
@@ -70345,8 +70359,6 @@
         "app.setups._sign",
         "app.setups.classify_oi",
         "app.setups.oi_price_reading",
-        "app.signal_outcomes.outcome_rows_sql",
-        "app.signal_outcomes.require_outcome_version",
         "app.signal_replay.con_la_regla_vigente",
         "app.signal_replay.regla_vigente"
       ],
@@ -70408,8 +70420,6 @@
         "app.oi_monedas.monedas",
         "app.presion.presion_viva",
         "app.rutas.comun.records",
-        "app.rutas.contexto._version_de_la_tasa_base",
-        "app.rutas.contexto.lectura_codigo_tasa_base",
         "app.scalp_logic._as_utc_datetime",
         "app.scalp_logic._closed_5m_oi_bounds",
         "app.scalp_logic._closed_window_move_pct",
@@ -70431,8 +70441,6 @@
         "app.setups._sign",
         "app.setups.classify_oi",
         "app.setups.oi_price_reading",
-        "app.signal_outcomes.outcome_rows_sql",
-        "app.signal_outcomes.require_outcome_version",
         "app.signal_replay.con_la_regla_vigente",
         "app.signal_replay.regla_vigente"
       ],
@@ -70510,9 +70518,10 @@
         "tests": {
           "llamadas": [
             "tests/canales_que_fallan.py:185",
+            "tests/test_cap10_tasa_base.py:36",
             "tests/test_ctl1_mas.py:263",
             "tests/test_deploy_wrapper.py:382",
-            "tests/test_l8_estado_dashboard.py:133",
+            "tests/test_l8_estado_dashboard.py:135",
             "tests/test_metrics_endpoint.py:261",
             "tests/test_ojo2_02.py:15",
             "tests/test_ojo2_02.py:34",
@@ -70531,7 +70540,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 36,
+        "n_llamadas": 37,
         "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -70548,19 +70557,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 752,
+      "decorador_linea": 785,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 790,
+      "fin": 813,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.dashboard_state",
       "impacto_del_handler": 1,
-      "linea": 753,
+      "linea": 786,
       "llama_directo": [
         "app.interpretation.cvd_swing_read",
         "app.interpretation.evaluate_setups",
@@ -70568,17 +70577,15 @@
         "app.rutas.comun.latest_snapshot",
         "app.rutas.comun.scalp_persistence",
         "app.rutas.comun.validate_symbol",
-        "app.rutas.contexto.signal_base_rate",
+        "app.rutas.contexto.tasa_base_servida",
         "app.scalp_logic.compute_scalp_summary",
         "app.scalp_logic.market_memory",
         "app.scalp_logic.price_barriers",
         "app.scalp_logic.scalp_context"
       ],
       "llama_fuera": [
-        "LOGGER.warning",
         "enmascara_para_leer",
-        "request.app.state.pool.acquire",
-        "type"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
@@ -70629,9 +70636,7 @@
         "ohlcv",
         "open_interest",
         "orderbook_snapshot",
-        "signal_execution_snapshot",
         "signal_observation",
-        "signal_outcome",
         "spot_trades_agg",
         "spot_trades_realtime"
       ],
@@ -70640,7 +70645,7 @@
     {
       "camino": "/api/data-confidence",
       "campos": {
-        "rows": "literal en app/rutas/contexto.py:370",
+        "rows": "literal en app/rutas/contexto.py:371",
         "rows.collectors_stale": "asignado en app/ai_context.py:646",
         "rows.flow_8h_complete": "asignado en app/ai_context.py:623",
         "rows.quality_score": "asignado en app/ai_context.py:658",
@@ -70720,19 +70725,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 365,
+      "decorador_linea": 366,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 370,
+      "fin": 371,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.data_confidence",
       "impacto_del_handler": 1,
-      "linea": 366,
+      "linea": 367,
       "llama_directo": [
         "app.ai_context.data_confidence_row",
         "app.rutas.comun.validate_symbol"
@@ -71125,32 +71130,32 @@
     {
       "camino": "/api/desk/state",
       "campos": {
-        "as_of": "literal en app/rutas/contexto.py:214",
-        "components": "literal en app/rutas/contexto.py:218",
-        "components.data_quality": "literal en app/rutas/contexto.py:199",
-        "components.delta_matrix": "literal en app/rutas/contexto.py:195",
-        "components.hypothesis": "literal en app/rutas/contexto.py:197",
-        "components.profile": "literal en app/rutas/contexto.py:196",
-        "components.reference_levels": "literal en app/rutas/contexto.py:204",
-        "components.scalp": "literal en app/rutas/contexto.py:198",
-        "components.trend_matrix": "literal en app/rutas/contexto.py:194",
-        "direction": "literal en app/rutas/contexto.py:216",
-        "note": "literal en app/rutas/contexto.py:235",
-        "partial": "literal en app/rutas/contexto.py:229",
-        "partial.profile_coverage_pct": "literal en app/rutas/contexto.py:233",
-        "partial.profile_missing_data": "literal en app/rutas/contexto.py:231",
-        "partial.scalp_coverage_pct": "literal en app/rutas/contexto.py:232",
-        "partial.scalp_missing_components": "literal en app/rutas/contexto.py:230",
-        "profile": "literal en app/rutas/contexto.py:215",
-        "setup": "literal en app/rutas/contexto.py:217",
-        "source_timestamps": "literal en app/rutas/contexto.py:219",
-        "source_timestamps.basis_status": "literal en app/rutas/contexto.py:222",
-        "source_timestamps.book_lag_seconds": "literal en app/rutas/contexto.py:220",
-        "source_timestamps.book_status": "literal en app/rutas/contexto.py:221",
-        "source_timestamps.collectors": "literal en app/rutas/contexto.py:224",
-        "source_timestamps.liquidations_last_event_age_s": "literal en app/rutas/contexto.py:225",
-        "source_timestamps.liquidations_measured": "literal en app/rutas/contexto.py:223",
-        "symbol": "literal en app/rutas/contexto.py:213"
+        "as_of": "literal en app/rutas/contexto.py:215",
+        "components": "literal en app/rutas/contexto.py:219",
+        "components.data_quality": "literal en app/rutas/contexto.py:200",
+        "components.delta_matrix": "literal en app/rutas/contexto.py:196",
+        "components.hypothesis": "literal en app/rutas/contexto.py:198",
+        "components.profile": "literal en app/rutas/contexto.py:197",
+        "components.reference_levels": "literal en app/rutas/contexto.py:205",
+        "components.scalp": "literal en app/rutas/contexto.py:199",
+        "components.trend_matrix": "literal en app/rutas/contexto.py:195",
+        "direction": "literal en app/rutas/contexto.py:217",
+        "note": "literal en app/rutas/contexto.py:236",
+        "partial": "literal en app/rutas/contexto.py:230",
+        "partial.profile_coverage_pct": "literal en app/rutas/contexto.py:234",
+        "partial.profile_missing_data": "literal en app/rutas/contexto.py:232",
+        "partial.scalp_coverage_pct": "literal en app/rutas/contexto.py:233",
+        "partial.scalp_missing_components": "literal en app/rutas/contexto.py:231",
+        "profile": "literal en app/rutas/contexto.py:216",
+        "setup": "literal en app/rutas/contexto.py:218",
+        "source_timestamps": "literal en app/rutas/contexto.py:220",
+        "source_timestamps.basis_status": "literal en app/rutas/contexto.py:223",
+        "source_timestamps.book_lag_seconds": "literal en app/rutas/contexto.py:221",
+        "source_timestamps.book_status": "literal en app/rutas/contexto.py:222",
+        "source_timestamps.collectors": "literal en app/rutas/contexto.py:225",
+        "source_timestamps.liquidations_last_event_age_s": "literal en app/rutas/contexto.py:226",
+        "source_timestamps.liquidations_measured": "literal en app/rutas/contexto.py:224",
+        "symbol": "literal en app/rutas/contexto.py:214"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -71400,19 +71405,19 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/contexto.py:153",
+          "donde": "app/rutas/contexto.py:154",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/contexto.py:157",
+          "donde": "app/rutas/contexto.py:158",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/contexto.py:161",
+          "donde": "app/rutas/contexto.py:162",
           "propio": true
         }
       ],
@@ -71463,19 +71468,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 131,
+      "decorador_linea": 132,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['direction', 'profile', 'setup', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 240,
+      "fin": 241,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.desk_state",
       "impacto_del_handler": 1,
-      "linea": 132,
+      "linea": 133,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.compute_scalp_summary",
@@ -72480,17 +72485,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 355,
+      "decorador_linea": 356,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 362,
+      "fin": 363,
       "forma": [],
       "handler": "app.rutas.contexto.external_macro_endpoint",
       "impacto_del_handler": 1,
-      "linea": 356,
+      "linea": 357,
       "llama_directo": [
         "app.external_macro.align_with_internal",
         "app.external_macro.external_macro_context",
@@ -72625,7 +72630,7 @@
         {
           "codigo": 422,
           "detalle": "interval debe ser 4hour o daily: son los que Coinalyze sirve con historia",
-          "donde": "app/rutas/contexto.py:279",
+          "donde": "app/rutas/contexto.py:280",
           "propio": true
         }
       ],
@@ -72657,19 +72662,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 263,
+      "decorador_linea": 264,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days', 'interval']: coverage de su propia serie"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 288,
+      "fin": 289,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.flow_spot_vs_perp",
       "impacto_del_handler": 1,
-      "linea": 264,
+      "linea": 265,
       "llama_directo": [
         "app.rutas.comun.declara_ventana",
         "app.rutas.comun.fin_servido",
@@ -72806,19 +72811,19 @@
         "fichero": "declarada/api-flujo-neto.md",
         "secciones": []
       },
-      "decorador_linea": 793,
+      "decorador_linea": 816,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'rango', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 798,
+      "fin": 821,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.flujo_neto_ruta",
       "impacto_del_handler": 1,
-      "linea": 794,
+      "linea": 817,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -72968,19 +72973,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 291,
+      "decorador_linea": 292,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 295,
+      "fin": 296,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.funding_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 292,
+      "linea": 293,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.funding_context"
@@ -74265,7 +74270,7 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_l19_libro_cada.py:73",
             "tests/test_l19_libro_cada.py:79",
-            "tests/test_libro.py:679"
+            "tests/test_libro.py:680"
           ],
           "menciones": [
             "tests/js/pag1_06.test.js:15",
@@ -74852,7 +74857,7 @@
             "tests/js/vivo1_libro.test.js:36",
             "tests/js/vivo1_libro_mudo.test.js:78",
             "tests/test_compara_rutas.py:801",
-            "tests/test_libro.py:679",
+            "tests/test_libro.py:680",
             "tests/test_t19_convenio_simbolo.py:88"
           ],
           "menciones": [
@@ -75107,19 +75112,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 298,
+      "decorador_linea": 299,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 302,
+      "fin": 303,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.liquidation_map_endpoint",
       "impacto_del_handler": 1,
-      "linea": 299,
+      "linea": 300,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.liquidation_map"
@@ -75464,19 +75469,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 348,
+      "decorador_linea": 349,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 352,
+      "fin": 353,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.macro_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 349,
+      "linea": 350,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.macro_context"
@@ -75584,19 +75589,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 115,
+      "decorador_linea": 116,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 120,
+      "fin": 121,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.market_impact_endpoint",
       "impacto_del_handler": 1,
-      "linea": 116,
+      "linea": 117,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.market_impact"
@@ -76988,19 +76993,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 319,
+      "decorador_linea": 320,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 323,
+      "fin": 324,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.oi_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 320,
+      "linea": 321,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.oi_context"
@@ -79484,19 +79489,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 333,
+      "decorador_linea": 334,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 337,
+      "fin": 338,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.passive_flow_endpoint",
       "impacto_del_handler": 1,
-      "linea": 334,
+      "linea": 335,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.passive_flow"
@@ -79764,19 +79769,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 123,
+      "decorador_linea": 124,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 128,
+      "fin": 129,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.positioning",
       "impacto_del_handler": 1,
-      "linea": 124,
+      "linea": 125,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.positioning_context"
@@ -84204,7 +84209,7 @@
         {
           "codigo": 404,
           "detalle": "No data",
-          "donde": "app/rutas/contexto.py:82",
+          "donde": "app/rutas/contexto.py:83",
           "propio": true
         }
       ],
@@ -84241,13 +84246,13 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 75,
+      "decorador_linea": 76,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 93,
+      "fin": 94,
       "forma": [
         "lista",
         "lista de objetos",
@@ -84255,7 +84260,7 @@
       ],
       "handler": "app.rutas.contexto.snapshot",
       "impacto_del_handler": 1,
-      "linea": 76,
+      "linea": 77,
       "llama_directo": [
         "app.rutas.comun.latest_snapshot",
         "app.rutas.comun.records",
@@ -85673,19 +85678,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 326,
+      "decorador_linea": 327,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 330,
+      "fin": 331,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.volatility_endpoint",
       "impacto_del_handler": 1,
-      "linea": 327,
+      "linea": 328,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.volatility_context"
@@ -86879,7 +86884,7 @@
             "tests/test_hal3_k44_pantallas.py:246",
             "tests/test_hal3_k44_pantallas.py:284",
             "tests/test_hal3_k44_pantallas.py:293",
-            "tests/test_libro.py:679",
+            "tests/test_libro.py:680",
             "tests/test_ruta_a_ruta_paginas.py:15",
             "tests/test_rutas_mercado.py:55",
             "tests/test_rutas_operacion.py:37",
@@ -88148,9 +88153,14 @@
           "sitio": "app/ingest.py:769"
         },
         {
+          "funcion": "app.libro_lectura._nacio",
+          "origen": "literal",
+          "sitio": "app/libro_lectura.py:449"
+        },
+        {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:462"
+          "sitio": "app/libro_lectura.py:474"
         },
         {
           "funcion": "app.liq_canal_mudo.cubos_mudos",
@@ -88185,12 +88195,12 @@
         {
           "funcion": "app.orderflow.rebaja_minuto",
           "origen": "constante REBAJA_SQL",
-          "sitio": "app/orderflow.py:826"
+          "sitio": "app/orderflow.py:822"
         },
         {
           "funcion": "app.orderflow.declara_sin_fila",
           "origen": "constante SIN_FILA_SQL",
-          "sitio": "app/orderflow.py:846"
+          "sitio": "app/orderflow.py:842"
         },
         {
           "funcion": "app.orderflow_cobertura.hereda_saltos",
@@ -88205,17 +88215,22 @@
         {
           "funcion": "app.orderflow._dias_tamano",
           "origen": "constante PENDIENTES_TAMANO_SQL",
-          "sitio": "app/orderflow_juicio.py:113"
+          "sitio": "app/orderflow_juicio.py:117"
         },
         {
           "funcion": "app.orderflow_lectura.indicadores",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:1246"
+          "sitio": "app/orderflow_lectura.py:1259"
+        },
+        {
+          "funcion": "app.orderflow_lectura._nacio",
+          "origen": "literal",
+          "sitio": "app/orderflow_lectura.py:591"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:610"
+          "sitio": "app/orderflow_lectura.py:623"
         }
       ],
       "leida_por": [
@@ -88879,7 +88894,7 @@
         {
           "funcion": "app.orderflow_lectura.indicadores",
           "origen": "constante SUELTAS_SQL",
-          "sitio": "app/orderflow_lectura.py:1105"
+          "sitio": "app/orderflow_lectura.py:1118"
         },
         {
           "funcion": "app.rutas.operacion.ai_context_liq_burst",
@@ -89216,7 +89231,7 @@
         {
           "funcion": "app.rutas.contexto.snapshot",
           "origen": "literal",
-          "sitio": "app/rutas/contexto.py:86"
+          "sitio": "app/rutas/contexto.py:87"
         },
         {
           "funcion": "app.rutas.operacion.prometheus_metrics",
@@ -89495,7 +89510,7 @@
         {
           "funcion": "app.orderflow._falta_para_juzgar",
           "origen": "constante FALTA_TAMANO_SQL",
-          "sitio": "app/orderflow_juicio.py:20"
+          "sitio": "app/orderflow_juicio.py:24"
         },
         {
           "funcion": "app.posicion.excursion",
@@ -90129,17 +90144,17 @@
         {
           "funcion": "app.libro._corre",
           "origen": "literal",
-          "sitio": "app/libro.py:1702"
+          "sitio": "app/libro.py:1715"
         },
         {
           "funcion": "app.orderflow._corre",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1907"
+          "sitio": "app/orderflow.py:1910"
         },
         {
           "funcion": "app.orderflow_lectura.pasos",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:113"
+          "sitio": "app/orderflow_lectura.py:114"
         }
       ],
       "leida_por": [
@@ -90214,7 +90229,7 @@
         {
           "funcion": "app.orderflow_lectura._barrido_liquidaciones",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:1155"
+          "sitio": "app/orderflow_lectura.py:1168"
         },
         {
           "funcion": "app.relevo.relevados",
@@ -90426,7 +90441,6 @@
         }
       ],
       "leida_por": [
-        "/api/dashboard/state",
         "/api/signals/execution"
       ]
     },
@@ -90773,7 +90787,6 @@
         }
       ],
       "leida_por": [
-        "/api/dashboard/state",
         "/api/signals/outcomes",
         "/api/signals/visibility"
       ]
@@ -91605,19 +91618,19 @@
         {
           "funcion": "app.libro.escribe_minuto",
           "origen": "constante COBERTURA_SQL",
-          "sitio": "app/libro.py:1313",
+          "sitio": "app/libro.py:1322",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.libro.declara_cortos",
           "origen": "literal",
-          "sitio": "app/libro.py:1418",
+          "sitio": "app/libro.py:1431",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.libro.poda",
           "origen": "literal",
-          "sitio": "app/libro.py:1672",
+          "sitio": "app/libro.py:1685",
           "verbo": "DELETE"
         }
       ],
@@ -91625,17 +91638,17 @@
         {
           "funcion": "app.libro._ya_entero",
           "origen": "literal",
-          "sitio": "app/libro.py:1391"
+          "sitio": "app/libro.py:1404"
         },
         {
           "funcion": "app.libro.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/libro.py:1538"
+          "sitio": "app/libro.py:1551"
         },
         {
           "funcion": "app.libro.poda",
           "origen": "literal",
-          "sitio": "app/libro.py:1672"
+          "sitio": "app/libro.py:1685"
         },
         {
           "funcion": "app.libro_lectura._completos_desde",
@@ -91643,9 +91656,14 @@
           "sitio": "app/libro_lectura.py:440"
         },
         {
+          "funcion": "app.libro_lectura._nacio",
+          "origen": "literal",
+          "sitio": "app/libro_lectura.py:449"
+        },
+        {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:454"
+          "sitio": "app/libro_lectura.py:466"
         }
       ]
     },
@@ -91654,7 +91672,7 @@
         {
           "funcion": "app.libro.escribe_minuto",
           "origen": "constante FOTO_SQL",
-          "sitio": "app/libro.py:1309",
+          "sitio": "app/libro.py:1318",
           "verbo": "INSERT"
         }
       ],
@@ -91662,7 +91680,7 @@
         {
           "funcion": "app.libro._ya_entero",
           "origen": "literal",
-          "sitio": "app/libro.py:1391"
+          "sitio": "app/libro.py:1404"
         },
         {
           "funcion": "app.libro_lectura.fotos",
@@ -91704,12 +91722,12 @@
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_ULTIMA_SQL",
-          "sitio": "app/libro_lectura.py:481"
+          "sitio": "app/libro_lectura.py:493"
         },
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_RANGO_SQL",
-          "sitio": "app/libro_lectura.py:484"
+          "sitio": "app/libro_lectura.py:496"
         }
       ]
     },
@@ -91869,49 +91887,49 @@
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1029",
+          "sitio": "app/orderflow.py:1025",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1034",
+          "sitio": "app/orderflow.py:1030",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:800",
+          "sitio": "app/orderflow.py:796",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:803",
+          "sitio": "app/orderflow.py:799",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_BORRA_SQL",
-          "sitio": "app/orderflow.py:974",
+          "sitio": "app/orderflow.py:970",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante REPONE_BORRA_SQL",
-          "sitio": "app/orderflow.py:974",
+          "sitio": "app/orderflow.py:970",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_CELDAS_SQL",
-          "sitio": "app/orderflow.py:975",
+          "sitio": "app/orderflow.py:971",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante REPONE_CELDAS_SQL",
-          "sitio": "app/orderflow.py:975",
+          "sitio": "app/orderflow.py:971",
           "verbo": "INSERT"
         }
       ],
@@ -91929,32 +91947,32 @@
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1029"
+          "sitio": "app/orderflow.py:1025"
         },
         {
           "funcion": "app.orderflow.hereda_minuto",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1227"
+          "sitio": "app/orderflow.py:1223"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante SUMA_HORA_SQL",
-          "sitio": "app/orderflow.py:186"
+          "sitio": "app/orderflow.py:192"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:800"
+          "sitio": "app/orderflow.py:796"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_BORRA_SQL",
-          "sitio": "app/orderflow.py:974"
+          "sitio": "app/orderflow.py:970"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante REPONE_BORRA_SQL",
-          "sitio": "app/orderflow.py:974"
+          "sitio": "app/orderflow.py:970"
         },
         {
           "funcion": "app.orderflow_poda.hora_podada",
@@ -91968,31 +91986,31 @@
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_HORA_SQL",
-          "sitio": "app/orderflow.py:1067",
+          "sitio": "app/orderflow.py:1063",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "constante PODADO_FUERA_HORA_SQL",
-          "sitio": "app/orderflow.py:1086",
+          "sitio": "app/orderflow.py:1082",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1127",
+          "sitio": "app/orderflow.py:1123",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1556",
+          "sitio": "app/orderflow.py:1555",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante SUMA_HORA_SQL",
-          "sitio": "app/orderflow.py:186",
+          "sitio": "app/orderflow.py:192",
           "verbo": "INSERT"
         }
       ],
@@ -92000,22 +92018,22 @@
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_MARCA_SQL",
-          "sitio": "app/orderflow.py:1076"
+          "sitio": "app/orderflow.py:1072"
         },
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "constante PODADO_FUERA_HORA_SQL",
-          "sitio": "app/orderflow.py:1086"
+          "sitio": "app/orderflow.py:1082"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1556"
+          "sitio": "app/orderflow.py:1555"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante MARCA_SQL",
-          "sitio": "app/orderflow.py:193"
+          "sitio": "app/orderflow.py:199"
         }
       ]
     },
@@ -92024,67 +92042,67 @@
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1038",
+          "sitio": "app/orderflow.py:1034",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1043",
+          "sitio": "app/orderflow.py:1039",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1132",
+          "sitio": "app/orderflow.py:1128",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1189",
+          "sitio": "app/orderflow.py:1185",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1514",
+          "sitio": "app/orderflow.py:1513",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:810",
+          "sitio": "app/orderflow.py:806",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.rebaja_minuto",
           "origen": "constante REBAJA_SQL",
-          "sitio": "app/orderflow.py:826",
+          "sitio": "app/orderflow.py:822",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow.declara_sin_fila",
           "origen": "constante SIN_FILA_SQL",
-          "sitio": "app/orderflow.py:846",
+          "sitio": "app/orderflow.py:842",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.vuelca",
           "origen": "literal",
-          "sitio": "app/orderflow.py:930",
+          "sitio": "app/orderflow.py:926",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_COBERTURA_SQL",
-          "sitio": "app/orderflow.py:980",
+          "sitio": "app/orderflow.py:976",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante REPONE_COBERTURA_SQL",
-          "sitio": "app/orderflow.py:980",
+          "sitio": "app/orderflow.py:976",
           "verbo": "INSERT"
         }
       ],
@@ -92122,27 +92140,27 @@
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1038"
+          "sitio": "app/orderflow.py:1034"
         },
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1043"
+          "sitio": "app/orderflow.py:1039"
         },
         {
           "funcion": "app.orderflow.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1200"
+          "sitio": "app/orderflow.py:1196"
         },
         {
           "funcion": "app.orderflow.hereda_minuto",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1222"
+          "sitio": "app/orderflow.py:1218"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1514"
+          "sitio": "app/orderflow.py:1513"
         },
         {
           "funcion": "app.orderflow_cobertura.dice_salto",
@@ -92157,27 +92175,37 @@
         {
           "funcion": "app.orderflow._dias_tamano",
           "origen": "constante PENDIENTES_TAMANO_SQL",
-          "sitio": "app/orderflow_juicio.py:113"
+          "sitio": "app/orderflow_juicio.py:117"
+        },
+        {
+          "funcion": "app.orderflow_juicio._incompletos",
+          "origen": "constante SEGUNDOS_DIA_SQL",
+          "sitio": "app/orderflow_juicio.py:207"
         },
         {
           "funcion": "app.orderflow_lectura._completos_desde",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:581"
+          "sitio": "app/orderflow_lectura.py:582"
+        },
+        {
+          "funcion": "app.orderflow_lectura._nacio",
+          "origen": "literal",
+          "sitio": "app/orderflow_lectura.py:591"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:596"
+          "sitio": "app/orderflow_lectura.py:609"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/orderflow_lectura.py:605"
+          "sitio": "app/orderflow_lectura.py:618"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:605"
+          "sitio": "app/orderflow_lectura.py:618"
         }
       ]
     },
@@ -92186,31 +92214,31 @@
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1054",
+          "sitio": "app/orderflow.py:1050",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1511",
+          "sitio": "app/orderflow.py:1510",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.pon_grandes",
           "origen": "constante GRANDES_SQL",
-          "sitio": "app/orderflow.py:964",
+          "sitio": "app/orderflow.py:960",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante GRANDES_SQL",
-          "sitio": "app/orderflow.py:964",
+          "sitio": "app/orderflow.py:960",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante GRANDES_SQL",
-          "sitio": "app/orderflow.py:964",
+          "sitio": "app/orderflow.py:960",
           "verbo": "INSERT"
         }
       ],
@@ -92233,22 +92261,22 @@
         {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1054"
+          "sitio": "app/orderflow.py:1050"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_MINUTO_SQL",
-          "sitio": "app/orderflow.py:1061"
+          "sitio": "app/orderflow.py:1057"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1511"
+          "sitio": "app/orderflow.py:1510"
         },
         {
           "funcion": "app.orderflow_lectura.grandes",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:562"
+          "sitio": "app/orderflow_lectura.py:563"
         }
       ]
     },
@@ -92257,25 +92285,25 @@
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_MARCA_SQL",
-          "sitio": "app/orderflow.py:1076",
+          "sitio": "app/orderflow.py:1072",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._devuelve_marcas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1111",
+          "sitio": "app/orderflow.py:1107",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1519",
+          "sitio": "app/orderflow.py:1518",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante MARCA_SQL",
-          "sitio": "app/orderflow.py:193",
+          "sitio": "app/orderflow.py:199",
           "verbo": "INSERT"
         }
       ],
@@ -92283,17 +92311,17 @@
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_HORA_SQL",
-          "sitio": "app/orderflow.py:1067"
+          "sitio": "app/orderflow.py:1063"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1519"
+          "sitio": "app/orderflow.py:1518"
         },
         {
           "funcion": "app.orderflow_lectura._paso_resuelto",
           "origen": "constante HECHAS_SQL",
-          "sitio": "app/orderflow_lectura.py:205"
+          "sitio": "app/orderflow_lectura.py:206"
         },
         {
           "funcion": "app.orderflow.deshace_rebaja",
@@ -92307,31 +92335,31 @@
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_MINUTO_SQL",
-          "sitio": "app/orderflow.py:1061",
+          "sitio": "app/orderflow.py:1057",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "constante PODADO_FUERA_SQL",
-          "sitio": "app/orderflow.py:1084",
+          "sitio": "app/orderflow.py:1080",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_FUERA_SQL",
-          "sitio": "app/orderflow.py:1084",
+          "sitio": "app/orderflow.py:1080",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1123",
+          "sitio": "app/orderflow.py:1119",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1579",
+          "sitio": "app/orderflow.py:1578",
           "verbo": "DELETE"
         }
       ],
@@ -92359,27 +92387,37 @@
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "constante PODADO_FILAS_SQL",
-          "sitio": "app/orderflow.py:1081"
+          "sitio": "app/orderflow.py:1077"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_FILAS_SQL",
-          "sitio": "app/orderflow.py:1081"
+          "sitio": "app/orderflow.py:1077"
         },
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "constante PODADO_FUERA_SQL",
-          "sitio": "app/orderflow.py:1084"
+          "sitio": "app/orderflow.py:1080"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_FUERA_SQL",
-          "sitio": "app/orderflow.py:1084"
+          "sitio": "app/orderflow.py:1080"
         },
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1579"
+          "sitio": "app/orderflow.py:1578"
+        },
+        {
+          "funcion": "app.orderflow_juicio._incompletos",
+          "origen": "constante CUADRE_TAMANO_SQL",
+          "sitio": "app/orderflow_juicio.py:194"
+        },
+        {
+          "funcion": "app.orderflow_lectura.tamanos",
+          "origen": "constante CUADRE_TAMANO_SQL",
+          "sitio": "app/orderflow_juicio.py:194"
         },
         {
           "funcion": "app.orderflow_poda.hora_podada",
@@ -92393,31 +92431,31 @@
         {
           "funcion": "app.orderflow.deshace_podados",
           "origen": "constante PODADO_FILAS_SQL",
-          "sitio": "app/orderflow.py:1081",
+          "sitio": "app/orderflow.py:1077",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow.repone_podado",
           "origen": "constante PODADO_FILAS_SQL",
-          "sitio": "app/orderflow.py:1081",
+          "sitio": "app/orderflow.py:1077",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._devuelve_marcas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1112",
+          "sitio": "app/orderflow.py:1108",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1523",
+          "sitio": "app/orderflow.py:1522",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "constante MARCA_MINUTO_SQL",
-          "sitio": "app/orderflow.py:227",
+          "sitio": "app/orderflow.py:233",
           "verbo": "INSERT"
         }
       ],
@@ -92440,12 +92478,12 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1523"
+          "sitio": "app/orderflow.py:1522"
         },
         {
           "funcion": "app.orderflow._falta_para_juzgar",
           "origen": "constante FALTA_TAMANO_SQL",
-          "sitio": "app/orderflow_juicio.py:20"
+          "sitio": "app/orderflow_juicio.py:24"
         },
         {
           "funcion": "app.orderflow_poda.hora_podada",
@@ -92462,39 +92500,39 @@
     "orderflow_orden": {
       "escritores": [
         {
-          "funcion": "app.orderflow.pon_ordenes",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1000",
-          "verbo": "INSERT"
-        },
-        {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1619",
+          "sitio": "app/orderflow.py:1618",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.pon_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:998",
+          "sitio": "app/orderflow.py:994",
           "verbo": "DELETE"
+        },
+        {
+          "funcion": "app.orderflow.pon_ordenes",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:996",
+          "verbo": "INSERT"
         }
       ],
       "lectores": [
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1619"
+          "sitio": "app/orderflow.py:1618"
         },
         {
           "funcion": "app.orderflow.pon_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:998"
+          "sitio": "app/orderflow.py:994"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante SPOT_SQL",
-          "sitio": "app/orderflow_lectura.py:1421"
+          "sitio": "app/orderflow_lectura.py:1434"
         }
       ]
     },
@@ -92503,19 +92541,19 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1527",
+          "sitio": "app/orderflow.py:1526",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "constante MARCA_ORDEN_SQL",
-          "sitio": "app/orderflow.py:301",
+          "sitio": "app/orderflow.py:307",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.cambia_marca_orden",
           "origen": "constante CAMBIA_MARCA_ORDEN_SQL",
-          "sitio": "app/orderflow.py:305",
+          "sitio": "app/orderflow.py:311",
           "verbo": "UPDATE"
         }
       ],
@@ -92523,37 +92561,37 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1527"
+          "sitio": "app/orderflow.py:1526"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1429"
+          "sitio": "app/orderflow_lectura.py:1442"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1429"
+          "sitio": "app/orderflow_lectura.py:1442"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante HORAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1436"
+          "sitio": "app/orderflow_lectura.py:1449"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante HORAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1436"
+          "sitio": "app/orderflow_lectura.py:1449"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante DIAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1442"
+          "sitio": "app/orderflow_lectura.py:1455"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
           "origen": "constante MARCAS_CAPA_SQL",
-          "sitio": "app/orderflow_lectura.py:1696"
+          "sitio": "app/orderflow_lectura.py:1740"
         }
       ]
     },
@@ -92562,13 +92600,13 @@
         {
           "funcion": "app.orderflow._guarda_tamano",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1663",
+          "sitio": "app/orderflow.py:1662",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow._guarda_tamano",
           "origen": "constante INSERTA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:352",
+          "sitio": "app/orderflow.py:357",
           "verbo": "INSERT"
         }
       ],
@@ -92576,17 +92614,27 @@
         {
           "funcion": "app.orderflow._guarda_tamano",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1663"
+          "sitio": "app/orderflow.py:1662"
         },
         {
           "funcion": "app.orderflow._umbrales_activo",
-          "origen": "constante SEMANA_SQL",
-          "sitio": "app/orderflow.py:360"
+          "origen": "constante ESCALONES_SQL",
+          "sitio": "app/orderflow_juicio.py:184"
+        },
+        {
+          "funcion": "app.orderflow_juicio._incompletos",
+          "origen": "constante CUADRE_TAMANO_SQL",
+          "sitio": "app/orderflow_juicio.py:194"
+        },
+        {
+          "funcion": "app.orderflow_lectura.tamanos",
+          "origen": "constante CUADRE_TAMANO_SQL",
+          "sitio": "app/orderflow_juicio.py:194"
         },
         {
           "funcion": "app.orderflow_lectura.tamanos",
           "origen": "constante TAMANOS_SQL",
-          "sitio": "app/orderflow_lectura.py:1447"
+          "sitio": "app/orderflow_lectura.py:1460"
         }
       ]
     },
@@ -92595,13 +92643,13 @@
         {
           "funcion": "app.orderflow._guarda_tamano",
           "origen": "constante PERDIDOS_TAMANO_SQL",
-          "sitio": "app/orderflow.py:334",
+          "sitio": "app/orderflow.py:339",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow._guarda_tamano",
           "origen": "constante MARCA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:356",
+          "sitio": "app/orderflow.py:361",
           "verbo": "INSERT"
         }
       ],
@@ -92609,22 +92657,27 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1781"
-        },
-        {
-          "funcion": "app.orderflow._umbrales_activo",
-          "origen": "constante DIAS_COMPLETOS_SQL",
-          "sitio": "app/orderflow.py:365"
+          "sitio": "app/orderflow.py:1780"
         },
         {
           "funcion": "app.orderflow._dias_tamano",
           "origen": "constante PENDIENTES_TAMANO_SQL",
-          "sitio": "app/orderflow_juicio.py:113"
+          "sitio": "app/orderflow_juicio.py:117"
+        },
+        {
+          "funcion": "app.orderflow._umbrales_activo",
+          "origen": "constante DIAS_COMPLETOS_SQL",
+          "sitio": "app/orderflow_juicio.py:189"
+        },
+        {
+          "funcion": "app.orderflow_juicio._incompletos",
+          "origen": "literal",
+          "sitio": "app/orderflow_juicio.py:227"
         },
         {
           "funcion": "app.orderflow_lectura.tamanos",
           "origen": "constante DIAS_TAMANO_SQL",
-          "sitio": "app/orderflow_lectura.py:1452"
+          "sitio": "app/orderflow_lectura.py:1465"
         }
       ]
     },
@@ -92633,13 +92686,13 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1871",
+          "sitio": "app/orderflow.py:1874",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1874",
+          "sitio": "app/orderflow.py:1877",
           "verbo": "INSERT"
         }
       ],
@@ -92647,52 +92700,52 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1862"
+          "sitio": "app/orderflow.py:1865"
         },
         {
           "funcion": "app.orderflow.recalcula_umbrales",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:308"
+          "sitio": "app/orderflow.py:314"
         },
         {
           "funcion": "app.orderflow.recalcula_umbrales.suelos",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:308"
+          "sitio": "app/orderflow.py:314"
         },
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:308"
+          "sitio": "app/orderflow.py:314"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante UMBRALES_RANGO_SQL",
-          "sitio": "app/orderflow_lectura.py:1366"
+          "sitio": "app/orderflow_lectura.py:1379"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante UMBRALES_RANGO_SQL",
-          "sitio": "app/orderflow_lectura.py:1366"
+          "sitio": "app/orderflow_lectura.py:1379"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1429"
+          "sitio": "app/orderflow_lectura.py:1442"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1429"
+          "sitio": "app/orderflow_lectura.py:1442"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_ahora",
           "origen": "constante UMBRALES_CAPA_SQL",
-          "sitio": "app/orderflow_lectura.py:1705"
+          "sitio": "app/orderflow_lectura.py:1749"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
           "origen": "constante UMBRALES_CAPA_SQL",
-          "sitio": "app/orderflow_lectura.py:1705"
+          "sitio": "app/orderflow_lectura.py:1749"
         }
       ]
     },

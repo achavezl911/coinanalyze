@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-12 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+10 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
@@ -10,16 +10,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 |---|---|---|---|---|---|
 | [`materialize_due_signal_outcomes`](#materialize-due-signal-outcomes) | 458 | 0 | **0** | 26 ↑ | **0** |
 | [`_aware_utc`](#-aware-utc) | 73 | 0 | **0** | 11 ↑ | **0** |
-| [`_defer_missing_path`](#-defer-missing-path) | 386 | 0 | **3** | 11 ↑ | **3** |
-| [`_finalize_evaluated`](#-finalize-evaluated) | 410 | 0 | **3** | 11 ↑ | **3** |
-| [`_finalize_not_evaluable`](#-finalize-not-evaluable) | 358 | 0 | **3** | 11 ↑ | **3** |
+| [`_defer_missing_path`](#-defer-missing-path) | 386 | 0 | **2** | 11 ↑ | **2** |
+| [`_finalize_evaluated`](#-finalize-evaluated) | 410 | 0 | **2** | 11 ↑ | **2** |
+| [`_finalize_not_evaluable`](#-finalize-not-evaluable) | 358 | 0 | **2** | 11 ↑ | **2** |
 | [`_finite_positive`](#-finite-positive) | 79 | 0 | **0** | 11 ↑ | **0** |
 | [`compute_path_metrics`](#compute-path-metrics) | 265 | 0 | **0** | 11 ↑ | **0** |
 | [`expected_bar_timestamps`](#expected-bar-timestamps) | 258 | 0 | **0** | 11 ↑ | **0** |
-| [`schedule_signal_outcomes`](#schedule-signal-outcomes) | 324 | 0 | **3** | 11 ↑ | **3** |
+| [`schedule_signal_outcomes`](#schedule-signal-outcomes) | 324 | 0 | **2** | 11 ↑ | **2** |
 | [`outcome_window`](#outcome-window) | 210 | 0 | **0** | 7 ↑ | **0** |
-| [`outcome_rows_sql`](#outcome-rows-sql) | 110 | 1 | **0** | 0 | **1** |
-| [`require_outcome_version`](#require-outcome-version) | 89 | 1 | **0** | 0 | **1** |
 
 ## materialize_due_signal_outcomes
 
@@ -178,7 +176,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:386` · clave completa `app.signal_outcomes._defer_missing_path`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -186,19 +184,18 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 3 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `signal_outcome`
 
 Y esas tablas las leen:
 
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/outcomes`](../rutas/api-signals-outcomes.md)
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 
 ### Por tabla · k<=2 — 11 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (11 contra 3). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (11 contra 2). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -243,7 +240,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:410` · clave completa `app.signal_outcomes._finalize_evaluated`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -251,19 +248,18 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 3 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `signal_outcome`
 
 Y esas tablas las leen:
 
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/outcomes`](../rutas/api-signals-outcomes.md)
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 
 ### Por tabla · k<=2 — 11 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (11 contra 3). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (11 contra 2). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -308,7 +304,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:358` · clave completa `app.signal_outcomes._finalize_not_evaluable`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -316,19 +312,18 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 3 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `signal_outcome`
 
 Y esas tablas las leen:
 
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/outcomes`](../rutas/api-signals-outcomes.md)
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 
 ### Por tabla · k<=2 — 11 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (11 contra 3). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (11 contra 2). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -553,7 +548,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:324` · clave completa `app.signal_outcomes.schedule_signal_outcomes`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -561,19 +556,18 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 3 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `signal_outcome`
 
 Y esas tablas las leen:
 
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/outcomes`](../rutas/api-signals-outcomes.md)
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 
 ### Por tabla · k<=2 — 11 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (11 contra 3). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (11 contra 2). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -668,56 +662,4 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
-## outcome_rows_sql
-
-`app/signal_outcomes.py:110` · clave completa `app.signal_outcomes.outcome_rows_sql`
-
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
-
-### Por llamada — 1 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 0 rutas · **cota superior**
-
-_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
-
-<sub>k=0 es exacto. La cota k<=2 sube por 21 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
-## require_outcome_version
-
-`app/signal_outcomes.py:89` · clave completa `app.signal_outcomes.require_outcome_version`
-
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
-
-### Por llamada — 1 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 0 rutas · **cota superior**
-
-Ella o alguien que la llama hasta k=2 escribe:
-
-- `signal_walk_forward_manifest` — la escribe `app.signal_walk_forward.freeze_walk_forward_manifest`
-
-Y esas tablas las leen:
-
-
-
-<sub>k=0 es exacto. La cota k<=2 sube por 21 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
