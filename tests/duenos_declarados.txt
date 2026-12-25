@@ -104,3 +104,6 @@ funcion app.scalp_logic._realized_vol pasa a app.medidas_precio.vol_realizada  #
 funcion app.scalp_logic._tr_series pasa a app.medidas_precio.rangos_verdaderos  # MOT-1: las medidas de precio, sin base de datos y en un solo sitio
 funcion app.scalp_logic._closes_1min retirada  # MOT-1: volatility_context lee las velas cerradas con su hora
 funcion app.scalp_logic._profile.center retirada  # MOT-1: el centro de cada cubo se calcula al hacer las filas
+funcion app.scalp_logic._intraday_divergences pasa a app.divergencias.intraday_divergences  # REV-1: sale de scalp_logic, que no puede crecer (K132)
+funcion app.scalp_logic._return_stdev_pct pasa a app.divergencias.return_stdev_pct  # REV-1
+funcion app.scalp_logic._slope_pct pasa a app.divergencias.slope_pct  # REV-1

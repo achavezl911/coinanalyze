@@ -786,6 +786,12 @@ function renderDivergences(result) {
     tr.append(cell);
     body.append(tr);
   };
+  // REV-1 · por que una ventana no da cifra; lo que no esta aqui cae en su recuento de velas o de sesiones.
+  const sinDato = v => ({
+    missing_anchor_bar: 'sin dato: no est\u00e1 la vela con la que empieza',
+    agg_minutes_short: `sin dato: contado o\u00eddo ${number(v.seconds_heard, 0)} de ${number(v.seconds_expected, 0)} s`,
+    missing_daily_evidence: 'sin dato: falta una sesi\u00f3n, o su cifra, dentro de la ventana',
+  }[v.reason]);
   const divergenceRow = (key, w, opts) => {
     const tr = document.createElement('tr');
     const nameCell = td(tr, names[key] || key, '');
@@ -813,7 +819,7 @@ function renderDivergences(result) {
       'El CVD spot espera la ventana de trades tard\u00edos, por eso las ventanas se anclan al \u00faltimo minuto con ambas series');
     for (const [key, w] of Object.entries(intraday.windows || {})) {
       divergenceRow(key, w, {
-        missing: v => `faltan velas (${v.bars}/${v.required})`,
+        missing: v => sinDato(v) || `faltan velas (${v.bars}/${v.required})`,
         weak: v => v.freshness === 'stale' || v.above_noise === false,
         weakHint: 'El retraso pesa demasiado en esta ventana, o el movimiento no supera su propio ruido',
         hint: v => v.above_noise === false
@@ -825,7 +831,7 @@ function renderDivergences(result) {
   groupRow('Por sesiones NYSE', 'Una sesi\u00f3n va de 09:30 ET a 09:30 ET');
   for (const [key, w] of Object.entries((result && result.windows) || {})) {
     divergenceRow(key, w, {
-      missing: v => `faltan sesiones (${v.sessions}/${v.required})`,
+      missing: v => sinDato(v) || `faltan sesiones (${v.sessions}/${v.required})`,
       weak: v => !v.sustained,
       weakHint: 'Observaci\u00f3n puntual, no divergencia sostenida',
       hint: v => v.method === 'pendiente' ? 'Por pendiente de regresi\u00f3n sobre la ventana' : 'Por cambio entre extremos (ventana muy corta para regresi\u00f3n)',
@@ -834,8 +840,8 @@ function renderDivergences(result) {
   const sub = $('divergence-sub');
   if (sub) {
     const parts = [];
-    if (intraday.available) parts.push(`intrad\u00eda ${String(intraday.summary || 'sin_divergencia').replace(/_/g, ' ')}`);
-    if (result && result.available) parts.push(`sesiones ${String(result.summary || 'sin_divergencia').replace(/_/g, ' ')}`);
+    if (intraday.available) parts.push(`intrad\u00eda ${String(intraday.summary || 'sin dato').replace(/_/g, ' ')}`);
+    if (result && result.available) parts.push(`sesiones ${String(result.summary || 'sin dato').replace(/_/g, ' ')}`);
     sub.textContent = parts.length ? parts.join(' \u00b7 ') : 'sin historia suficiente';
   }
 }

@@ -33,7 +33,7 @@ LISTA = AQUI / "K134-ausentes.tsv"
 JUICIOS = ("0 es verdad", "por revisar")
 # SOLO BAJA. Los «por revisar» que habia el 2026-12-22 en limpieza/tren8 (5379d5a3), contando las veces de cada linea: son
 # deuda conocida, cada una puede votar, sumar o verse como 0. Al arreglar o juzgar uno, se baja aqui en el mismo cambio.
-TOPE_POR_REVISAR = 74
+TOPE_POR_REVISAR = 73
 QUE_HACER = (
     "Que hacer: si el valor puede faltar, deja None (o NULL) y que quien lo usa lo trate como «sin dato»; si 0 es la "
     f"verdad (una cuenta, una suma de lo que hay), anade su linea a harness/checks/{LISTA.name} con «0 es verdad» y la "

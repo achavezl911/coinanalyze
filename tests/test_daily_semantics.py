@@ -7,6 +7,7 @@ precio y no vuelva a llamar "acumulación" a una única sesión de compras agres
 """
 from __future__ import annotations
 
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,18 +17,23 @@ import pytest
 from panel_fuentes import FUENTE as PANEL_FUENTE
 
 from app.daily_agg import SESSION_MIN_COVERAGE_RATIO, SESSION_QUERY
+from app.divergencias import slope_pct
 from app.rutas.comun import daily_data
 from app.scalp_logic import (
     _complete_tail_values,
     _conditional_outcome,
     _contiguous_measured_suffix,
     _forward_returns,
-    _slope_pct,
     divergence_scan,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 JS = PANEL_FUENTE
+
+
+def _dia(i: int) -> date:
+    """La sesion i, con su fecha: las ventanas van por fecha y no por posicion (REV-1)."""
+    return date(2026, 5, 1) + timedelta(days=i)
 HTML = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
 
 
@@ -140,9 +146,9 @@ def test_conditional_outcome_needs_a_real_sample() -> None:
 
 
 def test_slope_sign_detects_direction() -> None:
-    assert _slope_pct([1.0, 2.0, 3.0, 4.0, 5.0]) > 0
-    assert _slope_pct([5.0, 4.0, 3.0, 2.0, 1.0]) < 0
-    assert _slope_pct([1.0, 2.0]) is None
+    assert slope_pct([1.0, 2.0, 3.0, 4.0, 5.0]) > 0
+    assert slope_pct([5.0, 4.0, 3.0, 2.0, 1.0]) < 0
+    assert slope_pct([1.0, 2.0]) is None
 
 
 class _DivergenceConnection:
@@ -159,7 +165,7 @@ class _DivergenceConnection:
 async def test_divergence_flags_price_up_with_spot_cvd_down() -> None:
     # 60 sesiones: precio subiendo, CVD spot negativo constante (acumulado cayendo).
     rows = [
-        {"session_date": f"d{i}", "price_close": 100.0 + i, "cvd_spot_usd": -1_000_000.0}
+        {"session_date": _dia(i), "price_close": 100.0 + i, "cvd_spot_usd": -1_000_000.0}
         for i in range(59, -1, -1)
     ]
     result = await divergence_scan(_DivergenceConnection(rows), "BTCUSDT_PERP.A")
@@ -174,7 +180,7 @@ async def test_divergence_flags_price_up_with_spot_cvd_down() -> None:
 @pytest.mark.asyncio
 async def test_short_windows_use_endpoints_and_are_not_counted_as_sustained() -> None:
     rows = [
-        {"session_date": f"d{i}", "price_close": 100.0 + i, "cvd_spot_usd": -1_000_000.0}
+        {"session_date": _dia(i), "price_close": 100.0 + i, "cvd_spot_usd": -1_000_000.0}
         for i in range(59, -1, -1)
     ]
     windows = (await divergence_scan(_DivergenceConnection(rows), "BTCUSDT_PERP.A"))["windows"]
@@ -194,7 +200,7 @@ async def test_short_windows_use_endpoints_and_are_not_counted_as_sustained() ->
 async def test_window_change_is_measured_over_n_sessions_not_n_minus_one() -> None:
     """La ventana de n sesiones compara el cierre actual contra n sesiones atras."""
     rows = [
-        {"session_date": f"d{i}", "price_close": 100.0 * (1.10 ** i), "cvd_spot_usd": 1.0}
+        {"session_date": _dia(i), "price_close": 100.0 * (1.10 ** i), "cvd_spot_usd": 1.0}
         for i in range(9, -1, -1)
     ]
     windows = (await divergence_scan(_DivergenceConnection(rows), "BTCUSDT_PERP.A"))["windows"]
@@ -208,7 +214,7 @@ async def test_window_change_is_measured_over_n_sessions_not_n_minus_one() -> No
 async def test_noise_sized_moves_do_not_flag_a_short_window_divergence() -> None:
     """BTC marcaba 'bajista' en 1d con el precio en +0.0003%: cruzar el cero no basta."""
     rows = [
-        {"session_date": f"d{i}", "price_close": 63056.0 if i == 0 else 63055.8,
+        {"session_date": _dia(i), "price_close": 63056.0 if i == 0 else 63055.8,
          "cvd_spot_usd": -2_800_000.0}
         for i in range(9, -1, -1)
     ]
@@ -231,7 +237,7 @@ class _IntradayConnection:
 def _bar(minute, close, delta, lag=240.0):
     from datetime import UTC, datetime, timedelta
     return {"ts": datetime(2026, 8, 3, tzinfo=UTC) + timedelta(minutes=minute),
-            "close": close, "delta": delta, "lag_seconds": lag}
+            "close": close, "delta": delta, "covered_seconds": 60, "lag_seconds": lag}
 
 
 @pytest.mark.asyncio
@@ -273,9 +279,8 @@ async def test_intraday_reports_unavailable_without_bars() -> None:
 
 
 def test_intraday_uses_the_same_two_venue_spot_universe() -> None:
-    source = (ROOT / "app" / "scalp_logic.py").read_text(encoding="utf-8")
-    start = source.index("async def _intraday_divergences")
-    body = source[start:source.index("async def divergence_scan", start)]
+    source = (ROOT / "app" / "divergencias.py").read_text(encoding="utf-8")
+    body = source[source.index("async def intraday_divergences"):]
     assert "FROM spot_trades_agg" in body
     assert "exchange='combined'" in body
     # Anclado al ultimo minuto con ambas series, no a now().
@@ -552,7 +557,7 @@ def test_pr20_v7_all_daily_structure_consumers_use_contiguous_price_suffixes() -
 async def test_pr20_v7_divergence_fails_closed_on_internal_spot_cvd_gap() -> None:
     rows = [
         {
-            "session_date": f"d{i:02d}",
+            "session_date": _dia(i),
             "price_close": 100.0 + i,
             "cvd_spot_usd": -1_000_000.0,
         }
@@ -573,7 +578,7 @@ async def test_pr20_v7_divergence_fails_closed_on_internal_spot_cvd_gap() -> Non
 async def test_pr20_v7_divergence_fails_closed_on_internal_price_gap() -> None:
     rows = [
         {
-            "session_date": f"d{i:02d}",
+            "session_date": _dia(i),
             "price_close": 100.0 + i,
             "cvd_spot_usd": -1_000_000.0,
         }

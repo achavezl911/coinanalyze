@@ -18,7 +18,7 @@ persiste y se puntua a diario, y cambiar su calculo romperia esa serie-. Lo unic
 anade es lo que el sobre DICE de si mismo.
 
 LOS HORIZONTES NO SE COPIAN AQUI: llegan por argumento desde las mismas tuplas que usan
-los calculos (`_ALERT_HORIZONS`, `_TREND_TF`, `_MS_LAYER_HORIZONS`, `_INTRADAY_WINDOWS`,
+los calculos (`_ALERT_HORIZONS`, `_TREND_TF`, `_MS_LAYER_HORIZONS`, `INTRADAY_WINDOWS`,
 `_DIVERGENCE_WINDOWS` y `_PF_HORIZONS`). Una lista copiada a mano se queda vieja en cuanto
 alguien anada un marco, y entonces el glosario mentiria con mas autoridad que el silencio
 de hoy.
@@ -259,8 +259,8 @@ def build(
                     "sube. NO es una lectura de tendencia; es la contradiccion entre dos "
                     "series. 'sin_divergencia' es el valor POR DEFECTO y el caso normal, no "
                     "una rareza: medido el 2026-09-19 sobre 4 sobres, 18 de los 21 valores "
-                    "presentes. Y una ventana sin barras suficientes no escribe este campo: "
-                    "trae available=false en su lugar"
+                    "presentes. Y en una ventana sin las dos patas enteras va null, con "
+                    "available=false y el porque en reason"
                 ),
                 "values": ["alcista", "bajista", "sin_divergencia", None],
                 "may_disagree_with": {
@@ -408,14 +408,14 @@ def build(
                 "measures": (
                     "resumen de las ventanas SOSTENIDAS de este bloque. Lleva DOS cuentas "
                     "-cuantas confirman y cuantas se evaluaron-, al contrario que el de "
-                    "intraday, que lleva una"
+                    "intraday, que lleva una. null si no se pudo leer ninguna"
                 ),
-                "values": ["sin_divergencia", "mixta", "<alcista|bajista>_en_N_de_M_ventanas"],
+                "values": ["sin_divergencia", "mixta", "<alcista|bajista>_en_N_de_M_ventanas", None],
             },
             {
                 "path": "divergences.intraday.summary",
-                "measures": "resumen de las ventanas intradia frescas de este bloque",
-                "values": ["sin_divergencia", "mixta", "<alcista|bajista>_en_N_ventanas"],
+                "measures": "resumen de las ventanas intradia frescas de este bloque; null si no se pudo leer ninguna",
+                "values": ["sin_divergencia", "mixta", "<alcista|bajista>_en_N_ventanas", None],
             },
             {
                 "path": "market_memory_2y.historical_tilt",

@@ -235,7 +235,7 @@ POOL1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escrib
 PAN2 = {"app/oi_monedas.py"}  # PAN-2: lo importa app/metrics.py (el cambio del OI en monedas); solo lee ohlcv
 L73S = {"app/escucha.py"}  # L73-S: lo importa app/orderflow.py (si una conexion callada sigue viva); no toca la base
 # PAN-1 y MOT-1: los importa app.scalp_logic; reciben filas y no leen la base
-PAN1 = {"app/direccion.py", "app/medidas_precio.py"}
+PAN1 = {"app/direccion.py", "app/medidas_precio.py", "app/divergencias.py"}  # REV-1: la ultima, solo lee
 
 
 def test_d_cierre_de_imports(tmp_path):

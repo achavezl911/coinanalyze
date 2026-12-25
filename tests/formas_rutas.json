@@ -139,12 +139,12 @@
      "windows": {
       "15m,9m": {
        "above_noise,available": "bool",
-       "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,window_seconds": "num",
+       "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,seconds_expected,seconds_heard,window_seconds": "num",
        "divergence,freshness,reading": "texto"
       },
       "16h,1h,2h,4h,8h": {
        "above_noise,available": "bool",
-       "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,window_seconds": "num",
+       "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,seconds_expected,seconds_heard,window_seconds": "num",
        "divergence,freshness": "texto",
        "reading": "null"
       }
@@ -1338,12 +1338,12 @@
         "(o)": "{}",
         "15m,9m": {
          "above_noise,available": "bool",
-         "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,window_seconds": "num",
+         "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,seconds_expected,seconds_heard,window_seconds": "num",
          "divergence,freshness,reading": "texto"
         },
         "16h,1h,2h,4h,8h": {
          "above_noise,available": "bool",
-         "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,window_seconds": "num",
+         "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,seconds_expected,seconds_heard,window_seconds": "num",
          "divergence,freshness": "texto",
          "reading": "null"
         }
@@ -3348,12 +3348,12 @@
     "windows": {
      "15m,9m": {
       "above_noise,available": "bool",
-      "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,window_seconds": "num",
+      "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,seconds_expected,seconds_heard,window_seconds": "num",
       "divergence,freshness,reading": "texto"
      },
      "16h,1h,2h,4h,8h": {
       "above_noise,available": "bool",
-      "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,window_seconds": "num",
+      "bars,cvd_slope,cvd_spot_change_usd,lag_seconds,noise_threshold_pct,price_change_pct,price_slope,seconds_expected,seconds_heard,window_seconds": "num",
       "divergence,freshness": "texto",
       "reading": "null"
      }
