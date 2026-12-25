@@ -515,7 +515,7 @@ function renderLiqPrecio(mapa) {
   // LA VENTANA QUE SIRVE, no la que se pidio: el diseño hablaba de 24 h y la ruta sirve 180
   // min. Ademas `liquidations_realtime` solo guarda 12.2 h, asi que rotular «24 h» seria
   // falso por partida doble. Se rotula lo que llega.
-  textoEn('heat-liq-sub', ventana ? `últimas ${ventana} min · precio ${money(asNumber(mapa.current_price), 0)}`
+  textoEn('heat-liq-sub', ventana ? `últimas ${ventana} min · precio ${nivel(mapa.current_price)}`
                                   : 'ventana declarada por la ruta');
   // «Sin liquidaciones» SOLO con el feed escuchado toda la ventana (feed_alive, A4): con el
   // colector caido o reconectado dentro, no haber filas es no saber, y se dice por que.
@@ -799,7 +799,7 @@ function renderBreakout(result) {
     return;
   }
   body.append(rateBlock(result.base_rate,
-    `Ruptura ${result.direction} de ${money(result.level, 2)} — todos los intentos análogos`));
+    `Ruptura ${result.direction} de ${nivel(result.level)} — todos los intentos análogos`));
 
   const condTitle = document.createElement('div');
   condTitle.className = 'brk-headline';

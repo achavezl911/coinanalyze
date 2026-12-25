@@ -171,6 +171,9 @@ function signClass(value) { const n = asNumber(value); return n === null || n ==
 function priceDirection1h(value) { const n = asNumber(value); if (n === null) return '1 h N/D'; return `1 h ${n > 0 ? 'al alza' : n < 0 ? 'a la baja' : 'lateral'}`; }
 function ts(value) { return Math.floor(new Date(value).getTime() / 1000); }
 function money(value, digits = 1) { const n = asNumber(value); if (n === null) return '—'; const abs = Math.abs(n); let d = 1, suffix = ''; if (abs >= 1e9) { d = 1e9; suffix = 'B'; } else if (abs >= 1e6) { d = 1e6; suffix = 'M'; } else if (abs >= 1e3) { d = 1e3; suffix = 'K'; } return `${n < 0 ? '-' : ''}$${(abs / d).toFixed(digits)}${suffix}`; }
+// UN PRECIO VA ENTERO, con los dos decimales que como mucho trae el precio de las tres monedas en las cinco bolsas (flujo-dibujo.js).
+// money() lo pasaba a miles: «$1.72K» eran hasta 5 USD de menos o de mas en un nivel de ETH (PAN1-N7).
+function nivel(value) { const n = asNumber(value); return n === null ? '—' : `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 function number(value, digits = 2) { const n = asNumber(value); return n === null ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: digits }); }
 function pct(value, digits = 2) { const n = asNumber(value); return n === null ? '—' : `${n >= 0 ? '+' : ''}${n.toFixed(digits)}%`; }
 // Coinalyze ya entrega el funding en puntos porcentuales (0.01 = 0.01%).

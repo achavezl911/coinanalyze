@@ -234,9 +234,9 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
       ? ((barriers.long_case || {}).breakout || (barriers.long_case || {}).rejection)
       : 'Score long o short ≥60, book fresco y cierre 15m fuera de la zona disputada';
   const shortInvalidation = shortSide === 'SHORT' && barriers.nearest_resistance
-    ? `Cancelar short sobre ${money(barriers.nearest_resistance.high, 2)}`
+    ? `Cancelar short sobre ${nivel(barriers.nearest_resistance.high)}`
     : shortSide === 'LONG' && barriers.nearest_support
-      ? `Cancelar long bajo ${money(barriers.nearest_support.low, 2)}`
+      ? `Cancelar long bajo ${nivel(barriers.nearest_support.low)}`
       : 'No entrar sin nivel técnico de salida';
 
   const mediumSignal = ['LONG', 'SHORT'].includes(cvd.signal) ? cvd.signal : 'WAIT';
@@ -253,9 +253,9 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
   if (qualityOk && ['alto', 'elevado'].includes(eventRisk.level)) mediumAction = 'ESPERAR EVENTO';
   else if (qualityOk && externalAlignment.state === 'conflicto' && mediumSignal !== 'WAIT') mediumAction = `VIGILAR ${mediumSignal} · TÁCTICO`;
   const mediumTrigger = mediumSignal === 'LONG'
-    ? `Cierre sobre ${money(refs.confirm_above, 2)} con 4h/8h/1d alcistas`
+    ? `Cierre sobre ${nivel(refs.confirm_above)} con 4h/8h/1d alcistas`
     : mediumSignal === 'SHORT'
-      ? `Cierre bajo ${money(refs.confirm_below, 2)} con 4h/8h/1d bajistas`
+      ? `Cierre bajo ${nivel(refs.confirm_below)} con 4h/8h/1d bajistas`
       : 'Separación CVD/precio ≥30 puntos y estructura 4h/8h/1d alineada';
 
   const longSide = ['LONG', 'SHORT'].includes(swing.bias) ? swing.bias : 'WAIT';
