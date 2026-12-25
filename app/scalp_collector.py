@@ -340,10 +340,13 @@ LAST_TRADE_EVENT = {  # de cuando es la ultima que se leyo, y no cuando se leyo 
     for exchange in ("binance", "bybit")
 }
 LAST_FLUSH = {"trades": 0.0, "books": 0.0, "liquidations": 0.0, "signals": 0.0, "ledger": 0.0, "outcomes": 0.0}
+LIQ_BUFFER: list[tuple[datetime, str, str, str, float, float, float, str, float | None]] = []  # lo que flush_liquidations tiene a medias
 LIQ_DROPPED = 0
 LIQ_FEED_CONNECTED = {"binance": False, "bybit": False}
 LIQ_LOSS_PENDING: dict[str, datetime] = {}
 LIQ_GAP_PENDING: set[tuple[str, str, datetime]] = set()
+LIQ_ILEGIBLES: set[tuple[str, str, datetime]] = set()  # CAP-9: de los pendientes, los que no fueron por la cola: al segundo, uno por moneda
+LIQ_PARADA_S, LIQ_LOTE = 10.0, 1000  # CAP-9: lo que la parada intenta escribir las liquidaciones antes de declararlas, y cuantas por transaccion
 # H-03/P12. El latido de liquidaciones es market_feed_health_shard.updated_at y significa «hasta aqui el
 # feed estaba sano, o su silencio ya esta declarado»: lo pisan la conexion buena (y cada vuelta de monitor()
 # mientras siga conectada), el cierre de una conexion que estaba buena y, tras declarar [latido, ahora),
@@ -523,15 +526,7 @@ async def persist_liquidation_health_snapshot(
                 data_loss=True,
                 ownership=ownership,
             )
-            pending_gaps = sorted(
-                (item for item in LIQ_GAP_PENDING if item[1] == exchange),
-                key=lambda item: (item[2], item[0]),
-            )
-            for symbol, gap_exchange, event_at in pending_gaps:
-                await persist_liquidation_event_loss(
-                    conn, symbol, gap_exchange, event_at, ownership=ownership,
-                )
-                LIQ_GAP_PENDING.discard((symbol, gap_exchange, event_at))
+        await _declara_perdidas(conn, exchange, ownership)
         if connected:
             await _write_liquidation_health(
                 conn, exchange, "ok", "subscription active", ownership=ownership,
@@ -544,28 +539,24 @@ async def persist_liquidation_health_snapshot(
             LIQ_LOSS_PENDING.pop(exchange, None)
 
 
+async def _declara_perdidas(conn: asyncpg.Connection, exchange: str, ownership: ServiceOwnership | None) -> None:
+    for item in sorted((x for x in LIQ_GAP_PENDING if x[1] == exchange), key=lambda x: (x[2], x[0])):
+        ilegible = ("source_failure", "liquidation heard and not stored: unreadable, or read too late to be admitted", timedelta(seconds=1))
+        await persist_liquidation_event_loss(conn, *item, *(ilegible if item in LIQ_ILEGIBLES else ()), ownership=ownership)
+        LIQ_GAP_PENDING.discard(item)
+        LIQ_ILEGIBLES.discard(item)
+
+
 async def persist_liquidation_event_loss(
-    conn: asyncpg.Connection,
-    symbol: str,
-    exchange: str,
-    event_at: datetime,
-    *,
+    conn: asyncpg.Connection, symbol: str, exchange: str, event_at: datetime, evidencia: str = "queue_full",
+    motivo: str = "liquidation event dropped because the persistence queue was full", dura: timedelta = timedelta(microseconds=1), *,
     ownership: ServiceOwnership | None = None,
 ) -> int:
     """Fence the collector generation in the transaction that records event loss."""
     async with fenced_transaction(conn, ownership):
         return await record_event_stream_loss(
-            conn,
-            feed="liquidations",
-            exchange=exchange,
-            market="perpetual",
-            symbol=symbol,
-            start=event_at,
-            end=event_at + timedelta(microseconds=1),
-            evidence_type="queue_full",
-            detection_reason="liquidation event dropped because the persistence queue was full",
-            detection_source="scalp_collector.safe_liq_put",
-        )
+            conn, feed="liquidations", exchange=exchange, market="perpetual", symbol=symbol, start=event_at, end=event_at + dura,
+            evidence_type=evidencia, detection_reason=motivo, detection_source="scalp_collector.safe_liq_put")
 
 
 async def reset_liquidation_feed_health(
@@ -1048,7 +1039,7 @@ async def flush_liquidations(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
 ) -> None:
-    buffer: list[tuple[datetime, str, str, str, float, float, float, str, float | None]] = []
+    buffer = LIQ_BUFFER  # del modulo, y no de la tarea: si la parada la corta a medias, drenar_liquidaciones lo tiene (CAP-9)
     while True:
         try:
             item = await asyncio.wait_for(LIQ_QUEUE.get(), timeout=2.0)
@@ -1073,6 +1064,39 @@ async def flush_liquidations(
         except Exception:
             LOGGER.exception("liquidation_flush_failed retained=%d", len(buffer))
             await asyncio.sleep(2)
+
+
+async def drenar_liquidaciones(pool: asyncpg.Pool, ownership: ServiceOwnership | None = None) -> int:
+    """CAP-9 · lo ultimo de la parada, junto a drenar_minutos: las liquidaciones oidas y sin escribir. Repetir una que ya entro no la dobla
+    (ON CONFLICT). Lo que la base no acepte en LIQ_PARADA_S se declara, de la primera a la ultima de cada moneda; si tampoco acepta eso,
+    solo queda en el log, y el arranque siguiente lo cubre si el ultimo latido tiene mas de LIQ_OUTAGE_TOPE."""
+    filas = [*LIQ_BUFFER, *(LIQ_QUEUE.get_nowait() for _ in range(LIQ_QUEUE.qsize()))]
+    LIQ_BUFFER.clear()
+    plazo, hechas = time.monotonic() + LIQ_PARADA_S, 0
+    while hechas < len(filas) and (queda := plazo - time.monotonic()) > 0:
+        try:
+            async with asyncio.timeout(queda), pool.acquire() as conn, fenced_transaction(conn, ownership):
+                await LR.inserta(conn, filas[hechas:hechas + LIQ_LOTE])
+            hechas += LIQ_LOTE
+        except ServiceOwnershipLost:
+            raise
+        except Exception:
+            LOGGER.exception("scalp_drain_liquidations_failed pending=%d", len(filas) - hechas)
+            await asyncio.sleep(0.2)
+    tramos: dict[tuple[str, str], list[datetime]] = {}
+    for ts, symbol, exchange, *_ in filas[hechas:]:
+        tramos.setdefault((symbol, exchange), []).append(ts)
+    if tramos:
+        LOGGER.error("liquidation_stop_lost n=%d de %s a %s", len(filas) - hechas, *(f(f(t) for t in tramos.values()) for f in (min, max)))
+    if tramos or LIQ_GAP_PENDING:
+        async with pool.acquire() as conn, fenced_transaction(conn, ownership):  # tambien las que monitor() no llego a declarar
+            for (symbol, exchange), ts in tramos.items():
+                await persist_liquidation_event_loss(
+                    conn, symbol, exchange, min(ts), "collector_outage", "liquidations heard and not written when the collector stopped: "
+                    "the database did not accept them in time", max(ts) - min(ts) + timedelta(microseconds=1), ownership=ownership)
+            for exchange in LIQ_FEED_CONNECTED:
+                await _declara_perdidas(conn, exchange, ownership)
+    return min(hechas, len(filas))
 
 
 async def binance_loop() -> None:
@@ -1226,6 +1250,7 @@ async def handle_binance(message: dict[str, Any]) -> None:
         order = data.get("o") or {}
         parsed = valid_trade(order.get("p") or order.get("ap"), order.get("q"), order.get("T") or data.get("E"))
         if parsed is None:
+            liq_ilegible(symbol, "binance", order.get("p") or order.get("ap"), order.get("q"), order.get("T") or data.get("E"))
             return
         price, qty, event_ms = parsed
         order_side = str(order.get("S", "")).upper()
@@ -1476,6 +1501,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
         for liq in liqs:
             parsed = valid_trade(liq.get("p"), liq.get("v") or liq.get("qty"), liq.get("T") or message.get("ts"))
             if parsed is None:
+                liq_ilegible(symbol, "bybit", liq.get("p"), liq.get("v") or liq.get("qty"), liq.get("T") or message.get("ts"))
                 continue
             price, qty, event_ms = parsed
             side = bybit_liquidated_position_side(liq.get("S"))
@@ -1485,6 +1511,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
                     symbol,
                     liq.get("S"),
                 )
+                liq_ilegible(symbol, "bybit", price, qty, event_ms)
                 continue
             raw_side = str(liq.get("S", "")).upper()
             event_id = str(liq.get("id") or f"{symbol}:{event_ms}:{raw_side}:{price}:{qty}")
@@ -1494,6 +1521,21 @@ async def handle_bybit(message: dict[str, Any]) -> None:
             # avg_price NULL: la pagina busca la ejecucion en la cinta de bybit_linear.
             await safe_liq_put((datetime.fromtimestamp(event_ms / 1000, UTC), symbol, "bybit", side, price * qty, price, qty, event_id,
                                 None))
+
+
+def liq_ilegible(symbol: str, exchange: str, precio: object, cantidad: object, ts_ms: object) -> None:
+    """CAP-9 · una liquidacion que llego y no se guarda. Su segundo se declara; con una fecha que no se cree (como en Escucha.tira), el de
+    ahora. A precio o cantidad 0 no falta nada."""
+    if oido.sin_volumen(precio, cantidad):
+        return
+    try:
+        hora = int(ts_ms) // 1000  # type: ignore[call-overload]
+    except (TypeError, ValueError, OverflowError):
+        hora = 0
+    item = (symbol, exchange, datetime.fromtimestamp(hora if abs(hora - time.time()) < oido.PODA_SEGUNDOS else int(time.time()), UTC))
+    LIQ_GAP_PENDING.add(item)
+    LIQ_ILEGIBLES.add(item)
+    LOGGER.warning("liquidation_unreadable symbol=%s exchange=%s price=%r qty=%r ts=%r", symbol, exchange, precio, cantidad, ts_ms)
 
 
 async def safe_liq_put(item: tuple[datetime, str, str, str, float, float, float, str, float | None]) -> None:
@@ -1944,10 +1986,11 @@ async def _corre(guardia: Guardian) -> None:
             await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), timeout=10)
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await trabajo
-        try:
-            await drenar_minutos(pool, service_lock, fin=parando)
-        except Exception:
-            LOGGER.exception("scalp_drain_failed")
+        # A la vez, cada uno con su conexion: una tabla bloqueada no deja al otro sin tiempo (PARADA_S, 25 de los 30 s de systemd).
+        for r in await asyncio.gather(drenar_minutos(pool, service_lock, fin=parando), drenar_liquidaciones(pool, service_lock),
+                                      return_exceptions=True):
+            if isinstance(r, BaseException):
+                LOGGER.error("scalp_drain_failed", exc_info=r)
         await pool.close()
         await service_lock.close()
 
