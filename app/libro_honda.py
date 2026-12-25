@@ -245,7 +245,7 @@ async def honda(libros: dict[str, dict[str, Libro]], pool: asyncpg.Pool, own: Se
             except ServiceOwnershipLost:
                 raise
             except Exception as exc:  # noqa: BLE001 - la foto siguiente lo vuelve a intentar; lo que falta, falta
-                LOGGER.warning("libro_honda_fallo venue=%s activo=%s error=%s", fuente.venue, fuente.activo, exc)
+                LOGGER.warning("libro_honda_fallo venue=%s activo=%s error=%s: %s", fuente.venue, fuente.activo, type(exc).__name__, exc)
         siguiente += HONDA_S
 
 

@@ -635,7 +635,7 @@ class Relevo:
                 raise
             except Exception as exc:  # noqa: BLE001 - se reintenta; mientras, los clientes lo ven en el latido
                 self.estado = f"caido: {type(exc).__name__}"
-                LOGGER.warning("libro_relevo_caido error=%s", exc)
+                LOGGER.warning("libro_relevo_caido error=%s: %s", type(exc).__name__, exc)
             finally:
                 if conn is not None:
                     with contextlib.suppress(Exception):
