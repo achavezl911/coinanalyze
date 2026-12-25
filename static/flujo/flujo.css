@@ -416,9 +416,7 @@ body.con-ind .grafico {
 .pagina-flujo .estado {
   padding: 3px 12px;
   min-height: 20px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere; /* FIN1-N4 · en una linea si cabe; si no, se parte: el error y los huecos no se recortan */
   font-variant-numeric: tabular-nums;
 }
 .pagina-flujo .estado-linea {

@@ -9,6 +9,7 @@ tests/test_diario.py::test_paridad_banco	compara con la rama claude/fable-be, qu
 tests/test_diario.py::test_paridad_copia_literal_y_sintetica	compara con la rama claude/fable-be, que ya no existe en GitHub	2027-03-31
 tests/test_duenos_tabla_3.py::test_e_restaura_liq_como_en_140	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
 tests/test_estructura_cerrada.py::test_r2d_coste_con_la_muestra	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
+tests/test_fin1_css.py	mide las paginas en un Firefox de verdad: se corre en el servidor de pruebas	2027-03-31
 tests/test_k01b_archivo.py::test_corrida_buena_ok_con_origen_y_tiempos	pide root y un psql superusuario: se corre en 143	2027-03-31
 tests/test_k01b_archivo.py::test_enc_truncado_falla_y_no_deja_base	pide root y un psql superusuario: se corre en 143	2027-03-31
 tests/test_k01b_archivo.py::test_particion_grande_que_no_cuadra_falla	pide root y un psql superusuario: se corre en 143	2027-03-31
@@ -29,6 +30,7 @@ tests/test_l42_vivos_postgres.py::test_diferencial_identico_a_la_base_si_ningun_
 tests/test_lote5.py::test_a_el_contrato_es_el_de_la_base	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
 tests/test_lote5.py::test_b_el_comparador_la_base_contra_el_lote_con_todas_las_urls_y_una_planta_por_modulo	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
 tests/test_mapa_medida.py::test_la_muestra_se_reproduce_con_biblioteca_estandar	pide /srv/coinanalyze/historia-bot, fuera de git	2027-03-31
+tests/test_ojo11_04.py	mide las paginas en un Firefox de verdad: se corre en el servidor de pruebas	2027-03-31
 tests/test_pg_ajuste.py::test_d_minuto_a_minuto_con_la_muestra_de_140	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
 tests/test_rol_lectura.py::test_a_es_frontera_no_freno	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
 tests/test_rol_lectura.py::test_b_particion_posterior_legible	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31

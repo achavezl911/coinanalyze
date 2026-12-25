@@ -49,43 +49,34 @@
 /* lo que se ve del mapa (cuantas columnas y niveles, y por que no mas) y el mando de intensidad con sus cortes: (149 rC
  * r1) una fila de ALTO FIJO, el de reposo con la leyenda de cortes entera (4 lineas). Con `min-height` el texto la
  * movia: en el vivo paso de 85 a 46 px durante los gestos (la leyenda de cortes, de 4 lineas a 1) y el lienzo crecio
- * 39 px bajo el cursor. Lo que no cabe se recorta con puntos suspensivos; la frase entera, en el title */
+ * 39 px bajo el cursor. FIN1-N4 · Lo que no cabe se alcanza desplazando la fila, sin mover el lienzo:
+ * con puntos suspensivos la leyenda perdia «gris: desconocido · rayado: sin datos», y el title no existe en un telefono */
 .encaje-fila {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap; /* en un telefono, uno debajo del otro */
+  gap: 4px 12px;
   align-items: flex-start;
   height: 85px;
   line-height: 13px;
-  overflow: hidden;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--borde-boton) transparent;
 }
 
 .encaje {
-  display: -webkit-box;
-  flex: 1 1 auto;
-  max-height: 77px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
+  flex: 1 1 0;
+  min-width: min(240px, 100%);
   color: var(--tx-mudo);
-}
-
-#mapa-cortes {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
 }
 
 /* (149 B) el mando de intensidad y la leyenda del mapa */
 .intensidad {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 520px;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  max-width: 520px;
-  max-height: 77px;
-  overflow: hidden;
+  max-width: 100%;
   color: var(--tx-mudo);
 }
 
@@ -432,13 +423,11 @@
   border-top: 1px solid var(--borde);
   color: var(--tx-mudo);
   font-size: 11px;
-  /* (149 r2) una linea de alto fijo, contenida: cambia en cada pinta */
+  /* (149 r2) alto fijo, contenida: cambia en cada pinta. FIN1-N4 · dos lineas: en una el spread se recortaba */
   box-sizing: border-box;
-  height: calc(1.3em + 7px);
+  height: calc(2.6em + 7px);
   line-height: 1.3;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   contain: size layout paint;
 }
 /* (149 r2) la linea de estado de la pagina, ENCIMA de la escalera: alto fijo de cuatro lineas. Pasar de 3 lineas a 4
