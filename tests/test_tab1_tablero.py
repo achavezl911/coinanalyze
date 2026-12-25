@@ -16,6 +16,7 @@ from app.config import SPOT_HISTORY_MAP, Settings
 from app.flujo_neto import _grupo
 from app.giros import giros, patron
 from app.interpretation import SETUPS, evaluate_setups, price_barrier_read, racha_diaria
+from app.rutas.comun import daily_data
 from app.scalp_collector import LATE_TRADE_GRACE_SECONDS
 from app.scalp_logic import (
     context_metadata,
@@ -467,3 +468,14 @@ async def test_el_impacto_con_un_minuto_que_falta_no_se_lee(sin, lee, monkeypatc
 
 def test_el_prompt_no_cuenta_sesiones_que_cambian():
     assert not re.search(r"\b392\b|4 de 185", ANALYSIS_PROMPT)
+
+
+# ---------------------------------------------------------------- F9 · el acumulado de la diferencia tampoco cruza la fecha que no esta
+@pytest.mark.asyncio
+async def test_el_acumulado_de_la_diferencia_no_cruza_una_fecha_sin_fila():
+    async with mercado("daily_session_agg", "data_gap", "liquidations", "liquidations_realtime") as c:
+        for i in (0, 1, 2, 5, 6):  # faltan dos fechas
+            await c.execute("INSERT INTO daily_session_agg (session_date,symbol,cvd_spot_usd,cvd_fut_usd,price_open,price_close)"
+                            " VALUES ($1,$2,3,1,100,101)", date(2026, 9, 1) + i * DIA, S)
+        filas = (await daily_data(c, S, 20))["rows"]
+    assert [(f["cumulative_spot"], f["cumulative_diff"]) for f in filas] == [(3, 2), (6, 4), (9, 6), (3, 2), (6, 4)]
