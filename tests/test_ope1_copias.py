@@ -138,6 +138,30 @@ def test_se_rehace_lo_que_140_reescribio(k, carpeta, rehace, margen, despues):
     assert " ok " not in corre(k, "coin-copia-dato.sh", parte)[1]  # y la siguiente ya no
 
 
+@pytest.mark.parametrize("corte", [False, True])
+@pytest.mark.parametrize("eran,queda", [(44, False), (45, True)])
+def test_si_la_nueva_es_mucho_mas_pobre_se_guardan_las_dos(k, eran, queda, corte):
+    """140 reescribio el dia y tiene 40 filas: la de antes solo se borra si no pasaba de 44 (9 de cada 10). Tambien si la luz se fue justo
+    al cambiar una por otra, con la nueva ya en su sitio."""
+    dia = LUNES - 10 * D
+    assert corre(k, "coin-copia-dato.sh", "flujo-minuto")[0] == 0
+    f = k / "k01b" / MINUTO / f"flujo-minuto-{dia}.psv.gz"
+    vieja = f.with_name(f.name + ".anterior") if corte else f
+    crudo = gzip.compress("".join(f"{dia} 00:00:00+00|{i}\n" for i in range(eran)).encode())
+    vieja.write_bytes(crudo)
+    vieja.with_name(vieja.name + ".sha256").write_text(f"{hashlib.sha256(crudo).hexdigest()}  {f.name}\n")
+    os.utime(vieja, (1_760_000_000, 1_760_000_000))
+    (k / "reescritos").write_text("" if corte else f"{dia}|1760003600\n")
+    rc, texto = corre(k, "coin-copia-dato.sh", "flujo-minuto")
+    otras = [x for x in ficheros(k, MINUTO) if "mas-filas" in x or "anterior" in x]
+    guardada = f"{f.name}.mas-filas-20251009T085320Z"
+    assert rc == int(queda) and otras == ([guardada, guardada + ".sha256"] if queda else []), (rc, texto, otras)
+    assert len(gzip.decompress(f.read_bytes()).splitlines()) == 40 and bueno(k, MINUTO, dia)
+    if queda:
+        assert f.with_name(guardada).read_bytes() == crudo and f"40 filas de ese dia y la copia de antes {eran}" in texto
+        assert corre(k, "coin-copia-dato.sh", "flujo-minuto")[0] == 0  # se dice una vez
+
+
 def test_si_la_nueva_no_se_puede_hacer_queda_la_de_antes(k):
     dia = LUNES - D
     assert corre(k, "coin-copia-dato.sh", "flujo-minuto", str(dia))[0] == 0

@@ -67,13 +67,25 @@ escribe() {
   s=$(sha256sum < $f.tmp) && printf '%s  %s\n' "${s%% *}" "${f##*/}" > $f.sha256.tmp && sync $f.tmp $f.sha256.tmp
 }
 
+# La copia de antes, con la nueva ya en su sitio y verificada: fuera. Salvo que la nueva tenga menos de 9 filas de cada 10: deshacer una
+# reposicion quita algunas, pero una base que ha perdido filas se ve igual, y esa copia ya no se podria volver a hacer. Se quedan las dos.
+retira() {
+  local a hay eran
+  [ -e $f.anterior ] || return 0
+  hay=$(gzip -dc $f | grep -c .); eran=$(gzip -dc $f.anterior 2>/dev/null | grep -c .)
+  if [ $((hay * 10)) -ge $((eran * 9)) ]; then rm -f $f.anterior $f.anterior.sha256; return; fi
+  a=$f.mas-filas-$(date -u -r $f.anterior +%Y%m%dT%H%M%SZ)
+  mv $f.anterior $a; [ ! -e $f.anterior.sha256 ] || mv $f.anterior.sha256 $a.sha256
+  falla $1 "140 tiene ahora $hay filas de ese dia y la copia de antes $eran: se guardan las dos, la de antes en ${a##*/} (se dice una vez)"
+}
+
 parte() {  # $1 parte, $2 si es 1, este dia lo tiene 140 entero; $3 los de `reescritos`
   local nom=$1 entero=$2 f=$B/$1/$1-$D.psv.gz t c n s ini nota= antes= escrito
   local N R; N=$(mas "$D" +1); R="ts >= '$D 00:00:00+00' AND ts < '$N 00:00:00+00'"
   mkdir -p $B/$nom || { falla $nom "no puedo escribir en $B"; return; }
   # un corte entre poner el fichero nuevo y quitar el de antes: vale el que tenga su sha256
   if [ -e $f.anterior ]; then
-    if sello $f; then rm -f $f.anterior $f.anterior.sha256; else mv $f.anterior $f && mv $f.anterior.sha256 $f.sha256; fi
+    if sello $f; then retira $nom; else mv $f.anterior $f && mv $f.anterior.sha256 $f.sha256; fi
   fi
   if [ -s $f ]; then
     escrito=$(awk -F'|' -v d="$D" '$1 == d && $2 ~ /^[0-9]+$/ { print $2; exit }' <<< "${3:-}")
@@ -102,9 +114,10 @@ parte() {  # $1 parte, $2 si es 1, este dia lo tiene 140 entero; $3 los de `rees
     ln -f $f $f.anterior && { [ ! -e $f.sha256 ] || ln -f $f.sha256 $f.anterior.sha256; } || { rm -f $f.tmp $f.sha256.tmp; falla $nom "no pude guardar la de antes"; return; }
   fi
   if ! { mv $f.tmp $f && mv $f.sha256.tmp $f.sha256 && sync $B/$nom && sello $f; }; then falla $nom "la copia no quedo entera"; return; fi
-  rm -f $f.anterior $f.anterior.sha256 ${f%.psv.gz}.sin-filas
+  rm -f ${f%.psv.gz}.sin-filas
   [ "$n" -le "$c" ] || nota="$nota (borde de la poda: la base ya tiene $c)"
   echo "$nom $D ok $n filas, $(stat -c %s $f) bytes$nota"
+  retira $nom
 }
 
 D=$AYER

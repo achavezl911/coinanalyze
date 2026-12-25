@@ -750,7 +750,8 @@ y `coin-liq-evento.sh AAAA-MM-DD`, en `/opt/coinalyze-143/current/deploy/143`.
 Desde la OPE-1 cada noche miran también hacia atrás y copian los días que falten: 4 del libro (140 guarda 3: el tercero sale sin sus primeros
 50 minutos y el cuarto suele haberse perdido), 28 del flujo por minuto (guarda 30), y 30 del flujo por hora, las velas y las liquidaciones.
 Un día del flujo que 140 reescribió después de copiarlo (una reposición de la cinta, o deshacerla) se rehace mientras 140 lo tenga entero;
-la copia de antes queda como `….anterior` hasta que la nueva está leída y con su sha256. Un día del que 140 ya no tiene nada sale como
+la copia de antes queda como `….anterior` hasta que la nueva está leída y con su sha256. Si la nueva trae menos de 9 filas de cada 10, la
+de antes no se borra: se queda como `….mas-filas-<hora>` y sale una `FALLA`, una vez. Un día del que 140 ya no tiene nada sale como
 `FALLA` una noche, queda marcado con un fichero `….sin-filas` y no vuelve a avisar. «ok» quiere decir fichero escrito y leído otra vez.
 
 En `docs/HALLAZGOS.tsv`, `curado` es un hallazgo con su código y su prueba que nadie ha visto aún funcionar en producción; el motivo
