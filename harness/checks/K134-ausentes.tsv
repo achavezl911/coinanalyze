@@ -102,6 +102,7 @@ app/libro.py	escribe_minuto	alm.n_fotos.get((lib.venue, lib.activo, minuto), 0)	
 app/libro.py	escribe_minuto	lib.resyncs.get(minuto, 0)	1	0 es verdad	cuenta
 app/libro.py	escribe_minuto	lib.saltos.get(minuto, 0)	1	0 es verdad	cuenta
 app/libro.py	escribe_minuto	salud['reconexiones'].get((lib.venue, minuto), 0)	1	0 es verdad	cuenta
+app/libro.py	recoge_reposicion	alm.n_fotos.get((lib.venue, lib.activo, minuto), 0)	1	0 es verdad	cuenta
 app/libro_lectura.py	_niveles_mapa	celda[clave] or 0	1	0 es verdad	acumulador
 app/libro_lectura.py	reagrega	suma.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/liq_canal_mudo.py	<modulo>	coalesce(e.n, 0)	2	0 es verdad	cuenta

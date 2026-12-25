@@ -418,6 +418,7 @@ async def test_la_foto_rest_que_binance_casa_sin_dejar_de_valer_corta_el_minuto_
     assert f.cuentas == ((D(3), CERO, 2, CERO, CERO), lb.NADA) and f.roto and f.fin[0] == D(6)
     # el servicio guarda la fila con 59 s como mucho, aunque la cobertura del libro sea de 60
     alm = lb.Almacen(T)
+    alm.n_fotos[u.lib.venue, u.lib.activo, T] = 12  # CAP-10: aqui no corre el fotografo, y sin fotos no hay 60 s
     lb.recoge_reposicion(alm, [u.lib], T, T + 62.0, {})
     assert u.lib.cob.segundos(T, T + 62.0) == 60 and [x[3] for x in alm.reposicion] == [59]
     # y otra que trae otra cosa: en neto, nunca un alta
@@ -500,6 +501,7 @@ def test_un_minuto_quieto_es_un_cero_medido():
     u, alm = _Uno(), lb.Almacen(T)
     u.manda(_bybit("snapshot", 1, LARGO_B, LARGO_A), T - 5.0)
     for m in (T, T + 60):
+        alm.n_fotos[u.lib.venue, u.lib.activo, m] = 12  # CAP-10: aqui no corre el fotografo, y sin fotos no hay 60 s
         lb.recoge_reposicion(alm, [u.lib], m, T + 122.0, {})
     assert [x[3:9] for x in alm.reposicion] == [(60, True, 0, 0, D(3), D(3))] * 2
 
@@ -686,6 +688,7 @@ async def test_dos_procesos_en_relevo_un_minuto_se_escribe_una_vez(conn, minuto,
         # libro_cobertura suma los dos tramos, como siempre; el siguiente minuto ya es entero y del segundo
         assert await conn.fetchval("SELECT segundos FROM libro_cobertura") == 55
         ub.manda(_bybit("delta", 3, [["9995", "6"]]), minuto + 61.0)
+        alm_b.n_fotos[ub.lib.venue, ub.lib.activo, minuto + 60] = 12  # CAP-10: aqui no corre el fotografo, y sin fotos no hay 60 s
         await lb.vuelca(_Pool(otra), None, alm_b, [ub.lib], minuto + 122.0, minuto + 24.0, salud)
         await lr.escribe(_Pool(otra), None, alm_b)
         f = await conn.fetchrow("SELECT segundos, compra_anadido, compra_inicio FROM libro_reposicion WHERE ts = $1", lb._ts(minuto + 60))
