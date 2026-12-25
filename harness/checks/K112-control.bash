@@ -172,7 +172,7 @@ echo orden > "$T/plantado"
 juzga_plantado orden_mal_sumada S "la orden .*servida .* y sus operaciones suman" 0 "la primera orden +1 USD"
 planta_pagina flujo/flujo.css 's/^  border-top: 0;$/  border-top: 0; margin-top: -240px; z-index: 5;/' 1; m=$?
 juzga_plantado panel_tapa_el_footprint G "del footprint lo que hay encima es" $m "los paneles encima del footprint"
-planta_pagina flujo/flujo-app.js 's/desde: MODELO\.velas\[0\]\.ts/desde: MODELO.velas[1].ts/' 1; m=$?
+planta_pagina flujo/flujo-app.js 's/desde: isoZ(Math\.max(Date\.parse(MODELO\.velas\[0\]\.ts), /desde: isoZ(Math.max(Date.parse(MODELO.velas[1].ts), /' 1; m=$?
 juzga_plantado pide_otra_ventana P "pide /api/orderflow/indicadores .* y la ventana del footprint es" $m "los indicadores de otra ventana"
 planta_pagina flujo/flujo-calculo.js "s/'okx_swap', 'bitget_usdt'\] },/'okx_swap', 'bitget_usdt', 'binance_spot', 'bybit_spot', 'okx_spot'] },/" 1; m=$?
 juzga_plantado familias_sumadas V "no es UNA familia, la perp" $m "perpetuos + spot en la familia perp"

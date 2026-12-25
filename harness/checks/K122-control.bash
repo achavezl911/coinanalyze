@@ -77,7 +77,7 @@ juicio bancos_de_fdab736 $ok "rc=$rc $(head -c 400 "$T/sal")"
 copia "$T/p4"
 git -C "$REPO" show bfb8a8af:harness/checks/K112-banco.py > "$T/p4/harness/checks/K112-banco.py" 2>/dev/null
 corre "$T/p4/harness/checks"
-ok=0; [ $rc = 1 ] && head -1 "$T/sal" | grep -q '^ROJO: K112-banco.py: /api/orderflow/indicadores no contesta .*resolution_reason' && ok=1
+ok=0; [ $rc = 1 ] && head -1 "$T/sal" | grep -q '^ROJO: K112-banco.py: /api/orderflow/indicadores no contesta .*column \"\(resolution_reason\|id\)\" does not exist' && ok=1
 juicio data_gap_a_mano $ok "rc=$rc $(head -c 400 "$T/sal")"
 
 K122_REPO="$REPO" K122_PY=/nonexistent/python bash "$CHK" > "$T/sal" 2>&1; rc=$?
