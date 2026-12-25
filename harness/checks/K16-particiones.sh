@@ -55,14 +55,19 @@
 # cambie el contrato: la region no se puede quitar por rango.
 #
 # Las otras tres comprobaciones no se tocan: la cobertura de tests sobre partitioning, y el
-# oraculo VIVO contra 140 -la funcion existe una sola vez y gestiona las cinco tablas que
-# dice gestionar-.
+# oraculo VIVO contra 140 -la funcion existe una sola vez y gestiona las tablas particionadas-.
+#
+# FIN1-N1 · CUALES SON ESAS TABLAS LO DICE EL CATALOGO, NO UNA LISTA DE AQUI. La de aqui tenia cinco nombres: con un
+# schema.sql cortado a medias la funcion viva se quedo en cinco de dieciseis y K16 seguia VERDE. Ahora toda tabla
+# particionada del esquema de la funcion tiene que estar, entre comillas, en ensure_temporal_partitions (crea la de
+# manana) Y en drop_expired_temporal_partitions (la retencion). Un nombre sin tabla se cuenta y no enrojece: es una
+# tabla que el esquema aun no creo. La migracion incrustada va ademas SIN sus copias de las dos funciones.
 set -uo pipefail
 _REPO_LLAMANTE=${REPO:-}
 B=/srv/coinanalyze/harness; . "$B/env"
 REPO=${_REPO_LLAMANTE:-${REPO:-/srv/coinanalyze/repo}}
 PRODSQL=${K16_PRODSQL:-$B/bin/prodsql}
-GESTIONADAS="futures_trades_realtime spot_trades_realtime orderbook_snapshot liquidations_realtime scalp_signal_snapshot"
+GESTIONADAS=""
 
 [ -r "$REPO/sql/schema.sql" ] || { echo "NO MEDIDO: no se puede leer sql/schema.sql"; exit 2; }
 command -v python3 >/dev/null 2>&1 || { echo "NO MEDIDO: no hay python3"; exit 2; }
@@ -101,8 +106,15 @@ def envuelta(m):
         m = m.replace(viejo, nuevo)
     return m
 
+# DESDE FIN1-N1 la copia va ademas sin ensure_temporal_partitions ni drop_expired_temporal_partitions.
+def sin_funciones(m):
+    if m is None:
+        return None
+    a, b = (m.find(f"CREATE OR REPLACE FUNCTION {f}_temporal_{q}(") for f, q in (("ensure", "partitions"), ("apply", "retention")))
+    return m[:a] + m[b:] if 0 <= a < b else None
+
 i = -1
-for forma, m in (("ENVUELTA", envuelta(mig)), ("LITERAL", mig)):
+for forma, m in (("SIN_FUNCIONES", sin_funciones(envuelta(mig))), ("ENVUELTA", envuelta(mig)), ("LITERAL", mig)):
     if m is not None and texto.count(m) == 1:
         i, mig = texto.find(m), m
         break
@@ -207,15 +219,41 @@ vivas=$("$PRODSQL" "SELECT count(*) FROM pg_proc WHERE proname='ensure_temporal_
 [ -n "$vivas" ] || { echo "NO MEDIDO: prodsql no respondio (${fallos:-canal})"; exit 2; }
 [ "$vivas" -eq 1 ] || fallos="$fallos; en 140 hay $vivas funciones ensure_temporal_partitions"
 
-# Si manana alguien anade una tabla particionada y no entra aqui, se queda sin particiones
-# nuevas y sin retencion, en silencio.
-cuerpo=$("$PRODSQL" "SELECT replace(pg_get_functiondef(oid), E'\n', ' ') FROM pg_proc WHERE proname='ensure_temporal_partitions' LIMIT 1" 2>/dev/null)
-for t in $GESTIONADAS; do
-  case "$cuerpo" in *"$t"*) ;; *) fallos="$fallos; la funcion viva no gestiona $t" ;; esac
-done
+# Si manana alguien anade una tabla particionada y no entra en las dos funciones, se queda sin particiones nuevas y sin
+# retencion, en silencio. Una linea por tabla: nombre|esta en ensure|esta en drop. Y al final, FIN|<n>|<nombres sin tabla>.
+vivo=$("$PRODSQL" "WITH f AS (
+  SELECT e.pronamespace AS esquema, regexp_replace(e.prosrc, '--[^[:cntrl:]]*', '', 'g') AS crea,
+         coalesce((SELECT regexp_replace(d.prosrc, '--[^[:cntrl:]]*', '', 'g') FROM pg_proc d
+         WHERE d.proname='drop_expired_temporal_partitions' AND d.pronamespace=e.pronamespace LIMIT 1), '') AS tira
+    FROM pg_proc e WHERE e.proname='ensure_temporal_partitions' LIMIT 1
+), t AS (
+  SELECT c.relname::text AS tabla, f.crea, f.tira FROM f JOIN pg_class c ON c.relnamespace=f.esquema
+   WHERE c.relkind='p' AND NOT c.relispartition
+), l AS (
+  SELECT 1 AS orden, tabla||'|'||(position(quote_literal(tabla) IN crea)>0)::int||'|'||(position(quote_literal(tabla) IN tira)>0)::int AS linea FROM t
+  UNION ALL
+  SELECT 2, 'FIN|'||(SELECT count(*) FROM t)||'|'||coalesce((SELECT string_agg(m[1], ' ' ORDER BY m[1])
+    FROM f, regexp_matches(split_part(split_part(crea, 'ARRAY[', 2), ']', 1), '''([a-z_]+)''', 'g') m
+   WHERE m[1] NOT IN (SELECT tabla FROM t)), '')
+) SELECT linea FROM l ORDER BY orden, linea" 2>/dev/null)
+fin=$(printf '%s\n' "$vivo" | grep -E '^FIN\|[0-9]+\|')
+n_tablas=$(printf '%s\n' "$fin" | cut -d'|' -f2)
+sin_tabla=$(printf '%s\n' "$fin" | cut -d'|' -f3)
+if [ "$vivas" -ge 1 ]; then
+  # Sin tablas particionadas, o con menos lineas de las que dice el FIN, no hay sujeto: NOMED, no VERDE.
+  [ "${n_tablas:-0}" -ge 1 ] || { echo "NO MEDIDO: el catalogo de 140 no da ninguna tabla particionada (${fallos:-canal})"; exit 2; }
+  while IFS='|' read -r t crea tira; do
+    [ "$t" = FIN ] && continue
+    GESTIONADAS="$GESTIONADAS $t"
+    [ "$crea" = 1 ] || fallos="$fallos; ensure_temporal_partitions no gestiona $t: sin particion nueva, sus escrituras fallan"
+    [ "$tira" = 1 ] || fallos="$fallos; drop_expired_temporal_partitions no gestiona $t: sin retencion"
+  done <<< "$vivo"
+  [ "$(printf '%s' "$GESTIONADAS" | wc -w)" -eq "$n_tablas" ] || { echo "NO MEDIDO: 140 dice $n_tablas tablas particionadas y llegaron $(printf '%s' "$GESTIONADAS" | wc -w)"; exit 2; }
+fi
 
 [ -z "${fallos# }" ] || { printf '%s\n' "${fallos#; }" | sed 's/^ //'; exit 1; }
-echo "ningun objeto de schema.sql diverge consigo mismo (de $n_obj CREATE fuera de la migracion incrustada), $cubierto test(s) sobre partitioning, y la funcion viva gestiona las 5 tablas"
+echo "ningun objeto de schema.sql diverge consigo mismo (de $n_obj CREATE fuera de la migracion incrustada), $cubierto test(s) sobre partitioning, y las funciones vivas gestionan las $n_tablas tablas particionadas"
+[ -z "$sin_tabla" ] || printf '  AVISO, no defecto: la funcion nombra tablas que 140 no tiene (un esquema a medias o por aplicar): %s\n' "$sin_tabla"
 printf '  la migracion incrustada (lineas %s-%s, copia %s) NO se mira aqui: es %s copiado,\n' \
   "$r_ini" "$r_fin" "$r_forma" "sql/migrations/20260809_temporal_partitioning.sql"
 printf '  y que siga siendolo lo exige tests/test_partitioning_postgres.py:275 con migracion_en_linea(MIGRATION) in schema.\n'
