@@ -162,7 +162,7 @@ class AlDia:
                                                                   and not self.clave_rechazada())):
             return True
         txt = f"SEGUIMIENTO parado: {vieja}. Sigue solo con la proxima lectura buena."
-        if self.seguimiento_c.modo != "enviar" or await self.manda(txt):
+        if self.seguimiento_c.modo != "enviar" or (await self._manda_sin_repetir(txt))[0]:  # sin confirmar no se repite (AV-LIQ R5)
             self.pausa_dicha = cual
             log.info("SEGUIMIENTO modo=%s tipo=pausa %s", self.seguimiento_c.modo, txt)
         return True

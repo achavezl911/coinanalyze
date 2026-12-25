@@ -195,3 +195,25 @@ async def test_05_el_seguimiento_se_para_lo_dice_una_vez_y_vuelve(base, monkeypa
     await tic(bot, monkeypatch, t + 20 * M)
     await bot.tic_seguimiento()
     assert vistas == [1] * 5 and len([x for x in mundo.textos if x.startswith("SEGUIMIENTO")]) == 1
+
+
+@pytest.mark.parametrize("error, llegan", [(httpx.ReadTimeout, 1), (httpx.ConnectError, 0)])
+async def test_05_la_parada_del_seguimiento_no_se_repite_si_telegram_no_confirma(base, monkeypatch, error, llegan):  # noqa: F811
+    """Telegram recibe el mensaje y la respuesta se pierde (ReadTimeout): salia otra vez cada minuto. Si no salio (ConnectError),
+    se reintenta."""
+    t = int(time.time() * 1000) // M * M - 60 * M
+    mundo, intentos = Mundo([pos(150, t, stop=140)]), []
+    monkeypatch.setitem(ENTORNO, "BOT_SEGUIMIENTO", "enviar")
+    bot = await _bot(base, monkeypatch, mundo, t)
+    await tic(bot, monkeypatch, t)
+
+    def tele(ruta, r):
+        if ruta.endswith("/sendMessage") and b"SEGUIMIENTO parado" in r.content:
+            intentos.append(ruta)
+            raise error("x")
+        return httpx.Response(502) if ruta == "/v5/position/list" else None
+    mundo.falla.append(tele)
+    for n in range(1, 30):
+        await tic(bot, monkeypatch, t + n * M)
+        await bot.tic_seguimiento()
+    assert len(intentos) == (1 if llegan else 26)
