@@ -176,6 +176,7 @@ app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_spot') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
+app/rutas/contexto.py	signal_base_rate	0 if fila is None else int(fila['bloques'])	1	0 es verdad	cuenta de bloques: sin fila no hay ninguno, y la tarjeta dice «pocos casos»
 app/rutas/scalp.py	orden_con_sentido	as_float(valor) or 0	1	0 es verdad	guarda del 422: un coste que no se da no es negativo; no llega a ninguna cifra
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
@@ -231,7 +232,6 @@ app/scalp_logic.py	spot_perp_flow	counts.get(confirm['state'], 0)	1	0 es verdad	
 app/scalp_logic.py	volume_profile	as_float(r['volume']) or 0.0	2	por revisar	volumen ausente pesa 0; hoy la columna es NOT NULL
 app/setups.py	build_setup_context	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
 app/setups.py	setup_observables	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
-app/signal_attribution.py	_component_values_sql	case when nullif((b.context ->> 'fut_volume_3m')::float8, 0.0) is null or(b.evidence ->> 'fut_delta_3m') is null then 0.0 else(b.evidence ->> 'fut_delta_3m')::float8 / nullif((b.context ->> 'fut_volume_3m')::float8, 0.0) end	1	por revisar	sin el delta de 3 min su parte del voto es neutral, no «sin medir»
 app/signal_attribution.py	_component_values_sql	case when(b.evidence ->> 'oi_chg_15m_pct') is null or(b.evidence ->> 'price_move_15m_pct') is null then null when coalesce((b.evidence ->> 'oi_contributes_direction')::boolean, false) and(b.evidence ->> 'oi_directional_support') is not null then {_clamp("\n (b.evidence->>'oi_directional_support')::float8\n * LEAST(\n 1.0::float8,\n ABS((b.evidence->>'oi_chg_15m_pct')::float8) / 0.5\n )\n ")} else 0.0::float8 end	1	0 es verdad	medidos los dos y el interes abierto no empuja: voto neutral medido
 app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'long_liq_5m')::float8, 0.0)	3	por revisar	lado ausente = 0: vota el otro
 app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'short_liq_5m')::float8, 0.0)	3	por revisar	lado ausente = 0: vota el otro
