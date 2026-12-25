@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:813`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:805`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:484`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:504`
@@ -52,7 +52,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5352`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
@@ -74,7 +74,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -85,7 +85,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:226` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:516` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:521` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:157`, `tests/test_v121_hardening.py:40` | — |
 
 **La llama el panel: es superficie de producto.**

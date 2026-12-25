@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `stream` · `app/rutas/operacion.py:449` (cuerpo hasta la 454) · decorador en la linea 448.
+Handler `stream` · `app/rutas/operacion.py:458` (cuerpo hasta la 463) · decorador en la linea 457.
 
 ## Parametros de entrada
 
@@ -28,10 +28,10 @@ Tipo declarado en la firma: `StreamingResponse`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:813`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:805`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:926`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:990`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:918`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:982`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:484`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:504`
@@ -43,11 +43,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.operacion.stream_generator` — `app/rutas/operacion.py:400`
+- `app.rutas.operacion.stream_generator` — `app/rutas/operacion.py:409`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
 
 </details>
 
@@ -73,7 +73,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K20-cincoxx.sh:142`, `harness/checks/K31-eslabon5.sh:65`, `harness/checks/K43-foto-unica.sh:170` | `harness/checks/K31-eslabon5.sh:57` |
 | **herramientas** | `tools/compara_rutas.py:78` | — |
-| **panel** | `static/js/08-arranque.js:27` | `static/js/05-mercado-y-precio.js:493`, `static/js/08-arranque.js:8` |
+| **panel** | `static/js/08-arranque.js:27` | `static/js/05-mercado-y-precio.js:518`, `static/js/08-arranque.js:8` |
 | **tests** | `tests/js/vivo1_conexion.test.js:43`, `tests/nginx_casos.py:350`, `tests/test_nginx_instala_real.py:294`, `tests/test_nginx_instala_real.py:304` _(+6)_ | `tests/js/claves-paginas.js:9`, `tests/js/vivo1_conexion.test.js:2`, `tests/test_ngxt_rutas_largas.py:103`, `tests/test_rutas_operacion.py:3` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**

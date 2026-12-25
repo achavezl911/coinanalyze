@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cross_asset_endpoint` · `app/rutas/contexto.py:312` (cuerpo hasta la 315) · decorador en la linea 311.
+Handler `cross_asset_endpoint` · `app/rutas/contexto.py:313` (cuerpo hasta la 316) · decorador en la linea 312.
 
 ## Parametros de entrada
 
@@ -56,7 +56,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3349`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
@@ -85,7 +85,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -135,7 +135,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic.cross_asset` | 5 | **0** | 3 ↑ | **5** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._beta` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._binned` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-scalp_logic.md) |

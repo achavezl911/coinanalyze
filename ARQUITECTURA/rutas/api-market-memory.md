@@ -19,19 +19,19 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `analog_summary` | literal en app/interpretation.py:648 |
-| `analogs` | literal en app/interpretation.py:647 |
-| `available` | literal en app/interpretation.py:631 |
-| `coverage` | literal en app/interpretation.py:632 |
-| `current` | literal en app/interpretation.py:640 |
-| `historical_tilt` | literal en app/interpretation.py:639 |
-| `method` | literal en app/interpretation.py:655 |
-| `phase` | literal en app/interpretation.py:638 |
-| `reason` | literal en app/interpretation.py:552 |
-| `sessions` | literal en app/interpretation.py:551 |
-| `source` | literal en app/interpretation.py:656 |
-| `symbol` | literal en app/scalp_logic.py:1811 |
-| `warning` | literal en app/interpretation.py:657 |
+| `analog_summary` | literal en app/interpretation.py:675 |
+| `analogs` | literal en app/interpretation.py:674 |
+| `available` | literal en app/interpretation.py:658 |
+| `coverage` | literal en app/interpretation.py:659 |
+| `current` | literal en app/interpretation.py:667 |
+| `historical_tilt` | literal en app/interpretation.py:666 |
+| `method` | literal en app/interpretation.py:682 |
+| `phase` | literal en app/interpretation.py:665 |
+| `reason` | literal en app/interpretation.py:579 |
+| `sessions` | literal en app/interpretation.py:578 |
+| `source` | literal en app/interpretation.py:683 |
+| `symbol` | literal en app/scalp_logic.py:1736 |
+| `warning` | literal en app/interpretation.py:684 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -56,18 +56,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1795`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1720`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation._memory_absent` — `app/interpretation.py:513`
-- `app.interpretation._memory_days` — `app/interpretation.py:465`
-- `app.interpretation._memory_features` — `app/interpretation.py:476`
-- `app.interpretation._memory_reason` — `app/interpretation.py:529`
-- `app.interpretation._session_days` — `app/interpretation.py:662`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:540`
+- `app.interpretation._memory_absent` — `app/interpretation.py:540`
+- `app.interpretation._memory_days` — `app/interpretation.py:492`
+- `app.interpretation._memory_features` — `app/interpretation.py:503`
+- `app.interpretation._memory_reason` — `app/interpretation.py:556`
+- `app.interpretation._session_days` — `app/interpretation.py:689`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:567`
 - `app.interpretation.number` — `app/interpretation.py:14`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
@@ -86,7 +86,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -133,14 +133,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 21 | **0** | 9 ↑ | **21** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 18 | **0** | 9 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._session_days` | 6 | **0** | 3 ↑ | **6** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_absent` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_days` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_features` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_reason` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
-| `app.interpretation._session_days` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.market_memory_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.market_memory` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.market_memory_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |

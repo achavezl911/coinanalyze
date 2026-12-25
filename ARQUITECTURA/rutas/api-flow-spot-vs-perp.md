@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:263` (cuerpo hasta la 287) · decorador en la linea 262.
+Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:264` (cuerpo hasta la 288) · decorador en la linea 263.
 
 ## Parametros de entrada
 
@@ -59,10 +59,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:397`
-- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:387`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:354`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:398`
+- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:388`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
 - `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5579`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
@@ -88,13 +88,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:371` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:374` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:379` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:381` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:383` | una funcion de su cierre |
-| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:278` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
+| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:279` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

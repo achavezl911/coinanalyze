@@ -43,10 +43,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_verdict_outcome` — `sql/schema.sql:2633`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:940`
+- `daily_verdict_outcome` — `sql/schema.sql:2532`, 10 columnas
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:941`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:783`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:784`
 
 ## Funciones que la componen
 
@@ -55,8 +55,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:114`
-- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:103`
+- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:115`
+- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:104`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.rutas.comun.records` — `app/rutas/comun.py:37`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
@@ -66,7 +66,7 @@ Llamadas directas del handler:
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1897`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1904`
 
 </details>
 
@@ -146,9 +146,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 17 | **0** | 37 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.ventana_de_sesion` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-data_gaps.md) |
 | `app.daily_agg.sesiones_por_version` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-daily_agg.md) |

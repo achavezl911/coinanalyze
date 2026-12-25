@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `posicion_abierta` · `app/rutas/operacion.py:291` (cuerpo hasta la 294) · decorador en la linea 290.
+Handler `posicion_abierta` · `app/rutas/operacion.py:300` (cuerpo hasta la 303) · decorador en la linea 299.
 
 ## Parametros de entrada
 
@@ -18,11 +18,11 @@ Handler `posicion_abierta` · `app/rutas/operacion.py:291` (cuerpo hasta la 294)
 
 | campo | de donde sale |
 |---|---|
-| `edad_s` | literal en app/posicion.py:147 |
-| `estado` | literal en app/posicion.py:147 |
-| `leida` | literal en app/posicion.py:147 |
-| `motivo` | literal en app/posicion.py:147 |
-| `posiciones` | literal en app/posicion.py:147 |
+| `edad_s` | literal en app/posicion.py:221 |
+| `estado` | literal en app/posicion.py:221 |
+| `leida` | literal en app/posicion.py:221 |
+| `motivo` | literal en app/posicion.py:221 |
+| `posiciones` | literal en app/posicion.py:221 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:4066`, 3 columnas
+- `bot_estado` — `sql/schema.sql:3815`, 3 columnas
   - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
   - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
@@ -52,23 +52,27 @@ LEE:
 
 ## Funciones que la componen
 
-9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.posicion.posicion` — `app/posicion.py:121`
+- `app.posicion.posicion` — `app/posicion.py:193`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
 
-<details><summary>Alcanzables de forma indirecta (7)</summary>
+<details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.posicion._fecha` — `app/posicion.py:47`
-- `app.posicion._iso` — `app/posicion.py:43`
-- `app.posicion._num` — `app/posicion.py:57`
-- `app.posicion.agregado` — `app/posicion.py:61`
-- `app.posicion.excursion` — `app/posicion.py:76`
-- `app.posicion.funding` — `app/posicion.py:97`
-- `app.posicion.liquidaciones` — `app/posicion.py:66`
+- `app.posicion._de_ms` — `app/posicion.py:88`
+- `app.posicion._fecha` — `app/posicion.py:55`
+- `app.posicion._iso` — `app/posicion.py:51`
+- `app.posicion._ms` — `app/posicion.py:84`
+- `app.posicion._num` — `app/posicion.py:65`
+- `app.posicion.agregado` — `app/posicion.py:69`
+- `app.posicion.excursion` — `app/posicion.py:123`
+- `app.posicion.funding` — `app/posicion.py:162`
+- `app.posicion.liquidaciones` — `app/posicion.py:74`
+- `app.posicion.tramos` — `app/posicion.py:92`
+- `app.posicion.vigente` — `app/posicion.py:118`
 
 </details>
 
@@ -95,9 +99,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:92` | `tools/dato_sintetico.py:670` |
-| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_posicion.py:27`, `tests/test_rutas_mercado.py:54` | `tests/test_posicion.py:1`, `tests/test_rutas_operacion.py:4` |
+| **tests** | `tests/test_bot1_posicion.py:135`, `tests/test_compara_rutas.py:59`, `tests/test_posicion.py:27`, `tests/test_rutas_mercado.py:54` | `tests/test_bot1_posicion.py:1`, `tests/test_ojo5_09.py:1`, `tests/test_posicion.py:1`, `tests/test_rutas_operacion.py:4` |
 
-**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -134,14 +138,18 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.posicion._de_ms` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._fecha` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion._ms` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._num` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.agregado` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.excursion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.funding` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.liquidaciones` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.posicion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion.tramos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion.vigente` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.rutas.operacion.posicion_abierta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

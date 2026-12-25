@@ -37,7 +37,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1179`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
   - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
@@ -56,10 +56,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:397`
-- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:387`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:354`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:398`
+- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:388`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
 - `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1430`
 
@@ -71,7 +71,7 @@ Llamadas directas del handler:
 - `app.metrics.current_nyse_start` — `app/metrics.py:64`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
 - `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1424`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
 - `app.zones._atr_pct` — `app/zones.py:105`
@@ -99,12 +99,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:371` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:374` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:379` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:381` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:383` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
 | 422 | low must be below high | `app/rutas/estructura.py:296` | el propio handler |
 | 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:298` | el propio handler |
 

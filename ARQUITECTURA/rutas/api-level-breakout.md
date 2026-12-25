@@ -48,7 +48,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
 - `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1692`
 
@@ -67,7 +67,7 @@ Llamadas directas del handler:
 - `app.breakout.wilson_ci` — `app/breakout.py:49`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
 
 </details>
 
@@ -85,7 +85,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 422 | direction must be 'up' or 'down' | `app/rutas/estructura.py:352` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -98,7 +98,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:456` | `harness/checks/K43-foto-unica.sh:106` |
 | **herramientas** | `tools/dato_sintetico.py:76` | `tools/dato_sintetico.py:36` |
-| **panel** | `static/js/10-contexto-y-estructura.js:875` | — |
+| **panel** | `static/js/10-contexto-y-estructura.js:877` | — |
 | **tests** | `tests/test_compara_rutas.py:57`, `tests/test_compara_rutas.py:143`, `tests/test_compara_rutas.py:158`, `tests/test_compara_rutas.py:651` | `tests/test_l39_breakout_por_tiempo.py:1`, `tests/test_slcr_breakout.py:1` |
 
 **La llama el panel: es superficie de producto.**

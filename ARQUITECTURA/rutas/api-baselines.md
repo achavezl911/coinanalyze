@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/rutas/contexto.py:243` (cuerpo hasta la 259) · decorador en la linea 242.
+Handler `metric_baselines` · `app/rutas/contexto.py:244` (cuerpo hasta la 260) · decorador en la linea 243.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `metric_baselines` · `app/rutas/contexto.py:243` (cuerpo hasta la 259) 
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/rutas/contexto.py:253 |
-| `metric` | literal en app/rutas/contexto.py:252 |
-| `note` | literal en app/rutas/contexto.py:254 |
-| `symbol` | literal en app/rutas/contexto.py:251 |
-| `windows` | literal en app/rutas/contexto.py:258 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:254 |
+| `metric` | literal en app/rutas/contexto.py:253 |
+| `note` | literal en app/rutas/contexto.py:255 |
+| `symbol` | literal en app/rutas/contexto.py:252 |
+| `windows` | literal en app/rutas/contexto.py:259 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1358`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1461`
 
 ## Funciones que la componen
 
@@ -44,7 +44,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:207`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -67,8 +67,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | — | `app/rutas/contexto.py:247` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
+| 422 | — | `app/rutas/contexto.py:248` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -79,7 +79,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:67` | — |
-| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:135`, `tests/test_compara_rutas.py:166`, `tests/test_compara_rutas.py:446` _(+2)_ | `tests/test_compara_rutas.py:436`, `tests/test_l35_volcado_parada.py:25`, `tests/test_l35p_parada.py:31`, `tests/test_rutas_contexto.py:98` _(+1)_ |
+| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:135`, `tests/test_compara_rutas.py:166`, `tests/test_compara_rutas.py:446` _(+2)_ | `tests/test_compara_rutas.py:436`, `tests/test_l35_volcado_parada.py:25`, `tests/test_l35p_parada.py:31`, `tests/test_rutas_contexto.py:100` _(+1)_ |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

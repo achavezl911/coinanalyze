@@ -19,16 +19,16 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:360` (cuerpo hasta la 364
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/wyckoff.py:491 |
-| `bias` | literal en app/wyckoff.py:493 |
-| `chart_bars` | literal en app/wyckoff.py:515 |
-| `current` | literal en app/wyckoff.py:496 |
-| `events` | literal en app/wyckoff.py:495 |
-| `method` | literal en app/wyckoff.py:516 |
-| `phase` | literal en app/wyckoff.py:494 |
-| `range` | literal en app/wyckoff.py:492 |
+| `available` | literal en app/wyckoff.py:498 |
+| `bias` | literal en app/wyckoff.py:500 |
+| `chart_bars` | literal en app/wyckoff.py:522 |
+| `current` | literal en app/wyckoff.py:503 |
+| `events` | literal en app/wyckoff.py:502 |
+| `method` | literal en app/wyckoff.py:523 |
+| `phase` | literal en app/wyckoff.py:501 |
+| `range` | literal en app/wyckoff.py:499 |
 | `symbol` | literal en app/scalp_logic.py:1689 |
-| `trade_map` | literal en app/wyckoff.py:501 |
+| `trade_map` | literal en app/wyckoff.py:508 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -43,7 +43,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1179`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
   - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
@@ -62,7 +62,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1667`
 
 <details><summary>Alcanzables de forma indirecta (25)</summary>
@@ -85,7 +85,7 @@ Llamadas directas del handler:
 - `app.wyckoff._session_date` — `app/wyckoff.py:260`
 - `app.wyckoff._signed_balance` — `app/wyckoff.py:184`
 - `app.wyckoff.detect_latest_range` — `app/wyckoff.py:105`
-- `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:457`
+- `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:464`
 - `app.zones._atr_abs` — `app/zones.py:546`
 - `app.zones._edge_episodes` — `app/zones.py:526`
 - `app.zones._ols_slope` — `app/zones.py:498`
@@ -107,7 +107,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -118,7 +118,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:187`, `harness/checks/K43-foto-unica.sh:159`, `harness/checks/K43-foto-unica.sh:223`, `harness/checks/K44-control.bash:259` _(+9)_ | `harness/checks/K44-control.bash:256`, `harness/checks/K44-control.bash:586` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:355`, `static/js/07-decision-y-ciclos.js:495` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:360`, `static/js/07-decision-y-ciclos.js:500` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:170`, `tests/test_wyckoff.py:112` | `tests/test_l40_wyckoff_dos_bordes.py:1`, `tests/test_wyc1_aviso_wyckoff.py:4` |
 
 **La llama el panel: es superficie de producto.**

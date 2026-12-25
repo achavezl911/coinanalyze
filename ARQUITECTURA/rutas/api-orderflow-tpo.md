@@ -71,11 +71,11 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K109-banco.py:87`, `harness/checks/K112-banco.py:158` | — |
+| **checks** | `harness/checks/K109-banco.py:87`, `harness/checks/K112-banco.py:144` | — |
 | **herramientas** | `tools/compara_rutas.py:93`, `tools/dato_sintetico.py:90` | — |
-| **tests** | `tests/js/l76a_rechazos.test.js:159`, `tests/test_compara_rutas.py:59`, `tests/test_compara_rutas.py:62` | — |
+| **tests** | `tests/js/l76a_rechazos.test.js:159`, `tests/test_compara_rutas.py:59`, `tests/test_compara_rutas.py:62`, `tests/test_fin1_bancos.py:79` | — |
 
-**No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

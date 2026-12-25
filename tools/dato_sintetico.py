@@ -668,15 +668,18 @@ async def _derivados(c, reloj: datetime) -> None:
 
 async def _bot(c, reloj: datetime) -> None:
     """La fila 'bot' de bot_estado con UNA posicion de SIMBOLO abierta 10 h antes del reloj (lo que /api/posicion
-    lee); leida 30 s antes del reloj. MARCA en una clave que la lista blanca de la ruta no deja salir."""
-    entrada = PRECIO[SIMBOLO]
+    lee); leida 30 s antes del reloj. MARCA en una clave que la lista blanca de la ruta no deja salir. El libro del bot la
+    vio desde que abrio con un solo tamano y una sola entrada (app/bot/vidas.py): sin el, la ruta calla funding y recorrido."""
+    entrada, abierta = PRECIO[SIMBOLO], int((reloj - timedelta(hours=10)).timestamp()) * 1000
+    vida = [abierta, int((reloj - timedelta(seconds=30)).timestamp()) * 1000, 0.01, entrada, abierta, abierta,
+            f"{FUTURES_PAR}:Buy:{abierta}"]
     pos = {"marca_sintetica": MARCA, "leida": _iso_z(reloj - timedelta(seconds=30)), "lista": [{
         "symbol": FUTURES_PAR, "lado": "largo", "cantidad": 0.01, "entrada": entrada, "marca": entrada * 1.002,
         "liquidacion": entrada * 0.8, "stop": entrada * 0.98, "objetivo": entrada * 1.04, "apalancamiento": 5,
         "pnl_abierto": 0.94, "actualizada": _iso_z(reloj - timedelta(seconds=30)),
         "abierta": _iso_z(reloj - timedelta(hours=10))}]}
     await c.execute("INSERT INTO bot_estado (clave, ts, estado) VALUES ('bot', $1, $2::jsonb)", reloj,
-                    json.dumps({"posiciones": pos}))
+                    json.dumps({"posiciones": pos, "libro": {"claves": {f"{FUTURES_PAR}:Buy": {"runs": [vida]}}}}))
 
 
 def _iso_z(t: datetime) -> str:

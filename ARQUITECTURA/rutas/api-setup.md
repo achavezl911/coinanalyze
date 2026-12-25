@@ -37,7 +37,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1179`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1238`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:372`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:555`
   - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:594`
@@ -56,23 +56,23 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:206`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:195`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:223`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:196`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
 - `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:277`
-- `app.interpretation._consecutive_run` — `app/interpretation.py:696`
+- `app.interpretation._consecutive_run` — `app/interpretation.py:701`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:162`
 - `app.interpretation._pendiente_corta` — `app/interpretation.py:177`
-- `app.interpretation._session_days` — `app/interpretation.py:684`
+- `app.interpretation._session_days` — `app/interpretation.py:689`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:321`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:155`
 - `app.interpretation.number` — `app/interpretation.py:14`
 - `app.interpretation.racha_diaria` — `app/interpretation.py:191`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
-- `app.rutas.comun.records` — `app/rutas/comun.py:36`
+- `app.rutas.comun.records` — `app/rutas/comun.py:37`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
 
 </details>
@@ -91,7 +91,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:33` | una funcion de su cierre |
 | 404 | No data | `app/rutas/estructura.py:637` | el propio handler |
 
 ## Superficie · quien la consume (medido)

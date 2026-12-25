@@ -9,7 +9,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`retencion`](#retencion) | 59 | 0 | **20** | 57 ↑ | **20** |
-| [`upsert`](#upsert) | 46 | 0 | **20** | 35 ↑ | **20** |
+| [`upsert`](#upsert) | 46 | 0 | **20** | 37 ↑ | **20** |
 | [`quita`](#quita) | 55 | 0 | **20** | 20 | **20** |
 | [`repone`](#repone) | 50 | 0 | **20** | 20 | **20** |
 
@@ -200,7 +200,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/open_interest.py:46` · clave completa `app.datos.open_interest.upsert`
 
-**Radio exacto: 20 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 20 rutas** de 105 · **cota superior: 37** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -235,14 +235,15 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-### Por tabla · k<=2 — 35 rutas · **cota superior**
+### Por tabla · k<=2 — 37 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (35 contra 20). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (37 contra 20). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
+- `data_gap` — la escribe `app.data_gaps.concilia_contra_tabla`, `app.ingest._declara_liquidaciones`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
 - `funding_rate` — la escribe `app.datos.funding_rate.upsert`, `app.ingest.upsert_ohlc_metric`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
@@ -258,6 +259,8 @@ Y esas tablas las leen:
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -291,12 +294,14 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**35 rutas se enteran SOLO por el dato**, sin
+**37 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)

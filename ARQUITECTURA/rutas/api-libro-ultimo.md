@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `orderflow_paso` — `sql/schema.sql:3284`, 2 columnas
+- `orderflow_paso` — `sql/schema.sql:3179`, 2 columnas
   - **PENDIENTE · ninguna funcion del arbol la escribe con SQL literal.**
     O la llena algo fuera de `app/` (migracion, colector externo, carga manual),
     o el SQL se construye en ejecucion y el analisis estatico no lo ve.
@@ -49,15 +49,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.libro_lectura.ultimo` — `app/libro_lectura.py:802`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.libro_lectura.ultimo` — `app/libro_lectura.py:815`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.libro_lectura._escalera` — `app/libro_lectura.py:637`
-- `app.libro_lectura.mensaje` — `app/libro_lectura.py:654`
-- `app.libro_lectura.parametros` — `app/libro_lectura.py:665`
+- `app.libro_lectura._escalera` — `app/libro_lectura.py:650`
+- `app.libro_lectura.mensaje` — `app/libro_lectura.py:667`
+- `app.libro_lectura.parametros` — `app/libro_lectura.py:678`
 - `app.libro_lectura.paso_de` — `app/libro_lectura.py:83`
 - `app.libro_lectura.reagrega` — `app/libro_lectura.py:95`
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:73`
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
 | 422 | — | `app/rutas/libro.py:144` | el propio handler |
 
 ## Superficie · quien la consume (medido)

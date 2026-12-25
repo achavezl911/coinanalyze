@@ -24,7 +24,7 @@ Handler `orderflow_perfil` · `app/rutas/orderflow.py:49` (cuerpo hasta la 62) �
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:179 |
+| `as_of` | literal en app/rutas/comun.py:180 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -45,14 +45,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:168`
-- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:185`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:169`
+- `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:186`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
 
 </details>
 
@@ -60,8 +60,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:160` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:178` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:161` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:179` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -71,7 +71,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K108-orderflow.py:986`, `harness/checks/K108-orderflow.py:988`, `harness/checks/K109-banco.py:84`, `harness/checks/K112-banco.py:156` | `harness/checks/K111-banco.py:271` |
+| **checks** | `harness/checks/K108-orderflow.py:986`, `harness/checks/K108-orderflow.py:988`, `harness/checks/K109-banco.py:84`, `harness/checks/K112-banco.py:142` | `harness/checks/K111-banco.py:271` |
 | **herramientas** | `tools/compara_rutas.py:91` | — |
 | **tests** | `tests/js/libro_perfil_borde.test.js:36`, `tests/js/libro_perfil_borde.test.js:45`, `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:134` _(+2)_ | — |
 
