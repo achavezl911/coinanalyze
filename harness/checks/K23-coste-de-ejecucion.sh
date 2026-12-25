@@ -73,14 +73,15 @@ ref=$("$B/bin/prodsql" "
 # El TOPE del libro contra su origen. Solo las filas cuyo libro se persistio en su ts.
 ORIGEN=$(mktemp) || { echo "NO MEDIDO: no se pudo crear el fichero de origen"; exit 2; }
 trap 'rm -f "$ORIGEN"' EXIT
-TODO=1 "$B/bin/prodsql" "
+_crudo=$(TODO=1 "$B/bin/prodsql" "
   SELECT s.execution_snapshot_id, b.bid_px, b.ask_px
   FROM signal_execution_snapshot s
   JOIN signal_observation o USING (observation_id)
   JOIN orderbook_snapshot b ON b.symbol=o.symbol AND b.exchange=s.exchange AND b.ts=s.book_ts
   WHERE o.symbol='$simbolo' AND s.captured_at >= timestamptz '$desde'
-    AND s.captured_at < timestamptz '$hasta' AND s.status='valid'" 2>/dev/null \
-  | grep -E '^[0-9]+\|' > "$ORIGEN"
+    AND s.captured_at < timestamptz '$hasta' AND s.status='valid'" 2>/dev/null) || { rc=$?; echo "NO MEDIDO: prodsql no contesto al libro de origen (rc=$rc): no hay con que comparar el tope."; exit 2; }
+printf '%s\n' "$_crudo" | grep -E '^[0-9]+\|' > "$ORIGEN"
+[ -s "$ORIGEN" ] || { echo "NO MEDIDO: ninguna captura de $desde de $simbolo tiene su libro de origen en orderbook_snapshot: no hay con que comparar el tope"; exit 2; }
 
 cuerpo=$(TODO=1 "$B/bin/api" "$RUTA?symbol=$simbolo&since=$desde&until=$hasta" 2>/dev/null) || { rc=$?; echo "NO MEDIDO: la API no contesto (rc=$rc). Esto NO es una ventana vacia: es que no se pudo preguntar."; exit 2; }
 [ -n "$cuerpo" ] || { echo "NO MEDIDO: $RUTA no devolvio nada (canal)"; exit 2; }

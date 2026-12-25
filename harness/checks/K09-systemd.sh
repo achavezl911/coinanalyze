@@ -85,16 +85,17 @@ malas=$(printf '%s' "$malas_lista" | wc -w)
 # No basta con que la ruta diga 'current': el desplegador hace chmod 0640 a todo el release
 # (deploy-coinalyze:369), asi que un ExecStart al script del release apunta a un fichero NO
 # ejecutable. El Result es el unico oraculo de que corre de verdad.
-ultimo=$("$PROD" "systemctl show coinalyze-backup.service -p Result --value" 2>/dev/null || true)
+ultimo=$("$PROD" "systemctl show coinalyze-backup.service -p Result --value" 2>/dev/null) || ultimo=""
 
 fallos=""
 [ "$malas" -eq 0 ] || fallos="$malas unit(s) INSTALADAS en 140 ejecutan el arbol legacy:$malas_lista"
 case "${ultimo:-}" in
-  success|"") ;;
+  success|"") ;;  # vacio: no se pudo preguntar, y se dice abajo (CTL1 F8)
   *) fallos="$fallos; la ultima ejecucion del respaldo acabo en '$ultimo'" ;;
 esac
 
 [ -z "${fallos# }" ] || { echo "${fallos#; }"; exit 1; }
+[ -n "${ultimo:-}" ] || { echo "NO MEDIDO: 140 no contesto como acabo el ultimo respaldo; las $n_units units instaladas si se miraron y ejecutan /opt/coinalyze/current"; exit 2; }
 echo "las $n_units units instaladas en 140 ejecutan /opt/coinalyze/current, y el ultimo respaldo acabo en success"
 printf '  las plantillas de %s/deploy/systemd apuntan a APP_ROOT a proposito: el desplegador las reapunta\n' "$(basename "$REPO")"
 printf '  (deploy-coinalyze:124-138). Lo que se vigila aqui es el RESULTADO en 140, no la plantilla.\n'

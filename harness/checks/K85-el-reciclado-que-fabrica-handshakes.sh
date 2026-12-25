@@ -69,7 +69,9 @@ _crudo=$("$B/bin/prod" 'systemctl show -p MainPID --value coinalyze-scalp.servic
 pid=$(printf '%s\n' "$_crudo" | tr -d ' \n')
 case "$pid" in ''|0|*[!0-9]*) echo "NO MEDIDO: no se pudo leer el MainPID de coinalyze-scalp"; exit 2 ;; esac
 
-linea=$("$B/bin/prod" "tr '\\0' '\\n' < /proc/$pid/environ | grep '^BINANCE_BOOK_FORCE_RECONNECT_SECONDS=' || true" 2>/dev/null | head -1)
+linea=$("$B/bin/prod" "tr '\\0' '\\n' < /proc/$pid/environ | grep '^BINANCE_BOOK_FORCE_RECONNECT_SECONDS=' || true" 2>/dev/null) \
+  || { echo "NO MEDIDO (CANAL): 140 no contesto por el entorno del proceso $pid: no se sabe si la variable esta puesta"; exit 2; }
+linea=$(printf '%s\n' "$linea" | head -1)
 if [ -n "$linea" ]; then
   valor=${linea#*=}; origen="entorno del proceso $pid"
 else

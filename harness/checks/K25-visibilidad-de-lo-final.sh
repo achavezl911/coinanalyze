@@ -184,7 +184,8 @@ deuda=$("$B/bin/prodsql" "
     AND NOT EXISTS (
       SELECT 1 FROM signal_outcome_final_visibility v WHERE v.outcome_id=so.outcome_id)
   GROUP BY o.evidence_version,so.outcome_version
-  ORDER BY o.evidence_version,so.outcome_version" 2>/dev/null | grep -E '^[0-9]+ con resultado [0-9]+\|')
+  ORDER BY o.evidence_version,so.outcome_version" 2>/dev/null) || { rc=$?; echo "NO MEDIDO: prodsql no contesto a la deuda sin contrato (rc=$rc). Esto NO es deuda cero: es que no se pudo preguntar."; exit 2; }
+deuda=$(printf '%s\n' "$deuda" | grep -E '^[0-9]+ con resultado [0-9]+\|')
 
 deuda_viva=0; deuda_parada=0; detalle=""
 while IFS='|' read -r v n tasa viva; do

@@ -113,8 +113,9 @@ SERIE=${K05_SERIE:-$B/estado/healthz-serie.jsonl}
 if [ -n "${K05_TABLA:-}" ]; then
   tabla=$(cat "$K05_TABLA" 2>/dev/null | tr -d ' ' | grep -E '^[a-z][a-z0-9_:/.-]*$' | sort -u)
 else
-  tabla=$("$B/bin/prodsql" "SELECT service FROM pipeline_heartbeat ORDER BY 1" 2>/dev/null \
-          | tr -d ' ' | grep -E '^[a-z][a-z0-9_:/.-]*$' | sort -u)
+  # a medias no vale (CTL1): los servicios que no llegaron pareceran «sin vigilar», o al reves
+  tabla=$("$B/bin/prodsql" "SELECT service FROM pipeline_heartbeat ORDER BY 1" 2>/dev/null) || tabla=""
+  tabla=$(printf '%s\n' "$tabla" | tr -d ' ' | grep -E '^[a-z][a-z0-9_:/.-]*$' | sort -u)
 fi
 
 if [ -n "${K05_CAPTURA:-}" ]; then
