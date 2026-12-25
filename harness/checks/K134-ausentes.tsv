@@ -230,6 +230,8 @@ app/scalp_logic.py	scalp_absorption	item.get('buckets') or 0	1	0 es verdad	cuent
 app/scalp_logic.py	scalp_basis	as_float(item.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
 app/scalp_logic.py	spot_perp_flow	counts.get(confirm['state'], 0)	1	0 es verdad	cuenta
 app/scalp_logic.py	volume_profile	as_float(r['volume']) or 0.0	2	por revisar	volumen ausente pesa 0; hoy la columna es NOT NULL
+app/scalp_logic.py	scalp_liquidations	coalesce(sum(case when side = 'long' then notional_usd end), 0)	1	0 es verdad	lo oido en la ventana, sin ningun evento 0; si no se escucho entera, liq_escucha.ventana lo deja en null (TAB-1)
+app/scalp_logic.py	scalp_liquidations	coalesce(sum(case when side = 'short' then notional_usd end), 0)	1	0 es verdad	lo oido en la ventana, sin ningun evento 0; si no se escucho entera, liq_escucha.ventana lo deja en null (TAB-1)
 app/setups.py	build_setup_context	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
 app/setups.py	setup_observables	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
 app/signal_attribution.py	_component_values_sql	case when(b.evidence ->> 'oi_chg_15m_pct') is null or(b.evidence ->> 'price_move_15m_pct') is null then null when coalesce((b.evidence ->> 'oi_contributes_direction')::boolean, false) and(b.evidence ->> 'oi_directional_support') is not null then {_clamp("\n (b.evidence->>'oi_directional_support')::float8\n * LEAST(\n 1.0::float8,\n ABS((b.evidence->>'oi_chg_15m_pct')::float8) / 0.5\n )\n ")} else 0.0::float8 end	1	0 es verdad	medidos los dos y el interes abierto no empuja: voto neutral medido

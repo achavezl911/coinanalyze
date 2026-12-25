@@ -3659,8 +3659,7 @@ async def context_metadata(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         age = round((now - hi).total_seconds(), 1) if hi else None
         entry = {"last_record_age_seconds": age, "venues": ven, "feed_type": ftype}
         entry["note"] = (
-            "feed de EVENTOS: age alto = sin eventos recientes (calma), NO staleness; "
-            "ver data_quality.collectors para salud real"
+            f"feed de EVENTOS: age alto no dice si hubo calma o no se oyo. {liq_escucha.REGLA}"
             if ftype == "event_stream"
             else "feed continuo: age alto = posible atraso del feed"
         )
@@ -3671,7 +3670,7 @@ async def context_metadata(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         "generated_at": now.isoformat(),
         "feeds": feeds,
         "venues_note": "ohlcv/OI/funding vienen del simbolo Coinalyze .A = BINANCE (no es un agregado multi-venue, pese al nombre); trades y liquidaciones en vivo = binance+bybit",
-        "note": "frescura: usa last_record_age solo para feed_type=continuous; para event_stream mira data_quality.collectors (heartbeat)",
+        "note": "frescura: usa last_record_age solo para feed_type=continuous; para event_stream mira scalp_liquidations.matrix",
     }
 
 
@@ -4059,8 +4058,7 @@ async def data_quality(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         "macro": {"status": status(ingest_ok and daily_ok), "depends_on": ["ingest", "daily"]},
         "event_recency": {
             "liquidations_last_event_age_s": liq_age,
-            "note": "feed de EVENTOS: lag alto suele ser SIN eventos (calma), no feed caido. "
-            "long_liq/short_liq=0 es lectura valida si ws esta vivo.",
+            "note": f"feed de EVENTOS: cuanto hace del ultimo no dice si hubo calma o no se oyo. {liq_escucha.REGLA}",
         },
         "note": "calidad = conectividad (heartbeat vs stale_after_seconds), NO recencia de eventos.",
     }
@@ -5342,26 +5340,25 @@ async def scalp_liquidations(conn: asyncpg.Connection, symbol: str) -> dict[str,
     Que su componente de puntuacion sea binance-only esta MEDIDO y declarado en K80, y no se
     arregla aqui porque mueve el componente entre 0.010 y 0.047 sobre un rango de 2.
     """
-    # Las ventanas declaran QUE VENUES cubren, y no se deduce de que venue llego a disparar:
-    # un arco en calma no reduce la cobertura de la escucha. Con las seis filas saliendo de la
-    # misma fuente esto es belt-and-braces, y es justo lo que impide que alguien vuelva a
-    # mezclar fuentes sin que se note.
+    # `venues` son las bolsas que se escucharon la ventana ENTERA (TAB-1, F2), no las que dispararon: una bolsa en calma cubre igual. Con
+    # alguna fuera las cifras van a null y `reason` lo dice; con las dos y ni un evento, 0 y calma. Lo juzga app/liq_escucha.py.
     windows = [("1m", 60), ("5m", 300), ("15m", 900), ("30m", 1800), ("1h", 3600), ("4h", 14400)]
+    ahora = await conn.fetchval("SELECT now()")
+    oidas = await liq_escucha.por_ventana(conn, symbol, ahora, dict(windows))
     matrix = []
     for label, seconds in windows:
         row = await conn.fetchrow(
             """
-            SELECT $2::text AS window,
-                   SUM(CASE WHEN side='long' THEN notional_usd ELSE 0 END) AS long_liq,
-                   SUM(CASE WHEN side='short' THEN notional_usd ELSE 0 END) AS short_liq,
+            SELECT COALESCE(SUM(CASE WHEN side='long' THEN notional_usd END),0) AS long_liq,
+                   COALESCE(SUM(CASE WHEN side='short' THEN notional_usd END),0) AS short_liq,
                    COUNT(*) AS events
-            FROM liquidations_realtime WHERE symbol=$1 AND ts >= now()-($3::int * interval '1 second')
+            FROM liquidations_realtime WHERE symbol=$1 AND ts >= $2::timestamptz-($3::int * interval '1 second')
             """,
             symbol,
-            label,
+            ahora,
             seconds,
         )
-        matrix.append({**dict(row), "venues": list(LIQUIDATION_VENUES)})
+        matrix.append({"window": label} | liq_escucha.ventana(label, row, oidas[label]))
     recent = await conn.fetch(
         """
         SELECT ts,exchange,side,notional_usd,price,qty FROM liquidations_realtime

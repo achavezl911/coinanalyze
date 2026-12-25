@@ -52,7 +52,7 @@ def test_a_verde_en_el_arbol_de_la_rama():
     rc, salida = _k132()
     assert rc == 0 and salida.startswith("VERDE"), salida
     assert "AVISO" not in salida, salida
-    assert f"{SCALP} {_wc(RAIZ / SCALP)}/6181" in salida, salida
+    assert f"{SCALP} {_wc(RAIZ / SCALP)}/6178" in salida, salida
     assert "app/signal_walk_forward.py 3427/3427" in salida, salida
 
 
@@ -66,7 +66,7 @@ def test_b_fichero_nuevo_de_2001_es_rojo(arbol):
 def test_c_congelado_mas_uno_es_rojo(arbol):
     with (arbol / SCALP).open("a", encoding="utf-8") as f:
         f.write("# +1\n")
-    _rojo(arbol, f"{SCALP}: 6182 lineas, sube de su cifra congelada 6181")
+    _rojo(arbol, f"{SCALP}: 6179 lineas, sube de su cifra congelada 6178")
 
 
 # (d) un congelado -1 linea: VERDE con aviso
@@ -74,21 +74,21 @@ def test_d_congelado_menos_uno_es_verde_con_aviso(arbol):
     ruta = arbol / SCALP
     texto = ruta.read_text(encoding="utf-8")
     ruta.write_text(texto[: texto.rindex("\n", 0, len(texto) - 1) + 1], encoding="utf-8")
-    assert _wc(ruta) == 6180
+    assert _wc(ruta) == 6177
     rc, salida = _k132(arbol)
     assert rc == 0 and salida.startswith("VERDE") and "1 aviso(s)" in salida.splitlines()[0], salida
-    assert f"AVISO: {SCALP}: 6180 lineas, baja de su cifra congelada 6181" in salida, salida
+    assert f"AVISO: {SCALP}: 6177 lineas, baja de su cifra congelada 6178" in salida, salida
 
 
 # (e) un congelado borrado, o bajado de 2000: la lista no guarda muertos
 def test_e_congelado_borrado_es_rojo(arbol):
     (arbol / SCALP).unlink()
-    _rojo(arbol, f"{SCALP}: congelado en 6181 y ya no existe: quitalo de K132-congelados.tsv")
+    _rojo(arbol, f"{SCALP}: congelado en 6178 y ya no existe: quitalo de K132-congelados.tsv")
 
 
 def test_e_congelado_bajo_2000_es_rojo(arbol):
     _escribe(arbol, SCALP, 2000)
-    _rojo(arbol, f"{SCALP}: congelado en 6181 y tiene 2000 <= 2000: quitalo")
+    _rojo(arbol, f"{SCALP}: congelado en 6178 y tiene 2000 <= 2000: quitalo")
 
 
 # (f) un .py de 2001 lineas fuera de app/
