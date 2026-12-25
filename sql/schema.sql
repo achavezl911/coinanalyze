@@ -3497,6 +3497,9 @@ CREATE TABLE IF NOT EXISTS orderflow_orden_hecha (
     CHECK (perdida = (filas IS NULL)),
     PRIMARY KEY (symbol, ts)
 );
+-- CAB-2 (CAP6-N11): falta = que parte del volumen de la hora es de minutos repuestos sin sus ordenes, de 0 a 1. Lo escribe solo coin-op
+-- repone-cinta --ordenes. NULL = no se ha medido, que no es «entera»: todas las que marca app/orderflow.py nacen asi.
+SELECT esquema_ddl($ddl$ALTER TABLE orderflow_orden_hecha ADD COLUMN IF NOT EXISTS falta numeric CHECK (falta > 0 AND falta <= 1)$ddl$);
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS orderflow_orden_hecha_ts_idx ON orderflow_orden_hecha (ts)$ddl$);
 -- <<< T41
 

@@ -983,5 +983,7 @@ Las señales, las entradas y el veredicto del día que usaron esos minutos se qu
 
 `coin-op repone-cinta --ordenes` busca las horas repuestas antes de que las órdenes vinieran con el minuto: dicen que están sumadas y casi no
 tienen órdenes grandes. Si los minutos sin las suyas llevan la mitad o más del volumen de la hora, `--escribe` pone en su marca que se
-perdieron, y las rutas de órdenes grandes la dan sin dato. Con menos, la lista y la deja: las rutas la enseñan como entera (CAP6-N11). Su copia se llama `repone-…-ordenes-DÍA.jsonl.gz` y
+perdieron, y las rutas de órdenes grandes la dan sin dato. Con menos, la deja sumada y apunta
+en `orderflow_orden_hecha.falta` qué parte del volumen le falta: las tres rutas la enseñan en `horas_a_medias`. Vacía quiere decir que nadie
+la ha medido, no que esté entera. Su copia se llama `repone-…-ordenes-DÍA.jsonl.gz` y
 se deshace con `coin-op repone-cinta --deshace`.

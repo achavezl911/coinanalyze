@@ -4946,6 +4946,7 @@
    "celdas,edad_s,margen_s,tope_celdas,tope_velas": "num",
    "estado": {"conteos,umbral": "texto"},
    "fuentes": {"[]": {"desde,fuente,hasta": "texto"}},
+   "horas_a_medias": {"horas": "[]", "regla": "texto", "sin_medir": "num"},
    "tramos_sin_dato": "[]",
    "umbrales": {"[]": {"calibrada": "bool", "desde,estado,hasta,nivel,origen,tipo,usd": "texto", "dias,escalon": "num"}},
    "velas": {
@@ -4964,6 +4965,7 @@
    "dato_desde,edad_s,ultimo_dato": "null",
    "estado": {"conteos,umbral": "texto"},
    "fuentes": "[]",
+   "horas_a_medias": {"horas": "[]", "regla": "texto", "sin_medir": 0},
    "margen_s": 8,
    "tope_celdas": 50000,
    "tope_velas": 1500,
@@ -4983,6 +4985,7 @@
    "estado": {"conteos,umbral": "texto"},
    "etiqueta_fuerte": {"estado,por_que": "texto", "n_dias": "num"},
    "filas": {"[]": {"hora": "texto", "venues": {"[]": {"compra,venta": {"n": "num", "usd": "texto"}, "venue": "texto"}}}},
+   "horas_a_medias": {"horas": "[]", "regla": "texto", "sin_medir": "num"},
    "horas_sin_dato": "[]",
    "umbrales": {"[]": {"calibrada": "bool", "desde,estado,origen,usd": "texto", "dias,escalon": "num", "hasta": "null"}},
    "venues": {"[]": "texto"}
@@ -4994,6 +4997,7 @@
    "etiqueta_fuerte": {"estado,por_que": "texto", "n_dias": 0},
    "filas": "[]",
    "horas": 24,
+   "horas_a_medias": {"horas": "[]", "regla": "texto", "sin_medir": 0},
    "horas_sin_dato": {"[]": {"hora,motivo": "texto"}},
    "umbrales": {
     "(o)": "[]",
@@ -5008,6 +5012,7 @@
    "edad_s,tope_niveles": "num",
    "estado": {"conteos,umbral": "texto"},
    "falta_dato,horas_sin_dato": "[]",
+   "horas_a_medias": {"horas": "[]", "regla": "texto", "sin_medir": "num"},
    "niveles": {
     "[]": {
      "compra,venta": {"n": "num", "usd": "texto"},
@@ -5022,6 +5027,7 @@
    "dato_desde,edad_s,ultima_hora": "null",
    "estado": {"conteos,umbral": "texto"},
    "falta_dato": {"[]": {"desde,estado,hasta,por_que": "texto"}},
+   "horas_a_medias": {"horas": "[]", "regla": "texto", "sin_medir": 0},
    "horas_sin_dato,niveles": "[]",
    "tope_niveles": 20000,
    "umbrales": {

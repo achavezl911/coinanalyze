@@ -1770,7 +1770,7 @@ WITH r AS (
                                        interval '1 minute') AS m(ts)
      WHERE g.feed = 'orderflow' AND g.status = 'recovered' AND g.recovered_by = $1),
 f AS (
-    SELECT r.venue, r.symbol, r.ts, date_bin(interval '1 hour', r.ts, {OF.HORA_ORIGEN}) AS hora, h.hecha, h.filas, u.suelo, x.sin,
+    SELECT r.venue, r.symbol, r.ts, date_bin(interval '1 hour', r.ts, {OF.HORA_ORIGEN}) AS hora, h.hecha, h.filas, h.falta, u.suelo, x.sin,
            t.compra_usd + t.venta_usd AS usd
       FROM r JOIN unnest($2::text[], $3::text[], $4::numeric[]) AS u(venue, symbol, suelo) ON u.venue = r.venue AND u.symbol = r.symbol
       JOIN orderflow_minuto t ON t.symbol = r.symbol AND t.ts = r.ts AND t.venue = r.venue
@@ -1782,14 +1782,23 @@ f AS (
                                           AND o.venue = g.venue AND o.compra = g.compra AND o.usd >= g.usd * 0.999)) x
      WHERE x.sin > 0 OR NOT EXISTS (SELECT 1 FROM orderflow_orden o
                                      WHERE o.symbol = r.symbol AND o.venue = r.venue AND o.ts >= r.ts AND o.ts < r.ts + interval '1 minute'))
-SELECT f.symbol, f.hora AS ts, f.hecha, f.filas, count(*) AS minutos, sum(f.sin)::int AS grandes, sum(f.usd) AS usd,
+SELECT f.symbol, f.hora AS ts, f.hecha, f.filas, f.falta, count(*) AS minutos, sum(f.sin)::int AS grandes, sum(f.usd) AS usd,
        array_agg(DISTINCT f.venue ORDER BY f.venue) AS venues,
        (SELECT sum(t.compra_usd + t.venta_usd) FROM orderflow_minuto t
          WHERE t.symbol = f.symbol AND t.ts >= f.hora AND t.ts < f.hora + interval '1 hour') AS total,
        (SELECT count(*) FROM orderflow_orden o WHERE o.symbol = f.symbol AND o.ts >= f.hora AND o.ts < f.hora + interval '1 hour') AS ordenes
-  FROM f GROUP BY f.symbol, f.hora, f.hecha, f.filas
+  FROM f GROUP BY f.symbol, f.hora, f.hecha, f.filas, f.falta
 HAVING sum(f.sin) > 0 OR sum(f.usd / f.suelo) >= $5
  ORDER BY f.hora, f.symbol"""
+
+
+# CAB-2 (CAP6-N11): las que ya dicen que parte les falta y ya no salen arriba, porque despues se les pusieron las ordenes: dejan de decirla.
+MEDIDAS_SQL = "SELECT symbol, ts, hecha, filas, falta FROM orderflow_orden_hecha WHERE falta IS NOT NULL AND NOT perdida ORDER BY ts, symbol"
+
+
+def parte_que_falta(usd: Decimal, total: Decimal) -> Decimal:
+    """De 0 a 1, con cuatro decimales; nunca 0, que seria decir que no falta nada."""
+    return max(Decimal("0.0001"), min(Decimal(1), (usd / total).quantize(Decimal("0.0001"))))
 
 
 def _suma(celdas: Iterable[Any]) -> list[Any]:
@@ -2363,34 +2372,46 @@ async def _deshace_parte(db: Any, ruta: Path, cabecera: dict, huecos: dict[int, 
 # ---------------------------------------------------------------------------------------------------- la corrida
 async def ordenes(db: Any, *, escribe: bool, copias: Path | None = None, log: Callable[[str], None] = print) -> dict[str, int]:
     """CAP-6: las horas de HORAS_SIN_ORDENES_SQL. La que le falta la MITAD o mas de su volumen queda perdida, con la copia de su marca en
-    disco antes de confirmar; sus pocas ordenes se quedan, y nadie las lee. A la que le falta menos no se le toca: se dice."""
+    disco antes de confirmar; sus pocas ordenes se quedan, y nadie las lee. La que le falta menos sigue sumada y su marca dice que parte
+    le falta (CAB-2): las tres rutas la ensenan con ella."""
     claves = [(v, a, OF.SUELOS_ORDEN[a, OF.tipo_venue(v)]) for v in OF.VENUES_CELDA for a in OF.ACTIVOS]
     filas = await db.fetch(HORAS_SIN_ORDENES_SQL, FUENTE, *map(list, zip(*claves, strict=True)), SUELOS_MIN)
-    suyas, cuenta = [], {"horas": len(filas), "a_medias": 0, "perdidas": 0, "marcadas": 0}
+    # (la marca que hay, las filas y la parte que falta que pasa a decir)
+    suyas: list[tuple[Any, int | None, Decimal | None]] = []
+    cuenta = {"horas": len(filas), "a_medias": 0, "perdidas": 0, "marcadas": 0}
     for f in filas:
         perdida = f["usd"] >= f["total"] * MITAD
         cuenta["perdidas" if perdida else "a_medias"] += 1
-        if perdida:
-            suyas.append(f)
+        falta = parte_que_falta(f["usd"], f["total"])
+        if perdida or f["falta"] != falta:
+            suyas.append((f, None if perdida else f["filas"], falta))
         log(f"{f['symbol']} {f['ts']:%Y-%m-%dT%HZ}: {f['ordenes']} ordenes; {f['minutos']} minutos repuestos sin las suyas "
             f"({' '.join(f['venues'])}), el {f['usd'] * 100 / f['total']:.1f} % del volumen de la hora; {f['grandes']} grandes fuera de toda "
-            "orden: " + (("se da" if escribe else "se daria") + " por perdida" if perdida else "a medias, se queda como esta"))
+            "orden: " + (("se da" if escribe else "se daria") + " por perdida" if perdida else "a medias, su marca " +
+                                       ("ya lo dice" if f["falta"] == falta else "lo dice" if escribe else "lo diria")))
+    con = {(f["symbol"], f["ts"]) for f in filas}
+    for f in await db.fetch(MEDIDAS_SQL):
+        if (f["symbol"], f["ts"]) not in con:
+            suyas.append((f, f["filas"], None))
+            log(f"{f['symbol']} {f['ts']:%Y-%m-%dT%HZ}: su marca dice que le falta el {f['falta'] * 100:.1f} % y ya tiene esas ordenes: "
+                + ("deja" if escribe else "dejaria") + " de decirlo")
     if not (escribe and suyas):
         return cuenta
     if copias is None:
         raise SinCopia("ordenes: no se ha dicho donde guardar la copia")
-    ruta = copias / f"repone-{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}-ordenes-{suyas[0]['ts']:%Y-%m-%d}.jsonl.gz"
+    ruta = copias / f"repone-{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}-ordenes-{suyas[0][0]['ts']:%Y-%m-%d}.jsonl.gz"
     async with db.transaction():
         await db.execute(OF.ORDEN_CERROJO)
         en = await db.fetchval("SELECT clock_timestamp()")
         try:
             copia = _guarda_copia(ruta, [{"que": "copia", "v": COPIA_V, "venue": "ordenes", "dia": ruta.name[-19:-9], "minutos": 0,
-                                          "en": en.isoformat(), "marcas": [[f["symbol"], f["ts"].isoformat(), f["hecha"].isoformat(), f["filas"]]
-                                                                           for f in suyas]}], set())
+                                          "en": en.isoformat(), "marcas": [
+                                              [f["symbol"], f["ts"].isoformat(), f["hecha"].isoformat(), f["filas"], _texto(f["falta"]), filas_, _texto(falta)]
+                                              for f, filas_, falta in suyas]}], set())
         except OSError as e:
             raise SinCopia(f"no se puede guardar la copia ({e}); no se toca ninguna marca") from e
-        for f in suyas:
-            if not await OF.cambia_marca_orden(db, f["symbol"], f["ts"], en, None, f["hecha"], f["filas"]):
+        for f, filas_, falta in suyas:
+            if not await OF.cambia_marca_orden(db, f["symbol"], f["ts"], en, filas_, falta, f["hecha"], f["filas"], f["falta"]):
                 raise SinCopia(f"{f['symbol']} {f['ts']:%Y-%m-%dT%HZ}: su marca cambio entre mirar y escribir; no se toca ninguna")
     copia.cierra()
     cuenta["marcadas"] = len(suyas)
@@ -2398,21 +2419,27 @@ async def ordenes(db: Any, *, escribe: bool, copias: Path | None = None, log: Ca
     return cuenta
 
 
+def _texto(x: Decimal | None) -> str | None:
+    return None if x is None else str(x)
+
+
 async def _deshace_ordenes(db: Any, ruta: Path, cabecera: dict, cerrado: bool, escribe: bool, log: Callable[[str], None]) -> tuple[int, int]:
     """Las marcas que cambio --ordenes, como estaban. Todas o ninguna."""
     en, n = datetime.fromisoformat(cabecera["en"]), 0
     async with db.transaction():
         await db.execute(OF.ORDEN_CERROJO)
-        for activo, ts, hecha, filas in cabecera["marcas"]:
-            antes = datetime.fromisoformat(hecha), filas
-            hay = await db.fetchrow("SELECT hecha, filas FROM orderflow_orden_hecha WHERE symbol = $1 AND ts = $2", activo, datetime.fromisoformat(ts))
+        for activo, ts, hecha, filas, *resto in cabecera["marcas"]:
+            falta_antes, filas_, falta = resto or (None, None, None)     # las copias de antes de CAB-2 solo daban horas por perdidas
+            antes = datetime.fromisoformat(hecha), filas, falta_antes and Decimal(falta_antes)
+            dejo = en, filas_, falta and Decimal(falta)
+            hay = await db.fetchrow("SELECT hecha, filas, falta FROM orderflow_orden_hecha WHERE symbol = $1 AND ts = $2", activo, datetime.fromisoformat(ts))
             if hay is not None and tuple(hay) == antes:
                 continue
-            if hay is None or tuple(hay) != (en, None):
+            if hay is None or tuple(hay) != dejo:
                 raise NoDeshace(f"la marca de {activo} {ts} ya no es la que esa corrida dejo; no se deshace ninguna")
             n += 1
             if escribe:
-                await OF.cambia_marca_orden(db, activo, datetime.fromisoformat(ts), *antes, en, None)
+                await OF.cambia_marca_orden(db, activo, datetime.fromisoformat(ts), *antes, *dejo)
     log(f"{n} marcas de ordenes " + ("como antes" if escribe else "por devolver; sin --escribe no se toca nada"))
     if escribe:
         _a_disco(_deshecho(ruta), b"0\n")

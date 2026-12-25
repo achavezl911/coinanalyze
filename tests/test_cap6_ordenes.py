@@ -95,12 +95,12 @@ async def test_una_hora_de_verdad_sin_ordenes_se_queda_como_esta(conn, tmp_path,
 
 
 @pytest.mark.parametrize(("repuestos", "perdida"), [(29, False), (30, True)])
-async def test_la_que_le_falta_menos_de_la_mitad_se_dice_y_se_queda(conn, tmp_path, repuestos, perdida):  # noqa: F811
+async def test_la_que_le_falta_menos_de_la_mitad_se_queda_y_su_marca_lo_dice(conn, tmp_path, repuestos, perdida):  # noqa: F811
     await hora(conn, usd={"bybit_linear": 2e6}, repuestos={"bybit_linear": range(repuestos)})
     await hora(conn, activo="SOL", h=H + HORA, usd={"okx_spot": 1000}, repuestos={"okx_spot": range(60)})
     cuenta, dice = await mira(conn, tmp_path, escribe=True)
-    assert cuenta == {"horas": 1, "a_medias": 1 - perdida, "perdidas": int(perdida), "marcadas": int(perdida)}
-    assert dice[0].endswith("se da por perdida" if perdida else "a medias, se queda como esta")
+    assert cuenta == {"horas": 1, "a_medias": 1 - perdida, "perdidas": int(perdida), "marcadas": 1}
+    assert dice[0].endswith("se da por perdida" if perdida else "a medias, su marca lo dice")
     assert await conn.fetchval("SELECT count(*) FROM orderflow_orden_hecha WHERE perdida") == perdida
 
 
