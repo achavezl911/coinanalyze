@@ -2143,7 +2143,8 @@ do_backup(){
   if [ "$ok" != 1 ]; then
     rm -f -- "$tmp"; die "DB backup failed (${st:+pg_dump|tee|gzip rc: }${st:-no end marker})" 5
   fi
-  mv -- "$tmp" "$out"
+  # En el disco antes de podar: un corte de luz no puede dejar vacio el nuevo y borrado el de antes (OPE1-N10).
+  pon "$tmp" "$out" || { rm -f -- "$tmp"; die "DB backup failed (could not be flushed to disk)" 5; }
 
   # Poda TRAS el volcado entero: se quedan el nuevo y el predeploy anterior mas reciente (el del ultimo despliegue que
   # aplico esquema: los que no lo aplican no vuelcan). SOLO por cuenta, nunca por edad: entre dos despliegues con esquema
