@@ -689,6 +689,34 @@ def test_repone_velas_con_lo_recibido(m):
     m.rechaza("repone-velas", *f"{tramo.format('5min')} {sello}".split())           # un enlace no es un fichero regular
 
 
+# ---------------------------------------------------------------------------------- hueco-libro (CAB-2)
+LOTE_LIBRO = "hueco-libro-20261225T010203000004Z"
+TRAMO_LIBRO = "--desde 2026-12-15T00 --hasta 2026-12-15T03 --venue coinbase_spot --activo BTC"
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    (TRAMO_LIBRO, 0), (f"{TRAMO_LIBRO} --escribe", 1), ("--desde 2026-12-15 --hasta 2026-12-16 --venue okx_swap --activo SOL", 0),
+    (f"--deshace {LOTE_LIBRO}", 0), (f"--deshace {LOTE_LIBRO} --escribe", 0),
+])
+def test_hueco_libro_corre_como_el_servicio(m, opciones, rc):
+    lote = m.raiz / f"var/lib/coinalyze/hueco-libro/{LOTE_LIBRO}.json.gz"
+    lote.parent.mkdir(parents=True)
+    lote.write_bytes(b"lote")
+    m.llama("hueco-libro", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    assert re.search(r"--unit=coinop-hueco-libro-[0-9TZ]+ -p User=coinalyze ", orden) and "StateDirectory=coinalyze/hueco-libro " in orden
+    assert orden.endswith(f"{m.actual}/.venv/bin/python scripts/libro_parado.py {opciones}") and diario.startswith("journalctl ")
+
+
+@pytest.mark.parametrize("args", [
+    "", "--deshace", f"--deshace {LOTE_LIBRO}", f"--deshace ../{LOTE_LIBRO}", TRAMO_LIBRO.replace("coinbase_spot", "kraken"),
+    TRAMO_LIBRO.replace("BTC", "DOGE"), TRAMO_LIBRO.replace("T03", "T00"), TRAMO_LIBRO.replace("T03", "T24"), f"{TRAMO_LIBRO} --dsn",
+    f"{TRAMO_LIBRO} --escribe x", TRAMO_LIBRO.replace(" --activo BTC", ""), TRAMO_LIBRO.replace("--activo", "--symbol"),
+])
+def test_hueco_libro_rechaza_lo_demas_sin_tocar_nada(m, args):
+    m.rechaza("hueco-libro", *args.split())
+
+
 def test_la_cabecera_de_lo_recibido_es_la_de_la_herramienta():
     from tools.archivo.repone_velas import CABECERA_LEIDOS
     assert f"[repone-velas]='{CABECERA_LEIDOS.decode().rstrip()}'" in (DEPLOY / "coin-op").read_text()

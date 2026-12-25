@@ -119,3 +119,6 @@ ruta /api/scalp/liquidations lee market_feed_health
 funcion app.orderflow._particion_hora pasa a app.orderflow_poda._particion_hora  # K132: app/orderflow.py, bajo 2.000
 funcion app.ingest._declara_liquidaciones escribe data_gap  # ING-1: declara el tramo de liquidaciones que el proveedor no trajo
 funcion app.datos.data_gap.adjunta_prueba escribe data_gap  # CAB-2 (N1): que contesto la bolsa, en lo archivado con --certifica
+funcion app.datos.data_gap.declara_libro_parado escribe data_gap  # CAB-2 (N6): el libro que se guardo como bueno estando parado
+funcion app.libro.rebaja_parados escribe libro_cobertura  # CAB-2 (N6): sus segundos bajan
+funcion app.libro.devuelve_cobertura escribe libro_cobertura  # CAB-2 (N6): al deshacer

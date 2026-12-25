@@ -63,8 +63,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     # 23: SIN_EVENTOS_SQL (L76-A); 25: el DELETE y el UPDATE de deshace_rebaja (LR8-B-R);
     # 27: la marca de lo repuesto en spot_trades_agg y quitarla (LR10); 37: la de las velas y quitarla (VEL-1);
     # 38: el hueco corriente que pasa a decir su salto (CAP-2); 39: el fichero que tampoco trajo lo archivado (CER-1)
-    # 40: la prueba de lo que la bolsa no tiene (CAB-2)
-    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "40"]]
+    # 40: la prueba de lo que la bolsa no tiene, y 41: el libro que se guardo parado (CAB-2)
+    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "41"]]
     assert not [f for f in filas if f[0] == "sin_resolver" and f[1] == "app/data_gaps.py"]
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
