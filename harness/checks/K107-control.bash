@@ -35,6 +35,8 @@ set -u
 export PGTZ=UTC  # las horas de los plantados van en UTC, este donde este el servidor de pruebas
 AQUI=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || { echo "control: no resuelvo mi directorio"; exit 2; }
 REPO=$(cd -- "$AQUI/../.." && pwd -P)
+# El comprobador, sin esto, juzga con el ayudante de /srv/coinanalyze/repo: el control prueba el de SU arbol (CTR1-N7).
+export K107_REPO="$REPO"
 CHK="$AQUI/K107-el-resultado-que-sale-de-su-plan.sh"
 AYU="$AQUI/K107-resultado.py"
 COPIA="$AQUI/K107-copia.json"

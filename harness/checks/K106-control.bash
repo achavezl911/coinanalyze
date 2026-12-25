@@ -41,6 +41,7 @@
 # niega a arrancar si estan ocupados. Al salir: 0 bases, ningun servidor suyo vivo, el arbol intacto.
 set -u
 AQUI=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || { echo "control: no resuelvo mi directorio"; exit 2; }
+export REPO  # sin el, el comprobador mira la pagina de /srv/coinanalyze/repo y no la de este arbol (CTR1-N7)
 REPO=$(cd -- "$AQUI/../.." && pwd -P)
 CHK="$AQUI/K106-la-pantalla-de-entradas.sh"
 SONDA="$AQUI/K106-vista.py"
