@@ -72,7 +72,7 @@ from app.db import (
 from app.escucha import Cola, sondea
 from app.guardian import Guardian, base_contesta
 from app.logging_setup import configure_logging
-from app.orderflow import Cobertura, nivel_de
+from app.orderflow import ADIOS_S, Cobertura, nivel_de
 from app.orderflow_cobertura import XACTO_SQL, entro
 from app.partitioning import apply_temporal_retention
 
@@ -1166,6 +1166,9 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                             abierta = min(abierta, ahora)
                             if malo := paciencia.atascado(v, libros, abierta, ahora):
                                 raise Atasco(f"{malo.activo} sin libro ({malo.motivo}) con la conexion entregando")
+                except asyncio.CancelledError:
+                    ws.close_timeout = ADIOS_S  # CAP-10: nos vamos; no se esperan 5 s a que el venue devuelva el adios
+                    raise
                 finally:
                     if pinger is not None:
                         pinger.cancel()

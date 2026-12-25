@@ -161,6 +161,7 @@ VIGILA_CADA_S = 5.0
 SALIDA_VIGIA = SALIDA_SIN_PROGRESO
 # El apagado, acotado por pasos; la suma (25 s) cabe en el TimeoutStopSec=30s de la unidad.
 APAGA_TAREAS_S = 3.0
+ADIOS_S = 0.5  # CAP-10: al pararse, lo que se espera a que el venue devuelva el cierre (eran 5 s, mas que APAGA_TAREAS_S)
 APAGA_VUELCA_S = 12.0
 APAGA_POOL_S = 8.0
 APAGA_CERROJO_S = 2.0
@@ -1326,6 +1327,9 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                                     ultimo += await alm.cinta.espera_sitio(FRENA_DESDE, FRENA_S)
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{venue} sin una operacion en {SILENCIO_S:.0f} s")
+                except asyncio.CancelledError:
+                    ws.close_timeout = ADIOS_S
+                    raise
                 finally:
                     if pinger is not None:
                         pinger.cancel()
