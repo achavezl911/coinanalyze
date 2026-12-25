@@ -8,15 +8,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_barrido_liquidaciones`](#-barrido-liquidaciones) | 1151 | 6 | **0** | 0 | **6** |
-| [`barrido_del_simbolo`](#barrido-del-simbolo) | 1168 | 6 | **0** | 0 | **6** |
+| [`_barrido_liquidaciones`](#-barrido-liquidaciones) | 1145 | 6 | **0** | 0 | **6** |
+| [`barrido_del_simbolo`](#barrido-del-simbolo) | 1162 | 6 | **0** | 0 | **6** |
 | [`activo_de`](#activo-de) | 86 | 2 | **0** | 0 | **2** |
 | [`pasos`](#pasos) | 111 | 1 | **0** | 0 | **1** |
 | [`texto`](#texto) | 64 | 1 | **0** | 0 | **1** |
 
 ## _barrido_liquidaciones
 
-`app/orderflow_lectura.py:1151` · clave completa `app.orderflow_lectura._barrido_liquidaciones`
+`app/orderflow_lectura.py:1145` · clave completa `app.orderflow_lectura._barrido_liquidaciones`
 
 **Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
 
@@ -44,7 +44,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## barrido_del_simbolo
 
-`app/orderflow_lectura.py:1168` · clave completa `app.orderflow_lectura.barrido_del_simbolo`
+`app/orderflow_lectura.py:1162` · clave completa `app.orderflow_lectura.barrido_del_simbolo`
 
 **Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
 

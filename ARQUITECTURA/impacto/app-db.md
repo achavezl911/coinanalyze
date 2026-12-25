@@ -21,7 +21,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`sync_market_catalog`](#sync-market-catalog) | 312 | 0 | **0** | 40 ↑ | **0** |
 | [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 809 | 0 | **0** | 35 ↑ | **0** |
 | [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 502 | 0 | **0** | 32 ↑ | **0** |
-| [`heartbeat_shard`](#heartbeat-shard) | 667 | 0 | **14** | 30 ↑ | **14** |
+| [`heartbeat_shard`](#heartbeat-shard) | 667 | 0 | **14** | 31 ↑ | **14** |
 | [`piezas_enteras`](#piezas-enteras) | 537 | 0 | **0** | 28 ↑ | **0** |
 | [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 760 | 0 | **13** | 27 ↑ | **13** |
 | [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 785 | 0 | **0** | 27 ↑ | **0** |
@@ -2145,7 +2145,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:667` · clave completa `app.db.heartbeat_shard`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 30** (mas ancha)
+**Radio exacto: 14 rutas** de 105 · **cota superior: 31** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2174,9 +2174,9 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 30 rutas · **cota superior**
+### Por tabla · k<=2 — 31 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (30 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (31 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2207,6 +2207,7 @@ Y esas tablas las leen:
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
@@ -2222,7 +2223,7 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**30 rutas se enteran SOLO por el dato**, sin
+**31 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -2241,6 +2242,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](../rutas/api-scalp-basis.md)
