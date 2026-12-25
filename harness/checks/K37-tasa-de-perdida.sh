@@ -258,6 +258,12 @@ $univ_sql
 -- fila en 30 dias no llegaba siquiera a producir un renglon que mirar. Esto si lo cubre.
 UNION ALL SELECT 'SINSERIE|'||f FROM (VALUES $feeds_declarados) v(f)
  WHERE f NOT IN (SELECT feed FROM c)
+-- UNA DE LAS TRES MONEDAS CALLADA MAS DE 30 DIAS (CTL1): salia del universo y el feed quedaba VERDE por haberse callado mas tiempo.
+-- Si el feed trae una de las tres, tiene que traer a sus dos hermanas con el mismo sufijo de simbolo.
+UNION ALL SELECT DISTINCT 'SINMONEDA|'||x.feed||'|'||m.moneda||substr(x.symbol,4)
+  FROM c x, (VALUES ('BTC'),('ETH'),('SOL')) m(moneda)
+ WHERE left(x.symbol,3) IN ('BTC','ETH','SOL')
+   AND NOT EXISTS (SELECT 1 FROM c y WHERE y.feed=x.feed AND y.symbol=m.moneda||substr(x.symbol,4))
 -- SOBRE QUE DIAS SE CALCULO. La ventana nominal, y los feeds que declaran menos dias.
 UNION ALL SELECT 'VENTANA|'||to_char((SELECT ini FROM w) AT TIME ZONE 'UTC','YYYY-MM-DD')||'|'
                            ||to_char((SELECT fin FROM w) AT TIME ZONE 'UTC','YYYY-MM-DD')
@@ -304,6 +310,8 @@ muertas=$(printf '%s\n' "$salida" | sed -n 's/^MUERTA|//p' |
 [ -z "$muertas" ] || fallos="${fallos:+$fallos; }excepciones de techo que ya no hacen falta y hay que quitar: $muertas"
 sinserie=$(printf '%s\n' "$salida" | sed -n 's/^SINSERIE|//p' | tr '\n' ' ')
 [ -z "${sinserie% }" ] || fallos="${fallos:+$fallos; }feeds declarados sin NI UNA serie con datos en 30 dias: ${sinserie% }"
+sinmoneda=$(printf '%s\n' "$salida" | sed -n 's/^SINMONEDA|//p' | tr '|' '/' | tr '\n' ' ')
+[ -z "${sinmoneda% }" ] || fallos="${fallos:+$fallos; }monedas sin NI UNA fila en 30 dias en un feed que trae a las otras: ${sinmoneda% }"
 [ -z "${sintecho% }" ] || fallos="${fallos:+$fallos; }tablas de cadencia sin techo declarado: ${sintecho% }"
 
 # LA GUARDA DE RECIEN NACIDO. Un simbolo que aun no ha vivido la ventana no se puede medir sobre
