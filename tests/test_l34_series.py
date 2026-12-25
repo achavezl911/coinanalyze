@@ -6,7 +6,6 @@ Contra Postgres de verdad y con el esquema del repo: se llama a la ruta, no se c
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import random
 import uuid
@@ -16,6 +15,7 @@ from types import SimpleNamespace
 
 import asyncpg
 import pytest
+from base_barrido import detalle
 
 from app.rutas import series
 
@@ -532,9 +532,9 @@ async def liquida(conn, horas):
 async def barrido(conn, desde, hasta, estado="ok"):
     await conn.execute(
         "INSERT INTO pipeline_heartbeat(service,status,detail,updated_at)"
-        " VALUES('ingest:liquidations_history',$1,$2,now())"
-        " ON CONFLICT (service) DO UPDATE SET status=EXCLUDED.status, detail=EXCLUDED.detail",
-        estado, json.dumps({"source_start_ts": int(desde.timestamp()), "source_cutoff_ts": int(hasta.timestamp())}),
+        " VALUES('ingest:liquidations_history',$1,$2,greatest(now(),$3::timestamptz))"  # nadie barre lo que aun no paso
+        " ON CONFLICT (service) DO UPDATE SET status=EXCLUDED.status, detail=EXCLUDED.detail, updated_at=EXCLUDED.updated_at",
+        estado, detalle(desde, hasta)[1], hasta,
     )
 
 

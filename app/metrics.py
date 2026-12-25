@@ -301,35 +301,19 @@ class LiquidationHistoryObservation:
     source_cutoff_at: datetime
 
 
-async def liquidation_history_observation(
-    conn: asyncpg.Connection,
-    *,
-    symbol: str,
-    required_start: datetime,
-    required_end: datetime,
-    now_utc: datetime | None = None,
-    max_age_seconds: float | None = None,
-) -> LiquidationHistoryObservation | None:
-    """Read and validate the liquidation event-window truth published by ingest."""
-    rows = await conn.fetch(
-        "SELECT updated_at,status,detail FROM pipeline_heartbeat WHERE service=$1",
-        LIQUIDATION_HISTORY_HEARTBEAT,
-    )
-    if len(rows) != 1:
-        return None
-    row = rows[0]
-    observed_at = row.get("updated_at")
-    if row.get("status") != "ok" or not isinstance(observed_at, datetime):
+def barrido_de_liquidaciones(fila: Any) -> tuple[LiquidationHistoryObservation, frozenset[str]] | None:
+    """Lo que prueba el latido del barrido (updated_at, status, detail), y de que simbolos: los que PIDIO y de los que TUVO
+    respuesta. None si no acabo ok o si a su detalle le falta algo: sin listas no se sabe de quien es el silencio.
+
+    La unica regla para los tres que lo leen (REV-2): esta foto y el diario, /api/orderflow/indicadores y /api/liquidations."""
+    observed_at = fila.get("updated_at")
+    if fila.get("status") != "ok" or not isinstance(observed_at, datetime):
         return None
     if observed_at.tzinfo is None or observed_at.utcoffset() is None:
         return None
     observed_at = observed_at.astimezone(UTC)
-    if now_utc is not None and max_age_seconds is not None:
-        age_seconds = (now_utc.astimezone(UTC) - observed_at).total_seconds()
-        if age_seconds < -60 or age_seconds > max_age_seconds:
-            return None
     try:
-        detail = json.loads(str(row.get("detail") or ""))
+        detail = json.loads(str(fila.get("detail") or ""))
         source_start = datetime.fromtimestamp(int(detail["source_start_ts"]), tz=UTC)
         source_cutoff = datetime.fromtimestamp(int(detail["source_cutoff_ts"]), tz=UTC)
         requested_symbols = detail["requested_symbol_names"]
@@ -350,18 +334,44 @@ async def liquidation_history_observation(
         or missing_symbols
         or requested_count != len(requested_symbols)
         or observed_count != len(observed_symbols)
-        or symbol not in requested_symbols
-        or symbol not in observed_symbols
         or returned_rows < 0
         or accepted_rows != returned_rows
         or detail.get("reason") != "complete_observation"
         or source_start >= source_cutoff
         or source_cutoff > observed_at
-        or source_start > required_start
-        or source_cutoff < required_end
     ):
         return None
-    return LiquidationHistoryObservation(observed_at, source_start, source_cutoff)
+    observacion = LiquidationHistoryObservation(observed_at, source_start, source_cutoff)
+    return observacion, frozenset(requested_symbols) & frozenset(observed_symbols)
+
+
+async def liquidation_history_observation(
+    conn: asyncpg.Connection,
+    *,
+    symbol: str,
+    required_start: datetime,
+    required_end: datetime,
+    now_utc: datetime | None = None,
+    max_age_seconds: float | None = None,
+) -> LiquidationHistoryObservation | None:
+    """Read and validate the liquidation event-window truth published by ingest."""
+    rows = await conn.fetch(
+        "SELECT updated_at,status,detail FROM pipeline_heartbeat WHERE service=$1",
+        LIQUIDATION_HISTORY_HEARTBEAT,
+    )
+    if len(rows) != 1:
+        return None
+    leido = barrido_de_liquidaciones(rows[0])
+    if leido is None or symbol not in leido[1]:
+        return None
+    observacion = leido[0]
+    if now_utc is not None and max_age_seconds is not None:
+        age_seconds = (now_utc.astimezone(UTC) - observacion.observed_at).total_seconds()
+        if age_seconds < -60 or age_seconds > max_age_seconds:
+            return None
+    if observacion.source_start_at > required_start or observacion.source_cutoff_at < required_end:
+        return None
+    return observacion
 
 
 async def _liquidation_history_observed(

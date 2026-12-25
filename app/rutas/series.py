@@ -467,7 +467,9 @@ async def declared_series_response(
     ventana servida y no cuentan como observados.
     """
     ahora = ahora or datetime.now(UTC)
-    barrido = await orderflow_lectura._barrido_liquidaciones(conn) if rala else None
+    barrido = (
+        orderflow_lectura.barrido_del_simbolo(await orderflow_lectura._barrido_liquidaciones(conn), symbol) if rala else None
+    )
     certificados = [tramo] if (tramo := tramo_certificado(barrido)) else []
     if rows and muestras:
         primer_punto = min(min(puntos) for puntos in muestras)

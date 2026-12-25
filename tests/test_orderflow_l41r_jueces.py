@@ -12,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from base_barrido import detalle
 from test_orderflow_l41 import (  # noqa: F401
     CINCO,
     HORA,
@@ -65,8 +66,7 @@ async def _certifica(conn) -> None:  # noqa: F811
     await conn.execute("DELETE FROM liquidations WHERE ts IN ($1, $2)", LUNES, LUNES + CINCO)
     await conn.execute(
         "INSERT INTO pipeline_heartbeat(service,updated_at,status,detail) VALUES ('ingest:liquidations_history',$1,'ok',$2)",
-        LUNES + 2 * HORA, json.dumps({"source_start_ts": int((LUNES - HORA).timestamp()),
-                                      "source_cutoff_ts": int((LUNES + HORA).timestamp())}))
+        LUNES + 2 * HORA, detalle(LUNES - HORA, LUNES + HORA)[1])
 
 
 async def test_los_jueces_dan_por_bueno_un_hasta_fuera_del_borde(conn, juzga, monkeypatch) -> None:  # noqa: F811
