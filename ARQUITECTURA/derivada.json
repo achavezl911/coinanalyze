@@ -1938,13 +1938,13 @@
     },
     "app.interpretation._barrier_candidates": {
       "fichero": "app/interpretation.py",
-      "linea": 1128,
-      "sitio": "`app/interpretation.py:1128`"
+      "linea": 1133,
+      "sitio": "`app/interpretation.py:1133`"
     },
     "app.interpretation._barrier_zones": {
       "fichero": "app/interpretation.py",
-      "linea": 1223,
-      "sitio": "`app/interpretation.py:1223`"
+      "linea": 1228,
+      "sitio": "`app/interpretation.py:1228`"
     },
     "app.interpretation._consecutive_run": {
       "fichero": "app/interpretation.py",
@@ -1968,8 +1968,8 @@
     },
     "app.interpretation._cvd_missing": {
       "fichero": "app/interpretation.py",
-      "linea": 976,
-      "sitio": "`app/interpretation.py:976`"
+      "linea": 981,
+      "sitio": "`app/interpretation.py:981`"
     },
     "app.interpretation._cvd_observation": {
       "fichero": "app/interpretation.py",
@@ -1988,13 +1988,13 @@
     },
     "app.interpretation._cvd_side": {
       "fichero": "app/interpretation.py",
-      "linea": 921,
-      "sitio": "`app/interpretation.py:921`"
+      "linea": 926,
+      "sitio": "`app/interpretation.py:926`"
     },
     "app.interpretation._cvd_vuelve": {
       "fichero": "app/interpretation.py",
-      "linea": 983,
-      "sitio": "`app/interpretation.py:983`"
+      "linea": 988,
+      "sitio": "`app/interpretation.py:988`"
     },
     "app.interpretation._cvd_window_ok": {
       "fichero": "app/interpretation.py",
@@ -2048,18 +2048,18 @@
     },
     "app.interpretation._since": {
       "fichero": "app/interpretation.py",
-      "linea": 996,
-      "sitio": "`app/interpretation.py:996`"
+      "linea": 1001,
+      "sitio": "`app/interpretation.py:1001`"
     },
     "app.interpretation.cvd_lo_que_falta": {
       "fichero": "app/interpretation.py",
-      "linea": 929,
-      "sitio": "`app/interpretation.py:929`"
+      "linea": 934,
+      "sitio": "`app/interpretation.py:934`"
     },
     "app.interpretation.cvd_swing_read": {
       "fichero": "app/interpretation.py",
-      "linea": 1004,
-      "sitio": "`app/interpretation.py:1004`"
+      "linea": 1009,
+      "sitio": "`app/interpretation.py:1009`"
     },
     "app.interpretation.daily_flow_read": {
       "fichero": "app/interpretation.py",
@@ -2093,8 +2093,8 @@
     },
     "app.interpretation.price_barrier_read": {
       "fichero": "app/interpretation.py",
-      "linea": 1321,
-      "sitio": "`app/interpretation.py:1321`"
+      "linea": 1326,
+      "sitio": "`app/interpretation.py:1326`"
     },
     "app.interpretation.racha_diaria": {
       "fichero": "app/interpretation.py",
@@ -44274,7 +44274,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:1128",
+        "sitio": "app/interpretation.py:1133",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44300,7 +44300,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:1223",
+        "sitio": "app/interpretation.py:1228",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44428,7 +44428,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:976",
+        "sitio": "app/interpretation.py:981",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44513,7 +44513,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:921",
+        "sitio": "app/interpretation.py:926",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44534,7 +44534,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:983",
+        "sitio": "app/interpretation.py:988",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44829,7 +44829,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:996",
+        "sitio": "app/interpretation.py:1001",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44852,7 +44852,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:929",
+        "sitio": "app/interpretation.py:934",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44873,7 +44873,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:1004",
+        "sitio": "app/interpretation.py:1009",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -45229,7 +45229,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:1321",
+        "sitio": "app/interpretation.py:1326",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -70084,37 +70084,37 @@
       "camino": "/api/dashboard/state",
       "campos": {
         "barriers": "literal en app/rutas/contexto.py:788",
-        "barriers.active_zone": "literal en app/interpretation.py:1446",
-        "barriers.available": "literal en app/interpretation.py:1443",
-        "barriers.current_price": "literal en app/interpretation.py:1444",
-        "barriers.decision": "literal en app/interpretation.py:1445",
+        "barriers.active_zone": "literal en app/interpretation.py:1451",
+        "barriers.available": "literal en app/interpretation.py:1448",
+        "barriers.current_price": "literal en app/interpretation.py:1449",
+        "barriers.decision": "literal en app/interpretation.py:1450",
         "barriers.intraday_source_interval": "literal en app/scalp_logic.py:1414",
-        "barriers.live_pressure": "literal en app/interpretation.py:1449",
-        "barriers.long_case": "literal en app/interpretation.py:1470",
-        "barriers.method": "literal en app/interpretation.py:1484",
-        "barriers.nearest_resistance": "literal en app/interpretation.py:1448",
-        "barriers.nearest_support": "literal en app/interpretation.py:1447",
-        "barriers.reason": "literal en app/interpretation.py:1330",
-        "barriers.short_case": "literal en app/interpretation.py:1477",
+        "barriers.live_pressure": "literal en app/interpretation.py:1454",
+        "barriers.long_case": "literal en app/interpretation.py:1475",
+        "barriers.method": "literal en app/interpretation.py:1489",
+        "barriers.nearest_resistance": "literal en app/interpretation.py:1453",
+        "barriers.nearest_support": "literal en app/interpretation.py:1452",
+        "barriers.reason": "literal en app/interpretation.py:1335",
+        "barriers.short_case": "literal en app/interpretation.py:1482",
         "barriers.symbol": "literal en app/scalp_logic.py:1413",
-        "barriers.warning": "literal en app/interpretation.py:1506",
-        "barriers.warnings": "literal en app/interpretation.py:1497",
+        "barriers.warning": "literal en app/interpretation.py:1514",
+        "barriers.warnings": "literal en app/interpretation.py:1502",
         "cvd_swing": "literal en app/rutas/contexto.py:787",
-        "cvd_swing.as_of": "literal en app/interpretation.py:1086",
-        "cvd_swing.available": "literal en app/interpretation.py:1085",
-        "cvd_swing.backtest": "literal en app/interpretation.py:1104",
-        "cvd_swing.evidence": "literal en app/interpretation.py:1093",
-        "cvd_swing.horizon": "literal en app/interpretation.py:1090",
-        "cvd_swing.invalidation": "literal en app/interpretation.py:1092",
-        "cvd_swing.method": "literal en app/interpretation.py:1116",
-        "cvd_swing.reason": "literal en app/interpretation.py:1024",
-        "cvd_swing.reference_levels": "literal en app/interpretation.py:1103",
-        "cvd_swing.score": "literal en app/interpretation.py:1088",
-        "cvd_swing.sessions": "literal en app/interpretation.py:1026",
-        "cvd_swing.signal": "literal en app/interpretation.py:1087",
-        "cvd_swing.strength": "literal en app/interpretation.py:1089",
-        "cvd_swing.thesis": "literal en app/interpretation.py:1091",
-        "cvd_swing.warning": "literal en app/interpretation.py:1123",
+        "cvd_swing.as_of": "literal en app/interpretation.py:1091",
+        "cvd_swing.available": "literal en app/interpretation.py:1090",
+        "cvd_swing.backtest": "literal en app/interpretation.py:1109",
+        "cvd_swing.evidence": "literal en app/interpretation.py:1098",
+        "cvd_swing.horizon": "literal en app/interpretation.py:1095",
+        "cvd_swing.invalidation": "literal en app/interpretation.py:1097",
+        "cvd_swing.method": "literal en app/interpretation.py:1121",
+        "cvd_swing.reason": "literal en app/interpretation.py:1029",
+        "cvd_swing.reference_levels": "literal en app/interpretation.py:1108",
+        "cvd_swing.score": "literal en app/interpretation.py:1093",
+        "cvd_swing.sessions": "literal en app/interpretation.py:1031",
+        "cvd_swing.signal": "literal en app/interpretation.py:1092",
+        "cvd_swing.strength": "literal en app/interpretation.py:1094",
+        "cvd_swing.thesis": "literal en app/interpretation.py:1096",
+        "cvd_swing.warning": "literal en app/interpretation.py:1128",
         "market_memory": "literal en app/rutas/contexto.py:789",
         "market_memory.analog_summary": "literal en app/interpretation.py:675",
         "market_memory.analogs": "literal en app/interpretation.py:674",
@@ -79816,21 +79816,21 @@
     {
       "camino": "/api/price-barriers",
       "campos": {
-        "active_zone": "literal en app/interpretation.py:1446",
-        "available": "literal en app/interpretation.py:1443",
-        "current_price": "literal en app/interpretation.py:1444",
-        "decision": "literal en app/interpretation.py:1445",
+        "active_zone": "literal en app/interpretation.py:1451",
+        "available": "literal en app/interpretation.py:1448",
+        "current_price": "literal en app/interpretation.py:1449",
+        "decision": "literal en app/interpretation.py:1450",
         "intraday_source_interval": "literal en app/scalp_logic.py:1414",
-        "live_pressure": "literal en app/interpretation.py:1449",
-        "long_case": "literal en app/interpretation.py:1470",
-        "method": "literal en app/interpretation.py:1484",
-        "nearest_resistance": "literal en app/interpretation.py:1448",
-        "nearest_support": "literal en app/interpretation.py:1447",
-        "reason": "literal en app/interpretation.py:1330",
-        "short_case": "literal en app/interpretation.py:1477",
+        "live_pressure": "literal en app/interpretation.py:1454",
+        "long_case": "literal en app/interpretation.py:1475",
+        "method": "literal en app/interpretation.py:1489",
+        "nearest_resistance": "literal en app/interpretation.py:1453",
+        "nearest_support": "literal en app/interpretation.py:1452",
+        "reason": "literal en app/interpretation.py:1335",
+        "short_case": "literal en app/interpretation.py:1482",
         "symbol": "literal en app/scalp_logic.py:1413",
-        "warning": "literal en app/interpretation.py:1506",
-        "warnings": "literal en app/interpretation.py:1497"
+        "warning": "literal en app/interpretation.py:1514",
+        "warnings": "literal en app/interpretation.py:1502"
       },
       "campos_pendientes": [],
       "cierre": [
