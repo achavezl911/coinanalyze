@@ -131,11 +131,12 @@ from app.data_gaps import (  # noqa: E402
     partition_runs,
 )
 from app.datos import data_gap, long_short_ratio, ohlcv  # noqa: E402
+from app.vela_contraste import abre, cierra, suma  # noqa: E402 · la cuenta de los ocho campos, una sola (VEL-3)
 from scripts import orderflow_repone as R  # noqa: E402
 from scripts import sesiones_repone as SES  # noqa: E402
 from scripts import spot_repone as S  # noqa: E402
 
-FUENTE = "tools.archivo.repone_velas"          # app/datos/ohlcv.py la lleva escrita
+FUENTE = "tools.archivo.repone_velas"          # app/datos/ohlcv.py la lleva escrita; app/vela_contraste.py la pone en la que corrige sola
 CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-velas")
 VISION = "https://data.binance.vision/data/futures/um/"
 UN_DIA = timedelta(days=1)
@@ -231,24 +232,15 @@ def lee_ordenes(z: zipfile.ZipFile, dentro: str, ini: int, fin: int) -> Ordenes:
                 if m:                                        # el minuto que se deja, ya sumado: guardar cada orden de un mes son 3,6 GB
                     m[4], m[5] = [math.fsum(m[4])], [math.fsum(m[5])]
                 minuto = despues // 60_000
-                m = hechos.setdefault(minuto * 60, [precio, precio, precio, precio, [], [], 0, 0])
-            if precio > m[1]:
-                m[1] = precio
-            elif precio < m[2]:
-                m[2] = precio
-            m[3] = precio
-            m[4].append(cantidad)
-            m[6] += 1
-            if venta == "false":
-                m[5].append(cantidad)
-                m[7] += 1
+                m = hechos.setdefault(minuto * 60, abre(precio))
+            suma(m, precio, cantidad, venta == "false")
     if primera is None:
         raise ValueError("no trae ninguna orden")
     if primera[1] - desde > BORDE_MS:
         faltas.append((desde, primera[1]))
     if hasta - ms > BORDE_MS:
         faltas.append((ms, hasta - 1))
-    return Ordenes({t: _cierra(v) for t, v in hechos.items()}, primera, (antes, ms, suelta), faltas)
+    return Ordenes({t: cierra(v) for t, v in hechos.items()}, primera, (antes, ms, suelta), faltas)
 
 
 def lee_trades(z: zipfile.ZipFile, dentro: str, ini: int, fin: int) -> Ordenes:
@@ -292,7 +284,7 @@ def lee_trades(z: zipfile.ZipFile, dentro: str, ini: int, fin: int) -> Ordenes:
                     if m:
                         m[4], m[5] = [math.fsum(m[4])], [math.fsum(m[5])]
                     minuto = es
-                    m = hechos.setdefault(es, [precio, precio, precio, precio, [], [], 0, 0])
+                    m = hechos.setdefault(es, abre(precio))
                 de, lado, empieza = precio, venta, ahora
                 m[1], m[2], m[3] = max(m[1], precio), min(m[2], precio), precio
                 m[6] += 1
@@ -304,13 +296,8 @@ def lee_trades(z: zipfile.ZipFile, dentro: str, ini: int, fin: int) -> Ordenes:
             antes, ms = numero, ahora
     if primera is None:
         raise ValueError("no trae ninguna operacion")
-    return Ordenes({t: _cierra(v) for t, v in hechos.items()}, primera, (antes, ms, antes), [], {
+    return Ordenes({t: cierra(v) for t, v in hechos.items()}, primera, (antes, ms, antes), [], {
         t: (round(math.fsum(x[0]), 8), x[1], round(math.fsum(x[2]), 8), x[3]) for t, x in sorted(sueltas.items())}, sin_numero)
-
-
-def _cierra(m: list[Any]) -> Fila:
-    # ocho decimales: mas de los que publica la bolsa; la suma exacta de sus cantidades
-    return (*m[:4], round(math.fsum(m[4]), 8), round(math.fsum(m[5]), 8), m[6], m[7])
 
 
 def lee_razones(z: zipfile.ZipFile, dentro: str, par: str, ini: int, fin: int) -> dict[int, Fila | None]:
