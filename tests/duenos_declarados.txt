@@ -125,3 +125,5 @@ funcion app.libro.devuelve_cobertura escribe libro_cobertura  # CAB-2 (N6): al d
 # CAB-1: los perfiles piden la matriz con el corte de las ventanas cortas (app/ventana_corta.py), que mira el ultimo cubo de 5 s de cada mercado
 ruta /api/profile lee futures_trades_realtime
 ruta /api/profile lee spot_trades_realtime
+ruta /api/dashboard/state ya no lee signal_execution_snapshot  # CERT1-N1: la tasa base la cuenta vigila_tasa_base cada hora
+ruta /api/dashboard/state ya no lee signal_outcome  # CERT1-N1: lo mismo
