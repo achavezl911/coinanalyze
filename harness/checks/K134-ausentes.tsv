@@ -20,7 +20,6 @@ app/bot/calidad.py	resumen	falsas.get(d, 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('BARRIDO', 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('CASCADA', 0)	1	0 es verdad	cuenta
 app/bot/estructura.py	rafagas	0.0 if minimo and lb[k] is None else float(lb[k])	1	0 es verdad	en un minimo, el lado del que no se oyo nada no suma
-app/bot/historial.py	_en	_t(f, *claves) or 0	1	por revisar	fila sin hora no se cuenta y no se dice
 app/bot/llm.py	coste	usage.get(k) or 0	1	por revisar	uso ausente = coste 0
 app/bot/llm.py	llama	u.get('cache_creation_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
 app/bot/llm.py	llama	u.get('cache_read_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
