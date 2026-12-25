@@ -100,3 +100,12 @@ test('la rejilla no vuelve a permitir columnas mas estrechas que su contenido (D
   assert.ok(m, 'no se encontro la plantilla de columnas del heatmap');
   assert.equal(m[1].trim(), 'min-content');
 });
+
+test('REV-2 · si la tasa pintada es 0,00000 % no paga nadie, y si no, lo que diga la ruta', () => {
+  const quien = (por_8h, quien_paga) => app.quienPaga({ por_8h, quien_paga });
+  assert.equal(quien(0.000004, 'pagan los largos'), 'no paga nadie');
+  assert.equal(quien(-0.000004, 'pagan los cortos'), 'no paga nadie');
+  assert.equal(quien(0.000006, 'pagan los largos'), 'pagan los largos');
+  assert.equal(quien(-0.000006, 'pagan los cortos'), 'pagan los cortos');
+  assert.equal(quien(null, 'NO MEDIDO'), 'NO MEDIDO');
+});
