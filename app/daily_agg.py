@@ -144,12 +144,26 @@ def _flujo_de_futuros(podado: str | None = None) -> str:
 """, "$2", minuto_entero.FUTUROS, "$3", "$4", podado)
 
 
+def _institucional(activo: str, ini: str, fin: str) -> str:
+    """El institucional del contado de una sesion y sobre cuantos minutos se sumo. `podado`: la retencion ya paso por su principio."""
+    return f"""inst AS (
+  SELECT
+    SUM(inst_buy_usd - inst_sell_usd) AS inst_delta,
+    COUNT(*)::int AS minutes,
+    {segundos_cubiertos_sql()}::int AS seconds,
+    NOT EXISTS (SELECT 1 FROM spot_trades_agg WHERE symbol={activo} AND exchange='combined' AND venue_count=2 AND interval='1min'
+                   AND ts < {ini}) AS podado
+  FROM spot_trades_agg
+  WHERE symbol={activo} AND exchange='combined' AND venue_count=2 AND interval='1min'
+    AND ts >= {ini} AND ts < {fin}
+)"""
+
+
 def _consulta_sesion() -> str:
     # En una funcion y no en una constante f-string: el generador de ARQUITECTURA/ solo ve
     # las lecturas de una f-string si esta dentro de una funcion.
     # CAP-6: los dos flujos de dos mercados se suman minuto a minuto con las dos capturas (minuto_entero.suma_de_sesion). El
     # institucional del contado sale solo de nuestras filas: orderflow no reparte por tamano con ese umbral.
-    cubiertos = segundos_cubiertos_sql()
     contado = minuto_entero.suma_de_sesion("spot", """
   SELECT ts, exchange, buy_vol_usd AS compra, sell_vol_usd AS venta, LEAST(COALESCE(covered_seconds, 0), 60) AS seg
   FROM spot_trades_agg
@@ -181,15 +195,7 @@ spot AS (
   SELECT SUM(compra - venta ORDER BY ts) AS cvd_spot, COUNT(*)::int AS minutes, COALESCE(SUM(seg), 0)::int AS seconds
   FROM spot_minutos
 ),
-inst AS (
-  SELECT
-    SUM(inst_buy_usd - inst_sell_usd) AS inst_delta,
-    COUNT(*)::int AS minutes,
-    {cubiertos}::int AS seconds
-  FROM spot_trades_agg
-  WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min'
-    AND ts >= $3 AND ts < $4
-),
+{_institucional("$2", "$3", "$4")},
 oi AS (
   SELECT
     (array_agg(oi_open ORDER BY ts ASC))[1] AS oi_open,
@@ -215,7 +221,7 @@ SELECT fut.cvd_fut, fut.price_open, fut.price_close, fut.samples,
        fut.price_high, fut.price_low, fut.volume_usd, fut.tx_count,
        fut2v.cvd_fut_2v, fut2v.minutes AS fut_2v_minutes, fut2v.seconds AS fut_2v_seconds, fut2v.de_orderflow AS fut_2v_de_orderflow,
        spot.cvd_spot, spot.minutes AS spot_2v_minutes, spot.seconds AS spot_2v_seconds,
-       inst.inst_delta, inst.minutes AS inst_minutes, inst.seconds AS inst_seconds,
+       inst.inst_delta, inst.minutes AS inst_minutes, inst.seconds AS inst_seconds, inst.podado AS inst_podado,
        oi.oi_open, oi.oi_close, oi.oi_high, oi.oi_low, oi.samples AS oi_5m_samples,
        liq.long_liq, liq.short_liq,
        fr.fr_avg, fr.samples AS funding_5m_samples
@@ -253,6 +259,25 @@ async def flujo_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_va
     return {"cvd": f["cvd"] if _coverage_complete(f["segundos"], esperados * 60) else None, "minutos": f["minutos"],
             "segundos": f["segundos"], "de_orderflow": f["de_orderflow"],
             "sin": [t for i in range(esperados) if (t := start + i * timedelta(minutes=1)) not in enteros]}
+
+
+def _consulta_institucional() -> str:
+    return f"""
+WITH {_institucional("$1", "$2", "$3")}
+SELECT inst_delta, minutes, seconds, podado FROM inst
+"""
+
+
+INSTITUCIONAL_SQL = _consulta_institucional()
+
+
+async def institucional_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date) -> dict[str, Any]:
+    """El institucional de una sesion como lo suma compute_session, sin escribir nada: `inst` (None si la cobertura no llega), `minutos`
+    y `podado`, si la retencion ya paso por su principio."""
+    start, end = session_bounds(session_date_value)
+    f = await conn.fetchrow(INSTITUCIONAL_SQL, WS_SYMBOL_MAP[symbol], start, end)
+    completa = _coverage_complete(f["seconds"], _expected_session_samples(start, end, 60) * 60)
+    return {"inst": f["inst_delta"] if completa else None, "minutos": f["minutes"], "podado": f["podado"]}
 
 
 async def futuros_podados(conn: asyncpg.Connection, symbol: str, inicio: datetime) -> bool:
@@ -378,10 +403,10 @@ async def compute_session(
           session_coverage_version,session_expected_minutes,futures_ohlcv_minutes,
           spot_2v_minutes,session_expected_5m_samples,oi_5m_samples,funding_5m_samples,
           liquidation_coverage_version,liquidation_observed_at,
-          liquidation_source_start_at,liquidation_source_cutoff_at,created_at,updated_at
+          liquidation_source_start_at,liquidation_source_cutoff_at,inst_2v_minutes,created_at,updated_at
         ) VALUES(
           $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-          $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,clock_timestamp(),clock_timestamp()
+          $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,clock_timestamp(),clock_timestamp()
         )
         ON CONFLICT(symbol,session_date) DO UPDATE SET
           -- Si la fila previa es legacy/unverified, EXCLUDED (incluso NULL) manda. Solo una
@@ -404,9 +429,13 @@ async def compute_session(
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.cvd_fut_usd,daily_session_agg.cvd_fut_usd)
             ELSE EXCLUDED.cvd_fut_usd END,
-          -- CAP-6: los minutos del institucional son los de nuestras filas ($32), que pueden ser menos que los del CVD.
+          -- CAP-6: los minutos del institucional son los de nuestras filas, que pueden ser menos que los del CVD. REV4-N1: por eso
+          -- lleva su cuenta, y se compara con ella. NULL es una fila de antes de guardarla: si la retencion no paso aun por el
+          -- principio de la sesion ($33), lo de ahora no puede tener menos minutos que entonces y manda; si paso, no se sabe
+          -- cuantos eran, y la cifra guardada solo la cambia quien llegue a los del CVD, que nunca son menos.
           inst_delta_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-              AND $32::int<daily_session_agg.spot_2v_minutes
+              AND EXCLUDED.inst_2v_minutes<COALESCE(daily_session_agg.inst_2v_minutes,
+                CASE WHEN $33::boolean THEN daily_session_agg.spot_2v_minutes END)
             THEN COALESCE(daily_session_agg.inst_delta_usd,EXCLUDED.inst_delta_usd)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.inst_delta_usd,daily_session_agg.inst_delta_usd)
@@ -481,7 +510,8 @@ async def compute_session(
             ELSE EXCLUDED.oi_low END,
           tx_count=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
-            THEN COALESCE(daily_session_agg.tx_count,EXCLUDED.tx_count)
+            -- REV4-N1: sin COALESCE. repone-sesiones la deja en NULL con los minutos del fichero publico: una suma de menos no es la suya.
+            THEN daily_session_agg.tx_count
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.tx_count,daily_session_agg.tx_count)
             ELSE EXCLUDED.tx_count END,
@@ -508,6 +538,15 @@ async def compute_session(
             WHEN daily_session_agg.session_coverage_version IN (1,2) AND EXCLUDED.cvd_spot_usd IS NULL
             THEN GREATEST(COALESCE(daily_session_agg.spot_2v_minutes,0),EXCLUDED.spot_2v_minutes)
             ELSE EXCLUDED.spot_2v_minutes END,
+          inst_2v_minutes=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND daily_session_agg.inst_delta_usd IS NOT NULL
+              AND (EXCLUDED.inst_delta_usd IS NULL
+                OR EXCLUDED.inst_2v_minutes<COALESCE(daily_session_agg.inst_2v_minutes,
+                  CASE WHEN $33::boolean THEN daily_session_agg.spot_2v_minutes END))
+            THEN daily_session_agg.inst_2v_minutes
+            WHEN daily_session_agg.session_coverage_version IN (1,2) AND EXCLUDED.inst_delta_usd IS NULL
+            THEN GREATEST(daily_session_agg.inst_2v_minutes,EXCLUDED.inst_2v_minutes)
+            ELSE EXCLUDED.inst_2v_minutes END,
           session_expected_5m_samples=EXCLUDED.session_expected_5m_samples,
           oi_5m_samples=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN GREATEST(COALESCE(daily_session_agg.oi_5m_samples,0),EXCLUDED.oi_5m_samples)
@@ -539,23 +578,23 @@ async def compute_session(
         liquidation_observation.observed_at if liquidation_observation else None,
         liquidation_observation.source_start_at if liquidation_observation else None,
         liquidation_observation.source_cutoff_at if liquidation_observation else None,
-        int(row["inst_minutes"] or 0),
+        int(row["inst_minutes"] or 0), row["inst_podado"],
     )
     return True
 
 
-# Las tres cifras de una sesion que salen de spot_trades_agg. cvd_diff_usd y cvd_diff_2v_usd son GENERATED: van solas.
-SPOT_DE_SESION = ("cvd_spot_usd", "inst_delta_usd", "spot_2v_minutes")
+# Las cifras de una sesion que salen de spot_trades_agg, cada una con su cuenta. cvd_diff_usd y cvd_diff_2v_usd son GENERATED: van solas.
+SPOT_DE_SESION = ("cvd_spot_usd", "inst_delta_usd", "spot_2v_minutes", "inst_2v_minutes")
 
 
 async def pon_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date, cvd: float | None,
-                             inst: float | None, minutos: int | None, en: datetime) -> str:
+                             inst: float | None, minutos: int | None, inst_minutos: int | None, en: datetime) -> str:
     return await conn.execute(
         """
-        UPDATE daily_session_agg SET cvd_spot_usd=$3, inst_delta_usd=$4, spot_2v_minutes=$5, updated_at=$6
+        UPDATE daily_session_agg SET cvd_spot_usd=$3, inst_delta_usd=$4, spot_2v_minutes=$5, inst_2v_minutes=$6, updated_at=$7
         WHERE symbol=$1 AND session_date=$2
         """,
-        symbol, session_date_value, cvd, inst, minutos, en,
+        symbol, session_date_value, cvd, inst, minutos, inst_minutos, en,
     )
 
 
@@ -563,10 +602,10 @@ async def rehace_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_d
     """Las cifras de contado de una sesion YA guardada, con los minutos que hay ahora (scripts/spot_repone.py).
 
     Las calcula compute_session, con sus reglas de cobertura y de no perder una cifra completa, en un punto de retorno que
-    se deshace: de la fila solo cambian las tres de contado, y las demas (velas, OI, funding, liquidaciones) se quedan como
+    se deshace: de la fila solo cambian las de contado (SPOT_DE_SESION), y las demas (velas, OI, funding, liquidaciones) se quedan como
     estaban aunque su fuente haya cambiado. False, sin tocar nada, si la sesion no tiene fila o la fila es anterior a la
     cuenta de cobertura."""
-    leida = "SELECT cvd_spot_usd,inst_delta_usd,spot_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2"
+    leida = "SELECT cvd_spot_usd,inst_delta_usd,spot_2v_minutes,inst_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2"
     if not await conn.fetchval(
         "SELECT session_coverage_version IN (1,2) FROM daily_session_agg WHERE symbol=$1 AND session_date=$2",
         symbol, session_date_value,
@@ -603,7 +642,7 @@ async def pon_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: 
           session_expected_5m_samples=n.session_expected_5m_samples, oi_5m_samples=n.oi_5m_samples,
           funding_5m_samples=n.funding_5m_samples, liquidation_coverage_version=n.liquidation_coverage_version,
           liquidation_observed_at=n.liquidation_observed_at, liquidation_source_start_at=n.liquidation_source_start_at,
-          liquidation_source_cutoff_at=n.liquidation_source_cutoff_at, updated_at=n.updated_at
+          liquidation_source_cutoff_at=n.liquidation_source_cutoff_at, inst_2v_minutes=n.inst_2v_minutes, updated_at=n.updated_at
         FROM jsonb_populate_record(NULL::daily_session_agg, $3::jsonb) AS n
         WHERE d.symbol=$1 AND d.session_date=$2
         """,

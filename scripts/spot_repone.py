@@ -40,7 +40,7 @@ LA MARCA. Cada tramo repuesto deja una fila en data_gap (feed spot_trades, del m
 fichero y su sha256 en recovery_metadata.repone. Un hueco que ya estuviera declarado se cierra cuando todos sus minutos estan.
 La de un tramo que pasa de NULL a 60 lleva solo_segundos: esos minutos son del vivo y siguen sirviendo de contraste.
 
-LAS CIFRAS GUARDADAS que salen de esos minutos: cvd_spot_usd, inst_delta_usd y spot_2v_minutes de daily_session_agg (y con ellas las
+LAS CIFRAS GUARDADAS que salen de esos minutos: cvd_spot_usd, inst_delta_usd y sus dos cuentas en daily_session_agg (y con ellas las
 generadas cvd_diff_usd y cvd_diff_2v_usd). Las rehace compute_session, en la misma transaccion. Las fotos de lo que se publico en su
 momento (metrics_snapshot, daily_verdict_snapshot, signal_observation...) no se tocan.
 
@@ -119,7 +119,7 @@ SELECT id, symbol, exchange, start_ts, end_ts, recovery_metadata, row_to_json(g)
  WHERE feed='spot_trades' AND market='spot' AND symbol=$1 AND exchange=$2 AND start_ts < $4 AND end_ts > $3 AND {BLOQUEA_SQL}
  ORDER BY id FOR UPDATE NOWAIT"""  # noqa: S608 -- BLOQUEA_SQL es una constante del modulo
 SESIONES_SQL = """
-SELECT symbol, session_date, cvd_spot_usd, inst_delta_usd, spot_2v_minutes, updated_at FROM daily_session_agg
+SELECT symbol, session_date, cvd_spot_usd, inst_delta_usd, spot_2v_minutes, inst_2v_minutes, updated_at FROM daily_session_agg
  WHERE symbol = ANY($1::text[]) AND session_date = ANY($2::date[]) ORDER BY symbol, session_date"""
 SIMBOLO = {activo: symbol for symbol, activo in WS_SYMBOL_MAP.items()}
 
@@ -515,7 +515,7 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion: int) -> tu
             raise R.NoDeshace(f"{dia}: hay minutos que ya no son los que dejo este lote; no se deshace ninguno")
         for clave, (_, d) in zip(claves, copia["sesiones"], strict=True):
             s = sesiones.get(clave)
-            if s is not None and any(s[c] != d[c] for c in cifras):
+            if s is not None and any(s[c] != d.get(c) for c in cifras):  # un lote de antes de inst_2v_minutes no la trae: no se sabia
                 raise R.NoDeshace(f"{dia}: la sesion {clave[1]} ya no es la que dejo este lote; si hay un lote de un dia posterior, "
                                   "se deshace antes. No se deshace nada")
         if escribe:
@@ -527,7 +527,7 @@ async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion: int) -> tu
             for clave, (a, d) in zip(claves, copia["sesiones"], strict=True):
                 if clave in sesiones:                                    # si el ciclo diario la repaso despues, la hora es la suya
                     en = a if sesiones[clave]["updated_at"] == d["updated_at"] else sesiones[clave]
-                    await daily_agg.pon_spot_de_sesion(conn, *clave, *(a[c] for c in cifras), datetime.fromisoformat(en["updated_at"]))
+                    await daily_agg.pon_spot_de_sesion(conn, *clave, *(a.get(c) for c in cifras), datetime.fromisoformat(en["updated_at"]))
             ahora = await _filas_del_dia(conn, dia)
             if any(ahora.get(k) != a for k, a, _ in minutos):
                 raise R.NoDeshace(f"{dia}: lo devuelto no es lo de la copia; no se deshace nada")
