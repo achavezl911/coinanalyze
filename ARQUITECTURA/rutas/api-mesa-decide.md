@@ -167,10 +167,10 @@ Llamadas directas del handler:
 - `app.flujo_ventana.juzga` — `app/flujo_ventana.py:345`
 - `app.flujo_ventana.suma` — `app/flujo_ventana.py:420`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1096`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1191`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1101`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1196`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1289`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1294`
 - `app.metrics.current_nyse_start` — `app/metrics.py:64`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`

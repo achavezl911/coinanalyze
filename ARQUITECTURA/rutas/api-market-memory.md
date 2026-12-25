@@ -19,19 +19,19 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:430` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `analog_summary` | literal en app/interpretation.py:643 |
-| `analogs` | literal en app/interpretation.py:642 |
-| `available` | literal en app/interpretation.py:626 |
-| `coverage` | literal en app/interpretation.py:627 |
-| `current` | literal en app/interpretation.py:635 |
-| `historical_tilt` | literal en app/interpretation.py:634 |
-| `method` | literal en app/interpretation.py:650 |
-| `phase` | literal en app/interpretation.py:633 |
-| `reason` | literal en app/interpretation.py:547 |
-| `sessions` | literal en app/interpretation.py:546 |
-| `source` | literal en app/interpretation.py:651 |
+| `analog_summary` | literal en app/interpretation.py:648 |
+| `analogs` | literal en app/interpretation.py:647 |
+| `available` | literal en app/interpretation.py:631 |
+| `coverage` | literal en app/interpretation.py:632 |
+| `current` | literal en app/interpretation.py:640 |
+| `historical_tilt` | literal en app/interpretation.py:639 |
+| `method` | literal en app/interpretation.py:655 |
+| `phase` | literal en app/interpretation.py:638 |
+| `reason` | literal en app/interpretation.py:552 |
+| `sessions` | literal en app/interpretation.py:551 |
+| `source` | literal en app/interpretation.py:656 |
 | `symbol` | literal en app/scalp_logic.py:1811 |
-| `warning` | literal en app/interpretation.py:652 |
+| `warning` | literal en app/interpretation.py:657 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -62,12 +62,12 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
-- `app.interpretation._memory_absent` — `app/interpretation.py:508`
-- `app.interpretation._memory_days` — `app/interpretation.py:462`
-- `app.interpretation._memory_features` — `app/interpretation.py:471`
-- `app.interpretation._memory_reason` — `app/interpretation.py:524`
-- `app.interpretation._session_days` — `app/interpretation.py:657`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:535`
+- `app.interpretation._memory_absent` — `app/interpretation.py:513`
+- `app.interpretation._memory_days` — `app/interpretation.py:465`
+- `app.interpretation._memory_features` — `app/interpretation.py:476`
+- `app.interpretation._memory_reason` — `app/interpretation.py:529`
+- `app.interpretation._session_days` — `app/interpretation.py:662`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:540`
 - `app.interpretation.number` — `app/interpretation.py:14`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
