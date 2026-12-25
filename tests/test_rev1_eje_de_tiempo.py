@@ -595,20 +595,27 @@ async def test_el_precio_de_15_minutos_de_las_barreras_no_sale_de_una_vela():
         await vela(c, fin - MIN, base)
         movio = (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"]
         assert movio is None
-        await vela(c, fin - 16 * MIN, base / 1.01)
+        for m in (16, 15):  # el de 15 y el de 0, por si el minuto cambia entre las dos preguntas
+            await vela(c, fin - m * MIN, base / 1.01)
+        await vela(c, fin, base)
         assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(1.0)
 
 
-@pytest.mark.parametrize(("hace", "movio"), [(6, None), (2, 1.0)], ids=["parado_hace_6_min", "control_hace_2"])
-async def test_el_precio_de_15_minutos_de_las_barreras_acaba_ahora(hace, movio):
-    """De la auditoria: con el precio parado, el cambio de «los ultimos 15 minutos» acababa donde se paro."""
+@pytest.mark.parametrize("parado", [True, False], ids=["parado_un_minuto_antes", "control_hasta_el_final"])
+async def test_el_precio_de_15_minutos_de_las_barreras_acaba_donde_acaba_su_tramo(parado):
+    """De la auditoria: con el precio parado, el cambio de «los ultimos 15 minutos» acababa donde se paro. Desde TAB-1 el tramo son los 15
+    ultimos minutos ya escritos, y sin el cierre de su ultimo minuto no hay cambio aunque haya precio de ahora."""
     async with mercado("ohlcv", "spot_trades_agg", "futures_trades_agg", "orderbook_snapshot", "daily_session_agg") as c:
         ahora = await c.fetchval("SELECT date_trunc('minute',now())")
         for i in range(130):
             await vela(c, ahora.replace(hour=0, minute=0) - (i + 1) * DIA, 80000.0 + 100 * (i % 5), 100, "daily")
-        await vela(c, ahora - 13 * MIN, 80000.0)
-        await vela(c, ahora - hace * MIN, 80800.0)
-        assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == igual(movio)
+        await vela(c, ahora - MIN, 80800.0)
+        fin = datetime.fromisoformat((await sl.price_barriers(c, S))["live_pressure"]["window_end"])
+        for m in (16, 15):  # el de 15 y el de 0, por si el minuto cambia entre las dos preguntas
+            await vela(c, fin - m * MIN, 80000.0)
+        for m in (2,) if parado else (2, 1, 0):
+            await vela(c, fin - m * MIN, 80800.0)
+        assert (await sl.price_barriers(c, S))["live_pressure"]["price_move_15m_pct"] == (None if parado else igual(1.0))
 
 
 async def test_sin_la_vela_del_principio_se_pierde_el_momentum_y_no_la_estructura():
