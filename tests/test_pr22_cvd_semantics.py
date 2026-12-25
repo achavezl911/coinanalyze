@@ -545,7 +545,9 @@ class _MultiHorizonConnection:
 
     async def fetchrow(self, _query: str, *args: Any) -> dict[str, Any]:
         self._capture(args)
-        return {"long_liq": None, "short_liq": None}
+        # LEC-1: el precio y su hora, en una fila; la vela, la ultima cerrada al corte
+        vela = {"ts": args[-1] - timedelta(minutes=1), "close": 100.0} if "SELECT ts, close FROM ohlcv" in _query else {}
+        return {"long_liq": None, "short_liq": None} | vela
 
 
 def _patch_multi_horizon_helpers(

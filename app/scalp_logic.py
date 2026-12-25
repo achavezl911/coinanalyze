@@ -40,7 +40,14 @@ from app.direccion import (
     voto_funding,
 )
 from app.divergencias import MIN_SLOPE_SESSIONS, intraday_divergences, slope_pct
-from app.edad import funding_actual, funding_previsto, precio_actual, vela_actual
+from app.edad import (
+    funding_actual,
+    funding_previsto,
+    precio_actual,
+    sin_precio,
+    vela_actual,
+    vela_cerrada,
+)
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
 from app.flujo_ventana import evento_hasta as _evento_hasta
 from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
@@ -5652,13 +5659,7 @@ async def passive_flow(
     vp = await volume_profile(conn, symbol, cutoff)
     prof = (vp or {}).get("session") or {}
     poc, vah, val = prof.get("poc"), prof.get("vah"), prof.get("val")
-    px_now = as_float(
-        await conn.fetchval(
-            "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-            "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-            symbol, cutoff,
-        )
-    )
+    px_now, px_ts = await vela_cerrada(conn, symbol, cutoff)  # REV1-N4: pasados tres minutos no hay precio, ni lo que sale de el
     if px_now and poc is not None and vah is not None and val is not None:
         loc = "alto_valor" if px_now >= vah else ("bajo_valor" if px_now <= val else "en_valor")
         if px_now == vah == val:  # todo el dia a un precio: ese precio es el area entera
@@ -5732,6 +5733,7 @@ async def passive_flow(
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
         "price": px_now,
+        "price_reason": sin_precio(px_now, px_ts),
         "location": loc,
         "value_area": {"poc": poc, "vah": vah, "val": val},
         "horizons": out,
@@ -5787,13 +5789,9 @@ async def trend_matrix(
 ) -> dict[str, Any]:
     cutoff = await resolve_matrix_as_of(conn, as_of)
     ws = WS_SYMBOL_MAP[symbol]
-    px_now = as_float(await conn.fetchval(
-        "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-        symbol, cutoff,
-    ))
-    # Su hora dice si hay una vela en cada ventana: que falte la del principio quita el momentum y no los pivotes (REV-1)
-    ultima = await conn.fetchval("SELECT MAX(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2::timestamptz-interval '1 minute'", symbol, cutoff)
+    # Su hora dice si hay una vela en cada ventana: que falte la del principio quita el momentum y no los pivotes (REV-1). Pasados tres
+    # minutos no hay precio, y con el se van los momentum intradia (REV1-N4)
+    px_now, ultima = await vela_cerrada(conn, symbol, cutoff)
     drows = [
         dict(r)
         for r in await conn.fetch(
@@ -5903,6 +5901,7 @@ async def trend_matrix(
         "as_of": cutoff.isoformat(),
         "timeframes": tfs,
         "medium_term_alignment": align,
+        "price_reason": sin_precio(px_now, ultima),  # por que no hay momentum en 15m-8h, o null
         "note": "sesgo por marco = estructura(pivotes)+flujo+momentum. En 1d/3d el flujo es "
         "CVD spot; intradia vota por el SIGNO de ambas patas (spot y futuros) y marca "
         "conflicto cuando discrepan, en vez de votar por el diferencial spot-futuros, que "
