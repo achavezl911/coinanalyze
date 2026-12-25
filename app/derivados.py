@@ -373,9 +373,21 @@ class Colector:
         self.huecos: dict[tuple[str, str, float], tuple[float, str, str]] = {}
         self.motivos: dict[tuple[str, str, float], list[list[Any]]] = {}  # los de cada hueco de `huecos`
         self.frena: dict[str, float] = dict.fromkeys(VENUES, 0.0)
+        self.frenado_en: dict[str, float] = {}  # venue -> cuando se freno
         self.causa: dict[str, str] = {}  # venue -> lo que respondio cuando se freno
         self.escritas = 0
         self.descartadas = 0
+
+    def _pon_freno(self, venue: str, ahora: float, exc: Frena) -> None:
+        self.frenado_en[venue], self.frena[venue], self.causa[venue] = ahora, ahora + exc.segundos, str(exc)
+
+    def _reloj_atras(self, ahora: float) -> None:
+        """CAP-9: el freno se mide con el reloj de pared. Si ahora es antes de cuando se puso, el reloj retrocedio y el freno se va con el:
+        sin esto, un paso de una hora dejaba la fuente una hora mas sin pedir."""
+        for venue, puesto in self.frenado_en.items():
+            if ahora < puesto:
+                self.frena[venue] -= puesto - ahora
+                self.frenado_en[venue] = ahora
 
     async def _json(self, url: str, params: dict[str, str], limite: float = TIMEOUT_S) -> Any:
         r = await self.cliente.get(url, params=params, timeout=limite)
@@ -409,8 +421,7 @@ class Colector:
         try:
             m = await self._pide(venue, activo, reloj)
         except Frena as exc:
-            self.frena[venue] = reloj() + exc.segundos
-            self.causa[venue] = str(exc)
+            self._pon_freno(venue, reloj(), exc)
             s.fallos += 1
             self._anota(s, reloj(), str(exc))
             return
@@ -455,6 +466,7 @@ class Colector:
     async def sondea(self, venue: str, reloj: Any = time.time) -> None:
         """Una vuelta de un venue: sus tres activos a la vez."""
         ahora = reloj()
+        self._reloj_atras(ahora)
         if ahora < self.frena[venue]:
             for a in ACTIVOS:
                 self._anota(self.series[(venue, a)], ahora, f"venue frenado ({self.causa.get(venue, 'sin motivo')})")
@@ -479,7 +491,7 @@ class Colector:
         cargas = []
         for s in self.series.values():
             m = s.muestra
-            if m is None or m is s.avisada or ahora - s.aviso_t < AVISO_S:
+            if m is None or m is s.avisada or 0 <= ahora - s.aviso_t < AVISO_S:
                 continue
             if s.avisada is None or m.valores() != s.avisada.valores():
                 s.aviso_t = ahora
@@ -540,6 +552,8 @@ class Trimestrales(Colector):
 
     def frenado(self, venue: str, ahora: float) -> bool:
         casa = venue.split("_")[0]
+        self._reloj_atras(ahora)
+        self.perpetuos._reloj_atras(ahora)
         return any(ahora < hasta for frenos in (self.frena, self.perpetuos.frena)
                    for v, hasta in frenos.items() if v.split("_")[0] == casa)
 
@@ -558,8 +572,8 @@ class Trimestrales(Colector):
                         {"category": venue.removeprefix("bybit_"), "baseCoin": activo, "limit": "1000"},
                         PLAZO_TRIM_S), venue)
         except Frena as exc:
-            self.frena[venue] = reloj() + exc.segundos
-            self.causa[venue] = self.lista_mal[fuente] = str(exc)
+            self._pon_freno(venue, reloj(), exc)
+            self.lista_mal[fuente] = str(exc)
             return
         except Exception as exc:  # noqa: BLE001 - vale la lista anterior; se repite en la vuelta siguiente
             self.lista_mal[fuente] = f"{type(exc).__name__}: {exc}"[:120]
