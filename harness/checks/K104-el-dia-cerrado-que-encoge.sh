@@ -69,7 +69,7 @@ consulta() {
 # variables de produccion para juzgar una copia de tres tablas y salia NO MEDIDO siempre.
 CAT=$(consulta "SELECT 'T|'||c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
         WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relispartition=false
-        ORDER BY 1" 2>/dev/null | sed -n 's/^T|//p')
+        ORDER BY 1" 2>/dev/null | sed -n 's/^T|//p') || CAT=""   # a medias no vale: lo que falte pareceria borrado
 [ -n "$CAT" ] || { echo "NO MEDIDO: el canal no devolvio el catalogo de tablas de $QUIEN"; exit 2; }
 SIN_DECLARAR=""
 for t in $CAT; do
@@ -90,7 +90,9 @@ if [ -n "$VARS" ]; then
     # Solo las variables de retencion: el coinalyze.env tiene secretos y de aqui no sale
     # ninguno. Si una no esta puesta, se cae al valor por omision del release -y los dos se
     # leen del MISMO arbol que corre-.
-    VALORES=$("$B/bin/prod" "grep -hE '^($PAT)=' /etc/coinalyze/coinalyze.env" 2>/dev/null)
+    VALORES=$("$B/bin/prod" "grep -hE '^($PAT)=' /etc/coinalyze/coinalyze.env" 2>/dev/null); rc=$?
+    # grep da 1 si no hay ninguna puesta; lo demas es que no se leyo, y entonces los valores de config.py serian una suposicion (CTL1)
+    [ "$rc" -le 1 ] || { echo "NO MEDIDO: 140 no contesto por las retenciones de su entorno (rc=$rc): no se sabe que dias tienen que estar"; exit 2; }
     DEFS=$("$B/bin/prod" "grep -hE '^ *($PAT) *:' /opt/coinalyze/current/app/config.py" 2>/dev/null)
     # NI UN `printf | grep -q` MAS EN TODO EL FICHERO, aunque aqui `VALORES` sean nueve lineas:
     # la forma es la que falla, no el tamano de hoy (ver el bloque de VISTAS). `case` no abre
@@ -218,9 +220,14 @@ t1=$(date -u +%s)
 
 # --- 5 · COMPARAR CON LA MARCA DE AGUA ---------------------------------------------------
 PREVIO=""; [ -r "$CENSO" ] && PREVIO=$(cat "$CENSO")
-RES=$(printf '%s\n' "$PLAN" "===" "$PREVIO" "===" "$ACTUAL" "===" "$SIN_CONTAR" | python3 -c '
+# LA TABLA DEL CENSO QUE YA NO ESTA EN EL CATALOGO (CTL1 F4) es ROJA y sus dias NO se borran de la marca de agua. Antes solo se
+# miraban las tablas que existen, y ademas se olvidaban sus dias: a la noche siguiente no quedaba con que comparar. Si se quito a
+# proposito, se quita su linea de K104-tablas.tsv, que es la declaracion.
+DECLARADAS=$(awk -F'\t' '$1 != "" && $1 !~ /^#/ {print $1}' "$DECL" | sort -u)
+IDAS=$(comm -23 <(printf '%s\n' "$DECLARADAS") <(printf '%s\n' "$EN_SUJETO"))
+RES=$(printf '%s\n' "$PLAN" "===" "$PREVIO" "===" "$ACTUAL" "===" "$SIN_CONTAR" "===" "$IDAS" | python3 -c '
 import sys
-plan, previo, actual, muda = {}, {}, {}, set()
+plan, previo, actual, muda, idas = {}, {}, {}, set(), set()
 modo = 0
 for l in sys.stdin.read().splitlines():
     l = l.strip()
@@ -238,6 +245,8 @@ for l in sys.stdin.read().splitlines():
         p = l.split("|")
         if len(p) != 4 or p[0] != "C": continue
         actual[(p[1], p[2])] = int(p[3])
+    elif modo == 4:
+        idas.add(l)
     else:
         # Las tablas que NO SE PUDIERON CONTAR. Su marca de agua se conserva -no se rebaja por
         # no haber podido mirar- pero NO se comparan: sin cuenta de hoy, `actual` no las trae y
@@ -249,13 +258,15 @@ perdidas, nuevo = [], {}
 # La marca de agua solo vive mientras el dia cabe en la ventana de HOY: un dia que salio de
 # su retencion se olvida, porque ahi encoger es el oficio de la poda y no una perdida.
 for (t, d), n in previo.items():
-    if t in plan and d >= plan[t]:
+    if t in idas or t in plan and d >= plan[t]:
         nuevo[(t, d)] = n
 for (t, d), n in actual.items():
     if nuevo.get((t, d), -1) < n:
         nuevo[(t, d)] = n
+for t in sorted(idas & {t for t, _ in nuevo}):
+    print("IDA|%s|%d" % (t, sum(x == t for x, _ in nuevo)))
 for (t, d), antes in sorted(nuevo.items()):
-    if t in muda: continue
+    if t in muda or t in idas: continue
     hoy = actual.get((t, d), 0)
     if hoy < antes:
         perdidas.append((t, d, antes, hoy))
@@ -266,6 +277,7 @@ for (t, d), n in sorted(nuevo.items()):
     print("CENSO|%s|%s|%d" % (t, d, n))
 ')
 PERDIDAS=$(printf '%s\n' "$RES" | sed -n 's/^PERDIDA|//p')
+NO_ESTAN=$(printf '%s\n' "$RES" | sed -n 's/^IDA|//p')
 RESUMEN=$(printf '%s\n' "$RES" | sed -n 's/^RESUMEN|//p')
 N_PREV=$(printf '%s' "$RESUMEN" | cut -d'|' -f1)
 N_PAR=$(printf '%s' "$RESUMEN" | cut -d'|' -f2)
@@ -290,6 +302,8 @@ tablas: $(printf '%s\n' "$CAT" | wc -w) en el catalogo · $N_PLAN juzgadas · ce
 NO JUZGADAS por declaracion:$NO_JUZGADAS"
 [ -n "${SIN_DIA// /}" ] && CONTEXTO="$CONTEXTO
 SIN DIA CERRADO dentro de su retencion (no se juzgan hoy, y no es un VERDE sobre ellas):$SIN_DIA"
+[ -n "${IDAS//[[:space:]]/}" ] && CONTEXTO="$CONTEXTO
+DECLARADAS Y QUE NO ESTAN EN EL CATALOGO: $(printf '%s' "$IDAS" | tr '\n' ' ')"
 [ -n "${SIN_DECLARAR// /}" ] && CONTEXTO="$CONTEXTO
 EN EL CATALOGO Y SIN DECLARAR (nadie las juzga; declararlas en $(basename "$DECL")):$SIN_DECLARAR"
 
@@ -299,6 +313,15 @@ EN EL CATALOGO Y SIN DECLARAR (nadie las juzga; declararlas en $(basename "$DECL
 # ADEMAS falta algo por contar: ahi si es verdad que no se sabe.
 FALTAN=""
 [ -n "${SIN_CONTAR// /}" ] && FALTAN="  y NO SE PUDO CONTAR$SIN_CONTAR, asi que de esas no se sabe (su marca de agua se conserva, no se rebaja)"
+if [ -n "$NO_ESTAN" ]; then
+  echo "TABLA QUE YA NO ESTA en $QUIEN: $(printf '%s\n' "$NO_ESTAN" | awk -F'|' '{printf "%s%s (%s dia(s) en la marca de agua)", s, $1, $2; s=", "}')"
+  [ -n "$PERDIDAS" ] || {
+    echo "sus dias se conservan en la marca de agua. Si se quito a proposito, se quita su linea de $(basename "$DECL")."
+    [ -z "$FALTAN" ] || printf '%s\n' "$FALTAN"
+    printf '%s\n' "$CONTEXTO"
+    exit 1
+  }
+fi
 if [ -n "$PERDIDAS" ]; then
   echo "PERDIDA SILENCIOSA en $QUIEN: $(printf '%s\n' "$PERDIDAS" | grep -c .) dia(s) CERRADO(S) con menos filas que antes"
   printf '%s\n' "$PERDIDAS" | awk -F'|' '{printf "  %-40s %s   antes %s  ahora %s   (-%d)\n", $1, $2, $3, $4, $3-$4}'
