@@ -65,7 +65,7 @@ Es siempre el de la última orden que llegó a tocar algo, nunca el de otra ante
 | `critico` | se volvió (o no se pudo) y algo no quedó sano; el `motivo` dice qué |
 
 Con el disco lleno, o sin python, se reescribe el fichero que ya había, en su sitio. Si ni eso se puede, se borra: un `ok` de otra
-orden no se queda. `coinalyze-bot-vigia` avisa de `revertido` y `critico`; `en-curso` lo cuenta como «sin un resultado legible».
+orden no se queda. `coinalyze-bot-vigia` avisa de `revertido` y `critico`, y de un `en-curso` que lleva más de 30 minutos.
 
 ## Volver a un release anterior a L31: parar, esperar 10 s y arrancar
 
@@ -202,7 +202,7 @@ encabeza el `motivo`:
 
 - `systemctl start` da por buena una unidad en cuanto nace su proceso, así que se mira unos 4 s después del último arranque
   (`ASIENTO` en el wrapper). La que muera más tarde, con el desenlace ya escrito, no es cosa de la orden: la ve
-  `coinalyze-bot-vigia`, que **no** tiene en su lista a `coinalyze-derivados`.
+  `coinalyze-bot-vigia`, que también mira `coinalyze-derivados`.
 - Un `ok` también puede llevar uno de esos textos: el smoke solo mira los cinco servicios. Es un colector que murió al arrancar, o
   una unidad que corría **sin estar habilitada**, que el camino completo (con cambio de esquema) para y no arranca con el candidato.
 - **La siguiente orden lo hereda**, sea `deploy` o `rollback`: arranca al empezar lo que ese `motivo` manda arrancar, esté o no

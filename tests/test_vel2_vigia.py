@@ -127,3 +127,10 @@ async def test_la_fuente_que_calla_con_un_despliegue_en_curso_no_se_da_por_sabid
     monkeypatch.setattr(vigia, "sigue_fuentes", lambda ahora, m, lectura, tapados, despliegue, apagon: visto.update(d=despliegue) or m)
     await vigia.mira_fuentes(None, AHORA, {}, set(), {"ts": "2026-12-07T06:00:00Z", "resultado": resultado}, None)
     assert (visto["d"] is not None) is conocida
+
+
+def test_el_manual_de_vuelta_atras_dice_lo_que_hace_el_vigia():
+    """VEL2-N3: decia que «en-curso» no se entendia y que coinalyze-derivados no estaba en la lista."""
+    manual = " ".join((DEPLOY.parents[2] / "docs/ROLLBACK.md").read_text(encoding="utf-8").split())
+    assert f"y de un `en-curso` que lleva más de {vigia.EN_CURSO_MIN} minutos." in manual
+    assert "la ve `coinalyze-bot-vigia`, que también mira `coinalyze-derivados`." in manual and DER in vigia.UNIDADES
