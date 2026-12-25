@@ -533,8 +533,8 @@ Un cubo sin liquidaciones es normal y no se dice. Falta de verdad cuando nuestro
 12 seguidos (una hora) a las tres monedas a la vez; en la semana medida lo más largo fueron 5. Al final de la ventana vale además, para una
 moneda sola, el límite de 36 del latido.
 
-- Si falta **el final**, el latido `ingest:liquidations_history` certifica solo hasta el último cubo que vino. Pasada la hora se pone
-  `degraded` con `missing_tail`.
+- Si falta **el final**, el latido `ingest:liquidations_history` certifica solo hasta el último cubo que vino. Con 36 cubos
+  (3 h) se pone `degraded` con `missing_tail`, a la vez que `ingest:metrics_5m`: el límite de `healthz` no cambia.
 - Si falta **en medio**, hay una fila en `data_gap` con `feed='liquidations_history'`, y el latido `ingest:metrics_5m` da la alarma
   `liquidations@binance` en la pasada que la declara. Se cierra sola si el proveedor lo trae.
 - Mientras tanto la suma de 24 h de la foto sale sin dato en las tres monedas, aunque falte en una: el certificado es una sola ventana (ING1-N9).

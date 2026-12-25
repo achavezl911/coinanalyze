@@ -116,3 +116,4 @@ funcion app.scalp_logic._pivot_structure pasa a app.giros.patron
 funcion app.scalp_logic._swings pasa a app.giros.giros
 ruta /api/scalp/liquidations lee market_feed_health
 funcion app.orderflow._particion_hora pasa a app.orderflow_poda._particion_hora  # K132: app/orderflow.py, bajo 2.000
+funcion app.ingest._declara_liquidaciones escribe data_gap  # ING-1: declara el tramo de liquidaciones que el proveedor no trajo
