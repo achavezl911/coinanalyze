@@ -378,10 +378,12 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
             WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
             GROUP BY venue""", activo, vs, a, b)}
     huecos: dict[str, list[dict[str, Any]]] = {}
-    for f in await conn.fetch(
-        """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
-            WHERE feed = 'libro' AND symbol = $1 AND exchange = ANY($2::text[]) AND start_ts < $4 AND end_ts > $3
-            ORDER BY exchange, start_ts LIMIT $5""", activo, vs, a, b, TOPE_HUECOS + 1):
+    for f in await conn.fetch(  # el tope, de cada venue, como en orderflow_lectura.cobertura (REV-2)
+        """SELECT g.* FROM unnest($2::text[]) AS v(venue) CROSS JOIN LATERAL (
+                  SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+                   WHERE feed = 'libro' AND symbol = $1 AND exchange = v.venue AND start_ts < $4 AND end_ts > $3
+                   ORDER BY start_ts, end_ts, id LIMIT $5) g
+            ORDER BY g.exchange, g.start_ts, g.end_ts""", activo, vs, a, b, TOPE_HUECOS + 1):
         huecos.setdefault(f["exchange"], []).append({
             "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]), "evidencia": f["evidence_type"],
             "estado": f["status"]})
@@ -392,7 +394,8 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
             60 // FOTO_S, "tope_huecos": TOPE_HUECOS,
             "venues": [{"venue": v, "minutos_esperados": esperados,
                         **{k: int(filas[v][k]) if v in filas else 0 for k in claves},
-                        "huecos_declarados": huecos.get(v, [])} for v in vs]}
+                        "huecos_declarados": huecos.get(v, [])[:TOPE_HUECOS],
+                        **({"huecos_truncados": True} if len(huecos.get(v, [])) > TOPE_HUECOS else {})} for v in vs]}
 
 
 HONDA_ULTIMA_SQL = """SELECT DISTINCT ON (venue) * FROM libro_honda
