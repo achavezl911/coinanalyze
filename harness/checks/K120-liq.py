@@ -113,6 +113,8 @@ def sin_dato(s: dict, a: int, b: int) -> list[dict]:
         ev = s.get("eventos") or []
         out.append({"desde": max(dd, a) if dd is not None else a, "hasta": ms(ev[0]["ts"]) if ev else b,
                     "motivo": "la ruta cortó por su tope de eventos: lo de antes no está"})
+    if s.get("huecos_truncados"):  # PAG-1: puede haber otros que la ruta no trae
+        out.append({"desde": a, "hasta": b, "motivo": "la ruta cortó su lista de huecos"})
     for h in s.get("huecos") or []:
         if h["estado"] != "recovered":
             out.append({"desde": max(ms(h["desde"]), a), "hasta": min(ms(h["hasta"]), b),

@@ -69,7 +69,38 @@ function sinDatoLiq(sueltas, desdeMs, hastaMs) {
                exchange: h.exchange, motivo: 'hueco de ' + h.exchange + ' (' + h.estado + '): '
                  + (/importe desconocido/.test(h.evidencia) ? 'sucesos perdidos, importe desconocido' : 'sin dato') });
   });
+  // PAG-1 (F5, la mitad de la pagina): si la ruta corto su lista de huecos, puede haber otros en la ventana de la bolsa que
+  // llego a su tope (la de mas filas): no es «ninguna»
+  if (sueltas.huecos_truncados) {
+    const por = {};
+    (sueltas.huecos || []).forEach((h) => { (por[h.exchange] = por[h.exchange] || []).push(h); });
+    const tope = Math.max(0, ...Object.values(por).map((x) => x.length));
+    const llenas = Object.keys(por).filter((k) => por[k].length === tope);
+    (llenas.length ? llenas : ['todas las bolsas']).forEach((k) => out.push({ desde: desdeMs, hasta: hastaMs, exchange: k,
+      motivo: 'la ruta cortó su lista de huecos de ' + k + ': puede haber otros que no trae' }));
+  }
   return out.filter((x) => x.hasta > x.desde);
+}
+
+/* LAS SUELTAS EN VIVO (PAG-1 F4): la respuesta `n` de [desde, hasta) manda DENTRO de ese tramo y no toca lo de fuera. Lo que
+ * estaba sin dato fuera del tramo sigue sin dato: solo se quita cuando una respuesta lo cubre. */
+function juntaSueltas(v, n, desde, hasta) {
+  const dentro = (e) => Date.parse(e.ts) >= desde && Date.parse(e.ts) < hasta;
+  const t = (e) => Date.parse(e.ts);
+  return Object.assign({}, v, n, {
+    desde_dato: v.desde_dato, truncada: !!(v.truncada || n.truncada),
+    eventos: (v.eventos || []).filter((e) => !dentro(e)).concat(n.eventos || []).sort((a, b) => t(a) - t(b)),
+    huecos: (v.huecos || []).concat((n.huecos || []).filter((h) => !(v.huecos || []).some((x) => JSON.stringify(x) === JSON.stringify(h)))),
+  });
+}
+
+function juntaSinDato(viejos, nuevos, desde, hasta) {
+  const fuera = [];
+  viejos.forEach((x) => {
+    if (x.desde < desde) fuera.push(Object.assign({}, x, { hasta: Math.min(x.hasta, desde) }));
+    if (x.hasta > hasta) fuera.push(Object.assign({}, x, { desde: Math.max(x.desde, hasta) }));
+  });
+  return fuera.concat(nuevos).sort((a, b) => a.desde - b.desde);
 }
 
 function ladoLiq(lado) {
@@ -169,6 +200,6 @@ function textoCascada(c) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { LIQ_UMBRAL_USD, LIQ_RADIO, LIQ_FICHA_MAX, radioLiq, eventosLiq, parteLiq, ejecucionLiq, sobreUmbralLiq, sinDatoLiq, ladoLiq,
+  module.exports = { LIQ_UMBRAL_USD, LIQ_RADIO, LIQ_FICHA_MAX, radioLiq, eventosLiq, parteLiq, ejecucionLiq, sobreUmbralLiq, sinDatoLiq, juntaSueltas, juntaSinDato, ladoLiq,
                      usdLiq, fichaLiq, cascadasLiq, cascadaMinutos, textoCascada };
 }
