@@ -632,6 +632,7 @@ LOTE_VELAS = "repone-velas-20261224T010203000004Z-5min-2026-08-05"
 @pytest.mark.parametrize(("opciones", "rc"), [
     *((f"--desde 2026-08-04 --hasta 2026-08-08 --intervalo {i}", 0) for i in ("1min", "5min", "4hour", "daily", "ratio")),
     ("--desde 2024-02-29 --hasta 2024-03-01 --intervalo daily --escribe", 2), (f"--deshace {LOTE_VELAS}", 0), (f"--deshace {LOTE_VELAS} --escribe", 1),
+    ("--desde 2026-10-27 --hasta 2026-10-28 --intervalo 1min --certifica", 0), ("--desde 2026-10-27 --hasta 2026-10-28 --intervalo 5min --certifica --escribe", 2),
 ])
 def test_repone_velas_y_su_diario_incluso_si_falla(m, opciones, rc):
     lote = m.raiz / f"var/lib/coinalyze/repone-velas/{LOTE_VELAS}.json.gz"
@@ -658,6 +659,8 @@ def test_repone_velas_y_su_diario_incluso_si_falla(m, opciones, rc):
     "--recibe", f"--recibe --sha256 {HUELLA[:-1]}", f"--recibe --sha256 {HUELLA} --escribe", f"--sha256 {HUELLA}", f"--deshace {LOTE_VELAS} --sha256 {HUELLA}",
     f"--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --sha256 {HUELLA}", "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --ficheros /tmp/x",
     f"--prueba BTCUSDT-aggTrades-2026-11-02.zip --sha256 {HUELLA}", "--lee x.zip --en /tmp/x", "--junta /tmp/x",
+    "--desde 2026-10-27 --hasta 2026-10-28 --intervalo daily --certifica", f"--deshace {LOTE_VELAS} --certifica", "--certifica",
+    "--desde 2026-10-27 --hasta 2026-10-28 --intervalo 1min --certifica --certifica", "--desde 2026-10-27 --hasta 2026-10-28 --intervalo 1min --escribe --certifica",
 ])
 def test_repone_velas_rechaza_lo_demas_sin_tocar_nada(m, args):
     m.rechaza("repone-velas", *args.split())
@@ -670,7 +673,7 @@ def test_repone_velas_con_lo_recibido(m):
     m.llama("repone-velas", "--recibe", *sello.split(), entrada=crudo)
     recibido = m.raiz / "var/tmp/repone-velas/filas.tsv"
     assert recibido.read_bytes() == crudo and not [x for x in m.llamadas if x.startswith("systemd-run")]
-    for args, mas in ((tramo.format("1min"), ""), (tramo.format("daily"), " --escribe"), (prueba.format("2026-11-02"), ""), (prueba.format("2026-10"), "")):
+    for args, mas in ((tramo.format("1min"), ""), (tramo.format("daily"), " --escribe"), (tramo.format("1min"), " --certifica --escribe"), (prueba.format("2026-11-02"), ""), (prueba.format("2026-10"), "")):
         m.llama("repone-velas", *f"{args} {sello}{mas}".split())
         assert m.llamadas[-2].endswith(f" tools/archivo/repone_velas.py {args} --ficheros {recibido} {sello}{mas}")
     for mal in (f"{tramo.format('ratio')} {sello}", f"{tramo.format('5min')} {sello} {sello}", f"{tramo.format('5min')} {sello[:-1]}",
