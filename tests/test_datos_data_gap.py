@@ -174,7 +174,8 @@ def test_d_cierre_de_imports(tmp_path):
         tab1 = {"app/edad.py", "app/presion.py", "app/giros.py"} if modulo == "app.scalp_collector" else set()
         # CAB-1: los importa app.scalp_logic; la ultima lee el cubo de 5 s, las otras no tocan la base
         cab1 = {"app/impacto.py", "app/razones_flujo.py", "app/sesiones_plaza.py", "app/ventana_corta.py"} if modulo == "app.scalp_collector" else set()
-        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1 | pan2 | tab1 | cab1, modulo
+        lec1 = {"app/llegada.py"} if modulo == "app.scalp_collector" else set()  # LEC-1: que barra ya se ha podido escribir; solo lee
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | cap3 | cap4 | pool1 | pan2 | tab1 | cab1 | lec1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)
