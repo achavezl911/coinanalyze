@@ -11,10 +11,10 @@ import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from slc_base import MIN, S, mercado
+from slc_base import MIN, S, mercado, vela
 
 from app import scalp_logic
-from app.scalp_logic import volatility_context
+from app.scalp_logic import setup_confirmation_bundle, volatility_context
 
 TABLAS = ("ohlcv", "daily_session_agg")
 ANUAL = math.sqrt(525600.0) * 100
@@ -88,6 +88,16 @@ def test_un_precio_que_no_se_mueve_tiene_volatilidad_cero_y_no_ausente():
 def test_una_serie_vieja_no_es_la_volatilidad_de_ahora():
     """El ultimo cierre es de hace 100 minutos: del dia queda el 93 %, pero no de ahora."""
     assert rv({k: precio(k) for k in range(100, 10083)}) == {"1h": None, "24h": None, "7d": None}
+
+
+def test_con_una_pasada_perdida_la_ventana_acaba_en_la_ultima_vela_que_llego():
+    """La ultima vela es de hace 180 s, aun fresca: la hora son sus 60 ultimos retornos. Contados desde el reloj quedaban 58, y la
+    cifra buena de la hora salia «sin dato» hasta la pasada siguiente. Con 240 s ya es vieja."""
+    cierres = {k: precio(k) for k in range(3, 10084)}
+    movidos = {k - 2: p for k, p in cierres.items()}
+    assert rv(cierres) == {w: esperada(movidos, m) for w, m in (("1h", 60), ("24h", 1440), ("7d", 10080))}
+    del cierres[3]
+    assert rv(cierres) == {"1h": None, "24h": None, "7d": None}
 
 
 # ---- BUG-05 ---------------------------------------------------------------------------------------------------------------------
@@ -188,3 +198,52 @@ def test_sin_atr_no_se_inventa_la_vara_de_la_absorcion():
     assert clasifica(-50.0, 100.0, -0.15, 5.0, "en_valor", 0.4)[0] == "ventas"  # medio ATR = 0,2 %: aguanto
     assert clasifica(-50.0, 100.0, -0.15, 5.0, "en_valor", None) == (None, None, None, 0.5)
     assert clasifica(-50.0, 100.0, -0.15, 5.0, "en_valor", 0.0)[0] is None  # con ATR 0, un 0,15 % es movimiento
+    assert clasifica(-50.0, 100.0, -0.3, 5.0, "en_valor", 0.4)[0] is None  # mas de medio ATR: cedio
+    assert clasifica(50.0, 100.0, 0.15, -5.0, "en_valor", None) == (None, None, None, 0.5)
+
+
+@pytest.mark.parametrize("delta,mueve,absorbe", [
+    (0.0, -0.15, None), (5.0, 3.0, None),  # sin flujo que absorber
+    (-50.0, 0.0, "ventas"), (-50.0, 0.4, "ventas"), (50.0, 0.0, "compras"), (50.0, -0.4, "compras"),  # el precio, quieto o en contra
+])
+def test_sin_atr_se_dice_lo_que_no_depende_de_la_vara(delta, mueve, absorbe):
+    """La lectura es la misma con cualquier ATR: callarla era perder una cifra buena (el «neutral» de una ventana sin flujo agresivo)."""
+    sin = scalp_logic._classify_passive(delta, 100.0, mueve, 5.0, "en_valor", None)
+    assert sin[0] == absorbe and sin[1] is not None
+    assert {scalp_logic._classify_passive(delta, 100.0, mueve, 5.0, "en_valor", a) for a in (0.0, 0.1, 0.4, 9.0)} == {sin}
+
+
+@pytest.mark.parametrize("horas,con_atr", [(128, ("15m", "1h", "4h", "8h")), (5, ("15m",))])
+def test_la_absorcion_mide_cada_ventana_con_su_atr(monkeypatch, horas, con_atr):
+    """Venden y el precio cede un 0,5 %, menos de medio ATR (1 %): aguanto. El ATR de cada ventana son sus 15 barras, y donde no las hay
+    no se sabe: ni «ventas» ni «ninguna»."""
+    async def futuros(*_a):
+        return {"complete": True, "delta": -800.0, "volume": 1000.0}
+
+    async def contado(_c, _ws, ventanas, _corte):
+        return {lab: {"combined": {"complete": True, "delta": 300.0}} for lab, _ in ventanas}
+
+    monkeypatch.setattr(scalp_logic, "_realtime_flow", futuros)
+    monkeypatch.setattr(scalp_logic, "spot_flow_windows", contado)
+
+    async def caso():
+        async with mercado(*TABLAS, "open_interest") as c:
+            fin = ahora()
+            await siembra(c, [(fin - k * MIN, 101.0, 99.0, 99.5 if k == 1 else 100.0) for k in range(1, horas * 60 + 1)])
+            return await scalp_logic.passive_flow(c, S, fin)
+
+    r = asyncio.run(caso())["horizons"]
+    assert {lab: x["absorption"] for lab, x in r.items()} == {lab: "ventas" if lab in con_atr else None for lab in ("15m", "1h", "4h", "8h")}
+
+
+@pytest.mark.parametrize("perfil,fuente,secs", [("intradia", "5min", 300), ("swing", "4hour", 14400)])
+def test_la_confirmacion_de_un_setup_tiene_su_atr_en_los_dos_perfiles(perfil, fuente, secs):
+    """Cada perfil trae sus barras (15 min y 4 h) y el ATR las cuenta con SU cadencia: con la del otro no hay dos seguidas."""
+    async def caso():
+        async with mercado("ohlcv", "data_gap") as c:
+            fin = datetime.fromtimestamp(int(datetime.now(UTC).timestamp()) // 14400 * 14400, UTC)
+            for k in range(1, 61):
+                await vela(c, fin - k * timedelta(seconds=secs), 100.0, intervalo=fuente)
+            return await setup_confirmation_bundle(c, S, perfil)
+
+    assert asyncio.run(caso())["atr"] == 2.0  # cada vela va de 99 a 101

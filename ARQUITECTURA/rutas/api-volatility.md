@@ -19,15 +19,15 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:326` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3457 |
-| `compression_score` | literal en app/scalp_logic.py:3460 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3459 |
-| `note` | literal en app/scalp_logic.py:3463 |
-| `null_reasons` | literal en app/scalp_logic.py:3462 |
+| `atr` | literal en app/scalp_logic.py:3459 |
+| `compression_score` | literal en app/scalp_logic.py:3462 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3461 |
+| `note` | literal en app/scalp_logic.py:3465 |
+| `null_reasons` | literal en app/scalp_logic.py:3464 |
 | `null_reasons.compression` | asignado en app/scalp_logic.py:3427 |
-| `range_expansion` | literal en app/scalp_logic.py:3461 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3458 |
-| `symbol` | literal en app/scalp_logic.py:3456 |
+| `range_expansion` | literal en app/scalp_logic.py:3463 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3460 |
+| `symbol` | literal en app/scalp_logic.py:3458 |
 
 Forma de la respuesta segun el AST: objeto.
 

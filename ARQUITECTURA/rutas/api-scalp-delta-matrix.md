@@ -115,7 +115,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4460`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4462`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
 - `app.ventana_corta.a_la_lectura` — `app/ventana_corta.py:47`
 - `app.ventana_corta.fin_servido` — `app/ventana_corta.py:37`
@@ -145,13 +145,13 @@ Llamadas directas del handler:
 - `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2656`
 - `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2664`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2704`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4449`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4370`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4451`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4372`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:178`
 - `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2960`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:202`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4326`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4328`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2935`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
 

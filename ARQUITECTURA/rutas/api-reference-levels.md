@@ -19,28 +19,28 @@ Handler `reference_levels_endpoint` · `app/rutas/estructura.py:395` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `current_day` | literal en app/scalp_logic.py:3542 |
-| `current_day.duracion_min` | literal en app/scalp_logic.py:3544 |
-| `current_day.en_curso` | literal en app/scalp_logic.py:3544 |
-| `current_day.high` | literal en app/scalp_logic.py:3542 |
-| `current_day.low` | literal en app/scalp_logic.py:3542 |
-| `current_day.open` | literal en app/scalp_logic.py:3542 |
-| `current_day.velas` | literal en app/scalp_logic.py:3543 |
-| `current_day.velas_posibles` | literal en app/scalp_logic.py:3543 |
-| `note` | literal en app/scalp_logic.py:3556 |
-| `opens` | literal en app/scalp_logic.py:3545 |
-| `opens.daily` | literal en app/scalp_logic.py:3546 |
-| `opens.monthly` | literal en app/scalp_logic.py:3548 |
-| `opens.weekly` | literal en app/scalp_logic.py:3547 |
-| `previous_day` | literal en app/scalp_logic.py:3540 |
-| `previous_day.close` | literal en app/scalp_logic.py:3540 |
-| `previous_day.en_curso` | literal en app/scalp_logic.py:3541 |
-| `previous_day.high` | literal en app/scalp_logic.py:3540 |
-| `previous_day.low` | literal en app/scalp_logic.py:3540 |
-| `previous_day.velas` | literal en app/scalp_logic.py:3541 |
-| `previous_day.velas_posibles` | literal en app/scalp_logic.py:3541 |
-| `sessions_today_utc` | literal en app/scalp_logic.py:3550 |
-| `symbol` | literal en app/scalp_logic.py:3539 |
+| `current_day` | literal en app/scalp_logic.py:3544 |
+| `current_day.duracion_min` | literal en app/scalp_logic.py:3546 |
+| `current_day.en_curso` | literal en app/scalp_logic.py:3546 |
+| `current_day.high` | literal en app/scalp_logic.py:3544 |
+| `current_day.low` | literal en app/scalp_logic.py:3544 |
+| `current_day.open` | literal en app/scalp_logic.py:3544 |
+| `current_day.velas` | literal en app/scalp_logic.py:3545 |
+| `current_day.velas_posibles` | literal en app/scalp_logic.py:3545 |
+| `note` | literal en app/scalp_logic.py:3558 |
+| `opens` | literal en app/scalp_logic.py:3547 |
+| `opens.daily` | literal en app/scalp_logic.py:3548 |
+| `opens.monthly` | literal en app/scalp_logic.py:3550 |
+| `opens.weekly` | literal en app/scalp_logic.py:3549 |
+| `previous_day` | literal en app/scalp_logic.py:3542 |
+| `previous_day.close` | literal en app/scalp_logic.py:3542 |
+| `previous_day.en_curso` | literal en app/scalp_logic.py:3543 |
+| `previous_day.high` | literal en app/scalp_logic.py:3542 |
+| `previous_day.low` | literal en app/scalp_logic.py:3542 |
+| `previous_day.velas` | literal en app/scalp_logic.py:3543 |
+| `previous_day.velas_posibles` | literal en app/scalp_logic.py:3543 |
+| `sessions_today_utc` | literal en app/scalp_logic.py:3552 |
+| `symbol` | literal en app/scalp_logic.py:3541 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -66,7 +66,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.reference_levels` — `app/scalp_logic.py:3471`
+- `app.scalp_logic.reference_levels` — `app/scalp_logic.py:3473`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 

@@ -3429,10 +3429,12 @@ async def volatility_context(conn: asyncpg.Connection, symbol: str) -> dict[str,
     # Solo velas CERRADAS (ts < fin), y una mas por abajo: el primer retorno de la ventana sale de su cierre.
     filas = await conn.fetch(
         "SELECT ts, close FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= $2 AND ts < $3",
-        symbol, fin - timedelta(seconds=604800) - PRICE_CADENCE, fin)
+        symbol, fin - timedelta(seconds=604800) - PRICE_CADENCE - PRECIO_HOLGURA, fin)
     cierres = {int(r["ts"].timestamp()) // 60: as_float(r["close"]) for r in filas}
-    ultimo = int(fin.timestamp()) // 60
-    vieja = not cierres or timedelta(minutes=ultimo - max(cierres)) > PRICE_CADENCE + PRECIO_HOLGURA
+    # La ventana acaba en la ultima vela que LLEGO, como el ATR: con una pasada perdida (180 s, aun fresca) contar desde el reloj
+    # dejaba la hora en 58 retornos de 60 y sin cifra.
+    ultimo = max(cierres, default=0) + 1
+    vieja = timedelta(minutes=int(fin.timestamp()) // 60 - ultimo) > PRECIO_HOLGURA
     rv = {}
     for lab, minutos in (("1h", 60), ("24h", 1440), ("7d", 10080)):
         v, n = vol_realizada(cierres, ultimo, minutos)
@@ -5956,15 +5958,16 @@ def _classify_passive(fut_delta, fut_vol, price_move_pct, spot_delta, location, 
     # ponytail: umbral de movimiento fijo (1/2 ATR). El de magnitud lo comparte con
     # classify_absorption via ABSORPTION_MIN_RATIO. Ajustar si da ruido."""
     directional = (abs(fut_delta) / fut_vol) if fut_vol > 0 else 0.0
-    if atr_pct is None:  # sin ATR no hay vara para «aguanto»: antes se ponia un 0,4 % fijo (MOT-1)
-        return None, None, None, round(directional, 3)
-    move_tol = 0.5 * atr_pct  # "no se movio" = menos de medio ATR% de la ventana
     absorbed = None
     if directional >= ABSORPTION_MIN_RATIO and fut_vol > 0:
-        if fut_delta < 0 and price_move_pct >= -move_tol:
-            absorbed = "ventas"  # venden agresivo y el precio aguanta -> bids limite absorben
-        elif fut_delta > 0 and price_move_pct <= move_tol:
-            absorbed = "compras"  # compran agresivo y el precio no sube -> asks limite absorben
+        cede = price_move_pct if fut_delta > 0 else -price_move_pct  # lo que fue el precio hacia donde empuja el flujo
+        # MOT-1: la vara solo decide si el precio cedio algo; ahi, sin ATR, no se sabe si aguanto (antes, un 0,4 % fijo). Sin flujo que
+        # absorber, o con el precio quieto o en contra, la respuesta es la misma con cualquier vara y no se calla.
+        if cede > 0 and atr_pct is None:
+            return None, None, None, round(directional, 3)
+        if cede <= 0 or cede <= 0.5 * atr_pct:  # "no se movio" = menos de medio ATR% de la ventana
+            # venden agresivo y el precio aguanta -> bids limite absorben; compran y no sube -> asks limite absorben
+            absorbed = "ventas" if fut_delta < 0 else "compras"
     reading, conf = "neutral", "baja"
     if spot_delta is None:
         return absorbed, reading, conf, round(directional, 3)

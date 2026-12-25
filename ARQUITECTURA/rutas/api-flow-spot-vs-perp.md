@@ -23,18 +23,18 @@ Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:263` (cuerpo hasta la 287)
 
 | campo | de donde sale |
 |---|---|
-| `buckets` | literal en app/scalp_logic.py:5940 |
-| `buckets_with_both_legs` | literal en app/scalp_logic.py:5941 |
-| `coverage_pct` | literal en app/scalp_logic.py:5942 |
-| `interval` | literal en app/scalp_logic.py:5938 |
-| `reason` | literal en app/scalp_logic.py:5871 |
-| `rows` | literal en app/scalp_logic.py:5945 |
-| `spot_symbol` | literal en app/scalp_logic.py:5936 |
-| `state_counts` | literal en app/scalp_logic.py:5944 |
-| `status` | literal en app/scalp_logic.py:5943 |
-| `symbol` | literal en app/scalp_logic.py:5935 |
-| `unit` | literal en app/scalp_logic.py:5939 |
-| `venue` | literal en app/scalp_logic.py:5937 |
+| `buckets` | literal en app/scalp_logic.py:5942 |
+| `buckets_with_both_legs` | literal en app/scalp_logic.py:5943 |
+| `coverage_pct` | literal en app/scalp_logic.py:5944 |
+| `interval` | literal en app/scalp_logic.py:5940 |
+| `reason` | literal en app/scalp_logic.py:5873 |
+| `rows` | literal en app/scalp_logic.py:5947 |
+| `spot_symbol` | literal en app/scalp_logic.py:5938 |
+| `state_counts` | literal en app/scalp_logic.py:5946 |
+| `status` | literal en app/scalp_logic.py:5945 |
+| `symbol` | literal en app/scalp_logic.py:5937 |
+| `unit` | literal en app/scalp_logic.py:5941 |
+| `venue` | literal en app/scalp_logic.py:5939 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -63,14 +63,14 @@ Llamadas directas del handler:
 - `app.rutas.comun.fin_servido` — `app/rutas/comun.py:395`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
-- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5850`
+- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5852`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4581`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4583`
 
 </details>
 

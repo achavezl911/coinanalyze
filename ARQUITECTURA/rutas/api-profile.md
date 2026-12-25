@@ -21,19 +21,19 @@ Handler `trading_profile` · `app/rutas/estructura.py:199` (cuerpo hasta la 215)
 | campo | de donde sale |
 |---|---|
 | `as_of` | literal en app/rutas/estructura.py:213 |
-| `bias` | literal en app/scalp_logic.py:4815 |
-| `confidence` | literal en app/scalp_logic.py:4817 |
-| `contradictions` | literal en app/scalp_logic.py:4821 |
-| `coverage_pct` | literal en app/scalp_logic.py:4818 |
-| `invalidation` | literal en app/scalp_logic.py:4827 |
-| `layers` | literal en app/scalp_logic.py:4819 |
-| `missing_data` | literal en app/scalp_logic.py:4822 |
-| `net_score` | literal en app/scalp_logic.py:4816 |
-| `profile` | literal en app/scalp_logic.py:4813 |
-| `profile_label` | literal en app/scalp_logic.py:4814 |
-| `reference_only` | literal en app/scalp_logic.py:4820 |
+| `bias` | literal en app/scalp_logic.py:4817 |
+| `confidence` | literal en app/scalp_logic.py:4819 |
+| `contradictions` | literal en app/scalp_logic.py:4823 |
+| `coverage_pct` | literal en app/scalp_logic.py:4820 |
+| `invalidation` | literal en app/scalp_logic.py:4829 |
+| `layers` | literal en app/scalp_logic.py:4821 |
+| `missing_data` | literal en app/scalp_logic.py:4824 |
+| `net_score` | literal en app/scalp_logic.py:4818 |
+| `profile` | literal en app/scalp_logic.py:4815 |
+| `profile_label` | literal en app/scalp_logic.py:4816 |
+| `reference_only` | literal en app/scalp_logic.py:4822 |
 | `symbol` | literal en app/rutas/estructura.py:212 |
-| `weights_note` | literal en app/scalp_logic.py:4823 |
+| `weights_note` | literal en app/scalp_logic.py:4825 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -132,10 +132,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4460`
-- `app.scalp_logic.profile_view` — `app/scalp_logic.py:4660`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4462`
+- `app.scalp_logic.profile_view` — `app/scalp_logic.py:4662`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6120`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6123`
 
 <details><summary>Alcanzables de forma indirecta (48)</summary>
 
@@ -168,23 +168,23 @@ Llamadas directas del handler:
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:1032`
 - `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2475`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2638`
-- `app.scalp_logic._flow_bias` — `app/scalp_logic.py:4647`
+- `app.scalp_logic._flow_bias` — `app/scalp_logic.py:4649`
 - `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2671`
 - `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2656`
 - `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2664`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2704`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4449`
-- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6105`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4370`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4451`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6108`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4372`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2433`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2419`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:178`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4581`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4583`
 - `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2960`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:202`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4326`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4328`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2935`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
 

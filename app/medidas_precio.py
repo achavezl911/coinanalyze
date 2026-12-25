@@ -89,7 +89,7 @@ def compresion(barras: list, secs: int) -> tuple[float | None, bool | None]:
 
 def vol_realizada(cierres: Mapping[int, float], fin: int, minutos: int) -> tuple[float | None, int]:
     """La volatilidad anualizada (%) de los `minutos` que acaban en `fin`, y cuantos retornos tuvo. `cierres` va por el minuto (segundos
-    epoch / 60) en que EMPIEZA cada vela y `fin` es el primero que no ha cerrado: el ultimo retorno acaba en la vela fin - 1."""
+    epoch / 60) en que EMPIEZA cada vela y `fin` es el que sigue a la ultima que cuenta: el ultimo retorno acaba en la vela fin - 1."""
     retornos = []
     for m in range(fin - minutos, fin):
         antes, ahora = cierres.get(m - 1), cierres.get(m)

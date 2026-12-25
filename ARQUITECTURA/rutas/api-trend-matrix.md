@@ -19,14 +19,14 @@ Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:409` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:6244 |
-| `bias_method` | literal en app/scalp_logic.py:6253 |
-| `distinct_from` | literal en app/scalp_logic.py:6262 |
-| `medium_term_alignment` | literal en app/scalp_logic.py:6246 |
-| `note` | literal en app/scalp_logic.py:6247 |
-| `structure_method` | literal en app/scalp_logic.py:6258 |
-| `symbol` | literal en app/scalp_logic.py:6243 |
-| `timeframes` | literal en app/scalp_logic.py:6245 |
+| `as_of` | literal en app/scalp_logic.py:6247 |
+| `bias_method` | literal en app/scalp_logic.py:6256 |
+| `distinct_from` | literal en app/scalp_logic.py:6265 |
+| `medium_term_alignment` | literal en app/scalp_logic.py:6249 |
+| `note` | literal en app/scalp_logic.py:6250 |
+| `structure_method` | literal en app/scalp_logic.py:6261 |
+| `symbol` | literal en app/scalp_logic.py:6246 |
+| `timeframes` | literal en app/scalp_logic.py:6248 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -121,7 +121,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6120`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6123`
 
 <details><summary>Alcanzables de forma indirecta (41)</summary>
 
@@ -156,14 +156,14 @@ Llamadas directas del handler:
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2638`
 - `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2671`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2704`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4449`
-- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6105`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4370`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4451`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6108`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4372`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2433`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2419`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4581`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4583`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
 

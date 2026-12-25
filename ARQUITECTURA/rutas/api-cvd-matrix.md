@@ -141,7 +141,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2704`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 - `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2960`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4326`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4328`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2935`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
 

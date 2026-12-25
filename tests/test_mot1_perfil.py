@@ -55,6 +55,12 @@ def test_con_pocos_niveles_no_se_inventan_ni_se_repiten(precios, niveles):
     assert len(r["hvn"]) + len(r["lvn"]) == min(6, niveles)
 
 
+def test_los_empates_se_deshacen_como_esta_escrito():
+    """A igual volumen el nodo es el de precio mas bajo, y el area de valor crece antes hacia arriba, como la de app/orderflow_lectura.py."""
+    assert _profile([100, 101, 102, 103, 104], [1, 1, 2, 1, 1]) == {
+        "poc": 102.04, "vah": 103.96, "val": 101.0, "hvn": [102.04, 100.04, 101.0], "lvn": [103.0, 103.96]}
+
+
 def test_un_precio_que_no_se_mueve_es_un_perfil_de_un_nivel():
     assert _profile([100.0] * 6, [1.0] * 6) == {"poc": 100.0, "vah": 100.0, "val": 100.0, "hvn": [100.0], "lvn": []}
 

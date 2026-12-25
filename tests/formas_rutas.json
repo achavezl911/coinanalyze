@@ -356,15 +356,9 @@
     "as_of,location,note,reading_method,summary,symbol": "texto",
     "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": "num"},
     "horizons": {
-     "15m,1h": {
+     "15m,1h,4h,8h": {
       "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,price_move_pct,spot_delta_usd": "num",
       "absorption,confidence,coverage_status,flow_state,reading,spot_source": "texto",
-      "legs_agree": "bool"
-     },
-     "4h,8h": {
-      "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,price_move_pct,spot_delta_usd": "num",
-      "absorption,confidence,reading": "null",
-      "coverage_status,flow_state,spot_source": "texto",
       "legs_agree": "bool"
      }
     },
@@ -1550,16 +1544,9 @@
       "as_of,location,note,reading_method,symbol": "texto",
       "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": "num"},
       "horizons": {
-       "15m,1h": {
+       "15m,1h,4h,8h": {
         "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,spot_delta_usd": "null|num",
         "absorption,confidence,reading": "null|texto",
-        "coverage_status,flow_state,spot_source": "texto",
-        "legs_agree": "bool|null",
-        "price_move_pct": "num"
-       },
-       "4h,8h": {
-        "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,spot_delta_usd": "null|num",
-        "absorption,confidence,reading": "null",
         "coverage_status,flow_state,spot_source": "texto",
         "legs_agree": "bool|null",
         "price_move_pct": "num"
@@ -5330,15 +5317,9 @@
    "as_of,location,note,reading_method,summary,symbol": "texto",
    "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": "num"},
    "horizons": {
-    "15m,1h": {
+    "15m,1h,4h,8h": {
      "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,price_move_pct,spot_delta_usd": "num",
      "absorption,confidence,coverage_status,flow_state,reading,spot_source": "texto",
-     "legs_agree": "bool"
-    },
-    "4h,8h": {
-     "absorbed_usd_per_pct,diff_usd,directional_ratio,fut_delta_usd,oi_change_pct,price_move_pct,spot_delta_usd": "num",
-     "absorption,confidence,reading": "null",
-     "coverage_status,flow_state,spot_source": "texto",
      "legs_agree": "bool"
     }
    },

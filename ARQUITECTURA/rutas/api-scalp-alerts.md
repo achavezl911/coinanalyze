@@ -87,7 +87,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.scalp.statistical_alerts` — `app/rutas/scalp.py:327`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:685`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5666`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5668`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:353`
 

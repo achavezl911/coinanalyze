@@ -19,22 +19,22 @@ Handler `swing_score_endpoint` · `app/rutas/estructura.py:402` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:6431 |
-| `as_of_semantics` | literal en app/scalp_logic.py:6432 |
-| `bias` | literal en app/scalp_logic.py:6395 |
-| `components` | literal en app/scalp_logic.py:6405 |
-| `conflicts` | literal en app/scalp_logic.py:6404 |
-| `conviction` | literal en app/scalp_logic.py:6397 |
-| `evidence_coverage_pct` | literal en app/scalp_logic.py:6401 |
-| `horizon` | literal en app/scalp_logic.py:6406 |
-| `long_share_pct` | literal en app/scalp_logic.py:6398 |
-| `measured_weight` | literal en app/scalp_logic.py:6402 |
-| `neutral_share_pct` | literal en app/scalp_logic.py:6400 |
-| `note` | literal en app/scalp_logic.py:6407 |
-| `score` | literal en app/scalp_logic.py:6396 |
-| `short_share_pct` | literal en app/scalp_logic.py:6399 |
-| `symbol` | literal en app/scalp_logic.py:6430 |
-| `total_weight` | literal en app/scalp_logic.py:6403 |
+| `as_of` | literal en app/scalp_logic.py:6434 |
+| `as_of_semantics` | literal en app/scalp_logic.py:6435 |
+| `bias` | literal en app/scalp_logic.py:6398 |
+| `components` | literal en app/scalp_logic.py:6408 |
+| `conflicts` | literal en app/scalp_logic.py:6407 |
+| `conviction` | literal en app/scalp_logic.py:6400 |
+| `evidence_coverage_pct` | literal en app/scalp_logic.py:6404 |
+| `horizon` | literal en app/scalp_logic.py:6409 |
+| `long_share_pct` | literal en app/scalp_logic.py:6401 |
+| `measured_weight` | literal en app/scalp_logic.py:6405 |
+| `neutral_share_pct` | literal en app/scalp_logic.py:6403 |
+| `note` | literal en app/scalp_logic.py:6410 |
+| `score` | literal en app/scalp_logic.py:6399 |
+| `short_share_pct` | literal en app/scalp_logic.py:6402 |
+| `symbol` | literal en app/scalp_logic.py:6433 |
+| `total_weight` | literal en app/scalp_logic.py:6406 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -130,7 +130,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.swing_score` — `app/scalp_logic.py:6416`
+- `app.scalp_logic.swing_score` — `app/scalp_logic.py:6419`
 
 <details><summary>Alcanzables de forma indirecta (77)</summary>
 
@@ -178,9 +178,9 @@ Llamadas directas del handler:
 - `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
 - `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1051`
-- `app.scalp_logic._beta` — `app/scalp_logic.py:3586`
-- `app.scalp_logic._binned` — `app/scalp_logic.py:3598`
-- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:5949`
+- `app.scalp_logic._beta` — `app/scalp_logic.py:3588`
+- `app.scalp_logic._binned` — `app/scalp_logic.py:3600`
+- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:5951`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1022`
 - `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1960`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:1032`
@@ -189,28 +189,28 @@ Llamadas directas del handler:
 - `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2671`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2704`
 - `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1950`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4449`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4451`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1922`
-- `app.scalp_logic._pearson` — `app/scalp_logic.py:3573`
-- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6105`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4370`
+- `app.scalp_logic._pearson` — `app/scalp_logic.py:3575`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6108`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4372`
 - `app.scalp_logic._regime` — `app/scalp_logic.py:1931`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
-- `app.scalp_logic._returns` — `app/scalp_logic.py:3565`
+- `app.scalp_logic._returns` — `app/scalp_logic.py:3567`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2433`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2419`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 - `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1371`
-- `app.scalp_logic.compute_swing_score` — `app/scalp_logic.py:6274`
-- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3619`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4581`
+- `app.scalp_logic.compute_swing_score` — `app/scalp_logic.py:6277`
+- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3621`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4583`
 - `app.scalp_logic.macro_context` — `app/scalp_logic.py:2000`
-- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:5984`
+- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:5987`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
 - `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2480`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6120`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3838`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6123`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3840`
 
 </details>
 

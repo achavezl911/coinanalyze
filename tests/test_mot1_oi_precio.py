@@ -103,6 +103,11 @@ def test_un_cambio_que_se_publica_como_cero_no_lleva_signo(precio, oi, plana):
     assert f"{plana} sin cambio" in w["quadrant"], w
 
 
+def test_el_signo_es_el_de_los_tres_decimales_que_se_publican():
+    assert _oi_quadrant(0.0006, 1.0) == _oi_quadrant(1.0, 1.0) and _oi_quadrant(-0.0006, 1.0) == _oi_quadrant(-1.0, 1.0)
+    assert _oi_quadrant(0.0004, 1.0) == _oi_quadrant(-0.0004, 1.0) == _oi_quadrant(0.0, 1.0)
+
+
 def test_sin_una_pata_no_hay_cuadrante():
     async def caso():
         async with mercado(*TABLAS) as c:

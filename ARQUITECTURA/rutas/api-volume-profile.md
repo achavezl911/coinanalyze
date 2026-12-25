@@ -19,23 +19,23 @@ Handler `volume_profile_endpoint` · `app/rutas/estructura.py:219` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3883 |
-| `available` | literal en app/scalp_logic.py:3884 |
-| `note` | literal en app/scalp_logic.py:3894 |
-| `session` | literal en app/scalp_logic.py:3885 |
+| `as_of` | literal en app/scalp_logic.py:3885 |
+| `available` | literal en app/scalp_logic.py:3886 |
+| `note` | literal en app/scalp_logic.py:3896 |
+| `session` | literal en app/scalp_logic.py:3887 |
 | `session.hvn` | literal en app/medidas_precio.py:179 |
 | `session.lvn` | literal en app/medidas_precio.py:180 |
 | `session.poc` | literal en app/medidas_precio.py:176 |
 | `session.vah` | literal en app/medidas_precio.py:177 |
 | `session.val` | literal en app/medidas_precio.py:178 |
-| `symbol` | literal en app/scalp_logic.py:3882 |
-| `vwap` | literal en app/scalp_logic.py:3886 |
-| `vwap.bands` | literal en app/scalp_logic.py:3889 |
-| `vwap.distinct_from` | literal en app/scalp_logic.py:3892 |
-| `vwap.market` | literal en app/scalp_logic.py:3890 |
-| `vwap.session_convention` | literal en app/scalp_logic.py:3891 |
-| `vwap.utc_day` | literal en app/scalp_logic.py:3887 |
-| `vwap.weekly` | literal en app/scalp_logic.py:3888 |
+| `symbol` | literal en app/scalp_logic.py:3884 |
+| `vwap` | literal en app/scalp_logic.py:3888 |
+| `vwap.bands` | literal en app/scalp_logic.py:3891 |
+| `vwap.distinct_from` | literal en app/scalp_logic.py:3894 |
+| `vwap.market` | literal en app/scalp_logic.py:3892 |
+| `vwap.session_convention` | literal en app/scalp_logic.py:3893 |
+| `vwap.utc_day` | literal en app/scalp_logic.py:3889 |
+| `vwap.weekly` | literal en app/scalp_logic.py:3890 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -61,7 +61,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3838`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3840`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
