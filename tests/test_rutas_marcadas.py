@@ -145,6 +145,10 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
             for k in (".note", ".feeds.liquidations.note"):
                 assert "scalp_liquidations.matrix" in cy[k] and cy[k] != c1[k]
                 cy[k] = c1[k]
+        if camino == "/api/orderflow/cobertura":  # CAP-9: desde cuando pueden contarse los minutos. Nada mas
+            cambia = True
+            assert ".completos_desde" in cy and ".completos_desde" not in c1
+            del cy[".completos_desde"]
         assert c1.keys() == cy.keys() == c2.keys(), camino
         inestables = {k for k in c1 if c1[k] != c2[k]}
         sellos = {k for k in c1 if k.endswith(SELLOS)}  # todos: dos corridas pueden dar por azar la misma decima
