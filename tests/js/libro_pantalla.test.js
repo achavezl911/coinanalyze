@@ -127,8 +127,10 @@ test('la capa honda: la ultima foto con ts <= t y no mas de 75 s; solo anade fue
   assert.deepStrictEqual([...n10.entries()].sort((a, b) => a[0] - b[0]), [[8096, [4, 0]], [8097, [3, 0]],
     [8103, [0, 5]], [8104, [0, 6]]]);
   // al paso 20: por suelo; 8099 y 8098 caen en 4049 y 8103 en 4051, que el vivo (4049..4051) ya conoce
+  // (PAG-1 F1) 4052 son 8104 y 8105 y la foto solo llega a 8104: es MEDIO nivel. Antes salia [0, 6] como si fuera entero
   const n20 = C.nivelesHondos(foto(0), { lo: 4049, hi: 4051 }, '20', '10');
-  assert.deepStrictEqual([...n20.entries()].sort((a, b) => a[0] - b[0]), [[4048, [7, 0]], [4052, [0, 6]]]);
+  assert.deepStrictEqual([...n20.entries()].sort((a, b) => a[0] - b[0]), [[4048, [7, 0]]]);
+  assert.deepStrictEqual([...n20.parcial], [[4052, 1]]);
   // la junta: n cuenta la capa honda como un venue mas, y h dice cuantos de esos son hondos
   const viva = C.libroDe('okx_swap', '81005', '81012', { desde: '81000', cantidades: ['1'] },
                          { desde: '81010', cantidades: ['2'] }, '10');

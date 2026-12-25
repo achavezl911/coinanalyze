@@ -216,10 +216,14 @@ function fichaDe(m, j, k, neg) {
   f.lineas.push(['cab', ts.slice(5, 19).replace('T', ' ') + 'Z · nivel ' + f.precio
     + (col.origen === 'vivo' ? ' · columna del vivo' : '')]);
   const i = s && k >= s.lo && k <= s.hi ? k - s.lo : null;
+  // (PAG-1 F1) los venues que solo cubren una parte de los pasos guardados de este nivel
+  const parcial = (col.parcial || []).filter((x) => x[1] === k);
+  const textoParcial = ([venue, , n, de]) => venue + ' ' + n + ' de ' + de + ' pasos de ' + nivelTexto(1, m.pasoFino);
   if (col.estado !== 'foto') f.lineas.push(['estado', FICHA_ESTADO[col.estado]]);
   else if (i === null || !s.n[i]) {
     f.estado = 'desconocido';
-    f.lineas.push(['estado', FICHA_ESTADO.desconocido]);
+    f.lineas.push(['estado', parcial.length ? 'PARCIAL: ningún venue conoce ENTERO este nivel ('
+      + parcial.map(textoParcial).join('; ') + '): no se pinta ni se suma' : FICHA_ESTADO.desconocido]);
   } else {
     f.compra = enUnidad(s.c[i], k, m.paso, m.unidad);
     f.venta = enUnidad(s.v[i], k, m.paso, m.unidad);
@@ -240,6 +244,7 @@ function fichaDe(m, j, k, neg) {
                   ['venues', 'lo conocen ' + f.n + ' de ' + f.N + ' venues: ' + f.venues.join(', ')
                     + (f.n < f.N ? ' (la suma es de esos)' : '')],
                   ['fuente', f.fuente]);
+    if (parcial.length) f.lineas.push(['parcial', 'conocen solo una parte: ' + parcial.map(textoParcial).join('; ') + ' (no suman)']);
     if (s.c[i] > 0 && s.v[i] > 0) f.lineas.push(['cruzado', 'compra y venta a la vez (venues cruzados): pinta el lado mayor']);
   }
   if (s) f.lineas.push(['mejor', 'mejor compra ' + s.mejorCompra + ' · mejor venta ' + s.mejorVenta]);
