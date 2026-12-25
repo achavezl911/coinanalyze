@@ -66,7 +66,7 @@ from app.scalp_logic import (
 from app.setups import DIRECTIONS, SETUP_LABELS, build_setup_context
 from app.signal_outcomes import outcome_rows_sql
 from app.signal_replay import con_la_regla_vigente, regla_vigente
-from app.ventana_corta import cvd, matriz
+from app.ventana_corta import matriz, matriz_cvd
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -342,7 +342,7 @@ async def cvd_matrix_endpoint(request: Request, symbol: str) -> dict[str, Any]:
     selected = validate_symbol(symbol)
     async with request.app.state.pool.acquire() as conn:
         as_of = await resolve_matrix_as_of(conn)
-        return await cvd(conn, selected, as_of)
+        return await matriz_cvd(conn, selected, as_of)
 
 
 @router.get("/api/macro-context")

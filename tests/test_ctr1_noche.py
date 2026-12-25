@@ -1,15 +1,19 @@
 """CTR1-N10, N11 y N13 · lo que el ensayo de la noche entera del 2026-12-25 dio en rojo o sin medir sin que faltase ningun dato.
 
-K104 condenaba los trozos de marca que coin-op repone-cinta parte y vuelve a juntar; K70 no cabia en los 10 s de su consulta con 7.225 huecos
+K31 dejo sin dueno a una ruta porque su productora se llamaba como otra ruta (LEC1-N11). K104 condenaba los trozos de marca que coin-op repone-cinta parte y vuelve a juntar; K70 no cabia en los 10 s de su consulta con 7.225 huecos
 del ratio; y K80 condenaba la ventana de liquidaciones que la ruta sirve sin dato, y diciendolo, porque el canal se corto dentro."""
 from __future__ import annotations
 
+import ast
 import json
+import os
 import re
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from banco_checks import CHECKS, SQL_DE_VERDAD, arnes, corre, esquema
+from banco_checks import CHECKS, ROOT, SQL_DE_VERDAD, arnes, corre, esquema
 from banco_ojo2 import canal
 
 K104 = next(CHECKS.glob("K104-*.sh")).name
@@ -219,3 +223,24 @@ async def test_k80_la_consulta_del_corte_contra_la_base(sano_hace, estado, hueco
                 "now() - $1 * interval '1 second', now() - $2 * interval '1 second','source_failure','prueba','prueba','unresolved')",
                 float(hueco[0]), float(hueco[1]))
         assert (int(await con.fetchval(sql)) > 0) is prueba
+
+
+# ---- K31
+def test_k31_sabe_que_la_matriz_de_cvd_llega_por_la_ia():
+    p = subprocess.run([sys.executable, str(CHECKS / "K31-cubos.py"), "/api/cvd-matrix"], input='{"rutas_pedidas": [], "llegan_a_la_pantalla": []}',
+                       capture_output=True, text=True, env={**os.environ, "REPO": str(ROOT)}, timeout=120)
+    assert p.returncode == 0 and "DISENO: /api/cvd-matrix(IA)" in p.stdout, p.stdout + p.stderr
+
+
+def test_ninguna_productora_se_llama_como_una_ruta():
+    """K31-cubos.py quita del dominio los nombres de las rutas: una funcion de app/ que se llame igual que una se queda sin contar, y la ruta
+    que la sirve sale como que no la consume nadie."""
+    rutas, traidas = set(), {}
+    for f in (ROOT / "app/api.py", *sorted((ROOT / "app/rutas").glob("*.py"))):
+        for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.AsyncFunctionDef | ast.FunctionDef) and any(
+                    isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr == "get" for d in n.decorator_list):
+                rutas.add(n.name)
+            elif isinstance(n, ast.ImportFrom) and (n.module or "").startswith("app.") and not (n.module + ".").startswith("app.rutas."):
+                traidas.update({a.asname or a.name: f"{f.name}: {n.module}.{a.name}" for a in n.names})
+    assert len(rutas) > 90 and not (juntas := {k: v for k, v in traidas.items() if k in rutas}), juntas

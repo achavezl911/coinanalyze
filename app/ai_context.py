@@ -81,7 +81,7 @@ from app.scalp_logic import trend_matrix as _trend_matrix
 # la campana 132. Y se importa la FUNCION entera, no sus conjuntos de estados: el registro cierra
 # la puerta antes de mirar el estado -libro, cobertura- y ahi no guarda ninguna direccion.
 from app.signal_ledger import classify_signal_observation
-from app.ventana_corta import cvd, matriz
+from app.ventana_corta import matriz, matriz_cvd
 
 AIProfile = Literal["lite", "default", "pro", "max"]
 
@@ -1052,7 +1052,7 @@ async def _armar_sobre(
         "market_structure": await market_structure(conn, symbol, matrix_as_of),
         "structure_horizons": await horizon_structure(conn, symbol, matrix_as_of),
         "structure_detail": await structure_detail(conn, symbol, matrix_as_of),
-        "cvd_matrix": await cvd(conn, symbol, matrix_as_of),
+        "cvd_matrix": await matriz_cvd(conn, symbol, matrix_as_of),
         "passive_flow": await _passive_flow(conn, symbol, matrix_as_of),
         "trend_matrix": await _trend_matrix(conn, symbol, matrix_as_of),
         "oi_context": await oi_context(conn, symbol),

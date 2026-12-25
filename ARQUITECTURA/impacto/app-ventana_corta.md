@@ -12,7 +12,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`a_la_lectura`](#a-la-lectura) | 48 | 7 | **0** | 0 | **7** |
 | [`matriz`](#matriz) | 66 | 7 | **0** | 0 | **7** |
 | [`_sin_cifra`](#-sin-cifra) | 98 | 3 | **0** | 0 | **3** |
-| [`cvd`](#cvd) | 79 | 3 | **0** | 0 | **3** |
+| [`matriz_cvd`](#matriz-cvd) | 79 | 3 | **0** | 0 | **3** |
 
 ## fin_servido
 
@@ -127,9 +127,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## cvd
+## matriz_cvd
 
-`app/ventana_corta.py:79` · clave completa `app.ventana_corta.cvd`
+`app/ventana_corta.py:79` · clave completa `app.ventana_corta.matriz_cvd`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 

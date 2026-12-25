@@ -4026,11 +4026,6 @@
       "linea": 48,
       "sitio": "`app/ventana_corta.py:48`"
     },
-    "app.ventana_corta.cvd": {
-      "fichero": "app/ventana_corta.py",
-      "linea": 79,
-      "sitio": "`app/ventana_corta.py:79`"
-    },
     "app.ventana_corta.fin_servido": {
       "fichero": "app/ventana_corta.py",
       "linea": 38,
@@ -4040,6 +4035,11 @@
       "fichero": "app/ventana_corta.py",
       "linea": 66,
       "sitio": "`app/ventana_corta.py:66`"
+    },
+    "app.ventana_corta.matriz_cvd": {
+      "fichero": "app/ventana_corta.py",
+      "linea": 79,
+      "sitio": "`app/ventana_corta.py:79`"
     },
     "app.wyckoff._atr_abs": {
       "fichero": "app/wyckoff.py",
@@ -8671,7 +8671,7 @@
           "app.orderflow_lectura.indicadores",
           "app.orderflow_lectura.referencia",
           "app.scalp_logic.cvd_matrix",
-          "app.ventana_corta.cvd",
+          "app.ventana_corta.matriz_cvd",
           "app.ws_collector.run"
         ],
         "por_llamada": [
@@ -14889,7 +14889,7 @@
           "app.scalp_logic.spot_flow_windows",
           "app.scalp_logic.trend_matrix",
           "app.signal_outcomes.materialize_due_signal_outcomes",
-          "app.ventana_corta.cvd"
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -60366,7 +60366,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.scalp_logic.cvd_matrix",
-          "app.ventana_corta.cvd"
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -60634,8 +60634,8 @@
         "llamadores_hasta_k": [
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
-          "app.ventana_corta.cvd",
-          "app.ventana_corta.matriz"
+          "app.ventana_corta.matriz",
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -60661,8 +60661,8 @@
         "llamadores_hasta_k": [
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
-          "app.ventana_corta.cvd",
-          "app.ventana_corta.matriz"
+          "app.ventana_corta.matriz",
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -61431,8 +61431,8 @@
           "app.signal_replay.replay_summary_for_logic",
           "app.signal_walk_forward._build_execution_views",
           "app.signal_walk_forward._build_execution_views.period_groups",
-          "app.ventana_corta.cvd",
-          "app.ventana_corta.matriz"
+          "app.ventana_corta.matriz",
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -61976,7 +61976,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.rutas.contexto.cvd_matrix_endpoint",
-          "app.ventana_corta.cvd"
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -62213,8 +62213,8 @@
         "llamadores_hasta_k": [
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
-          "app.ventana_corta.cvd",
-          "app.ventana_corta.matriz"
+          "app.ventana_corta.matriz",
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -62520,7 +62520,7 @@
           "app.scalp_logic.feed_quality",
           "app.scalp_logic.feed_quality_view",
           "app.scalp_logic.spot_con_guarda",
-          "app.ventana_corta.cvd"
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -62791,8 +62791,8 @@
           "app.scalp_logic.swing_score",
           "app.scalp_logic.trend_matrix",
           "app.scalp_logic.volume_profile",
-          "app.ventana_corta.cvd",
-          "app.ventana_corta.matriz"
+          "app.ventana_corta.matriz",
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -63180,8 +63180,8 @@
         "llamadores_hasta_k": [
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
-          "app.ventana_corta.cvd",
-          "app.ventana_corta.matriz"
+          "app.ventana_corta.matriz",
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -66368,7 +66368,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.rutas.contexto.cvd_matrix_endpoint",
-          "app.ventana_corta.cvd"
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -66413,27 +66413,6 @@
         "total": 7,
         "total_exacto": 7
       },
-      "app.ventana_corta.cvd": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.ai_context._armar_sobre",
-          "app.ai_context.build_ai_symbol_context",
-          "app.rutas.contexto.cvd_matrix_endpoint"
-        ],
-        "por_llamada": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd-matrix"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/ventana_corta.py:79",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 3,
-        "total_exacto": 3
-      },
       "app.ventana_corta.fin_servido": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -66444,8 +66423,8 @@
           "app.rutas.estructura.trading_profile",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic.feed_quality_view",
-          "app.ventana_corta.cvd",
-          "app.ventana_corta.matriz"
+          "app.ventana_corta.matriz",
+          "app.ventana_corta.matriz_cvd"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -66495,6 +66474,27 @@
         "tablas_k0": [],
         "total": 7,
         "total_exacto": 7
+      },
+      "app.ventana_corta.matriz_cvd": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.ai_context._armar_sobre",
+          "app.ai_context.build_ai_symbol_context",
+          "app.rutas.contexto.cvd_matrix_endpoint"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd-matrix"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/ventana_corta.py:79",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
       },
       "app.ws_collector._base_contesta": {
         "cota_mas_ancha_que_k0": true,
@@ -68573,9 +68573,9 @@
         "app.setups.oi_price_reading",
         "app.ventana_corta._sin_cifra",
         "app.ventana_corta.a_la_lectura",
-        "app.ventana_corta.cvd",
         "app.ventana_corta.fin_servido",
         "app.ventana_corta.matriz",
+        "app.ventana_corta.matriz_cvd",
         "app.wyckoff._atr_abs",
         "app.wyckoff._bar_date",
         "app.wyckoff._bias_read",
@@ -68877,9 +68877,9 @@
         "app.setups.oi_price_reading",
         "app.ventana_corta._sin_cifra",
         "app.ventana_corta.a_la_lectura",
-        "app.ventana_corta.cvd",
         "app.ventana_corta.fin_servido",
         "app.ventana_corta.matriz",
+        "app.ventana_corta.matriz_cvd",
         "app.wyckoff._atr_abs",
         "app.wyckoff._bar_date",
         "app.wyckoff._bias_read",
@@ -69010,7 +69010,7 @@
             "tests/test_compara_rutas.py:505",
             "tests/test_compara_rutas.py:507",
             "tests/test_contrato_rutas.py:98",
-            "tests/test_ctl1_mas.py:264",
+            "tests/test_ctl1_mas.py:265",
             "tests/test_ojo2_02.py:26",
             "tests/test_rutas_mercado.py:52"
           ],
@@ -69469,9 +69469,9 @@
         "app.setups.oi_price_reading",
         "app.ventana_corta._sin_cifra",
         "app.ventana_corta.a_la_lectura",
-        "app.ventana_corta.cvd",
         "app.ventana_corta.fin_servido",
         "app.ventana_corta.matriz",
+        "app.ventana_corta.matriz_cvd",
         "app.wyckoff._atr_abs",
         "app.wyckoff._bar_date",
         "app.wyckoff._bias_read",
@@ -69774,9 +69774,9 @@
         "app.setups.oi_price_reading",
         "app.ventana_corta._sin_cifra",
         "app.ventana_corta.a_la_lectura",
-        "app.ventana_corta.cvd",
         "app.ventana_corta.fin_servido",
         "app.ventana_corta.matriz",
+        "app.ventana_corta.matriz_cvd",
         "app.wyckoff._atr_abs",
         "app.wyckoff._bar_date",
         "app.wyckoff._bias_read",
@@ -70977,8 +70977,8 @@
         "app.scalp_logic.spot_con_guarda",
         "app.scalp_logic.spot_flow_windows",
         "app.ventana_corta._sin_cifra",
-        "app.ventana_corta.cvd",
-        "app.ventana_corta.fin_servido"
+        "app.ventana_corta.fin_servido",
+        "app.ventana_corta.matriz_cvd"
       ],
       "cierre_indirecto": [
         "app.config.get_settings",
@@ -71033,7 +71033,10 @@
           ]
         },
         "tests": {
-          "llamadas": [],
+          "llamadas": [
+            "tests/test_ctr1_noche.py:230",
+            "tests/test_ctr1_noche.py:232"
+          ],
           "menciones": [
             "tests/test_lec1_cvd.py:1"
           ]
@@ -71041,7 +71044,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 2,
+        "n_llamadas": 4,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -71074,7 +71077,7 @@
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.resolve_matrix_as_of",
-        "app.ventana_corta.cvd"
+        "app.ventana_corta.matriz_cvd"
       ],
       "llama_fuera": [
         "request.app.state.pool.acquire"
@@ -72231,7 +72234,7 @@
           "llamadas": [
             "tests/canales_que_fallan.py:185",
             "tests/test_cap10_tasa_base.py:36",
-            "tests/test_ctl1_mas.py:263",
+            "tests/test_ctl1_mas.py:264",
             "tests/test_deploy_wrapper.py:382",
             "tests/test_l8_estado_dashboard.py:135",
             "tests/test_metrics_endpoint.py:261",

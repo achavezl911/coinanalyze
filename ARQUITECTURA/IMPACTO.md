@@ -526,7 +526,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.scalp_logic.volatility_context`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3130` | 3 | **0** | 0 | **3** |
 | [`app.scalp_logic.wyckoff_context`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1669` | 3 | **0** | 0 | **3** |
 | [`app.ventana_corta._sin_cifra`](impacto/app-ventana_corta.md) | `app/ventana_corta.py:98` | 3 | **0** | 0 | **3** |
-| [`app.ventana_corta.cvd`](impacto/app-ventana_corta.md) | `app/ventana_corta.py:79` | 3 | **0** | 0 | **3** |
+| [`app.ventana_corta.matriz_cvd`](impacto/app-ventana_corta.md) | `app/ventana_corta.py:79` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._atr_abs`](impacto/app-wyckoff.md) | `app/wyckoff.py:189` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._bar_date`](impacto/app-wyckoff.md) | `app/wyckoff.py:48` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._bias_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:272` | 3 | **0** | 0 | **3** |

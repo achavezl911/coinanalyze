@@ -543,9 +543,9 @@ Llamadas directas del handler:
 - `app.setups.oi_price_reading` — `app/setups.py:228`
 - `app.ventana_corta._sin_cifra` — `app/ventana_corta.py:98`
 - `app.ventana_corta.a_la_lectura` — `app/ventana_corta.py:48`
-- `app.ventana_corta.cvd` — `app/ventana_corta.py:79`
 - `app.ventana_corta.fin_servido` — `app/ventana_corta.py:38`
 - `app.ventana_corta.matriz` — `app/ventana_corta.py:66`
+- `app.ventana_corta.matriz_cvd` — `app/ventana_corta.py:79`
 - `app.wyckoff._atr_abs` — `app/wyckoff.py:189`
 - `app.wyckoff._bar_date` — `app/wyckoff.py:48`
 - `app.wyckoff._bias_read` — `app/wyckoff.py:272`

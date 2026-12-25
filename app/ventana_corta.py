@@ -1,5 +1,5 @@
 """PAN-3 · donde acaban las ventanas de 15 s, 30 s y 1 min de la matriz de delta: la de /api/scalp/delta-matrix, la del texto para la IA
-y las de los perfiles, que la piden todas por `matriz` (CAB-1). Y la de 1 min de la matriz de CVD, por `cvd` (LEC-1).
+y las de los perfiles, que la piden todas por `matriz` (CAB-1). Y la de 1 min de la matriz de CVD, por `matriz_cvd` (LEC-1).
 
 Las filas de 5 s llegan cuando su tramo se cierra, y tarde unos segundos. Una ventana que acaba en la hora de la lectura lleva dentro
 segundos que aun no estan: la de 15 s sumaba 5 o 10 y salia «Completa». Aqui acaban en el fin del ultimo tramo de 5 s cerrado que tienen
@@ -76,7 +76,7 @@ async def matriz(conn: Any, symbol: str, ventanas: list[tuple[str, int]], as_of:
     return a_la_lectura(filas, dict(ventanas), fin, as_of)
 
 
-async def cvd(conn: Any, symbol: str, as_of: datetime) -> dict[str, Any]:
+async def matriz_cvd(conn: Any, symbol: str, as_of: datetime) -> dict[str, Any]:
     """La matriz de CVD: la de 1 min acaba donde la de la matriz de delta (CAB1-N8); las demas, en la lectura. Como alli, su
     `end_gap_seconds` cuenta desde la lectura, y sin fin comun esa ventana no lleva cifra."""
     fin = await fin_servido(conn, symbol, as_of)

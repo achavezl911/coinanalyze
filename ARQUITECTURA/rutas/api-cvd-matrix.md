@@ -108,7 +108,7 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2373`
-- `app.ventana_corta.cvd` — `app/ventana_corta.py:79`
+- `app.ventana_corta.matriz_cvd` — `app/ventana_corta.py:79`
 
 <details><summary>Alcanzables de forma indirecta (28)</summary>
 
@@ -166,9 +166,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:221`, `harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:222` | `harness/checks/K84-dos-matrices-una-cifra.sh:5` |
-| **tests** | — | `tests/test_lec1_cvd.py:1` |
+| **tests** | `tests/test_ctr1_noche.py:230`, `tests/test_ctr1_noche.py:232` | `tests/test_lec1_cvd.py:1` |
 
-**No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
