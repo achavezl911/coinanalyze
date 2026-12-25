@@ -1178,7 +1178,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
             bybit = bybit | {"arranque": await db.fetchval("SELECT estado->>'arranque' FROM bot_estado WHERE clave = 'bot'")}
         parte_hoy = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'parte' AND (ts AT TIME ZONE 'UTC')::date = $1)",
                                       ahora.date())
-        informe_semana = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1)", sem)
+        informe_semana = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1 AND enviada)", sem)
     except (TimeoutError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
         base_error = nombra(e)
     vistos = await lee_ojos(entorno, http) if ojos else None
@@ -1203,7 +1203,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         try:
             tipo, cuando = k.split(":", 1)
             sql = ("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'parte' AND (ts AT TIME ZONE 'UTC')::date = $1::date)" if tipo == "parte"
-                   else "SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1)")
+                   else "SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1 AND enviada)")
             if await db.fetchval(sql, datetime.strptime(cuando, "%Y-%m-%d").date() if tipo == "parte" else cuando):
                 llegados.add(k)
         except (ValueError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
