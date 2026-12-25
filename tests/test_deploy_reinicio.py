@@ -45,7 +45,7 @@ for a in "$@"; do
   case "$a" in
     --job-mode=ignore-requirements|--job-mode=ignore-dependencies) modo=ignora ;;
     --quiet) callado=1 ;;
-    --job-mode=*) ;;
+    --job-mode=*|--no-block) ;;
     *) args+=("$a") ;;
   esac
 done

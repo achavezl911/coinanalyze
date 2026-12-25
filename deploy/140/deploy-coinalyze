@@ -927,8 +927,40 @@ installed_units(){
   return 0
 }
 
+# LA CINTA DIARIA QUE UN DESPLIEGUE CORTA, O NO DEJA EMPEZAR (CAB-2, CER1-N14). Va a las 02:45Z y puede durar tres horas; pararla dejaba
+# esa noche sin reponer, y en silencio. Antes de pararla se apunta en el disco que corria, o desde cuando esta parado su temporizador; al
+# volver a arrancar se lanza otra vez si corria o si su hora paso mientras tanto. Lo que ya repuso queda entero y no lo repite. Apagada por
+# el operador no se lanza. El apunte sobrevive a un corte de luz: lo cumple la siguiente orden que arranque servicios.
+CINTA_DEBE="${STATE%/*}/cinta-por-lanzar"
+apunta_cinta(){
+  local q=0 corria=si
+  [ -f "$UNIT_DIR/coinalyze-cinta.service" ] && [ ! -e "$CINTA_DEBE" ] || return 0
+  corre coinalyze-cinta.service || q=$?
+  [ "$q" != 1 ] || corria=no
+  { printf '%s %s\n' "$EPOCHSECONDS" "$corria" > "$CINTA_DEBE.nuevo" && pon "$CINTA_DEBE.nuevo" "$CINTA_DEBE"; } ||
+    log "WARNING: no se pudo apuntar la cinta diaria; si corria, hay que lanzarla a mano: systemctl start --no-block coinalyze-cinta.service"
+  return 0
+}
+
+lanza_cinta(){
+  local desde="" corria="" hora="" est=0
+  [ -e "$CINTA_DEBE" ] || return 0
+  unidad_esta is-enabled --quiet coinalyze-cinta.timer || est=$?
+  [ "$est" = 0 ] || { [ "$est" = 2 ] || rm -f "$CINTA_DEBE"; return 0; }
+  read -r desde corria < "$CINTA_DEBE" || true
+  [[ $desde =~ ^[0-9]{1,12}$ ]] || corria=si                        # el apunte esta cortado: mejor una de mas, que no escribe nada
+  hora="$(sed -n 's/^OnCalendar=\*-\*-\* \([0-9:]*\) UTC$/\1/p' "$UNIT_DIR/coinalyze-cinta.timer")" && hora="$(date -u -d "today ${hora:-02:45}" +%s)" || corria=si
+  [ "$corria" = si ] || [ "$hora" -le "$EPOCHSECONDS" ] || hora=$((hora - 86400))
+  if [ "$corria" = si ] || [ "$desde" -le "$((hora + 60))" ]; then     # 60: AccuracySec del temporizador
+    log "la cinta diaria se corto o no pudo empezar por este despliegue: se lanza ahora"
+    systemctl start --no-block coinalyze-cinta.service || { log "WARNING: la cinta diaria no arranco; queda apuntada para la siguiente orden"; return 0; }
+  fi
+  rm -f "$CINTA_DEBE"
+}
+
 stop_services(){
   log "stopping application services before schema"
+  apunta_cinta
   local opt=()
   lee_lista opt installed_units "${OPTIONAL_STOP[@]}" || { log "no se pudieron listar las unidades opcionales"; return 1; }
   [ "${#opt[@]}" -eq 0 ] || systemctl stop "${opt[@]}" || log "optional units did not stop: ${opt[*]}"
@@ -982,6 +1014,7 @@ start_services(){
   ULTIMO_ARRANQUE=$EPOCHSECONDS
   if systemctl "${1:-start}" "${units[@]}"; then arrancadas "${units[@]}"; else rc=1; fi
   start_optional  # tambien si cayo alguna: se paro con las demas
+  lanza_cinta
   [ "$rc" = 0 ] || return 1
   [ -z "$START_DUDA" ] || { FAIL_REASON="${FAIL_REASON:-$START_DUDA}"; return 1; }
 }
