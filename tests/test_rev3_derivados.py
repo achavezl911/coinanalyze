@@ -79,6 +79,20 @@ async def test_si_deja_de_contestar_la_edad_corre_desde_la_ultima_respuesta(vivo
     assert round(ahora - datetime.fromisoformat(r["ts"]).timestamp() - callada) == 40  # `ts`, cuando cambio
 
 
+@pytest.mark.parametrize(("parada", "huecos"), [(15, []), (40, [40])])
+async def test_la_parada_del_servicio_empieza_en_la_ultima_respuesta_y_no_en_el_ultimo_cambio(parada, huecos) -> None:
+    """Quieta 60 s contestando, y el servicio se para: esos 60 s se leyeron. Menos de HUECO_S parado no es un hueco."""
+    async with mercado("derivados_vivo", "data_gap") as c:
+        fin = (await c.fetchval("SELECT now()")).timestamp()
+        col = d.Colector(None, fin - 200)
+        for k in range(13):
+            col._recibe(col.series[BYBIT], ticker(fin - parada - 60 + 5 * k))
+            col.corte(fin - parada - 60 + 5 * k)
+        await guarda(c, col)
+        assert await d.declara_parada_anterior(SimpleNamespace(acquire=lambda: _Prestada(c)), None, fin, (BYBIT,)) == len(huecos)
+        assert [round((g["end_ts"] - g["start_ts"]).total_seconds()) for g in await c.fetch("SELECT start_ts, end_ts FROM data_gap")] == huecos
+
+
 async def test_repetida_o_en_desorden_la_hora_de_la_respuesta_no_retrocede(vivo) -> None:
     c, ahora = vivo
     m = [d.replace(ticker(ahora - 30), recibido=ahora - r).fila() for r in (30, 10, 20)]

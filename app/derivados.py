@@ -715,13 +715,13 @@ async def escribe(pool: asyncpg.Pool, own: ServiceOwnership | None, col: Colecto
 async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | None, inicio: float,
                                   series: Iterable[tuple[str, str]] = tuple((v, a) for v in VENUES for a in ACTIVOS),
                                   clase: type[Colector] = Colector) -> int:
-    """Al arrancar: de la ultima fila de cada serie a este arranque no leyo nadie (collector_outage)."""
+    """Al arrancar: de la ultima respuesta de cada serie (`recibido`, REV-3) a este arranque no leyo nadie (collector_outage)."""
     declarados = 0
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, own):
             for v, a in series:
                 ultimo = await conn.fetchval(
-                    "SELECT max(ts) FROM derivados_vivo WHERE symbol = $1 AND venue = $2", a, v)
+                    "SELECT recibido FROM derivados_vivo WHERE symbol = $1 AND venue = $2 ORDER BY ts DESC LIMIT 1", a, v)
                 if ultimo is not None and inicio - ultimo.timestamp() > clase.hueco_s:
                     await DG.declara_hueco_derivados(conn, v, a, "collector_outage", ultimo, _ts(inicio),
                                                      "derivados: el servicio no corria; nadie leyo esta serie",
