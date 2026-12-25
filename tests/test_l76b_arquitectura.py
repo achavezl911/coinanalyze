@@ -76,7 +76,8 @@ def test_son_31_columnas_de_6_tablas(generador, monkeypatch):
     antes = generador.lee_catalogo(ROOT)["tablas"]
     nuevas = {t: len(v["columnas"]) - len(antes[t]["columnas"]) for t, v in ahora.items()
               if v["columnas"] != antes[t]["columnas"]}
-    assert ahora.keys() == antes.keys() and nuevas == LAS_31 and sum(nuevas.values()) == 31
+    # y la que puso CAB-2 (CAP6-N11), orderflow_orden_hecha.falta, tambien con esquema_ddl
+    assert ahora.keys() == antes.keys() and nuevas == LAS_31 | {"orderflow_orden_hecha": 1} and sum(nuevas.values()) == 32
 
 
 async def test_el_catalogo_es_el_de_postgres(generador):
