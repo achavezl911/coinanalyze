@@ -7,7 +7,7 @@ import math
 import signal
 import time
 from collections import Counter
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Awaitable, Collection, Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple
 
@@ -16,6 +16,8 @@ import asyncpg
 from app import conexiones, libro_minuto, opciones_oi, ratio_posiciones
 from app.coinalyze import (
     CoinalyzeClient,
+    CoinalyzeError,
+    Historial,
     PostgresSlidingWindowRateLimiter,
     validate_rate_budget,
 )
@@ -30,7 +32,12 @@ from app.config import (
     get_settings,
 )
 from app.cutoffs import OHLCV_1M_REFRESH_LOOKBACK_SECONDS, ClosedCutoff
-from app.data_gaps import CadenceCoverage, concilia_contra_tabla, reconcile_cadence_coverage, sin_pisar_captura
+from app.data_gaps import (
+    CadenceCoverage,
+    concilia_contra_tabla,
+    reconcile_cadence_coverage,
+    sin_pisar_captura,
+)
 from app.datos import funding_rate as datos_funding_rate
 from app.datos import liquidations as datos_liquidations
 from app.datos import long_short_ratio as datos_long_short_ratio
@@ -77,6 +84,9 @@ def finite(value: object) -> float:
 OHLCV_INTERVAL_SECONDS = {"1min": 60, "5min": 300, "4hour": 14400, "daily": 86400}
 # La rejilla de las series de 5 min: OI, financiacion, prevista, long/short y liquidaciones.
 PASO_METRICAS = 300
+# El ciclo de metricas hace sus seis peticiones de dos en dos, cada una con cinco intentos de hasta 25 s. Pasado esto desde la
+# primera ya no se piden mas: un ciclo entero con la fuente colgada pisaria el siguiente (300 s).
+PIDE_HASTA_S = 150.0
 
 
 def valid_ts(value: object, start_ts: int, end_ts: int, tolerance: int = 300) -> datetime:
@@ -997,6 +1007,39 @@ def _coverage_heartbeat_detail(
     return ("degraded" if malo else "ok"), detail
 
 
+def _es_de_la_fuente(exc: BaseException) -> bool:
+    """Un fallo del proveedor: se guarda lo demas y se dice al final. Perder el cerrojo o la base corta el ciclo en el acto."""
+    return isinstance(exc, Exception) and not isinstance(exc, (ServiceOwnershipLost, *ERRORES_DE_BASE))
+
+
+async def _lo_que_vino(
+    fallos: dict[str, Exception], **peticiones: Awaitable[dict[str, list[dict[str, Any]]]]
+) -> dict[str, dict[str, list[dict[str, Any]]]]:
+    """Las respuestas de unas peticiones a la vez, por su nombre. La que falla queda en ``fallos`` y su respuesta, vacia."""
+    vueltas = await asyncio.gather(*peticiones.values(), return_exceptions=True)
+    otro = next((v for v in vueltas if isinstance(v, BaseException) and not _es_de_la_fuente(v)), None)
+    if otro is not None:
+        raise otro
+    respuestas: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for clave, vuelta in zip(peticiones, vueltas, strict=True):
+        if isinstance(vuelta, Exception):
+            LOGGER.warning("ingest_endpoint_failed serie=%s error=%s: %s", clave, type(vuelta).__name__, str(vuelta)[:200])
+            fallos[clave] = vuelta
+        else:
+            respuestas[clave] = vuelta
+    return {clave: respuestas.get(clave, Historial()) for clave in peticiones}
+
+
+def _el_fallo(fallos: dict[str, Exception]) -> Exception:
+    """El error con que acaba el ciclo, y que va al latido: el suyo si fallo una serie; si fueron varias, uno que las nombra."""
+    primero = next(iter(fallos.values()))
+    if len(fallos) == 1:
+        return primero
+    junto = CoinalyzeError(f"{len(fallos)} de 6 series sin respuesta: " + "; ".join(f"{k}: {str(e)[:60]}" for k, e in fallos.items()))
+    junto.__cause__ = primero
+    return junto
+
+
 async def ingest_cycle(
     pool: asyncpg.Pool,
     client: CoinalyzeClient,
@@ -1022,9 +1065,28 @@ async def ingest_ohlcv_cycle(
     start_ohlcv = cutoff.boundary_ts - OHLCV_1M_REFRESH_LOOKBACK_SECONDS
     symbols = tuple(settings.SYMBOLS)
     identity = {symbol: symbol for symbol in symbols}
-    ohlcv = await client.history(
-        "ohlcv-history", symbols, interval="1min", start_ts=start_ohlcv, end_ts=end_ts
-    )
+    coverage_start = cutoff.exclusive_boundary - timedelta(hours=24)
+
+    async def cadencia_guardada(conn: asyncpg.Connection, symbol: str) -> CadenceCoverage:
+        return await _reconcile_persisted_cadence(
+            conn, table="ohlcv", feed="ohlcv_1min", exchange="binance",
+            market="perpetual", symbol=symbol, interval="1min",
+            start=coverage_start, end=cutoff.exclusive_boundary,
+            cadence=timedelta(minutes=1),
+        )
+
+    try:
+        ohlcv = await client.history(
+            "ohlcv-history", symbols, interval="1min", start_ts=start_ohlcv, end_ts=end_ts
+        )
+    except Exception as exc:
+        # OJO3-01: sin respuesta, lo que falta en la tabla se declara igual. Sin esa fila la foto del ciclo de metricas daba por
+        # actual la ultima vela que hubiera, de la edad que fuese.
+        if _es_de_la_fuente(exc):
+            async with pool.acquire() as conn, fenced_transaction(conn, ownership):
+                for symbol in symbols:
+                    await cadencia_guardada(conn, symbol)
+        raise
     ohlcv_observed: dict[str, set[datetime]] = {}
     desalineadas: dict[str, int] = {}
     async with pool.acquire() as conn:
@@ -1034,16 +1096,10 @@ async def ingest_ohlcv_cycle(
                 desalineadas=desalineadas,
             )
             rolled_up = await rollup_ohlcv_5m(conn, symbols, start_ohlcv, end_ts)
-            coverage_start = cutoff.exclusive_boundary - timedelta(hours=24)
             response_start = datetime.fromtimestamp(start_ohlcv, tz=UTC)
             ohlcv_coverages: list[SerieDelLatido] = []
             for symbol in symbols:
-                persisted = await _reconcile_persisted_cadence(
-                    conn, table="ohlcv", feed="ohlcv_1min", exchange="binance",
-                    market="perpetual", symbol=symbol, interval="1min",
-                    start=coverage_start, end=cutoff.exclusive_boundary,
-                    cadence=timedelta(minutes=1),
-                )
+                persisted = await cadencia_guardada(conn, symbol)
                 current = await _reconcile_response_cadence(
                     conn, observations=ohlcv_observed, feed="ohlcv_1min",
                     exchange="binance", market="perpetual", symbol=symbol, interval="1min",
@@ -1108,38 +1164,53 @@ async def ingest_metrics_cycle(
     bybit_symbols = tuple(BYBIT_SYMBOL_MAP[symbol] for symbol in symbols)
     bybit_inverse = {value: key for key, value in BYBIT_SYMBOL_MAP.items()}
 
-    oi, oi_bybit = await asyncio.gather(
-        client.history(
+    # OJO3-01: una serie que falla no tira las otras cinco. Se guarda y se reconcilia lo que vino, lo de la que falta se declara
+    # contra la tabla, y el ciclo acaba en error como siempre.
+    fallos: dict[str, Exception] = {}
+    empieza = time.monotonic()
+    respuestas = await _lo_que_vino(
+        fallos,
+        oi=client.history(
             "open-interest-history", symbols, interval="5min", start_ts=start_history,
             end_ts=end_ts, convert_to_usd=True,
         ),
-        client.history(
+        oi_bybit=client.history(
             "open-interest-history", bybit_symbols, interval="5min", start_ts=start_history,
             end_ts=end_ts, convert_to_usd=True,
         ),
     )
     await asyncio.sleep(1)
-    funding, predicted = await asyncio.gather(
-        client.history(
-            "funding-rate-history", symbols, interval="5min", start_ts=start_history,
-            end_ts=end_ts,
-        ),
-        client.history(
-            "predicted-funding-rate-history", symbols, interval="5min", start_ts=start_history,
-            end_ts=end_ts,
-        ),
-    )
-    await asyncio.sleep(1)
-    liquidations, long_short = await asyncio.gather(
-        client.history(
-            "liquidation-history", symbols, interval="5min", start_ts=liq_start_history,
-            end_ts=end_ts, convert_to_usd=True,
-        ),
-        client.history(
-            "long-short-ratio-history", symbols, interval="5min", start_ts=start_history,
-            end_ts=end_ts,
-        ),
-    )
+    if time.monotonic() - empieza <= PIDE_HASTA_S:
+        respuestas |= await _lo_que_vino(
+            fallos,
+            funding=client.history(
+                "funding-rate-history", symbols, interval="5min", start_ts=start_history,
+                end_ts=end_ts,
+            ),
+            predicted=client.history(
+                "predicted-funding-rate-history", symbols, interval="5min", start_ts=start_history,
+                end_ts=end_ts,
+            ),
+        )
+        await asyncio.sleep(1)
+    if time.monotonic() - empieza <= PIDE_HASTA_S:
+        respuestas |= await _lo_que_vino(
+            fallos,
+            liquidations=client.history(
+                "liquidation-history", symbols, interval="5min", start_ts=liq_start_history,
+                end_ts=end_ts, convert_to_usd=True,
+            ),
+            long_short=client.history(
+                "long-short-ratio-history", symbols, interval="5min", start_ts=start_history,
+                end_ts=end_ts,
+            ),
+        )
+    for clave in (*TABLA_DE_LA_SERIE, "liquidations"):
+        if clave not in respuestas:
+            respuestas[clave] = Historial()
+            fallos[clave] = CoinalyzeError(f"no se pidio: las anteriores tardaron mas de {PIDE_HASTA_S:.0f} s")
+    oi, oi_bybit, funding, predicted, liquidations, long_short = (
+        respuestas[clave] for clave in ("oi", "oi_bybit", "funding", "predicted", "liquidations", "long_short"))
 
     counts: dict[str, int] = {}
     desalineadas: Counter[str] = Counter()
@@ -1178,14 +1249,17 @@ async def ingest_metrics_cycle(
                 observed=metric_observations["long_short"], desalineadas=desalineadas,
             )
 
-            liq_status, liq_detail = _liquidation_history_observation(
-                liquidations, symbols, accepted_rows=counts["liquidations"],
-                source_start=source_start, source_cutoff=cutoff.exclusive_boundary,
-            )
-            # Event observation truth and accepted rows commit atomically before publication.
-            await heartbeat(
-                conn, LIQUIDATION_HISTORY_HEARTBEAT, status=liq_status, detail=liq_detail
-            )
+            # Sin respuesta no hay barrido que certificar: se queda el certificado anterior, con su hora, y caduca solo.
+            liq_status = "error"
+            if "liquidations" not in fallos:
+                liq_status, liq_detail = _liquidation_history_observation(
+                    liquidations, symbols, accepted_rows=counts["liquidations"],
+                    source_start=source_start, source_cutoff=cutoff.exclusive_boundary,
+                )
+                # Event observation truth and accepted rows commit atomically before publication.
+                await heartbeat(
+                    conn, LIQUIDATION_HISTORY_HEARTBEAT, status=liq_status, detail=liq_detail
+                )
 
             metrics_coverages: list[SerieDelLatido] = []
             cadence_sources = (
@@ -1271,6 +1345,9 @@ async def ingest_metrics_cycle(
         # T4 B · C2 (remate R1, F-4): igual que en ohlcv, tras el commit de los datos; el macro externo NO cuenta.
         if guardia is not None:
             guardia.progreso("ingest:metrics_5m")
+        if fallos:
+            LOGGER.warning("ingest_metrics_cycle_parcial guardado=%s sin_respuesta=%s", counts, ",".join(fallos))
+            raise _el_fallo(fallos)
         await publish_snapshot(
             conn,
             ownership,

@@ -89,10 +89,14 @@ async def test_k59_en_los_segundos_en_que_la_foto_se_corta_una_barra_antes(tmp_p
 
 
 async def test_k59_con_el_interes_abierto_veinte_minutos_tarde(tmp_path, monkeypatch):
+    """OJO3-01: con la ultima barra a mas de 15 min la foto va sin interes abierto y sin regimen, como con el hueco declarado; antes daba
+    por actual esa barra. Las de hace 24 y 17 min aun la tenian a tiempo, y K59 rehace los doce, los seis sin score tambien."""
     async def tarde(con):
-        await con.execute("DELETE FROM open_interest WHERE ts > now() - interval '45 minutes'")
+        await con.execute("DELETE FROM open_interest WHERE ts > now() - interval '25 minutes'")
 
-    _verde(*await _k59(tmp_path, monkeypatch, antes=tarde))
+    rc, sale, fotos = await _k59(tmp_path, monkeypatch, antes=tarde)
+    assert [(f["regime_score"] is None, f["oi"] is None) for f in fotos] == [(False, False)] * 6 + [(True, True)] * 6
+    assert rc == 0 and "12 replicados desde sus cinco entradas" in sale, sale
 
 
 async def test_k59_sin_el_precio_de_la_barra_la_foto_no_trae_cambio_y_el_score_se_rehace(tmp_path, monkeypatch):

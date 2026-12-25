@@ -201,7 +201,8 @@ async def test_la_cabecera_no_da_un_cambio_de_24_h_con_la_barra_atrasada(conn, m
     assert metrics.OI_EDAD_MAXIMA == scalp_logic.OI_CADENCE + scalp_logic.OI_HOLGURA
     await conn.execute("DELETE FROM open_interest WHERE ts >= $1", CORTE - barras_que_faltan * CINCO)
     foto = await metrics.compute_snapshot(conn, BTC, "BTCUSDT", CORTE + timedelta(seconds=5), price_cutoff=CORTE, metrics_cutoff=CORTE)
-    assert (foto["oi_chg_24h_pct"] is not None) is hay and foto["oi"] is not None
+    # OJO3-01: con la barra a mas de 15 min tampoco se publica su interes abierto como el de ahora
+    assert (foto["oi_chg_24h_pct"] is not None, foto["oi"] is not None) == (hay, hay)
 
 
 def test_las_versiones_suben_y_el_regimen_no():

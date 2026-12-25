@@ -3,7 +3,19 @@ no lo quita (solo se recupera lo «unresolved»): con la tabla completa, las cif
 from __future__ import annotations
 
 import pytest
-from comun import AJUSTES, BTC, HORA, M5, TABLAS, Pool, Proveedor, arregla, en_punto, mercado, siembra_velas
+from comun import (
+    AJUSTES,
+    BTC,
+    HORA,
+    M5,
+    TABLAS,
+    Pool,
+    Proveedor,
+    arregla,
+    en_punto,
+    mercado,
+    siembra_velas,
+)
 
 from app import ingest
 from app.data_gaps import declared_gap_windows

@@ -505,12 +505,12 @@ oi_b AS (
     ORDER BY ts DESC LIMIT 1
 ),
 fund AS (
-    SELECT AVG(fr_close) AS value FROM funding_rate
+    SELECT AVG(fr_close) AS value, MAX(ts) AS ts FROM funding_rate
     WHERE symbol = $1 AND interval = '5min'
       AND ts >= $5 - interval '24 hours' AND ts < $5
 ),
 pfund AS (
-    SELECT AVG(pfr_close) AS value FROM predicted_funding_rate
+    SELECT AVG(pfr_close) AS value, MAX(ts) AS ts FROM predicted_funding_rate
     WHERE symbol = $1 AND interval = '5min'
       AND ts >= $5 - interval '24 hours' AND ts < $5
 ),
@@ -531,7 +531,7 @@ SELECT
   spot.covered_24h AS spot_covered_24h, spot.covered_session AS spot_covered_session,
   oi_now.value AS oi_now, oi_now.ts AS oi_ts, oi_old.value AS oi_old, oi_now.precio AS oi_now_px, oi_old.precio AS oi_old_px,
   oi_b.value AS oi_bybit, oi_b.ts AS oi_bybit_ts,
-  fund.value AS fr_avg, pfund.value AS pfr_avg,
+  fund.value AS fr_avg, fund.ts AS fr_ts, pfund.value AS pfr_avg, pfund.ts AS pfr_ts,
   liq.long_value AS long_liq, liq.short_value AS short_liq
 FROM fut
 LEFT JOIN price_1h ON true
@@ -547,6 +547,16 @@ LEFT JOIN liq ON true
 
 # La edad que admiten las demas lecturas del interes abierto (scalp_logic: OI_CADENCE + OI_HOLGURA), el borde incluido.
 OI_EDAD_MAXIMA = timedelta(minutes=15)
+# OJO3-01 · la edad de la ultima fila con la que una foto aun habla de ahora, el borde incluido: 3 min la vela de 1 min y 15 las series
+# de 5 min. Mas vieja, su cifra no es la de ahora y a sus ventanas les falta el final, lo diga o no un hueco de data_gap: es la
+# segunda puerta, para lo que nadie llego a declarar. Por serie: la hora de su ultima fila, la edad y los requisitos que calla.
+VELA_EDAD_MAXIMA = timedelta(minutes=3)
+CADUCAN = (
+    ("price_ts", VELA_EDAD_MAXIMA, ("price", "fut_24h", "fut_session", "fut_3m", "fut_15m", "fut_1h")),
+    ("oi_ts", OI_EDAD_MAXIMA, ("oi_binance_24h",)),
+    ("fr_ts", OI_EDAD_MAXIMA, ("funding_24h",)),
+    ("pfr_ts", OI_EDAD_MAXIMA, ("predicted_funding_24h",)),
+)
 
 
 async def compute_snapshot(
@@ -643,6 +653,9 @@ async def compute_snapshot(
             )
         )
     blocked = await blocking_requirement_keys(conn, requirements)
+    for campo, edad, calla in CADUCAN:
+        if data.get(campo) is not None and price_cutoff - data[campo] > edad:
+            blocked.update(calla)
     # La pata spot no pregunta a data_gap: el feed «spot_trades» no lo escribe nadie (M-01).
     # Se CUENTA en la CTE `spot`, minuto a minuto, contra los segundos de la ventana.
     if not cobertura_suficiente(data.get("spot_covered_24h"), 24 * 3600):
@@ -717,8 +730,6 @@ async def compute_snapshot(
     # PAN-2: lo que se publica va en monedas. El voto del REGIMEN sigue en USD, y a sabiendas: es la regla 3, y una regla nueva pide
     # evidencia nueva y sus tres parejas en sql/schema.sql (REGIME_LOGIC_VERSION, arriba). Con la etiqueta 3 serian dos reglas en una.
     oi_chg = cambio_pct(monedas(oi_old, data.get("oi_old_px")), monedas(oi_now, data.get("oi_now_px"))) if oi_now else None
-    if data.get("oi_ts") is not None and price_cutoff - data["oi_ts"] > OI_EDAD_MAXIMA:
-        oi_chg = None  # la ultima barra se quedo atras: seria un cambio de menos de 24 h con el rotulo de 24 h
     oi_chg_regimen_3 = ((oi_now - oi_old) / oi_old * 100.0) if oi_now and oi_old else None
     vol_24h = optional_finite(data.get("vol_24h"))
     oi_vol_ratio = (oi_now / vol_24h) if oi_now and vol_24h else None
