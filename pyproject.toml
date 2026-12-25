@@ -37,7 +37,9 @@ include = ["app*"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-pythonpath = ["."]
+# «scripts» tambien (CAB-2): hay modulos de ahi que se importan entre si por su nombre suelto, como al lanzarlos a mano. Sin el, el fichero de
+# pruebas que los pide solo cargaba si otro habia puesto antes la carpeta en sys.path.
+pythonpath = [".", "scripts"]
 # Las carpetas de tmp_path de una prueba que pasa se borran al acabar ella: con miles de pruebas, cada corrida
 # dejaba 8 GB en /tmp (que en el servidor de la CI es memoria) y el 23-dic lo colgo entero.
 tmp_path_retention_policy = "failed"
