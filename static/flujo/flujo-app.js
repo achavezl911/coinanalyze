@@ -715,6 +715,7 @@ async function cargaCapas(nombres) {
   await Promise.all(pide.map(async ([nombre, ruta, q]) => {
     SEQ[nombre] = (SEQ[nombre] || 0) + 1;
     const n = SEQ[nombre];
+    if (REINTENTOS.has(nombre)) REINTENTOS.get(nombre).toca = Infinity; // en camino, la pida quien la pida
     const sobre = await pedirFirme(ruta, q, () => carga === CARGA && n === SEQ[nombre]);
     PENDIENTES -= 1;
     apuntar(sobre);
@@ -758,7 +759,6 @@ function repasaFallos() {
     return;
   }
   if (!MODELO) return;
-  toca.forEach(([, r]) => { r.toca = Infinity; });
   const quiere = new Set(peticionesCapas().map(([n]) => n));
   toca.filter(([n]) => !quiere.has(n)).forEach(([n]) => REINTENTOS.delete(n));
   const pide = toca.map(([n]) => n).filter((n) => quiere.has(n));

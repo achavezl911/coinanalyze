@@ -122,6 +122,22 @@ test('la que esta en camino no se pide dos veces', async () => {
   assert.deepStrictEqual(sb.cuando(RUTA.vwap), [0, 30, 460]);
 });
 
+test('la que ya pidio la vela nueva no se pide otra vez mientras no conteste', async () => {
+  const sb = pagina('#BTC/1d/perp', () => false);
+  sb.corre("VISTA.capas = ['vwap']; cargaCapas()");
+  await espera();
+  await sb.tic(29);
+  sb.corre('contesta = null; pedirFirme = (ruta, q) => { PEDIDAS.push({ ruta, q, t: T }); return new Promise((r) => { contesta = r; }); }');
+  sb.corre("cargaCapas(['vwap'])"); // nace una vela un segundo antes del reintento, y la ruta tarda
+  await espera();
+  await sb.tic(20);
+  assert.deepStrictEqual(sb.cuando(RUTA.vwap), [0, 29]);
+  sb.corre("contesta({ ok: false, http: 503, ruta: 'x', ms: 1, error: 'x' })");
+  await espera();
+  await sb.tic(61);
+  assert.deepStrictEqual(sb.cuando(RUTA.vwap), [0, 29, 109]); // y desde que contesta, los 60 s del segundo fallo
+});
+
 test('el TPO que fallo al entrar se pide otra vez y arranca su latido', async () => {
   let bien = false;
   const sb = pagina('#BTC/1d/perp', () => bien);
