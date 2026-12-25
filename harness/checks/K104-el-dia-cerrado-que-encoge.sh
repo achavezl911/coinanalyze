@@ -239,6 +239,7 @@ RES=$(printf '%s\n' "$PLAN" "===" "$PREVIO" "===" "$ACTUAL" "===" "$SIN_CONTAR" 
 import sys
 plan, previo, actual, muda, idas = {}, {}, {}, set(), set()
 modo = 0
+tabla = lambda t: t.split("(")[0]          # data_gap(originales) es de data_gap: si la tabla se va, sus dias tambien se guardan
 for l in sys.stdin.read().splitlines():
     l = l.strip()
     if l == "===":
@@ -268,15 +269,15 @@ perdidas, nuevo = [], {}
 # La marca de agua solo vive mientras el dia cabe en la ventana de HOY: un dia que salio de
 # su retencion se olvida, porque ahi encoger es el oficio de la poda y no una perdida.
 for (t, d), n in previo.items():
-    if t in idas or t in plan and d >= plan[t]:
+    if tabla(t) in idas or t in plan and d >= plan[t]:
         nuevo[(t, d)] = n
 for (t, d), n in actual.items():
     if nuevo.get((t, d), -1) < n:
         nuevo[(t, d)] = n
-for t in sorted(idas & {t for t, _ in nuevo}):
-    print("IDA|%s|%d" % (t, sum(x == t for x, _ in nuevo)))
+for t in sorted(idas & {tabla(t) for t, _ in nuevo}):
+    print("IDA|%s|%d" % (t, sum(tabla(x) == t for x, _ in nuevo)))
 for (t, d), antes in sorted(nuevo.items()):
-    if t in muda or t in idas: continue
+    if t in muda or tabla(t) in idas: continue
     hoy = actual.get((t, d), 0)
     if hoy < antes:
         perdidas.append((t, d, antes, hoy))

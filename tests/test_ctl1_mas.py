@@ -156,11 +156,12 @@ def test_k18_una_pregunta_a_produccion_que_falla_es_no_medido_con_su_nombre(tmp_
 def test_k104_la_tabla_ida_sigue_roja_a_la_noche_siguiente_y_vuelve_a_verde_si_vuelve(censo, tmp_path):  # noqa: F811
     dsn, pasa = censo
     psql(dsn, "ALTER TABLE data_gap RENAME TO data_gap_ida")
-    dias = (tmp_path / "censo.tsv").read_text(encoding="utf-8").count("data_gap\t")
+    dias = (tmp_path / "censo.tsv").read_text(encoding="utf-8").count("data_gap(originales)\t")  # CTR1-N10: se juzga por sus marcas originales
+    assert dias
     for _ in range(2):  # antes se olvidaban sus dias y la segunda noche no quedaba con que comparar
         rc, sale = pasa()
         assert rc == 1 and "TABLA QUE YA NO ESTA" in sale and "data_gap (" in sale, sale
-        assert (tmp_path / "censo.tsv").read_text(encoding="utf-8").count("data_gap\t") == dias
+        assert (tmp_path / "censo.tsv").read_text(encoding="utf-8").count("data_gap(originales)\t") == dias
     psql(dsn, "ALTER TABLE data_gap_ida RENAME TO data_gap")
     assert pasa()[0] == 0
 
