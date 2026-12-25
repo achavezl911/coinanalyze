@@ -36,7 +36,9 @@ from typing import Any
 
 import asyncpg
 
+from app.metrics import COBERTURA_MINIMA, cobertura_suficiente, segundos_cubiertos_sql
 from app.oi_monedas import cambio_pct, monedas, precio_de_barra_sql
+from app.presion import ESCRITO
 
 # El tramo «ballena» de spot NO VOTA. PAN-4: aqui habia una cifra escrita a mano -«0 de 20 118 minutos», «nunca se
 # alcanza»- y la misma fila ensenaba 14.2 M. Cuantos minutos lo alcanzan lo cuenta la consulta y va en la cifra.
@@ -55,6 +57,7 @@ CERO_MEDIDO = "se midio y es cero exacto: "
 # alcista por un 0,6 %. La regla: un lado tiene que liquidar al menos 1,1 veces lo del otro, un 10 % mas. Es la menor
 # que se puede defender y no esta calibrada: por debajo, lo que un canal deja de oir unos minutos ya da la vuelta al lado.
 LADO_LIQ_DECIMOS = 11  # once decimos del otro lado; en enteros, para que el borde justo no dependa de la coma flotante
+SPOT_A_MEDIAS = "el spot no se oyo entero en la ventana"
 SIN_LADO = "se midio y ningun lado sobresale: "
 
 
@@ -62,8 +65,7 @@ def _minutos_esperados(v: dict[str, Any]) -> int | None:
     """Los minutos enteros de la ventana por las dos bolsas de spot: contra eso se lee cuantos hay."""
     if not v.get("desde") or not v.get("hasta"):
         return None
-    a, b = (datetime.fromisoformat(v[k].replace("Z", "+00:00")).timestamp() for k in ("desde", "hasta"))
-    return 2 * max(0, int(b // 60) - math.ceil(a / 60))
+    return 2 * _minutos(*(datetime.fromisoformat(v[k].replace("Z", "+00:00")) for k in ("desde", "hasta")))
 
 
 def _sobre_minutos(v: dict[str, Any]) -> str:
@@ -72,6 +74,12 @@ def _sobre_minutos(v: dict[str, Any]) -> str:
         return f'{v["minutos_spot"]} minutos'
     faltan = max(0, esperados - v["minutos_spot"])
     return f'{v["minutos_spot"]} de {esperados} minutos de las dos bolsas' + (f", faltan {faltan}" if faltan else "")
+
+
+def _oido(v: dict[str, Any]) -> str:
+    """Cuanto se oyo del contado, cuando no llega a lo que se pide (V-12)."""
+    return (f'de los minutos que se piden se oyeron {getattr(v, "oidos_s", 0.0) / 60:.0f} de {getattr(v, "pedidos_s", 0.0) / 60:.0f}, '
+            f"y hace falta el {COBERTURA_MINIMA:.0%}: lo que falta puede cambiar el lado")
 
 
 def _redondea(x: float, decimales: int) -> float:
@@ -90,6 +98,13 @@ class Ventana(dict[str, Any]):
     """Lo que se sirve de una ventana, y al lado lo que solo necesitan sus pruebas: no es una clave de la respuesta."""
 
     minutos_ballena: int | None = None
+    oidos_s: float = 0.0  # segundos en que se oyo a las dos bolsas de contado, de los que se piden
+    pedidos_s: float = 0.0
+
+
+def _minutos(a: datetime, b: datetime) -> int:
+    """Los minutos enteros de [a, b)."""
+    return max(0, int(b.timestamp() // 60) - math.ceil(a.timestamp() / 60))
 
 
 async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime, b: datetime) -> Ventana:
@@ -113,6 +128,9 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
             WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS ballena,
           (SELECT count(*) FILTER (WHERE inst_buy_usd+inst_sell_usd > 0) FROM spot_trades_agg
             WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS n_ballena,
+          (SELECT {segundos_cubiertos_sql('u.oidos')}::float8 FROM (
+             SELECT CASE WHEN count(*)=2 THEN min(COALESCE(covered_seconds,0)) END AS oidos FROM spot_trades_agg
+             WHERE symbol=$2 AND interval='1min' AND exchange IN ('binance','bybit') AND ts>=$3 AND ts<=$4 GROUP BY ts) u) AS oidos,
           (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts LIMIT 1) AS oi_ini,
           (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts DESC LIMIT 1) AS oi_fin,
           (SELECT {precio_de_barra_sql('oi')} FROM open_interest oi WHERE oi.symbol=$1 AND oi.interval='5min' AND oi.ts>=$3 AND oi.ts<=$5 ORDER BY oi.ts LIMIT 1) AS oi_ini_px,
@@ -134,6 +152,9 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
     oi_i, oi_f = f("oi_ini"), f("oi_fin")
     # En monedas, sin el precio. Y con dos muestras (REV-1): con una, la primera es la ultima y su 0 % no mide nada.
     oi_pct = cambio_pct(monedas(oi_i, f("oi_ini_px")), monedas(oi_f, f("oi_fin_px"))) if oi_f and d["n_oi"] > 1 else None
+    # CAP7-N3 · V-12: una fila corta no es un minuto entero. Se piden los minutos que ya se han podido escribir (app/presion.py)
+    oidos, pedidos = f("oidos") or 0.0, 60 * _minutos(a, min(b, datetime.now(UTC) - ESCRITO + timedelta(minutes=1)))
+    oido = cobertura_suficiente(oidos, pedidos)
     fuera = Ventana({
         "desde": a.isoformat().replace("+00:00", "Z"),
         "hasta": b.isoformat().replace("+00:00", "Z"),
@@ -141,8 +162,8 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         "velas_1min": int(d.get("velas") or 0),
         "precio_inicio": px_i, "precio_fin": px_f,
         "precio_pct": None if not (px_i and px_f) else _redondea(100.0 * (px_f / px_i - 1.0), 3),
-        "cvd_spot_usd": f("cvd_spot"), "minutos_spot": int(d.get("n_spot") or 0),
-        "ballena_spot_usd": f("ballena"),
+        "cvd_spot_usd": f("cvd_spot") if oido else None, "minutos_spot": int(d.get("n_spot") or 0),
+        "ballena_spot_usd": f("ballena") if oido else None,
         "oi_inicio": oi_i, "oi_fin": oi_f,
         "oi_pct": None if oi_pct is None else _redondea(oi_pct, 3),
         "muestras_oi": int(d.get("n_oi") or 0),
@@ -157,6 +178,7 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         "muestras_liq": int(d.get("n_liq") or 0),
     })
     fuera.minutos_ballena = int(d["n_ballena"])  # un count(*): siempre viene
+    fuera.oidos_s, fuera.pedidos_s = oidos, pedidos
     return fuera
 
 
@@ -187,7 +209,9 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
     # 2 · CVD DE SPOT, CONTRA SU CONTROL. La leccion del README: no se clasifica por el
     # diferencial, se mira la pata de spot POR SI MISMA. Y el control importa: spot vendiendo no
     # significa lo mismo si el tramo anterior compraba que si tambien vendia.
-    if v["cvd_spot_usd"] is None or v["minutos_spot"] == 0:
+    if v["cvd_spot_usd"] is None and v["minutos_spot"]:
+        out.append(_prueba("cvd_spot", SPOT_A_MEDIAS, None, "N/D", _oido(v)))
+    elif v["cvd_spot_usd"] is None or v["minutos_spot"] == 0:
         out.append(_prueba("cvd_spot", "sin minutos de spot en la ventana", None, "N/D",
                            "spot_trades_agg no tiene filas en el rango"))
     else:
@@ -278,7 +302,7 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
     con = getattr(v, "minutos_ballena", None)
     out.append(_prueba(
         "ballena_spot",
-        "sin minutos de spot en la ventana" if ballena is None
+        (SPOT_A_MEDIAS if v["minutos_spot"] else "sin minutos de spot en la ventana") if ballena is None
         else "hubo operaciones de spot por encima del umbral" if ballena
         else "ninguna operacion de spot llego al umbral",
         None,

@@ -1397,15 +1397,16 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
     cvd_4h = {
         row["bucket"]: as_float(row["cvd"])
         for row in await conn.fetch(
-            """
+            f"""
             SELECT date_bin('4 hours'::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                   SUM(buy_vol_usd - sell_vol_usd) AS cvd
+                   SUM(buy_vol_usd - sell_vol_usd) AS cvd, {segundos_cubiertos_sql()}::float8 AS oidos
             FROM spot_trades_agg
             WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
             GROUP BY 1
             """,
             WS_SYMBOL_MAP[symbol],
         )
+        if cobertura_suficiente(row["oidos"], 14400)  # V-12: con menos del 98 % oido no se sabe si el flujo se absorbio
     }
     for bar in bars_4h:
         bar["cvd_spot_usd"] = cvd_4h.get(bar["bucket"])

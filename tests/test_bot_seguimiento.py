@@ -72,7 +72,10 @@ class Base:
             return [(m, c, s) for (m, c), s in n.items()]
         if self._es(sql, "SQL_FLUJO_PERP") or self._es(sql, "SQL_FLUJO_CONT"):
             filas = e["perp"] if self._es(sql, "SQL_FLUJO_PERP") else e["cont"]
-            return [x for x in filas if a[1] <= x[0] < a[2]]
+            # cada bloque, oido entero: su `combined` (los segundos de las dos bolsas) si la prueba no lo trae
+            suyos = {m for m, venue, _ in filas if venue == "combined"}
+            filas = filas + [(m, "combined", 0.0) for m in sorted({m for m, *_ in filas} - suyos)]
+            return [(*x, 300) for x in filas if a[1] <= x[0] < a[2]]
         if self._es(sql, "SQL_DELTA_OHLCV"):
             n = {}
             for m, x in v.items():
