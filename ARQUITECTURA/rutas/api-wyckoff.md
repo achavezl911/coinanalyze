@@ -27,7 +27,7 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:360` (cuerpo hasta la 364
 | `method` | literal en app/wyckoff.py:516 |
 | `phase` | literal en app/wyckoff.py:494 |
 | `range` | literal en app/wyckoff.py:492 |
-| `symbol` | literal en app/scalp_logic.py:1764 |
+| `symbol` | literal en app/scalp_logic.py:1689 |
 | `trade_map` | literal en app/wyckoff.py:501 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
@@ -57,15 +57,15 @@ LEE:
 
 ## Funciones que la componen
 
-26 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+27 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1742`
+- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1667`
 
-<details><summary>Alcanzables de forma indirecta (24)</summary>
+<details><summary>Alcanzables de forma indirecta (25)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.interpretation.number` — `app/interpretation.py:14`
@@ -89,8 +89,9 @@ Llamadas directas del handler:
 - `app.zones._atr_abs` — `app/zones.py:546`
 - `app.zones._edge_episodes` — `app/zones.py:526`
 - `app.zones._ols_slope` — `app/zones.py:498`
+- `app.zones._precio` — `app/zones.py:562`
 - `app.zones._rotations` — `app/zones.py:510`
-- `app.zones.range_validate_read` — `app/zones.py:562`
+- `app.zones.range_validate_read` — `app/zones.py:569`
 
 </details>
 
@@ -166,6 +167,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.zones._atr_abs` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._edge_episodes` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._ols_slope` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
+| `app.zones._precio` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._rotations` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones.range_validate_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.scalp_logic.wyckoff_context` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
@@ -181,8 +183,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.wyckoff._range_bounds` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-wyckoff.md) |
 | `app.wyckoff._session_date` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-wyckoff.md) |
 | `app.wyckoff._signed_balance` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-wyckoff.md) |
-| `app.wyckoff.detect_latest_range` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-wyckoff.md) |
-| _… y 2 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 3 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -19,9 +19,9 @@ Handler `scalp_liquidations` · `app/rutas/scalp.py:254` (cuerpo hasta la 257) �
 
 | campo | de donde sale |
 |---|---|
-| `matrix` | literal en app/scalp_logic.py:5443 |
-| `recent` | literal en app/scalp_logic.py:5443 |
-| `symbol` | literal en app/scalp_logic.py:5443 |
+| `matrix` | literal en app/scalp_logic.py:5349 |
+| `recent` | literal en app/scalp_logic.py:5349 |
+| `symbol` | literal en app/scalp_logic.py:5349 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,16 +34,35 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
+- `market_feed_health` — `sql/schema.sql:1521`, 7 columnas
+  - la llena `app.datos.market_feed_health.latido_agregado` (UPDATE) — `app/datos/market_feed_health.py:139`
+  - la llena `app.datos.market_feed_health.conectado` (INSERT) — `app/datos/market_feed_health.py:17`
+  - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
+  - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 
 ## Funciones que la componen
 
-2 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.scalp_liquidations` — `app/scalp_logic.py:5385`
+- `app.scalp_logic.scalp_liquidations` — `app/scalp_logic.py:5292`
+
+<details><summary>Alcanzables de forma indirecta (9)</summary>
+
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:72`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
+- `app.liq_escucha._lectura` — `app/liq_escucha.py:90`
+- `app.liq_escucha._silencios` — `app/liq_escucha.py:29`
+- `app.liq_escucha._tramos` — `app/liq_escucha.py:113`
+- `app.liq_escucha._une` — `app/liq_escucha.py:78`
+- `app.liq_escucha.por_ventana` — `app/liq_escucha.py:139`
+- `app.liq_escucha.ventana` — `app/liq_escucha.py:146`
+
+</details>
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
 
@@ -109,6 +128,15 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.data_gaps._aware_utc` | 21 | **0** | 19 ↑ | **21** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 16 | **0** | 19 ↑ | **16** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.declared_gap_windows` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-data_gaps.md) |
+| `app.liq_escucha._lectura` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._silencios` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._tramos` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._une` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha.por_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha.ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.scalp_logic.scalp_liquidations` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.scalp.scalp_liquidations` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 

@@ -8,18 +8,18 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`latido_agregado`](#latido-agregado) | 181 | 0 | **12** | 26 ↑ | **12** |
-| [`latido_shard`](#latido-shard) | 175 | 0 | **0** | 26 ↑ | **0** |
-| [`agregado`](#agregado) | 169 | 0 | **12** | 12 | **12** |
-| [`conectado`](#conectado) | 146 | 0 | **12** | 12 | **12** |
-| [`no_sano`](#no-sano) | 150 | 0 | **12** | 12 | **12** |
-| [`shard`](#shard) | 156 | 0 | **0** | 12 ↑ | **0** |
+| [`latido_agregado`](#latido-agregado) | 181 | 0 | **13** | 27 ↑ | **13** |
+| [`latido_shard`](#latido-shard) | 175 | 0 | **0** | 27 ↑ | **0** |
+| [`agregado`](#agregado) | 169 | 0 | **13** | 13 | **13** |
+| [`conectado`](#conectado) | 146 | 0 | **13** | 13 | **13** |
+| [`no_sano`](#no-sano) | 150 | 0 | **13** | 13 | **13** |
+| [`shard`](#shard) | 156 | 0 | **0** | 13 ↑ | **0** |
 
 ## latido_agregado
 
 `app/datos/market_feed_health.py:181` · clave completa `app.datos.market_feed_health.latido_agregado`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 13 rutas** de 105 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -27,7 +27,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 12 rutas · **exacto**
+### Por tabla · k=0 — 13 rutas · **exacto**
 
 Escribe **ella misma**: `market_feed_health`
 
@@ -44,11 +44,12 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-### Por tabla · k<=2 — 26 rutas · **cota superior**
+### Por tabla · k<=2 — 27 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (26 contra 12). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (27 contra 13). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -83,11 +84,12 @@ Y esas tablas las leen:
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**26 rutas se enteran SOLO por el dato**, sin
+**27 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -113,6 +115,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -123,7 +126,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:175` · clave completa `app.datos.market_feed_health.latido_shard`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -139,9 +142,9 @@ Y esas tablas las leen:
 
 
 
-### Por tabla · k<=2 — 26 rutas · **cota superior**
+### Por tabla · k<=2 — 27 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (26 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (27 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -176,11 +179,12 @@ Y esas tablas las leen:
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**26 rutas se enteran SOLO por el dato**, sin
+**27 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -206,6 +210,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
@@ -216,7 +221,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:169` · clave completa `app.datos.market_feed_health.agregado`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -224,7 +229,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 12 rutas · **exacto**
+### Por tabla · k=0 — 13 rutas · **exacto**
 
 Escribe **ella misma**: `market_feed_health`
 
@@ -241,9 +246,10 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-### Por tabla · k<=2 — 12 rutas · **cota superior**
+### Por tabla · k<=2 — 13 rutas · **cota superior**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
@@ -263,9 +269,10 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-**12 rutas se enteran SOLO por el dato**, sin
+**13 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -279,6 +286,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
@@ -287,7 +295,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:146` · clave completa `app.datos.market_feed_health.conectado`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -295,7 +303,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 12 rutas · **exacto**
+### Por tabla · k=0 — 13 rutas · **exacto**
 
 Escribe **ella misma**: `market_feed_health`
 
@@ -312,9 +320,10 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-### Por tabla · k<=2 — 12 rutas · **cota superior**
+### Por tabla · k<=2 — 13 rutas · **cota superior**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
@@ -333,9 +342,10 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-**12 rutas se enteran SOLO por el dato**, sin
+**13 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -349,6 +359,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
@@ -357,7 +368,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:150` · clave completa `app.datos.market_feed_health.no_sano`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -365,7 +376,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 12 rutas · **exacto**
+### Por tabla · k=0 — 13 rutas · **exacto**
 
 Escribe **ella misma**: `market_feed_health`
 
@@ -382,9 +393,10 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-### Por tabla · k<=2 — 12 rutas · **cota superior**
+### Por tabla · k<=2 — 13 rutas · **cota superior**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
@@ -403,9 +415,10 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-**12 rutas se enteran SOLO por el dato**, sin
+**13 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -419,6 +432,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
@@ -427,7 +441,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:156` · clave completa `app.datos.market_feed_health.shard`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -443,9 +457,9 @@ Y esas tablas las leen:
 
 
 
-### Por tabla · k<=2 — 12 rutas · **cota superior**
+### Por tabla · k<=2 — 13 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (12 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (13 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -467,9 +481,10 @@ Y esas tablas las leen:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-**12 rutas se enteran SOLO por el dato**, sin
+**13 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -483,6 +498,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/liquidations`](../rutas/api-scalp-liquidations.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>

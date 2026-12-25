@@ -19,12 +19,12 @@ Handler `context_metadata_endpoint` · `app/rutas/contexto.py:305` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `calc_version` | literal en app/scalp_logic.py:3741 |
-| `feeds` | literal en app/scalp_logic.py:3743 |
-| `generated_at` | literal en app/scalp_logic.py:3742 |
-| `note` | literal en app/scalp_logic.py:3745 |
-| `symbol` | literal en app/scalp_logic.py:3740 |
-| `venues_note` | literal en app/scalp_logic.py:3744 |
+| `calc_version` | literal en app/scalp_logic.py:3640 |
+| `feeds` | literal en app/scalp_logic.py:3642 |
+| `generated_at` | literal en app/scalp_logic.py:3641 |
+| `note` | literal en app/scalp_logic.py:3644 |
+| `symbol` | literal en app/scalp_logic.py:3639 |
+| `venues_note` | literal en app/scalp_logic.py:3643 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -42,7 +42,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.context_metadata` — `app/scalp_logic.py:3716`
+- `app.scalp_logic.context_metadata` — `app/scalp_logic.py:3616`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
 
@@ -66,9 +66,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | — | `tests/test_range_validate.py:170` |
+| **tests** | — | `tests/test_range_validate.py:170`, `tests/test_rutas_marcadas.py:143` |
 
-**Nadie la llama.** Sus 1 rastros son todos MENCION -comentario,
+**Nadie la llama.** Sus 2 rastros son todos MENCION -comentario,
 docstring o documento-. Es la forma del patron que en esta casa se ha repetido
 nueve veces: algo de lo que se habla y nadie ejecuta. **Merece una mirada.**
 

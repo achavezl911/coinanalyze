@@ -43,25 +43,26 @@ LEE:
 
 ## Funciones que la componen
 
-11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1871`
+- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1796`
 
-<details><summary>Alcanzables de forma indirecta (9)</summary>
+<details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
-- `app.liq_escucha._lectura` — `app/liq_escucha.py:85`
-- `app.liq_escucha._silencios` — `app/liq_escucha.py:24`
-- `app.liq_escucha._une` — `app/liq_escucha.py:73`
-- `app.liq_escucha.rafaga` — `app/liq_escucha.py:111`
-- `app.liq_escucha.sin_oir` — `app/liq_escucha.py:103`
+- `app.liq_escucha._lectura` — `app/liq_escucha.py:90`
+- `app.liq_escucha._silencios` — `app/liq_escucha.py:29`
+- `app.liq_escucha._tramos` — `app/liq_escucha.py:113`
+- `app.liq_escucha._une` — `app/liq_escucha.py:78`
+- `app.liq_escucha.rafaga` — `app/liq_escucha.py:119`
+- `app.liq_escucha.sin_oir` — `app/liq_escucha.py:108`
 
 </details>
 
@@ -134,13 +135,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 21 | **0** | 19 ↑ | **21** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 16 | **0** | 19 ↑ | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
-| `app.liq_escucha._lectura` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.liq_escucha._silencios` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
-| `app.liq_escucha._une` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.data_gaps.declared_gap_windows` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-data_gaps.md) |
+| `app.liq_escucha._lectura` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._silencios` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._tramos` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._une` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha.rafaga` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha.sin_oir` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.scalp_logic.liquidation_burst` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
