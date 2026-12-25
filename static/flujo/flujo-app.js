@@ -126,11 +126,11 @@ async function cargaArranques(mia) {
   const ses = leeSesion(VISTA.sesion);
   const ini = v0 && ses ? sesionDe(v0.ts, ses) : null;
   if (!VISTA.filas.includes('cvd') || ini === null || ini >= Date.parse(v0.ts)) {
+    await cargaPuntosCvd(mia);
+    if (mia !== CARGA || !MODELO) return;
     LIENZO.pide();
     window.FLUJO_HITOS.arranques = true;
     return;
-    await cargaPuntosCvd(mia);
-    if (mia !== CARGA || !MODELO) return;
   }
   const t0 = Date.parse(v0.ts);
   const sobre = await pedirFirme(RUTA_SESIONES, {
@@ -143,17 +143,14 @@ async function cargaArranques(mia) {
   MODELO.arranques[ini] = s ? { delta: s.delta, estado: estadoSesion(s).estado, corte: s.corte }
     : { delta: null, estado: sobre.ok ? 'hueco' : 'error', http: sobre.http };
   LIENZO.pide();
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (mia === CARGA) window.FLUJO_HITOS.arranques = true;
-  }));
   await cargaPuntosCvd(mia);
   if (mia !== CARGA || !MODELO) return;
   LIENZO.pide();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (mia === CARGA) window.FLUJO_HITOS.arranques = true;
+  }));
 }
 
-/* Lo que el raton o el teclado dejaron en los dos ejes va al hash (sin pedir nada ni volver a cargar). */
-function vistaCambiada(est) {
-  Object.assign(VISTA, est);
 /* (PAG-1 F2) LO QUE FALTA PARA EL CVD DE UNA SESION QUE NO CAE EN BORDE DE VELA (puntosCvd, flujo-calculo.js): el delta que
  * el servidor da para la sesion hasta su cierre, o hasta el final de su vela de apertura. En trozos de SESIONES_MAXIMO
  * sesiones y 7 dias (el tope de la ruta), uno detras de otro. Solo vale la sesion servida con ESE corte. Lo que falla o no
@@ -204,6 +201,9 @@ function repasaCvd(mia) {
   else cargaPuntosCvd(mia);
 }
 
+/* Lo que el raton o el teclado dejaron en los dos ejes va al hash (sin pedir nada ni volver a cargar). */
+function vistaCambiada(est) {
+  Object.assign(VISTA, est);
   const h = escribeHash(VISTA);
   if (window.location.hash !== h) window.history.replaceState(null, '', h);
   window.FLUJO_HITOS.vista = h;
@@ -373,7 +373,10 @@ async function late() {
   const mia = CARGA;
   const viva = ventanaViva(VISTA.marco, ahora());
   const abierta = MODELO.velas.find((v) => v.estado === 'abierta');
-  const desde = abierta && Date.parse(abierta.ts) < Date.parse(viva.desde) ? isoZ(Date.parse(abierta.ts)) : viva.desde;
+  // (PAG-1) y desde el final de la ultima que se tiene: la primera ventana la fija el reloj de ESTE ordenador, y si va
+  // atrasado las velas de en medio no se pedian nunca
+  const ultima = MODELO.velas.length ? Date.parse(MODELO.velas[MODELO.velas.length - 1].ts) + FLUJO_MARCOS[VISTA.marco] * 60000 : Infinity;
+  const desde = isoZ(Math.min(abierta ? Date.parse(abierta.ts) : Infinity, ultima, Date.parse(viva.desde)));
   // si la pestana estuvo dormida mas que la historia entera, se vuelve a pedir la vista
   if ((Date.parse(viva.hasta) - Date.parse(desde)) / 60000 / FLUJO_MARCOS[VISTA.marco] > FLUJO_HISTORIA[VISTA.marco]) {
     PIDIENDO = false;
@@ -395,8 +398,8 @@ async function late() {
   const porTs = new Map(MODELO.velas.map((v, i) => [Date.parse(v.ts), i]));
   const antes = MODELO.velas.length; // OF-3: con una vela NUEVA, las capas vivas se vuelven a pedir
   sobre.datos.velas.forEach((v) => {
-    const nueva = prepara(v, MODELO.paso, ULTIMA.asOfMs);
     const t = Date.parse(v.ts);
+    const nueva = prepara(v, MODELO.paso, ULTIMA.asOfMs, MODELO.velas[porTs.get(t)]);
     if (porTs.has(t)) MODELO.velas[porTs.get(t)] = nueva;
     else if (t > Date.parse(MODELO.velas[MODELO.velas.length - 1].ts)) MODELO.velas.push(nueva);
   });
@@ -408,13 +411,13 @@ async function late() {
   const nueva = MODELO.velas.length > antes;
   if (nueva) refrescaCapas();
   if (nueva || reloj() - IND.pedido >= IND_REFRESCO_S * 1000) cargaVistaIndicadores(mia); // OF-5a, U-05
+  repasaCvd(mia);
 }
 
 function arrancaLatido() {
   pararLatido();
   LATIDO = setInterval(late, VIVO_S * 1000);
   TIC = setInterval(pintaEstado, 1000);
-  repasaCvd(mia);
   PRECIO = setInterval(() => latePrecio(CARGA), PRECIO_VIVO_MS);
   latePrecio(CARGA);
 }
@@ -458,7 +461,6 @@ function pararLatido() {
   VIVO_DATO = null;
   if (LIENZO) LIENZO.vivo(null);
   if (LATIDO_TPO !== null) clearInterval(LATIDO_TPO);
-    const nueva = prepara(v, MODELO.paso, ULTIMA.asOfMs, MODELO.velas[porTs.get(t)]);
   LATIDO_TPO = null;
   paraCinta(); // OF-5a
 }
@@ -954,6 +956,7 @@ function arranca() {
   window.addEventListener('hashchange', aplicaHash);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && LATIDO !== null) late();
+    if (!document.hidden && LATIDO_TPO !== null) lateTPO(); // (PAG-1) el TPO lleva su propio latido, el doble de lento
   });
   // OF-3: el gestor de sesiones (con su hora escrita), las capas, el modo TPO y el lienzo del TPO
   LIENZO_TPO = creaLienzoTPO(document.getElementById('lienzo-tpo'));
