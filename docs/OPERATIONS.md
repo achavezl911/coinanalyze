@@ -487,6 +487,35 @@ Tampoco se rellena lo de otra bolsa, ni un minuto en el que a la propia Binance 
 `contraste_publico`: cuántas de las nuestras da iguales y cuántas distintas. La nuestra se queda. `RECUPERA_PUBLICO=0` en el entorno
 de la unidad lo apaga todo.
 
+### Lo que el proveedor no mandó (ING-1)
+
+Si falla una de las seis series del ciclo de métricas, las otras cinco se guardan. El ciclo acaba en error, como antes, no publica foto y la
+serie que falta queda declarada en `data_gap`. Pasados 150 s de ciclo no se piden más series: las que quedan salen como «no se pidio».
+
+La foto no da por actual lo viejo, lo diga o no un hueco. Con la última vela de 1 min a más de 3 minutos del corte salen sin dato el precio y
+las cifras de futuros; con la última barra de 5 min a más de 15, el interés abierto, el funding o el funding previsto, cada uno por la suya.
+
+Un cubo sin liquidaciones es normal y no se dice. Falta de verdad cuando nuestro canal en directo de Binance oyó algo en él, o cuando les faltan
+12 seguidos (una hora) a las tres monedas a la vez; en la semana medida lo más largo fueron 5. Al final de la ventana vale además, para una
+moneda sola, el límite de 36 del latido.
+
+- Si falta **el final**, el latido `ingest:liquidations_history` certifica solo hasta el último cubo que vino. Pasada la hora se pone
+  `degraded` con `missing_tail`.
+- Si falta **en medio**, hay una fila en `data_gap` con `feed='liquidations_history'`, y el latido `ingest:metrics_5m` da la alarma
+  `liquidations@binance` en la pasada que la declara. Se cierra sola si el proveedor lo trae.
+- Mientras tanto la suma de 24 h de la foto sale sin dato en las tres monedas, aunque falte en una: el certificado es una sola ventana (ING1-N9).
+
+| Línea del journal | Qué dice |
+|---|---|
+| `ingest_endpoint_failed serie=…` | esa serie no contestó; las demás se guardaron |
+| `metrica_marca_desalineada table=…` | el proveedor mandó una fila con la hora fuera de los 5 minutos; no se guardó |
+| `ratio_posiciones_vacia` | respuesta vacía a un tramo de varios cubos: se vuelve a pedir a los 10, 40, 160 y 640 min, y después se da por perdido |
+
+```sql
+SELECT symbol, start_ts, end_ts, status, detection_reason FROM data_gap
+ WHERE feed = 'liquidations_history' ORDER BY start_ts DESC LIMIT 20;
+```
+
 ### Una fuente que calla (VIG-1)
 
 `/api/healthz` publica `orderflow`, `libro` y `derivados*` como informativos: una bolsa callada no pone `degraded` ni deshace un
