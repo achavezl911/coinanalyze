@@ -181,6 +181,55 @@ function estadoColumna(t, hayFoto, asOfMs) {
   return Math.floor(t / 60000) * 60000 + 60000 + LIBRO_ESCRITO_S * 1000 > asOfMs ? 'pendiente' : 'hueco';
 }
 
+/* LAS FOTOS SE PIDEN AL PASO GUARDADO Y SE AGRUPAN AQUI (PAG-1 F1), con la regla de la ruta (app/libro_lectura.py
+ * reagrega): por suelo, y un nivel grueso del borde que los finos no cubren entero no sale. La suma es exacta (enteros
+ * escalados). Cada foto guarda en `fina` sus niveles guardados: con ellos se junta la capa honda, nivel fino a nivel fino,
+ * antes de agrupar. */
+function sumaTextos(qs) {
+  const d = Math.max(...qs.map((q) => decimales(q)));
+  const n = qs.reduce((a, q) => a + BigInt(String(q).replace('.', '') + '0'.repeat(d - decimales(q))), 0n);
+  if (!d) return String(n);
+  const t = String(n).padStart(d + 1, '0');
+  return (t.slice(0, -d) + '.' + t.slice(-d)).replace(/0+$/, '').replace(/\.$/, '');
+}
+
+function agrupaLado(x, m, pasoFino, paso, abajo) {
+  if (!x || !x.cantidades || !x.cantidades.length) return null;
+  const k0 = kDe(x.desde, Number(pasoFino));
+  const grupos = new Map();
+  x.cantidades.forEach((q, i) => {
+    const k = Math.floor((abajo ? k0 - i : k0 + i) / m);
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(q);
+  });
+  const ultimo = abajo ? k0 - x.cantidades.length + 1 : k0 + x.cantidades.length - 1;
+  const ks = [...grupos.keys()].filter((k) => (abajo ? k * m >= ultimo : k * m + m - 1 <= ultimo));
+  return ks.length ? { desde: nivelTexto(ks[0], paso), cantidades: ks.map((k) => sumaTextos(grupos.get(k))) } : null;
+}
+
+function agrupaFotos(d, paso) {
+  const m = Math.round(Number(paso) / Number(d.paso));
+  if (m <= 1) return d;
+  return Object.assign({}, d, { paso: nivelTexto(1, paso), pasoFino: d.paso, fotos: (d.fotos || []).map((f) => Object.assign({}, f, {
+    compras: agrupaLado(f.compras, m, d.paso, paso, true), ventas: agrupaLado(f.ventas, m, d.paso, paso, false),
+    fina: { paso: d.paso, compras: f.compras, ventas: f.ventas } })) });
+}
+
+function libroFino(f) {
+  return f && f.fina ? libroDe(f.venue, f.compra, f.venta, f.fina.compras, f.fina.ventas, f.fina.paso) : null;
+}
+
+/* Los niveles de la vista que un venue conoce SOLO EN PARTE: Map k -> cuantos de sus m pasos guardados. */
+function aMedias(L, fina, m) {
+  const out = new Map();
+  if (!fina || fina.hi < fina.lo) return out;
+  [Math.floor(fina.lo / m), Math.floor(fina.hi / m)].forEach((k) => {
+    const n = Math.min(fina.hi, k * m + m - 1) - Math.max(fina.lo, k * m) + 1;
+    if (n < m && !(L && k >= L.lo && k <= L.hi)) out.set(k, n);
+  });
+  return out;
+}
+
 function columnasDeFotos(d, venues, instantes, asOfMs) {
   const porTs = new Map();
   (d.fotos || []).forEach((f) => {
@@ -192,8 +241,13 @@ function columnasDeFotos(d, venues, instantes, asOfMs) {
   return instantes.map((t) => {
     const fotos = porTs.get(t) || [];
     const libros = fotos.map((f) => libroDe(f.venue, f.compra, f.venta, f.compras, f.ventas, d.paso));
-    return { ts: t, estado: estadoColumna(t, fotos.length > 0, asOfMs), origen: 'historia', fotos,
-             suma: sumaFamilia(libros, venues.length) };
+    const col = { ts: t, estado: estadoColumna(t, fotos.length > 0, asOfMs), origen: 'historia', fotos,
+                  suma: sumaFamilia(libros, venues.length) };
+    if (d.pasoFino) {
+      const m = Math.round(Number(d.paso) / Number(d.pasoFino));
+      col.parcial = fotos.flatMap((f, i) => [...aMedias(libros[i], libroFino(f), m)].map(([k, n]) => [f.venue, k, n, m]));
+    }
+    return col;
   });
 }
 
@@ -260,7 +314,10 @@ function escalaCortes(columnas, j0, j1, lo, hi, paso, unidad, pc) {
  * foto honda con ts <= t y t - ts <= HONDA_RANCIA_S; sin ella, o rancia (sin niveles), ese venue no conoce esos
  * niveles. Dentro del alcance vivo DE ESE VENUE en esa columna manda el vivo: la honda solo ANADE niveles de fuera
  * (compras por debajo de su lo, ventas por encima de su hi). Al paso de la vista P = m x paso guardado, por suelo; un
- * paso que no es multiplo no se pinta (lo dice la linea de debajo del mapa). Cuenta en n como un venue mas que conoce. */
+ * paso que no es multiplo no se pinta (lo dice la linea de debajo del mapa). Cuenta en n como un venue mas que conoce.
+ * (PAG-1 F1) LA JUNTA ES AL PASO GUARDADO Y DESPUES SE AGRUPA: un nivel de la vista solo se conoce si entre el vivo y la
+ * honda cubren TODOS sus pasos guardados; el que se cubre a medias no se pinta ni se suma, y la ficha dice que es parcial.
+ * Las columnas del websocket solo traen el paso de la vista: su nivel de la costura se queda parcial. */
 const HONDA_RANCIA_S = 75; // app/libro_honda.py RANCIA_S
 
 function hondaPorVenue(d) {
@@ -289,18 +346,23 @@ function hondaEn(porVenue, venue, t) {
   return { edad_s: (t - x.t) / 1000, f: x.f };
 }
 
-/* Los niveles (al paso de la vista) que una foto honda anade a un venue cuyo libro vivo es L (o null): Map k -> [c, v].
- * Aritmetica entera en pasos guardados: m = P / paso guardado. */
-function nivelesHondos(f, L, paso, pasoGuardado) {
+/* Los niveles (al paso de la vista) que una foto honda anade a un venue cuyo libro vivo es L (o null) y, al paso
+ * guardado, `fina` (si se tiene): Map k -> [c, v], solo los cubiertos ENTEROS; los cubiertos a medias van en su
+ * propiedad `parcial` (Map k -> cuantos de sus m). Aritmetica entera en pasos guardados: m = P / paso guardado. */
+function nivelesHondos(f, L, paso, pasoGuardado, fina) {
   const s = Number(pasoGuardado);
   const m = Math.round(Number(paso) / s);
   const out = new Map();
+  const cubre = new Map();
+  const vivo = fina ? [fina.lo, fina.hi] : L ? [L.lo * m, L.hi * m + m - 1] : null;
   const pon = (ks, lado, q) => {
     const k = Math.floor(ks / m);
     if (L && (lado === 0 ? k >= L.lo : k <= L.hi)) return;
+    if (vivo && (lado === 0 ? ks >= vivo[0] : ks <= vivo[1])) return; // dentro de lo suyo manda el vivo
     const x = out.get(k) || [0, 0];
     x[lado] += Number(q);
     out.set(k, x);
+    cubre.set(k, (cubre.get(k) || 0) + 1);
   };
   if (f.compras) {
     const k0 = Math.round(Number(f.compras.desde) / s);
@@ -310,6 +372,22 @@ function nivelesHondos(f, L, paso, pasoGuardado) {
     const k0 = Math.round(Number(f.ventas.desde) / s);
     f.ventas.cantidades.forEach((q, i) => pon(k0 + i, 1, q));
   }
+  out.parcial = aMedias(L, fina, m);
+  [...out.keys()].forEach((k) => {
+    for (let ks = k * m; vivo && ks < k * m + m; ks++) {
+      if (ks < vivo[0] || ks > vivo[1]) continue;
+      const y = fina ? enNivel(fina, ks) : null;
+      if (y) {
+        out.get(k)[0] += y[0];
+        out.get(k)[1] += y[1];
+        cubre.set(k, cubre.get(k) + 1);
+      }
+    }
+    if (cubre.get(k) < m) {
+      out.parcial.set(k, cubre.get(k));
+      out.delete(k);
+    } else out.parcial.delete(k);
+  });
   return out;
 }
 
@@ -360,14 +438,19 @@ function juntaHonda(columnas, d, venues, paso, pasoGuardado, desdeMs) {
     if (!col.sinHonda) col.sinHonda = col.suma;
     const extras = [];
     venues.forEach((venue) => {
+    col.parcial = [];
       const x = hondaEn(por, venue, col.ts);
       if (!x) return;
       let L = (col.libros || []).find((y) => y.venue === venue) || null;
+      let fina = null;
       if (!col.libros) {
         const f = (col.fotos || []).find((y) => y.venue === venue);
         L = f ? libroDe(f.venue, f.compra, f.venta, f.compras, f.ventas, paso) : null;
+        fina = libroFino(f);
       }
-      const niveles = nivelesHondos(x.f, L, paso, pasoGuardado);
+      const niveles = x ? nivelesHondos(x.f, L, paso, pasoGuardado, fina) : null;
+      (niveles ? niveles.parcial : aMedias(L, fina, m)).forEach((n, k) => col.parcial.push([venue, k, n, m]));
+      if (!x) return;
       if (niveles.size) extras.push({ venue, edad_s: x.edad_s, niveles });
     });
     col.suma = extras.length ? sumaConHonda(col.sinHonda, extras) : col.sinHonda;
@@ -579,7 +662,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     LIBRO_ACTIVOS, LIBRO_VENUES, LIBRO_PASO, LIBRO_VENTANAS, LIBRO_ESCRITO_S, libroVenues, rotuloFamilia, esMultiplo,
     leeHashLibro, escribeHashLibro, cadaPara, ventanaLibro, kDe, nivelTexto, libroDe, enNivel, sumaFamilia,
-    estadoColumna, columnasDeFotos, fotoComoAviso, enUnidad, MAPA_PERCENTILES, percentilDe, escalaCortes,
+    estadoColumna, agrupaFotos, libroFino, columnasDeFotos, fotoComoAviso, enUnidad, MAPA_PERCENTILES, percentilDe, escalaCortes,
     HONDA_RANCIA_S, hondaPorVenue, hondaEn, nivelesHondos, sumaConHonda, juntaHonda, alcanceColumna, escaleraFamilia,
     ESC_GRANDE_X, RECIENTE_VUELVE_MS, RECIENTE_HUECO_MS, p95, medidasVisibles, fraccionBarra, esGrande,
     totalesVisibles, recienteVacio, sumaReciente, limpiaReciente, recienteEn, extremosSesion,
