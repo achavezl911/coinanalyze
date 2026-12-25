@@ -1192,14 +1192,6 @@ async def _binance_ws(
         await asyncio.sleep(reintento.espera())
 
 
-def hora_del_libro(ts_ms: int, reception_ms: int) -> int | None:
-    """La hora con que se guarda una foto o una diferencia del libro. CAB-2 (L73T-N3): su reloj puede ir por delante del nuestro lo mismo que
-    el de las operaciones (escucha.ADELANTO_MAX_MS); se guarda con la nuestra, porque nada se conocio despues de llegar. None: no vale."""
-    if ts_ms <= 0 or ts_ms > reception_ms + oido.ADELANTO_MAX_MS:
-        return None
-    return min(ts_ms, reception_ms)
-
-
 async def handle_binance(message: dict[str, Any]) -> None:
     data = message.get("data", {})
     stream = str(message.get("stream", ""))
@@ -1241,7 +1233,7 @@ async def handle_binance(message: dict[str, Any]) -> None:
             BINANCE_BOOK_STALE_TOTAL += LIBROS_TARDE.tarde(symbol, lag_s)
             await BOOK_STORE.drop(symbol, "binance")
             return
-        if (hora := hora_del_libro(ts_ms, reception_ms)) is None:
+        if (hora := oido.hora_del_libro(ts_ms, reception_ms)) is None:
             BINANCE_BOOK_STALE_TOTAL += 1
             LOGGER.warning(
                 "binance_orderbook_invalid_event_time symbol=%s lag_seconds=%.3f",
@@ -1466,7 +1458,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
             raise BookResyncRequired(
                 f"invalid Bybit orderbook event timestamp for {symbol}"
             ) from None
-        if (hora := hora_del_libro(ts_ms, reception_ms)) is None:
+        if (hora := oido.hora_del_libro(ts_ms, reception_ms)) is None:
             await BOOK_STORE.drop_exchange("bybit")
             raise BookResyncRequired(
                 f"invalid Bybit orderbook event time for {symbol}"

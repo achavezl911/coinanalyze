@@ -735,3 +735,11 @@ class Reintento:
             if len(self._abiertas) == self._abiertas.maxlen:
                 self._espera = max(self._espera, self._abiertas[0] + APERTURAS_S - ahora)
         return self._espera
+
+
+def hora_del_libro(ts_ms: int, reception_ms: int) -> int | None:
+    """La hora con que se guarda una foto o una diferencia del libro. CAB-2 (L73T-N3): su reloj puede ir por delante del nuestro lo mismo que
+    el de las operaciones (ADELANTO_MAX_MS); se guarda con la nuestra, porque nada se conocio despues de llegar. None: no vale."""
+    if ts_ms <= 0 or ts_ms > reception_ms + ADELANTO_MAX_MS:
+        return None
+    return min(ts_ms, reception_ms)
