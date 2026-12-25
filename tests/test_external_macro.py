@@ -6,6 +6,8 @@ from app.external_macro import (
     parse_bls_calendar,
     parse_fomc_calendar,
     parse_fred_csv,
+    tramo_del_flujo,
+    ultima_del_flujo,
 )
 
 
@@ -72,7 +74,9 @@ def test_regime_is_explainable_and_event_risk_blocks_multi_session_entry():
     ]
 
     context = build_external_macro_context(
-        observations, events, btc, now=now, etf_configured=True
+        observations, events, btc, now=now, etf_configured=True,
+        # LEC-1 (REV2-N4): la frase sale de BTC en las sesiones del flujo, y no de btc
+        btc_cierres=dict.fromkeys(tramo_del_flujo(ultima_del_flujo(observations, now.date())), 100.0),
     )
     assert context["regime"] == "favorable"
     assert context["coverage_pct"] == 100
