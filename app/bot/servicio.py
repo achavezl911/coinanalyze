@@ -402,7 +402,8 @@ class Bot(al_dia.AlDia):
         self.evaluando: set = set()
         self.intentos: dict = {}  # id -> evaluaciones intentadas; proxima_eval: id -> cuando se puede volver a intentar
         self.proxima_eval: dict = {}
-        self.avisados: set = set()  # (symbol:side:updatedTime, tipo) de cada aviso de seguridad (remate 7: sin la identidad)
+        self.avisados: set = set()  # (clave_aviso, tipo) de cada aviso de seguridad entregado
+        self.avisado_en: dict = {}  # el mismo par -> updatedTime de la posicion entonces: de que vida era (al_dia.ya_avisado)
         self.rearme_stop: dict = {}  # clave:entrada -> vuelta del aviso del stop en BENEFICIO (AVISOS R1, H1)
         self.fallidos: set = set()  # los que Telegram no entrego: se reintentan, y van al registro una sola vez (B1)
         self.vigia_retraso: dict = {}  # activo -> clave del retraso en curso (B2); avisados_vigia: las entregadas
@@ -548,11 +549,13 @@ class Bot(al_dia.AlDia):
                 " ORDER BY posicion, ts"):
             self.evaluadas[i] = {"veredicto": v, "posicion": json.loads(p) if isinstance(p, str) else p, "visto": ms,
                                  "apertura": calidad.apertura(v, f, vd, aud, ll)}  # lo que se sabia al abrir (AUDITOR R2)
-        # (symbol:side:updatedTime, tipo) de cada aviso de seguridad; los de R5 (sin «visto»), por la posicion que guardaron
-        self.avisados = {(i, t) for i, t in await self.db.fetch(
+        # (clave_aviso, tipo) de cada aviso de seguridad; los de R5 (sin «visto»), por la posicion que guardaron. Sin limite de
+        # dias: de que vida es cada uno lo dice su updatedTime (BOT-1), y una posicion puede durar meses
+        self.avisado_en = al_dia.avisos_dados(await self.db.fetch(
             "SELECT coalesce(detalle->>'visto', (detalle->'entradas'->'posicion'->>'clave') || ':'"
-            " || (detalle->'entradas'->'posicion'->>'actualizada')), tipo FROM bot_evento"
-            " WHERE tipo IN ('stop', 'liquidacion', 'sin_stop') AND enviada AND ts >= now() - interval '30 days'") if i}
+            " || (detalle->'entradas'->'posicion'->>'actualizada')), tipo, detalle->'entradas'->'posicion'->>'actualizada',"
+            " (extract(epoch FROM ts) * 1000)::bigint FROM bot_evento WHERE tipo IN ('stop', 'liquidacion', 'sin_stop') AND enviada"))
+        self.avisados = set(self.avisado_en)
         e = await self.db.fetchrow("SELECT extract(epoch FROM ts)::bigint t, estado FROM bot_estado WHERE clave = 'bot'")
         self.desde_minuto = int(e["t"]) // 60 if e else None
         try:
@@ -965,6 +968,7 @@ class Bot(al_dia.AlDia):
         # solo lo que ESTA lectura ensena y no esta en suspenso (I5: nada pagado sobre una ausente, cerrada o en suspenso)
         self.pos = {i: vistas[c] | {"id": i} | ({"reapertura": r["notas"][i]} if i in r["notas"] else {})
                     for i, c in r["presentes"].items() if c in vistas and c not in self.suspensas}
+        disparados += await self.seguridad([p for p in lista if p["clave"] in r["presentes"].values()], de_antes=True)
         for i, p in list(self.pos.items()):
             try:
                 if i not in self.validadas:
@@ -1051,18 +1055,19 @@ class Bot(al_dia.AlDia):
             k = self._pos_stop(p)
             self.rearme_stop[k] = self.rearme_stop.get(k, 0) + 1
 
-    async def seguridad(self, lista: list) -> list:
+    async def seguridad(self, lista: list, de_antes: bool = False) -> list:
         """LOS AVISOS DE SEGURIDAD -sin stop, stop cerca, liquidacion cerca- sobre la lectura cruda, una vez por clave_aviso y
         tipo, cada posicion en su try (remate 8: una que hacia lanzar a alertas_posicion callaba a las demas en ese tic).
         -> [(clave, tipo, texto)] de los que salieron (para el ESCALADO de las vidas presentes). El stop en BENEFICIO no
-        escala (AVISOS R1, H1): la perdida que el escalado pagado quiere evitar ya no existe."""
+        escala (AVISOS R1, H1): la perdida que el escalado pagado quiere evitar ya no existe.
+        de_antes (BOT-1): la segunda mirada del tic, con el libro ya al dia: solo los avisos dados a OTRA vida (al_dia.ya_avisado)."""
         disparados = []
         for p in lista:
             try:
                 self.rearma_stop(p)
                 for tipo, txt in cen.alertas_posicion(p):
                     visto = self.clave_aviso(p, tipo)
-                    if (visto, tipo) in self.avisados:
+                    if self.ya_avisado(p, visto, tipo) or de_antes and (visto, tipo) not in self.avisados:
                         continue
                     if tipo == "sin_stop":
                         txt = f"{p['symbol']} {'LARGO' if p['lado'] > 0 else 'CORTO'} sin stop puesto"
@@ -1070,7 +1075,7 @@ class Bot(al_dia.AlDia):
                     # va al registro una vez (enviada = false), y carga() solo da por avisados los entregados
                     ok = await self.manda(f"{cen.LEYENDA.split(' · ')[0]} · {txt}")
                     if ok:
-                        self.avisados.add((visto, tipo))
+                        self.da_por_avisado(p, visto, tipo)
                     elif (visto, tipo) in self.fallidos:
                         continue
                     else:
