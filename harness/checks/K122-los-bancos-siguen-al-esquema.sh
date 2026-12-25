@@ -5,10 +5,11 @@
 # 1h de K113, K121 y cualquier sonda, sin medir) y K109 sin orderflow_cinta (la pagina no pintaba en su banco). Este
 # check saca de app/orderflow_lectura.py las tablas que leen las funciones que cada banco sirve (sus RUTAS), cruzadas
 # con las CREATE TABLE de sql/schema.sql, y las compara con las que crea el DDL del banco (`ddl_banco()`):
-#   VERDE  cada tabla leida la crea el banco
-#   ROJO   nombrando la primera tabla que falta (y cuantas mas), con las funciones que la leen
-#   NOMED  sin python o sin el ayudante
-# Estatico: no abre base ni red. Ayudante y juez: K122-esquema.py · control: K122-control.bash.
+#   VERDE  cada tabla leida la crea el banco, y cada ruta suya CONTESTA sobre esas tablas
+#   ROJO   nombrando la primera tabla que falta (y cuantas mas), con las funciones que la leen; o la ruta que no contesta
+#          (FIN1-N7: el banco creaba su data_gap a mano, sin una columna que se lee, y con el nombre bastaba para el VERDE)
+#   NOMED  sin python, sin el ayudante o sin una base de usar y tirar
+# Sin red. Crea UNA base vacia por el socket local (K122_SOCKET) y la tira al salir. Ayudante y juez: K122-esquema.py · control: K122-control.bash.
 set -u
 REPO=${K122_REPO:-/srv/coinanalyze/repo}
 PY=${K122_PY:-$REPO/.venv/bin/python}
