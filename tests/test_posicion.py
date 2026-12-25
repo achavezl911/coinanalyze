@@ -64,7 +64,19 @@ async def ruta(monkeypatch):
         await conn.close()
 
 
+def libro(lista) -> dict:
+    """El libro del bot (app/bot/vidas.py, estado()) con la vida de cada posicion publicada, vista igual desde que abrio."""
+    claves = {}
+    for p in lista:
+        if p.get("abierta"):
+            ms, c = int(datetime.fromisoformat(p["abierta"]).timestamp() * 1000), f"{p['symbol']}:{'Buy' if p['lado'] == 'largo' else 'Sell'}"
+            claves[c] = {"runs": [[ms + 20_000, ms + 80_000, p["cantidad"], p["entrada"], ms, ms, f"{c}:{ms}", None, None]]}
+    return {"v": 8, "claves": claves}
+
+
 async def planta(conn, estado) -> None:
+    if isinstance(estado.get("posiciones"), dict) and "libro" not in estado:
+        estado = estado | {"libro": libro(estado["posiciones"]["lista"])}
     await conn.execute("INSERT INTO bot_estado (clave, ts, estado) VALUES ('bot', now(), $1::jsonb)", json.dumps(estado))
 
 
