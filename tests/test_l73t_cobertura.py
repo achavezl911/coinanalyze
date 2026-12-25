@@ -43,6 +43,9 @@ class Conn:
     async def executemany(self, _sql, filas):
         self.fotos += filas
 
+    async def fetchval(self, _sql, *_a):  # CAP-9: que transaccion es; aqui todas confirman
+        return None
+
     async def execute(self, sql, *a):
         if "INSERT INTO libro_cobertura" in sql:
             for ts, venue, activo, *resto in zip(*a, strict=True):
