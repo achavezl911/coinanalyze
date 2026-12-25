@@ -944,6 +944,25 @@ bolsa sola lo da también en vivo mientras la otra está cortada, si calla un cu
 El total del minuto no ve que se calle una sola moneda con la conexión viva: dice 60 s porque se oía a otra, hasta que lleva 180 s sin operar. Con él,
 esa pérdida pasa por silencio confirmado (CAP8-N4).
 
+## Lo que dicen /flujo, /libro y /terminal cuando falta dato (PAG-1)
+
+Ninguna de estas frases es una avería de la página: es dato que no hay. Lo que hay que mirar es la captura (`/api/orderflow/cobertura`).
+
+- `/flujo`, vela en curso con marca ámbar «en curso · faltan n/N»: n minutos-venue ya pasados que no se escucharon. Un minuto se echa en
+  falta a los 30 s de cerrarse (se escribe a los 10). El CVD de sesión con marco ámbar arrastra esa falta.
+- `/flujo`, celda de CVD vacía con una sesión que no cae en borde de vela (`eeuu` en 1h, 4h y 1d): la página pide el delta de la sesión a
+  `/api/orderflow/sesiones` (una petición por cada 7 sesiones, solo con la fila del CVD encendida). Sin él no hay cifra; se vuelve a pedir
+  cada 60 s. La sesión en curso la tiene cuando cierra la vela de su apertura (y 90 s más).
+- `/flujo`, panel con marco ámbar y línea a medias: el cubo está incompleto y la línea ocupa la parte de sus puntos que hay, no su hora.
+  Rayado a la izquierda, con la página abierta más de 21 h en 1m: más atrás del tope de la ruta (1.500 velas); recargar no lo trae.
+- `/flujo`, cinta: tras más de 60 min oculta sale un 422 durante unos 10 s y se recarga sola la última hora, una vez.
+- `/libro`, «PARCIAL»: ese nivel solo se conoce en parte al paso guardado; no se pinta ni se suma. Con un paso mayor que el guardado sale
+  sobre todo en las columnas del vivo, donde acaba el libro y empieza la capa honda: al recargar se completa.
+- `/libro`, volumen de debajo: rayado, nadie escuchó ese minuto; raya ámbar arriba, se escuchó a medias. El aviso cuenta los dos.
+- `/libro`, «sin escribir aún» en columnas viejas: la página no las vio y las está pidiendo; si la ruta falla insiste a los 15, 30, 60…
+  hasta 300 s. Solo pasa a HUECO cuando la base contesta que no la tiene.
+- `/terminal`, «FALTA DATO en n de 24 horas»: horas de `orderflow_orden_hecha` sin sumar; las cifras son de las otras.
+
 ## Las sesiones que se sumaron con minutos cortos (CAP-6)
 
 `cvd_fut_2v_usd` y `cvd_spot_usd` de `daily_session_agg` se suman minuto a minuto con las dos capturas: un minuto que la tabla del colector
