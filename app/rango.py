@@ -132,7 +132,8 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         return float(v) + 0.0 if v is not None else None  # -0.0 -> 0.0
     px_i, px_f = f("px_ini"), f("px_fin")
     oi_i, oi_f = f("oi_ini"), f("oi_fin")
-    oi_pct = cambio_pct(monedas(oi_i, f("oi_ini_px")), monedas(oi_f, f("oi_fin_px"))) if oi_f else None  # en monedas, sin el precio
+    # En monedas, sin el precio. Y con dos muestras (REV-1): con una, la primera es la ultima y su 0 % no mide nada.
+    oi_pct = cambio_pct(monedas(oi_i, f("oi_ini_px")), monedas(oi_f, f("oi_fin_px"))) if oi_f and d["n_oi"] > 1 else None
     fuera = Ventana({
         "desde": a.isoformat().replace("+00:00", "Z"),
         "hasta": b.isoformat().replace("+00:00", "Z"),
@@ -208,17 +209,17 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
 
     # 3 · INTERES ABIERTO. Es la prueba que distingue traspaso de cierre, y por eso su lado no es
     # alcista ni bajista: es «cambia de manos» o «se cierra».
-    if v["oi_pct"] is None:
+    if v["muestras_oi"] == 1:
+        # La primera y la ultima son la MISMA fila: su 0 % no es un interes abierto quieto, es una resta sin segundo
+        # termino. Antes votaba «el papel cambia de manos» en toda ventana de menos de 10 minutos.
+        out.append(_prueba("interes_abierto", "una sola muestra de OI", None, "N/D",
+                           "hacen falta dos muestras de 5min para saber si cambio, y en el rango hay una"))
+    elif v["oi_pct"] is None:
         # Un interes abierto de 0 en un extremo, o una barra sin su precio, no dan porcentaje, pero filas SI hay: no se dice lo contrario.
         out.append(_prueba("interes_abierto",
                            "sin porcentaje de OI" if v["muestras_oi"] else "sin muestras de OI", None, "N/D",
                            "hay filas de 5min, pero en un extremo el interes abierto es 0 o falta el precio" if v["muestras_oi"]
                            else "open_interest no tiene filas de 5min en el rango"))
-    elif v["muestras_oi"] == 1:
-        # La primera y la ultima son la MISMA fila: su 0 % no es un interes abierto quieto, es una resta sin segundo
-        # termino. Antes votaba «el papel cambia de manos» en toda ventana de menos de 10 minutos.
-        out.append(_prueba("interes_abierto", "una sola muestra de OI", None, "N/D",
-                           "hacen falta dos muestras de 5min para saber si cambio, y en el rango hay una"))
     elif v["oi_pct"] == 0:
         out.append(_prueba("interes_abierto", "el interes abierto acaba igual que empezo", None,
                            f'{v["oi_pct"]:+.2f}% en monedas sobre {v["muestras_oi"]} muestras',

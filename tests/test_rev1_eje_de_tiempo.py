@@ -441,3 +441,19 @@ async def test_un_cambio_de_interes_abierto_pide_dos_sesiones(dos):
         assert visita["available"] and visita["sessions"] == 2
         assert (visita["measurements"]["oi_cambio_pct"], oi["status"], visita["evidence_coverage_pct"]) == (
             (0, "measured", 85) if dos else (None, "unavailable", 70))
+
+
+# ------------------------------------------------------------------------------------------------ 10 · el rango pide dos muestras
+@pytest.mark.parametrize("segundos", [599, 600], ids=["un_segundo_antes", "control_dos_cierres"])
+async def test_el_rango_con_una_muestra_no_dice_cero(segundos):
+    async with mercado("ohlcv", "spot_trades_agg", "open_interest", "funding_rate", "liquidations") as c:
+        for t, px in [(T, 80000), (T + 5 * MIN, 80400)]:
+            await vela(c, t, px, 100, "5min")
+            await c.execute(open_interest.UPSERT_SQL, t, S, "5min", *[px * 10000] * 4)
+        d = await rango.estructura_de_rango(c, S, WS, T, T + segundos * SEG)
+        prueba = next(p for p in d["pruebas"] if p["prueba"] == "interes_abierto")
+        if segundos == 600:
+            assert (d["ventana"]["muestras_oi"], d["ventana"]["oi_pct"]) == (2, 0) and prueba["cifra"] != "N/D"
+        else:
+            assert (d["ventana"]["muestras_oi"], d["ventana"]["oi_pct"], prueba["cifra"]) == (1, None, "N/D")
+            assert prueba["dice"] == "una sola muestra de OI" and "hay una" in prueba["no_vota_porque"]
