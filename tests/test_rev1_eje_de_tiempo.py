@@ -276,3 +276,90 @@ async def test_los_dos_horizontes_van_por_fecha():
         for d, r in zip(dias, sl._forward_returns(dias, cierres, h), strict=True):
             k = (d - date(2026, 5, 1)).days
             assert r == (None if k + h == 9 or k + h > 19 else igual((100.0 + k + h) / (100.0 + k) * 100 - 100)), (h, d)
+
+
+# --------------------------------------------------------------------------------------------------- 2 · la memoria de dos años
+async def _diarias_de_memoria(c, falta, n=122):
+    hoy = await c.fetchval("SELECT date_trunc('day',now())")
+    for i in range(n):
+        if i not in falta:
+            await vela(c, hoy - i * DIA, {0: 90000, 1: 80000, 6: 81600, 7: 78400}.get(i, 80000), 100, "daily")
+    return hoy
+
+
+@pytest.mark.parametrize("falta", [3, 121], ids=["falta_un_dia", "control_seguidos"])
+async def test_el_retorno_de_5_dias_es_el_de_5_dias(falta):
+    async with mercado("ohlcv") as c:
+        hoy = await _diarias_de_memoria(c, (falta,))
+        lectura = await sl.market_memory(c, S)
+        assert lectura["coverage"]["to"] == str((hoy - DIA).date())
+        assert lectura["current"]["return_5d_pct"] == round((80000 / 81600 - 1) * 100, 2) == -1.96
+        assert ("Falta la vela diaria del" in lectura["warning"]) is (falta == 3)
+
+
+def _dias(n=400, falta=(), fin=date(2026, 12, 20)):
+    """n velas diarias que acaban en `fin`; cada cierre es distinto."""
+    filas = []
+    for i in range(n):
+        d = fin - (n - 1 - i) * DIA
+        px = 100 + 10 * math.sin(i / 9) + (i % 7) * 0.3 + i * 0.01
+        if (fin - d).days not in falta:
+            filas.append({"date": d, "high": px * 1.01, "low": px * 0.99, "close": px, "volume_usd": 1e6 + (i % 17) * 2e4})
+    return filas
+
+
+async def test_un_dia_ausente_apaga_dos_lecturas_y_no_sesenta():
+    """Se va quitando el dia de hace k: solo sin el de hace 5 o el de hace 20 se queda sin lectura, y dice cual falta."""
+    apagadas = [k for k in range(1, 60) if not interpretation.market_memory_read(_dias(falta=(k,)))["available"]]
+    assert apagadas == [5, 20]
+    assert interpretation.market_memory_read(_dias(falta=(5,)))["reason"] == (
+        "Falta la vela diaria del 2026-12-15, contra la que se mide el retorno de 5 días.")
+
+
+async def test_borde_en_60_dias_cabe_que_falte_uno_y_dos_no():
+    assert interpretation.market_memory_read(_dias(falta=(33,)))["available"]
+    lectura = interpretation.market_memory_read(_dias(falta=(33, 41)))
+    assert (lectura["available"], lectura["reason"]) == (
+        False, "Historia diaria incompleta: hay 58 velas de los últimos 60 días y se admite que falte una.")
+    assert interpretation.market_memory_read(_dias(falta=(33, 60)))["available"]  # el de hace 60 ya no es de los 60
+
+
+async def test_la_volatilidad_sale_de_pares_de_dias_seguidos():
+    """Un escalon del 50 % justo donde falta el dia: no es el retorno de un dia y no entra."""
+    fin = date(2026, 12, 20)
+    filas = [{"date": fin - k * DIA, "high": 151.0, "low": 99.0, "close": 150.0 if k < 10 else 100.0, "volume_usd": 1e6}
+             for k in range(200) if k != 10]
+    dias = interpretation._memory_days(filas)
+    assert interpretation._memory_features(dias, fin)["volatility_20d_pct"] == 0
+    assert interpretation._memory_features(dias, fin)["return_20d_pct"] == igual(50.0)
+
+
+async def test_lo_que_paso_despues_de_un_analogo_va_por_fecha():
+    """Con un dia de menos hace medio año, ningun analogo servido tiene un «despues» que lo cruce, y cada cifra es la de su fecha."""
+    filas = _dias(falta=(180,))
+    cierre = {f["date"]: f["close"] for f in filas}
+    lectura = interpretation.market_memory_read(filas)
+    assert lectura["available"] and lectura["analogs"]
+    for a in lectura["analogs"]:
+        d = date.fromisoformat(a["date"])
+        for n in (5, 10, 20):
+            assert a["forward"][f"return_{n}d_pct"] == round((cierre[d + n * DIA] / cierre[d] - 1) * 100, 2)
+        despues = [cierre[d + n * DIA] / cierre[d] * 100 - 100 for n in range(1, 21)]
+        assert (a["forward"]["best_20d_pct"], a["forward"]["worst_20d_pct"]) == (
+            pytest.approx(max(despues), abs=0.006), pytest.approx(min(despues), abs=0.006))
+        assert a["state"]["return_5d_pct"] == round((cierre[d] / cierre[d - 5 * DIA] - 1) * 100, 2)
+
+
+@pytest.mark.parametrize("como", ["en_desorden", "repetida", "sin_precio"])
+async def test_filas_en_desorden_repetidas_o_sin_precio(como):
+    entera, filas = interpretation.market_memory_read(_dias()), _dias()
+    if como == "en_desorden":
+        assert interpretation.market_memory_read(filas[::-1]) == entera
+        return
+    if como == "repetida":
+        filas.append(filas[-34] | {"high": 9e9})  # dos velas de un dia no dicen cual es: es un dia que falta
+    else:
+        filas[-34]["high"] = float("nan")
+    lectura = interpretation.market_memory_read(filas)
+    assert lectura["available"] and lectura["current"]["two_year_high"] < 1000
+    assert "Falta la vela diaria del 2026-11-17" in lectura["warning"]

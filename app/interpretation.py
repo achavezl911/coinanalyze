@@ -8,6 +8,8 @@ from datetime import date, timedelta
 from statistics import median, pstdev
 from typing import Any
 
+from app.metrics import cobertura_suficiente
+
 
 def number(value: Any, default: float = math.nan) -> float:
     try:
@@ -457,32 +459,77 @@ def _percentile(value: float, sample: list[float]) -> float:
     return sum(item <= value for item in sample) / len(sample) * 100.0
 
 
-def _memory_features(rows: list[dict[str, Any]], index: int) -> dict[str, float] | None:
-    if index < 60:
+def _memory_days(rows: list[dict[str, Any]]) -> dict[date, dict[str, Any]]:
+    """Las velas diarias por su fecha. Un dia sin fila, con dos, o sin maximo, minimo y cierre que sean un precio, no esta."""
+    days = {}
+    for day, row in zip(_session_days(rows, "date", "bucket"), rows, strict=True):
+        if day is not None and all(math.isfinite(v := number(row.get(key))) and v > 0 for key in ("close", "high", "low")):
+            days[day] = row
+    return days
+
+
+def _memory_features(days: dict[date, dict[str, Any]], day: date) -> dict[str, float] | None:
+    """El regimen de un dia, por FECHA (REV-1): contar filas daba el retorno de 6 dias con el nombre del de 5.
+
+    LA REGLA DE LO QUE FALTA. Los retornos van de cierre a cierre de su fecha exacta: sin la vela de hace 5 o de hace 20 dias ese dia no
+    tiene regimen. La volatilidad sale solo de pares de dias seguidos. El rango y el drawdown de 60 dias admiten el dia que quepa en
+    COBERTURA_MINIMA (59 de 60; con 58, no) y salen de los que estan. Asi un dia ausente apaga 2 lecturas y no 60, y la respuesta dice
+    en `warning` cual falta.
+    """
+    window = [other for k in range(59, -1, -1) if (other := day - timedelta(days=k)) in days]
+    before = [days.get(day - timedelta(days=k)) for k in (5, 20)]
+    if day not in days or None in before or not cobertura_suficiente(len(window), 60):
         return None
-    window = rows[index - 59 : index + 1]
-    closes = [number(row.get("close")) for row in window]
-    highs = [number(row.get("high")) for row in window]
-    lows = [number(row.get("low")) for row in window]
-    volumes = [number(row.get("volume_usd")) for row in window]
-    if not all(math.isfinite(value) and value > 0 for value in closes + highs + lows):
-        return None
-    returns = [(closes[i] / closes[i - 1] - 1) * 100 for i in range(1, len(closes))]
-    low_60, high_60 = min(lows), max(highs)
+    close = {other: number(days[other].get("close")) for other in window}
+    low_60 = min(number(days[other].get("low")) for other in window)
+    high_60 = max(number(days[other].get("high")) for other in window)
+    volumes = {other: number(days[other].get("volume_usd")) for other in window}
+    returns = [
+        (close[other] / close[previous] - 1) * 100
+        for k in range(19, -1, -1)
+        if (other := day - timedelta(days=k)) in close and (previous := other - timedelta(days=1)) in close
+    ]
     span = high_60 - low_60
-    valid_volumes = [value for value in volumes if math.isfinite(value) and value > 0]
+    valid_volumes = [value for value in volumes.values() if math.isfinite(value) and value > 0]
     volume_ratio = 1.0
     if len(valid_volumes) >= 20:
-        recent = [value for value in volumes[-5:] if math.isfinite(value) and value > 0]
+        recent = [value for other, value in volumes.items() if (day - other).days < 5 and math.isfinite(value) and value > 0]
         volume_ratio = median(recent) / median(valid_volumes) if recent else 1.0
     return {
-        "return_5d_pct": (closes[-1] / closes[-6] - 1) * 100,
-        "return_20d_pct": (closes[-1] / closes[-21] - 1) * 100,
-        "drawdown_60d_pct": (closes[-1] / high_60 - 1) * 100,
-        "range_position_60d_pct": (closes[-1] - low_60) / span * 100 if span > 0 else 50.0,
-        "volatility_20d_pct": pstdev(returns[-20:]),
+        "return_5d_pct": (close[day] / close[day - timedelta(days=5)] - 1) * 100,
+        "return_20d_pct": (close[day] / close[day - timedelta(days=20)] - 1) * 100,
+        "drawdown_60d_pct": (close[day] / high_60 - 1) * 100,
+        "range_position_60d_pct": (close[day] - low_60) / span * 100 if span > 0 else 50.0,
+        "volatility_20d_pct": pstdev(returns),
         "volume_ratio_5d": volume_ratio,
     }
+
+
+def _memory_absent(days: dict[date, dict[str, Any]], last: date) -> str:
+    """Que dias faltan entre la primera vela y la ultima: los extremos salen sin ellos, y se dice."""
+    absent = [day for k in range(1, (last - min(days)).days) if (day := last - timedelta(days=k)) not in days]
+    if not absent:
+        return ""
+    text = (
+        f" Falta la vela diaria del {absent[0]}: los extremos salen sin ella." if len(absent) == 1
+        else f" Faltan {len(absent)} velas diarias, la última la del {absent[0]}: los extremos salen sin ellas."
+    )
+    if (last - absent[0]).days < 60:
+        text += " El rango de 60 días de hoy también."
+    if (last - absent[0]).days <= 20:
+        text += " Y la volatilidad de 20 días."
+    return text
+
+
+def _memory_reason(days: dict[date, dict[str, Any]], last: date) -> str:
+    """Por que el ultimo dia no tiene regimen."""
+    if last not in days:
+        return f"La vela diaria del {last} no trae precios válidos."
+    for k in (5, 20):
+        if last - timedelta(days=k) not in days:
+            return f"Falta la vela diaria del {last - timedelta(days=k)}, contra la que se mide el retorno de {k} días."
+    seen = sum(last - timedelta(days=k) in days for k in range(60))
+    return f"Historia diaria incompleta: hay {seen} velas de los últimos 60 días y se admite que falte una."
 
 
 def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -499,17 +546,20 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "sessions": len(ordered),
             "reason": "Se necesitan al menos 120 días diarios completos para comparar regímenes.",
         }
-    current_index = len(ordered) - 1
-    current = _memory_features(ordered, current_index)
-    if current is None:
-        return {"available": False, "sessions": len(ordered), "reason": "Historia diaria incompleta."}
+    days = _memory_days(ordered)
+    last = _session_days(ordered[-1:], "date", "bucket")[0]
+    current = _memory_features(days, last) if last is not None else None
+    if last is None or current is None:
+        reason = "La última vela diaria no trae fecha." if last is None else _memory_reason(days, last)
+        return {"available": False, "sessions": len(ordered), "reason": reason}
 
     feature_names = tuple(current)
-    candidates: list[tuple[int, dict[str, float]]] = []
-    for index in range(60, current_index - 20):
-        features = _memory_features(ordered, index)
-        if features is not None:
-            candidates.append((index, features))
+    # Un episodio cuenta si estan los 20 dias de DESPUES, uno a uno (REV-1): sin alguno, su «+10 dias» o su peor momento no se saben.
+    candidates: list[tuple[date, dict[str, float]]] = []
+    for k in range(60, (last - min(days)).days - 20):
+        day = min(days) + timedelta(days=k)
+        if all(day + timedelta(days=ahead) in days for ahead in range(1, 21)) and (features := _memory_features(days, day)):
+            candidates.append((day, features))
     if len(candidates) < 20:
         return {"available": False, "sessions": len(ordered), "reason": "No hay suficientes episodios comparables."}
 
@@ -522,29 +572,26 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     ranked = sorted(
         (
             sum(abs(features[name] - current[name]) / scales[name] for name in feature_names),
-            index,
+            day,
             features,
         )
-        for index, features in candidates
+        for day, features in candidates
     )
-    selected: list[tuple[float, int, dict[str, float]]] = []
+    selected: list[tuple[float, date, dict[str, float]]] = []
     for item in ranked:
-        if all(abs(item[1] - other[1]) >= 20 for other in selected):
+        if all(abs((item[1] - other[1]).days) >= 20 for other in selected):
             selected.append(item)
         if len(selected) == MARKET_MEMORY_ANALOGS:
             break
 
     analogs: list[dict[str, Any]] = []
-    for distance, index, features in selected:
-        close = number(ordered[index].get("close"))
-        future = {
-            f"return_{days}d_pct": (number(ordered[index + days].get("close")) / close - 1) * 100
-            for days in (5, 10, 20)
-        }
-        future_closes = [number(row.get("close")) for row in ordered[index + 1 : index + 21]]
+    for distance, day, features in selected:
+        close = number(days[day].get("close"))
+        future_closes = [number(days[day + timedelta(days=ahead)].get("close")) for ahead in range(1, 21)]
+        future = {f"return_{ahead}d_pct": (future_closes[ahead - 1] / close - 1) * 100 for ahead in (5, 10, 20)}
         analogs.append(
             {
-                "date": str(ordered[index].get("date") or ordered[index].get("bucket"))[:10],
+                "date": str(day),
                 "similarity_score": round(100 / (1 + distance), 1),
                 "state": {name: round(value, 2) for name, value in features.items()},
                 "forward": {
@@ -572,15 +619,15 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     else:
         phase = "transición de régimen"
 
-    highs = [number(row.get("high")) for row in ordered]
-    lows = [number(row.get("low")) for row in ordered]
-    close = number(ordered[-1].get("close"))
+    highs = [number(row.get("high")) for row in days.values()]
+    lows = [number(row.get("low")) for row in days.values()]
+    close = number(days[last].get("close"))
     return {
         "available": True,
         "coverage": {
-            "days": len(ordered),
-            "from": str(ordered[0].get("date") or ordered[0].get("bucket"))[:10],
-            "to": str(ordered[-1].get("date") or ordered[-1].get("bucket"))[:10],
+            "days": len(days),
+            "from": str(min(days)),
+            "to": str(last),
             "target_days": MARKET_MEMORY_DAYS,
         },
         "phase": phase,
@@ -602,16 +649,17 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
         },
         "method": "5 vecinos no solapados por retorno 5/20d, posición y drawdown 60d, volatilidad 20d y volumen relativo; distancia robusta por MAD",
         "source": "OHLCV diario de futuros Binance vía Coinalyze; no contiene CVD spot histórico.",
-        "warning": "Los análogos describen lo que ocurrió después en pocos casos similares; no son probabilidad, señal autónoma ni garantía de repetición.",
+        "warning": "Los análogos describen lo que ocurrió después en pocos casos similares; no son probabilidad, señal autónoma ni garantía de repetición."
+        + _memory_absent(days, last),
     }
 
 
-def _session_days(rows: list[dict[str, Any]]) -> list[date | None]:
+def _session_days(rows: list[dict[str, Any]], *keys: str) -> list[date | None]:
     """La fecha de cada fila; None si no se lee o si la llevan dos filas (dos cierres no son uno)."""
     days: list[date | None] = []
     for row in rows:
         try:
-            days.append(date.fromisoformat(str(row.get("session_date") or "")[:10]))
+            days.append(date.fromisoformat(str(next(filter(None, map(row.get, keys or ("session_date",))), ""))[:10]))
         except ValueError:
             days.append(None)
     times = Counter(days)

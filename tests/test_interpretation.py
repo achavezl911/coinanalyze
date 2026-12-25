@@ -214,7 +214,7 @@ def test_market_memory_returns_distinct_historical_analogs_without_calling_them_
         close = 100 + index * 0.08 + cycle * 0.18
         rows.append(
             {
-                "date": f"d{index:03d}",
+                "date": date(2026, 1, 1) + timedelta(days=index),
                 "open": close * 0.998,
                 "high": close * 1.015,
                 "low": close * 0.985,
