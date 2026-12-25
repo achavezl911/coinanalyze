@@ -109,7 +109,8 @@ async def test_el_impacto_extremo_no_avisa(monkeypatch) -> None:
 
     monkeypatch.setattr(rutas_scalp, "resolve_matrix_as_of", nada)
     monkeypatch.setattr(rutas_scalp, "scalp_context", nada)
-    monkeypatch.setattr(rutas_scalp, "market_impact", extremo, raising=False)
+    monkeypatch.setattr("app.scalp_logic.market_impact", extremo)
+    assert not hasattr(rutas_scalp, "market_impact")  # la ruta no lo mira; si vuelve a importarlo, esta prueba lo dice
     monkeypatch.setattr(rutas_scalp, "compute_scalp_summary", lambda _c: {
         "state": "No Trade", "reason": "x", "absorption": None, "book_status": "ok",
         "absorption_context": {"band": "extremo", "robust_z": 3.0, "sample_count": 50}, "absorption_delta_ratio": 0.7})
