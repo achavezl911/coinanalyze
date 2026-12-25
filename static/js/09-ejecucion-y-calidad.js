@@ -414,7 +414,10 @@ function renderPositioning(result) {
   }
   rowDL(dl, 'Ratio long/short', number(result.ratio, 3), signClass(result.ratio - 1));
   rowDL(dl, 'Long / Short', `${number(result.long_pct, 2)}% / ${number(result.short_pct, 2)}%`, 'neutral');
-  rowDL(dl, 'Cambio 24 h', result.ratio_change_24h == null ? '—' : number(result.ratio_change_24h, 4), signClass(result.ratio_change_24h));
+  // REV-1 · contra la muestra de hace 24 h; si es unos minutos más vieja, se dice cuántos.
+  const demas = Math.round((Date.parse(result.ts) - Date.parse(result.ratio_24h_ago_ts)) / 60000) - 1440;
+  rowDL(dl, 'Cambio 24 h', result.ratio_change_24h == null ? 'sin dato: no hay lectura de hace 24 h'
+    : `${number(result.ratio_change_24h, 4)}${demas > 0 ? ` (contra la de ${demas} min antes)` : ''}`, signClass(result.ratio_change_24h));
   rowDL(dl, 'Mediana de la muestra', result.median_sample == null ? '—' : number(result.median_sample, 3), 'neutral');
   rowDL(dl, 'Percentil en la muestra', result.percentile_sample == null ? 'Muestra corta' : `${number(result.percentile_sample, 1)}%`, 'neutral');
   rowDL(dl, 'Muestra', `${number(result.sample_count, 0)} obs · ${number(result.sample_days, 1)} d${result.sample_is_full_month ? '' : ' (aún no es un mes)'}`, 'neutral');

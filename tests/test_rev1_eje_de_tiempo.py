@@ -363,3 +363,16 @@ async def test_filas_en_desorden_repetidas_o_sin_precio(como):
     lectura = interpretation.market_memory_read(filas)
     assert lectura["available"] and lectura["current"]["two_year_high"] < 1000
     assert "Falta la vela diaria del 2026-11-17" in lectura["warning"]
+
+
+# ------------------------------------------------------------------------------------------------- 8 · la muestra de hace 24 h
+@pytest.mark.parametrize(("de_mas", "hay"), [(24 * HORA, False), (0 * MIN, True), (15 * MIN, True), (20 * MIN, False), (-5 * MIN, False)],
+                         ids=["48_h", "control_24_h", "borde_15_min", "20_min", "23_h_55"])
+async def test_el_cambio_de_24_h_es_contra_la_de_hace_24_h(de_mas, hay):
+    async with mercado("long_short_ratio") as c:
+        t = await c.fetchval("SELECT date_bin('5 min',now(),'2000-01-01'::timestamptz)-interval '10 minutes'")
+        antes = t - 24 * HORA - de_mas
+        await long_short_ratio.upsert(c, [(antes, S, "5min", 50, 50, 1), (t, S, "5min", 60, 40, 1.5)])
+        d = await sl.positioning_context(c, S)
+        assert d["status"] == "VALID"
+        assert (d["ratio_change_24h"], d["ratio_24h_ago"], d["ratio_24h_ago_ts"]) == ((0.5, 1, antes) if hay else (None, None, None))

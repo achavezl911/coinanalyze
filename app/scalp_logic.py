@@ -5614,12 +5614,13 @@ async def positioning_context(conn: asyncpg.Connection, symbol: str) -> dict[str
         ), ago AS (
           -- Anclado a la fila VIGENTE, no a now(): si la serie va retrasada, comparar contra
           -- "hace 24 h desde ahora" mide una ventana distinta de 24 h.
-          SELECT l.ratio FROM long_short_ratio l, cur
-          WHERE l.symbol=$1 AND l.interval='5min' AND l.ts <= cur.ts-interval '24 hours'
+          -- REV-1: o hasta 15 minutos mas vieja, y entonces su hora lo dice; sin cota, tras una caida el «cambio de 24 h» era de 48.
+          SELECT l.ratio, l.ts FROM long_short_ratio l, cur
+          WHERE l.symbol=$1 AND l.interval='5min' AND l.ts <= cur.ts-interval '24 hours' AND l.ts >= cur.ts-interval '24 hours 15 minutes'
           ORDER BY l.ts DESC LIMIT 1
         )
         SELECT cur.ts,cur.long_pct,cur.short_pct,cur.ratio,
-               ago.ratio AS ratio_24h_ago,
+               ago.ratio AS ratio_24h_ago, ago.ts AS ts_24h_ago,
                (SELECT count(*) FROM hist)::int AS sample_count,
                (SELECT count(*) FROM hist WHERE hist.ratio <= cur.ratio)::int AS below,
                (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ratio) FROM hist) AS median,
@@ -5659,6 +5660,7 @@ async def positioning_context(conn: asyncpg.Connection, symbol: str) -> dict[str
         "short_pct": as_float(row["short_pct"]),
         "ratio": ratio,
         "ratio_24h_ago": prev,
+        "ratio_24h_ago_ts": row["ts_24h_ago"],
         # `prev is not None`: un ratio 0 es una lectura, no una ausencia.
         "ratio_change_24h": (
             round(ratio - prev, 4) if ratio is not None and prev is not None else None
