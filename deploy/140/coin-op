@@ -426,8 +426,8 @@ repone_velas() {
         opciones=("${@:1:2}")
         shift 2
     elif [[ $1 == --prueba ]]; then
-        [[ $# == 4 && $2 =~ ^[A-Z]{3,20}-aggTrades-[0-9]{4}-[0-9]{2}(-[0-9]{2})?\.zip$ && $3 == --sha256 ]] ||
-            rechaza '--prueba lleva el nombre de un fichero (BTCUSDT-aggTrades-AAAA-MM-DD.zip) y el --sha256 de lo recibido'
+        [[ $# == 4 && $2 =~ ^[A-Z]{3,20}-(aggTrades-[0-9]{4}-[0-9]{2}(-[0-9]{2})?|trades-[0-9]{4}-[0-9]{2}-[0-9]{2})\.zip$ && $3 == --sha256 ]] ||
+            rechaza '--prueba lleva el nombre de un fichero (BTCUSDT-aggTrades-AAAA-MM-DD.zip, o -trades-) y el --sha256 de lo recibido'
         opciones=("${@:1:2}")
         shift 2
     else

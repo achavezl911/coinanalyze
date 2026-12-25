@@ -336,7 +336,7 @@ Un mes de BTC o de ETH es un fichero de 500 a 1.100 MB, y leerlo ocupa un núcle
 que no es producción; no usa ninguna base ni la red:
 
 1. `python tools/archivo/repone_velas.py --lee ZIP... --en CARPETA` con los ficheros de aggTrades ya bajados: el del mes cerrado, y los de los
-   días del mes en curso. Uno que no vale lo dice y sigue con los demás; si es el de un mes, se le dan los de sus días.
+   días del mes en curso; y el `trades` de un día con un agujero (abajo), si alguna vela suya hace falta. Uno que no vale lo dice y sigue con los demás; si es el de un mes, se le dan los de sus días.
 2. `python tools/archivo/repone_velas.py --junta CARPETA` comprueba lo leído, lo deja en `CARPETA.tar` y dice su sha256, que es `$H`.
 3. Desde 143, `harness/bin/prod coin-op repone-velas --recibe --sha256 $H < CARPETA.tar`, como el de `repara-diario` (aquí el tope es 256 MiB).
 4. En 140, la prueba: baja y lee allí UNO de los ficheros, el que elija el operador (el de un día son segundos), y lo compara byte a byte con el
@@ -385,8 +385,26 @@ Lo que se calcula con ellas: `metric_baseline`, los percentiles y las zonas sale
 pasada; las sesiones ya cerradas, con `coin-op repone-sesiones`; lo que se apuntó en su momento (señales, entradas y sus resultados,
 `metrics_snapshot`, `daily_verdict_snapshot`) se queda como se vio.
 
-Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. Las velas de ese tramo quedan sin juzgar y las que faltan siguen faltando. La bolsa sí operó: su fichero de velas de un minuto las trae (SOL, 00:03Z: 1.717 operaciones), y el de operaciones sueltas (`trades`), enteras; ninguna orden de aquí lee todavía ese último. Y el de BTC del
+Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. La bolsa sí operó: su fichero de velas de un minuto trae ese rato, y el de operaciones sueltas (`trades`), cada operación. Y el de BTC del
 2026-06-04 salta 664 operaciones sueltas entre dos órdenes seguidas, a las 00:24:48Z: tampoco se juzgan sus velas de 4hour y daily.
+
+**Un agujero de las órdenes, desde el fichero `trades`.** Los minutos que un agujero así toca salen del `trades` del mismo día, y solo si a
+alguna vela de ese rato le hace falta: no está, se aparta de la que publica la bolsa, tiene un hueco declarado o ya la puso esta orden. Si
+no, se queda «sin juzgar» como siempre y no se pide nada más que el fichero de velas de ese día. Un minuto vale con tres cosas, y si falla
+una se queda sin juzgar y la línea dice cuál: no le falta ningún número de operación, sus operaciones suman exactamente lo que dice la vela
+publicada, y juntándolas salen los minutos de fuera del agujero iguales que en las órdenes (el 99,5 %). No se mezcla un minuto de los dos
+ficheros. La fila que queda en `data_gap` dice en `repone.trades` qué minutos salieron de él. No se prueban el primer minuto del día ni el
+último, que no tienen dentro del fichero una operación a cada lado. Leer el de BTC o el de ETH de ese día ocupa un núcleo unos 15 s y
+menos de 100 MB; con `--sha256` tiene que venir en lo recibido, y si no viene se dice.
+
+La orden de ese día lleva los dos días de la sesión que contiene las 00:03Z (de 13:30 a 13:30Z), para que también la compare:
+
+```
+coin-op repone-velas --desde 2026-10-26 --hasta 2026-10-28 --intervalo 1min
+```
+
+HOY NO PONE LAS TRES VELAS DE LAS 00:03Z: al `trades` de las tres monedas le faltan números sueltos en ese minuto (3, 5 y 5), como en casi
+todos los de ese día, y la regla es que no falte ninguno (`SIN_NUMERO` en `tools/archivo/repone_velas.py`, VEL2-N1).
 
 Un hueco declarado de esas velas no lo cierra nada solo si tiene alguna guardada dentro. `coin-op repone-velas --desde 2026-10-27 --hasta
 2026-10-28 --intervalo 1min --certifica` dice cuáles cerraría y por qué, y con `--escribe` las cierra como «la bolsa no lo tiene»: la fila
