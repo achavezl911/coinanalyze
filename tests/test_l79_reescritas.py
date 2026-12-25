@@ -166,8 +166,11 @@ async def test_toda_tabla_con_la_hora_de_su_escritura_esta_en_la_lista(base):  #
 
 @pytest.mark.parametrize(("tabla", "filas", "minutos", "malas"), [
     ("orderflow_cobertura", (3, 3), (1, 2), False), ("orderflow_celda", (3, 3, 5), (1, 2, 3), False), ("libro_cobertura", (3, 3), (1, 1), True),
-    ("orderflow_celda", (3, 2), (1, 2), True), ("orderflow_cinta", (3, 3), (1, 2), True)])
-def test_k115_acepta_las_mismas_filas_solo_en_las_que_se_reescriben_y_mas_tarde(tabla, filas, minutos, malas):
+    ("orderflow_cinta", (3, 3), (1, 2), True),
+    # con menos (OPE1-N8): una reposicion deshecha, solo en el order-flow y solo escrita despues
+    ("orderflow_celda", (3, 2), (1, 2), False), ("orderflow_cobertura", (3, 2), (1, 2), False), ("orderflow_celda", (3, 2), (1, 1), True),
+    ("libro_cobertura", (3, 2), (1, 2), True), ("orderflow_cinta", (3, 2), (1, 2), True)])
+def test_k115_acepta_las_mismas_filas_o_menos_solo_en_las_que_se_reescriben_y_mas_tarde(tabla, filas, minutos, malas):
     h = iso(datetime(2026, 12, 19, 15, tzinfo=UTC))
     texto = "\n".join([ta.CABECERA, *(f"{tabla}\t{h}\t{n}\t9\t{'a' * 64}\t2026-12-20T00:1{m}:00Z" for n, m in zip(filas, minutos, strict=True))])
     m, mal = v79.carga(ta.K115 / "K115-archivo.py").parsea(texto)

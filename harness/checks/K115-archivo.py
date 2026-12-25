@@ -241,6 +241,8 @@ class Sujeto:
 
 # Las que una reposicion reescribe con las mismas filas: `reescrita` en tools/archivo/archiva.sh
 REESCRITAS = {"orderflow_cobertura", "libro_cobertura", "orderflow_celda"}
+# Y de ellas, las que ademas vuelven con MENOS filas cuando una reposicion se deshace (OPE1-N8): `deshecha` en archiva.sh
+DESHECHAS = {"orderflow_cobertura", "orderflow_celda"}
 
 
 def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], list[str]]:
@@ -255,14 +257,16 @@ def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], 
             assert len(c) == 6 and re.fullmatch(r"[0-9a-f]{64}", c[4])
             lee(c[1])
             k, nueva = (c[0], c[1]), (int(c[2]), lee(c[5]))
-            if k in m and nueva[0] <= m[k][0] and not (k[0] in REESCRITAS and nueva[0] == m[k][0] and nueva[1] > m[k][1]):
+            vale = nueva[0] > m[k][0] or nueva[1] > m[k][1] and k[0] in (REESCRITAS if nueva[0] == m[k][0] else DESHECHAS) if k in m else True
+            if not vale:
                 repetidas.add(k)
             m[k] = nueva
             vistas[k] += 1
         except (AssertionError, ValueError):
             malas.append(f"linea {i}: {li[:80]!r}")
     # Vale la ultima linea. Un mes de signal_* puede tener varias versiones cualesquiera (archiva.sh senales); una hora, solo si
-    # cada una trae MAS filas que la anterior o, en REESCRITAS, las mismas y despues: por nada mas la vuelve a archivar archiva.sh.
+    # cada una trae MAS filas que la anterior o, y despues, las mismas (REESCRITAS) o menos (DESHECHAS): por nada mas la vuelve a
+    # archivar archiva.sh, que es quien mira que esa hora no este podada. La version de antes sigue en su fichero.
     malas += [f"{t} {h} esta {vistas[t, h]} veces" for t, h in sorted(repetidas) if not t.startswith("signal_")]
     return m, malas
 
