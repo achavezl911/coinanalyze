@@ -20,11 +20,9 @@ app/bot/calidad.py	resumen	falsas.get(d, 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('BARRIDO', 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('CASCADA', 0)	1	0 es verdad	cuenta
 app/bot/estructura.py	rafagas	0.0 if minimo and lb[k] is None else float(lb[k])	1	0 es verdad	en un minimo, el lado del que no se oyo nada no suma
-app/bot/llm.py	coste	usage.get(k) or 0	1	por revisar	uso ausente = coste 0
+app/bot/llm.py	coste	usage.get(k) or 0	1	0 es verdad	solo las dos claves de cache, que faltan si no la hubo; sin la entrada o la salida va el peor caso (AUS1-N3): test_aus1_llamada.py::test_con_la_entrada_y_la_salida_el_coste_es_el_de_siempre_y_sin_cache_es_que_no_la_hubo
 app/bot/llm.py	llama	u.get('cache_creation_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
 app/bot/llm.py	llama	u.get('cache_read_input_tokens') or 0	1	0 es verdad	la respuesta omite la cache cuando no la hubo
-app/bot/llm.py	llama	u.get('input_tokens') or 0	1	por revisar	uso ausente = 0 tokens; las de cache si pueden faltar
-app/bot/llm.py	llama	u.get('output_tokens') or 0	1	por revisar	uso ausente = 0 tokens; las de cache si pueden faltar
 app/bot/seguimiento.py	_por_bloque	out.get(int(b), 0.0)	1	0 es verdad	acumulador
 app/bot/seguimiento.py	por_senal	n.get(s, 0)	1	0 es verdad	cuenta
 app/bot/seguimiento.py	senales	_por_bloque(d['cont']).get(b, 0.0)	1	por revisar	bloque sin dato = delta 0; no llega al umbral
