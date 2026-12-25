@@ -31,7 +31,6 @@ import io
 import math
 import sys
 import urllib.error
-import urllib.request
 import zipfile
 import zlib
 from collections import Counter, defaultdict
@@ -46,6 +45,7 @@ if str(RAIZ) not in sys.path:
 
 from app.config import FUTURES_PAIR_MAP, SPOT_PAIR_MAP, WS_SYMBOL_MAP  # noqa: E402
 from app.ws_collector import WHALE_TRADE_THRESHOLD, Bucket  # noqa: E402
+from scripts import techo_red  # noqa: E402
 
 VENUES = ("binance", "bybit")
 VISION = "https://data.binance.vision/data"
@@ -318,12 +318,7 @@ def contrasta(propios: Minutos, publicos: Minutos) -> dict[str, Contraste]:
 # ----------------------------------------------------------------- bajar
 
 
-def _pide(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=120) as r:  # noqa: S310 - las direcciones fijas de arriba
-        return r.read()
-
-
-def baja(carpeta: Path, dias: Iterable[date], activos: Iterable[str] = ("BTC", "ETH", "SOL"), pide=_pide) -> int:
+def baja(carpeta: Path, dias: Iterable[date], activos: Iterable[str] = ("BTC", "ETH", "SOL"), pide=techo_red.pide) -> int:
     """Lo que falte de esos dias, cada fichero con su nombre definitivo solo cuando esta entero. Devuelve cuantos bajo."""
     n = 0
     for dia in sorted(set(dias)):

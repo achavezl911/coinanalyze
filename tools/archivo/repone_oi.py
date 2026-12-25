@@ -61,7 +61,6 @@ import sys
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
 import zipfile
 from collections import Counter, defaultdict
 from collections.abc import Iterable
@@ -82,6 +81,7 @@ import prepara_reparacion as pr  # noqa: E402
 import repara_diario as rd  # noqa: E402
 
 from app.config import FUTURES_PAIR_MAP  # noqa: E402
+from scripts import techo_red  # noqa: E402
 
 Para, Cambio = rd.Para, rd.Cambio
 CINCO = timedelta(minutes=5)
@@ -173,11 +173,6 @@ def de_clave(clave: str) -> tuple[str, datetime]:
 # ----------------------------------------------------------------- lo publico
 
 
-def _pide(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=60) as r:  # noqa: S310 - las direcciones fijas de arriba
-        return r.read()
-
-
 def ficheros(tabla: str, par: str, dia: date) -> dict[str, str]:
     """nombre -> direccion de lo que hace falta para las fotos de un dia. En orden: la huella de Binance, antes."""
     if tabla == "open_interest":
@@ -216,7 +211,7 @@ def _ya_esta(fichero: Path, par: str) -> bool:
         return False
 
 
-def baja(carpeta: Path, series: Iterable[Serie], dias: Iterable[date], pide=_pide, espera=time.sleep) -> int:
+def baja(carpeta: Path, series: Iterable[Serie], dias: Iterable[date], pide=techo_red.pide, espera=time.sleep) -> int:
     """Lo que falte, cada fichero con su nombre solo cuando esta entero. Bybit contesta a veces un error con un 200: se
     pide otra vez, y lo que no es una respuesta buena y entera no se guarda: a la quinta, Para."""
     n = 0
@@ -438,7 +433,7 @@ def lee_vecinos(tabla: str, fichero: Path) -> dict[str, dict[datetime, dict[str,
     return salida
 
 
-def extrae(args: argparse.Namespace, *, pide=_pide) -> int:
+def extrae(args: argparse.Namespace, *, pide=techo_red.pide) -> int:
     desde, hasta, hoy = args.desde, args.hasta, datetime.now(UTC).date()  # el fichero de un dia sale cuando se cierra
     vecinos = {t: lee_vecinos(t, f) for t, f in args.vecinos}
     series = [(t, s) for t in vecinos for s in rd.SIMBOLOS]
@@ -1076,7 +1071,7 @@ def escalon(bybit: dict[datetime, Foto], binance: dict[datetime, Foto], dias: It
     return dichas, malo
 
 
-def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
+def extrae_historia(args: argparse.Namespace, *, pide=techo_red.pide) -> int:
     dias = [args.desde + timedelta(days=i) for i in range((args.hasta - args.desde).days + 1)]
     guardado = _referencias(args.sesiones, args.dias)
     nuestras = lee_propias(args.propias)

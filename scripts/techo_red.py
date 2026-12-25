@@ -10,6 +10,10 @@ bolsa seguiria mandando hasta llenar lo que el sistema le guarde, que crece solo
 sitio de recepcion pequeno (SITIO), y lo que no se ha leido se queda en la bolsa. Ese sitio se llena de golpe al empezar cada respuesta: se
 paga entonces, o el primer segundo se pasaria del techo.
 
+EL PLAZO (CAB-2, CER1-N15). El de urlopen es por lectura: una bolsa que manda un byte cada medio segundo no lo cumple nunca, y la bajada no
+acababa. Cada respuesta tiene ademas uno entero, desde que se conecta: PLAZO_S mas lo que tardaria a la cuarta parte del techo. Pasado,
+TimeoutError, que quien baja trata como cualquier corte.
+
 El techo es una media: tras una pausa no se recupera lo que no se bajo. Cada orden tiene el suyo; dos a la vez suman (las de la cinta no
 pueden: orderflow_repone.una_orden)."""
 from __future__ import annotations
@@ -29,6 +33,9 @@ MEGAS = 1.0                       # por segundo, si no se dice otra cosa con --t
 # Es otro tope, por lo que tarda la bolsa en contestar: 40 ms de ida y vuelta dejan pasar 1 MB/s; 100 ms, 0,8.
 SITIO = 64 * 1024
 TROZO = 16 * 1024
+PLAZO_S = 300.0                   # de una respuesta entera, mas lo suyo por su tamano
+LENTA = 4                         # veces mas despacio que el techo que se le consiente ir
+SIN_TAMANO = 100_000_000          # lo que se supone de una respuesta que no dice cuanto trae
 
 
 class Techo:
@@ -49,18 +56,25 @@ class Techo:
 
 
 class _Lento(io.RawIOBase):
-    """El socket de una respuesta, leido a trozos y con el techo delante de cada uno."""
+    """El socket de una respuesta, leido a trozos y con el techo delante de cada uno. `trae`: cuantos bytes dice que trae."""
 
-    def __init__(self, dentro: Any, techo: Techo) -> None:
-        self.dentro, self.techo = dentro, techo
+    def __init__(self, dentro: Any, techo: Techo, trae: Callable[[], int | None] = lambda: None) -> None:
+        self.dentro, self.techo, self.trae, self.empieza, self.leido = dentro, techo, trae, techo.reloj(), 0
+
+    def plazo(self) -> float:
+        falta = self.trae()                                               # lo que le queda a http.client por leer; None si no lo dice
+        return PLAZO_S + LENTA * (SIN_TAMANO if falta is None else self.leido + falta) / self.techo.por_segundo
 
     def readable(self) -> bool:
         return True
 
     def readinto(self, b: Any) -> int | None:
         self.techo.espera()
+        if (pasa := self.techo.reloj() - self.empieza) > self.plazo():
+            raise TimeoutError(f"la bajada no ha acabado en {pasa:.0f} s: {self.leido} bytes")
         n = self.dentro.readinto(memoryview(b)[:TROZO])
         self.techo.gasta(n or 0)
+        self.leido += n or 0
         return n
 
     def close(self) -> None:
@@ -73,7 +87,11 @@ class _Respuesta(http.client.HTTPResponse):
     def __init__(self, sock: Any, *args: Any, techo: Techo, **kw: Any) -> None:
         super().__init__(sock, *args, **kw)
         techo.gasta(2 * SITIO)  # lo que el sistema guarda sin que nadie lo lea
-        self.fp = io.BufferedReader(_Lento(self.fp.detach(), techo), TROZO)
+        self.fp = io.BufferedReader(_Lento(self.fp.detach(), techo, self._le_queda), TROZO)
+
+
+    def _le_queda(self) -> int | None:
+        return self.length if isinstance(self.length, int) else None      # antes de las cabeceras http.client pone «UNKNOWN»
 
 
 def _conecta(direccion: tuple[str, int], timeout: Any = None, origen: Any = None) -> socket.socket:
@@ -126,6 +144,15 @@ def instala(megas: float = MEGAS, *otros: Any) -> Techo:
     techo = Techo(megas)
     urllib.request.install_opener(urllib.request.build_opener(_Http(techo), _Https(techo), *otros))
     return techo
+
+
+def pide(url: str, timeout: float = 60) -> bytes:
+    """Un fichero pequeno entero en memoria, con el techo y el plazo de las demas bajadas (CAB-2, CER1-N10)."""
+    if not isinstance(getattr(urllib.request, "_opener", None), urllib.request.OpenerDirector) or not any(
+            isinstance(x, _Https) for x in urllib.request._opener.handlers):  # type: ignore[attr-defined]
+        instala()
+    with urllib.request.urlopen(url, timeout=timeout) as r:  # noqa: S310 -- las direcciones fijas de quien llama
+        return r.read()
 
 
 def _megas(texto: str) -> float:
