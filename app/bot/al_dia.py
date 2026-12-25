@@ -148,6 +148,11 @@ class AlDia:
         b = self.estado["bybit"]
         return self.bybit is None or (not b.get("activo") and bool(b.get("leida")))
 
+    def aun_sin_leer(self) -> bool:
+        """Arranco hace LECTURA_VALE_S como mucho y no ha leido todavia: nada ha fallado, y no hay nada que decir."""
+        arriba = time.time() - datetime.fromisoformat(self.estado["arranque"].replace("Z", "+00:00")).timestamp()
+        return self.bybit_leida is None and arriba <= LECTURA_VALE_S
+
     async def seguimiento_en_pausa(self) -> bool:
         """El seguimiento no trabaja sobre una lectura vieja, y lo dice UNA vez por parada (si Telegram no lo recibe, otra vez
         al minuto siguiente). Lo que tenia acumulado para el proximo mensaje se tira: seria de antes de la parada."""
@@ -156,9 +161,8 @@ class AlDia:
             self.pausa_dicha = None
             return False
         self.seguimiento["pend"] = {}
-        arriba = time.time() - datetime.fromisoformat(self.estado["arranque"].replace("Z", "+00:00")).timestamp()
         cual = (self.bybit_leida,)
-        if self.pausa_dicha == cual or not (self.bybit_ultima or (self.bybit_leida is None and arriba > LECTURA_VALE_S
+        if self.pausa_dicha == cual or not (self.bybit_ultima or (self.bybit_leida is None and not self.aun_sin_leer()
                                                                   and not self.clave_rechazada())):
             return True
         txt = f"SEGUIMIENTO parado: {vieja}. Sigue solo con la proxima lectura buena."

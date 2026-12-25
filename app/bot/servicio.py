@@ -811,7 +811,7 @@ class Bot(al_dia.AlDia):
             await self.evento("rafaga", a, m, fresca and await self.manda(cen.texto_rafaga(r)), lado=r["lado"],
                               detalle=det | {"entradas": entradas})
             ps, vieja = [p for p in self.pos.values() if p["symbol"] == a], self.lectura_vieja()
-            if fresca and vieja and (ps or not self.clave_rechazada()):  # (BOT-1) no se paga por una posicion que no se sabe
+            if fresca and vieja and (ps or not (self.clave_rechazada() or self.aun_sin_leer())):  # (BOT-1) no se paga por lo que no se sabe
                 await self.manda(f"ESCALADO {a}: no evaluable: {vieja}")
             elif fresca and ps:
                 self.lanza(self.escala(ps[0], cen.texto_rafaga(r), *ps[1:]), f"escala {a}")

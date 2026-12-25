@@ -167,6 +167,16 @@ async def test_05_una_rafaga_no_escala_con_una_lista_vieja(base, monkeypatch, ca
         assert len(textos) == 3 and all(dice in x for x in textos)  # las tres monedas dan rafaga
 
 
+@pytest.mark.parametrize("minutos, dice", [(0, 0), (3, 0), (4, 3)])
+async def test_05_recien_arrancado_una_rafaga_no_dice_que_no_pudo_leer(base, monkeypatch, minutos, dice):  # noqa: F811
+    """El centinela corre antes que la primera lectura de Bybit: con todo sano, tras cada despliegue con una rafaga reciente salian
+    tres «no evaluable». Pasados los 3 min sin leer, si se dice."""
+    t = (int(time.time() * 1000) // (1440 * M) - 1) * 1440 * M + 290 * M
+    bot = await _bot(base, monkeypatch, mundo := Mundo([]), t + 20_000)
+    textos, pagadas = await _rafaga(base, bot, mundo, monkeypatch, t // M + minutos - 1)
+    assert (len(textos), pagadas) == (dice, 0)
+
+
 async def test_05_el_seguimiento_se_para_lo_dice_una_vez_y_vuelve(base, monkeypatch):  # noqa: F811
     t = int(time.time() * 1000) // M * M - 60 * M
     mundo = Mundo([pos(150, t, stop=140)])
