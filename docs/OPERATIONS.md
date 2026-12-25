@@ -283,7 +283,9 @@ Un hueco que dice «minuto sin confirmar» es de un minuto que decía 60 s: perd
 siguiente. Sus operaciones oídas siguen ahí, pero no se sabe si son todas; queda en 59 s y la reposición lo toma como a los demás.
 
 **Lo que ocupan de la línea.** Las órdenes de reposición (cinta, bordes, contado, sesiones, velas), la corrida diaria y
-`coinalyze-recupera` bajan como mucho 1 MB por segundo cada una. Se cambia con `--techo MEGAS` al final de la orden, de 0.1 a 10:
+`coinalyze-recupera` bajan como mucho 1 MB por segundo cada una. `coin-op repone-oi` también, sin opción para cambiarlo. Una
+bajada que no acaba en 5 minutos más lo que tardaría a la cuarta parte de su techo se corta y cuenta como un fallo de la red.
+Se cambia con `--techo MEGAS` al final de la orden, de 0.1 a 10:
 `coin-op bordes-cinta --lista HUELLA --techo 0.5`. Un fichero de 158 MB tarda así 2 min 45 s como poco, y más si la bolsa contesta lejos:
 con 100 ms de ida y vuelta no se pasa de 0,8 MB/s, y con 40 ms, de 2, se pida el techo que se pida. Es prudencia, no el arreglo de los
 cortes del socket de futuros: el 2026-12-24 los hubo a las 17:53, 18:04, 18:17 y 18:23Z sin ninguna bajada en marcha. Un corte durante una
