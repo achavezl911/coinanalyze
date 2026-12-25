@@ -1020,8 +1020,8 @@ async def repone_minuto(conn: asyncpg.Connection, activo: str, minuto: datetime,
 async def deshace_minutos(conn: asyncpg.Connection, venue: str, dia: datetime, minutos: list[dict],
                             grandes: list[tuple[str, str]]) -> int:
     """scripts/orderflow_repone.py --deshace: las celdas y la cobertura de la copia en lugar
-    de las repuestas, y fuera las grandes que anadio la corrida. De la cobertura solo lo que la reposicion cambia.
-    Devuelve cuantas grandes ha quitado."""
+    de las repuestas, y fuera las grandes que anadio la corrida. De la cobertura solo lo que la reposicion cambia, y `escrito`
+    es la hora de deshacer, que es lo que mira el archivo del nodo (OPE1-N8). Devuelve cuantas grandes ha quitado."""
     activos, ts = [x["activo"] for x in minutos], [datetime.fromisoformat(x["ts"]) for x in minutos]
     await conn.execute(DESMARCA_SQL, activos, ts, [venue] * len(ts))
     await conn.execute("""
@@ -1032,17 +1032,23 @@ async def deshace_minutos(conn: asyncpg.Connection, venue: str, dia: datetime, m
         celdas = [c for x in minutos[i:i + 60] if (c := x["celdas"][1:-1].strip())]
         await conn.execute("INSERT INTO orderflow_celda SELECT * FROM json_populate_recordset(NULL::orderflow_celda, $1::json)",
                            f"[{','.join(celdas)}]")
-    await conn.execute("""
-        UPDATE orderflow_cobertura c SET segundos = v.segundos, operaciones = v.operaciones, definitivo = v.definitivo,
-                                           escrito = v.escrito
-          FROM json_populate_recordset(NULL::orderflow_cobertura, $1::json) v
-         WHERE c.symbol = v.symbol AND c.ts = v.ts AND c.venue = v.venue""",
-                       f"[{','.join(x['cobertura'] for x in minutos if x['cobertura'])}]")
     nuevos = [i for i, x in enumerate(minutos) if not x["cobertura"]]
     await conn.execute("""
         DELETE FROM orderflow_cobertura c USING unnest($1::text[], $2::timestamptz[]) AS m(symbol, ts)
          WHERE c.symbol = m.symbol AND c.ts = m.ts AND c.venue = $3""",
                        [activos[i] for i in nuevos], [ts[i] for i in nuevos], venue)
+    # Un minuto que antes no tenia fila no tiene donde decir que se deshizo: si en su hora no vuelve otro, lo dice la ultima, sea de quien sea.
+    await conn.execute("""
+        WITH v AS (SELECT symbol, ts, venue, segundos, operaciones, definitivo FROM json_populate_recordset(NULL::orderflow_cobertura, $1::json)),
+             u AS (SELECT * FROM v UNION ALL (
+                   SELECT DISTINCT ON (h) o.symbol, o.ts, o.venue, o.segundos, o.operaciones, o.definitivo
+                     FROM (SELECT DISTINCT date_trunc('hour', t, 'UTC') AS h FROM unnest($2::timestamptz[]) t) n
+                     JOIN orderflow_cobertura o ON o.ts >= h AND o.ts < h + interval '1 hour'
+                    WHERE NOT EXISTS (SELECT 1 FROM v WHERE v.ts >= h AND v.ts < h + interval '1 hour')
+                    ORDER BY h, o.ts DESC, o.symbol, o.venue))
+        UPDATE orderflow_cobertura c SET segundos = u.segundos, operaciones = u.operaciones, definitivo = u.definitivo, escrito = now()
+          FROM u WHERE c.symbol = u.symbol AND c.ts = u.ts AND c.venue = u.venue""",
+                       f"[{','.join(x['cobertura'] for x in minutos if x['cobertura'])}]", [ts[i] for i in nuevos])
     quitadas = await conn.execute("""
         DELETE FROM orderflow_grande g USING unnest($1::text[], $2::text[]) AS m(symbol, id)
          WHERE g.venue = $3 AND g.symbol = m.symbol AND g.id = m.id""",

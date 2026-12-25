@@ -4,8 +4,8 @@
 # de 140: la lee el propio 140 de /etc/coinalyze/coinalyze.env, como bin/prodsql), comprimida con gzip -6, VERIFICADA (filas
 # del fichero == count(*) de la misma hora; gzip -t) y escrita de forma ATOMICA en /mnt/archivo/coinalyze/<dir>/<dia>/, con
 # su linea en el MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito). IDEMPOTENTE: una hora con su linea en el manifiesto
-# no se repite, salvo que la base tenga MAS filas que su linea, o las mismas reescritas despues (`repasa`): entonces sale entera
-# como version nueva (<fichero>.vN.tsv.gz y una linea mas, N = linea N de esa tabla y hora). Vale la ultima. NO escribe si falta el testigo del disco (/mnt/archivo/.DISCO-ARCHIVO): escribiria en la raiz del nodo.
+# no se repite, salvo que la base tenga MAS filas que su linea, o las mismas reescritas despues, o menos porque una reposicion se
+# deshizo (`repasa`): entonces sale entera como version nueva (<fichero>.vN.tsv.gz y una linea mas, N = linea N de esa tabla y hora). Vale la ultima. NO escribe si falta el testigo del disco (/mnt/archivo/.DISCO-ARCHIVO): escribiria en la raiz del nodo.
 #   archiva.sh                 todas las horas cerradas que aun estan en 140 y no estan en el manifiesto (hasta MAX_HORAS)
 #   archiva.sh <tabla> <hora>  una (hora = AAAA-MM-DDTHH:00:00Z)
 #   archiva.sh senales AAAA-MM  mes UTC cerrado hace MADUREZ_DIAS o mas, por observacion (manifiestos por creacion);
@@ -81,7 +81,7 @@ vuelca() {  # $1 tabla, $2 hora: el COPY de su tramo, comprimido, por stdout (si
   [ "${PIPESTATUS[0]}${PIPESTATUS[1]}" = 00 ]
 }
 
-una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 version]
+una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 version] [$4 las filas con que `repasa` la dio por deshecha]
   local t=$1 h=$2 dia carpeta f tmp n_db n_f bytes sha
   local fuente ts periodo filtro clave v="${3:-1}" sufijo=
   tramo "$t" "$h"
@@ -95,7 +95,7 @@ una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 version]
   n_db=$(sql140 "SELECT count(*) FROM $fuente WHERE $filtro") || { echo "FALLO count $t $h"; return 1; }
   if [ "$v" -gt 1 ] && [ "$periodo" = '1 hour' ]; then  # otra version de una hora: con mas filas que la ultima, o las mismas reescritas
     n_f=$(grep -P "^$t\t$h\t" "$M" | tail -n 1 | cut -f3)
-    [ "$n_db" -gt "$n_f" ] || { [ -n "$escrito_en" ] && [ "$n_db" = "$n_f" ]; } || { echo "repaso $t $h: la base tiene ahora $n_db filas y su linea $n_f; no se archiva otra vez"; return 0; }
+    [ "$n_db" -gt "$n_f" ] || { [ -n "$escrito_en" ] && [ "$n_db" = "$n_f" ]; } || [ "$n_db" = "${4:-}" ] || { echo "repaso $t $h: la base tiene ahora $n_db filas y su linea $n_f; no se archiva otra vez"; return 0; }
   fi
   if ! vuelca "$t" "$h" > "$tmp" || ! gzip -t "$tmp" 2>/dev/null; then echo "FALLO copy $t $h"; rm -f "$tmp"; return 1; fi
   n_f=$(zcat "$tmp" | wc -l)
@@ -118,8 +118,14 @@ una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 version]
 # contar: una fila que entre mientras tanto la cambia, y la pasada siguiente vuelve a mirar. El dia en curso espera a cerrarse.
 # En las de `reescrita` tambien vale una hora con las MISMAS filas si la ultima escritura es de despues de su linea. Con un minuto de
 # margen: `escrito` es el principio de su transaccion. En un dia normal quedan mas de 10 min (medido en 140: 657 s la que menos).
+# CON MENOS FILAS (OPE1-N8), en el order-flow: `repone-cinta --deshace` devuelve los niveles de antes, que suelen ser menos, y deja su
+# hora en `escrito`. Entra solo si la poda no ha llegado a esa hora, y lo dice el dato: la poda se lleva de una vez TODOS los minutos
+# de 60 s de antes de su corte, asi que mientras quede uno de los que se escribieron al oirse, lo de despues de el esta entero. Los
+# repuestos no cuentan, que se reponen tambien en horas podadas. Las celdas se podan un paso antes que la cobertura: pasada una
+# semana se exige ademas un dia de distancia. Una hora podada sigue como siempre: su version larga es la que vale.
+INTACTA="(SELECT min(c.ts) FROM orderflow_cobertura c WHERE c.segundos = 60 AND c.escrito < c.ts + interval '24 hours')"
 repasa() {
-  local hoy=${ahora:0:10} visto=$R/.REPASADO.tsv lista t dia cuenta previa filtro columna horas h n antes v bien desde= tocados= escrito_en tarde
+  local deshecha hoy=${ahora:0:10} visto=$R/.REPASADO.tsv lista t dia cuenta previa filtro columna horas h n antes v bien desde= tocados= escrito_en tarde
   [ $hechas -lt "$MAX_HORAS" ] || return 0  # con atraso, primero lo que no esta archivado
   [ -f "$visto" ] || : > "$visto"
   lista=$(sql140 "SELECT t.n, d.dia, CASE WHEN c.relkind = 'p' THEN pg_stat_get_tuples_inserted(p.oid) || ':' || pg_stat_get_tuples_deleted(p.oid)
@@ -141,7 +147,9 @@ repasa() {
             FROM (SELECT generate_series(date_trunc('day', start_ts), end_ts, interval '24 hours') FROM data_gap
                    WHERE recovered_at >= '$previa' OR (last_recovery_attempt_at >= '$previa' AND recovery_metadata ? 'repone')
                    UNION SELECT date_trunc('day', split_part(clave, '/', 2)::timestamptz) FROM reparacion_diaria
-                   WHERE tabla IN ('open_interest', 'oi_bybit') AND greatest(escrita_en, deshecha_en) >= '$previa') x(d)
+                   WHERE tabla IN ('open_interest', 'oi_bybit') AND greatest(escrita_en, deshecha_en) >= '$previa'
+                   -- deshacer una reposicion devuelve su data_gap byte a byte, sin rastro: lo que queda es el \`escrito\` de sus minutos
+                   UNION SELECT date_trunc('day', ts) FROM orderflow_cobertura WHERE escrito >= '$previa') x(d)
            WHERE d < timestamptz '$previa' - interval '48 hours'") \
           || { echo "FALLO repaso: no pude leer las reposiciones"; fallos=$((fallos+1)); continue; }
         desde=$previa
@@ -152,7 +160,9 @@ repasa() {
     tarde=NULL; reescrita "$t"
     [ -z "$escrito_en" ] || tarde="(SELECT to_char(max(c.escrito) + interval '1 minute', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
         FROM $escrito_en c WHERE c.ts >= x.h AND c.ts < x.h + interval '1 hour')"
-    horas=$(sql140 "SELECT to_char(h, 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"'), n, $tarde FROM (SELECT date_bin(interval '1 hour', $columna,
+    deshecha=false
+    [ "$escrito_en" != orderflow_cobertura ] || deshecha="x.h >= $INTACTA AND (x.h >= $INTACTA + interval '24 hours' OR x.h >= timestamptz '$ahora' - interval '7 days')"
+    horas=$(sql140 "SELECT to_char(h, 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"'), n, $tarde, $deshecha FROM (SELECT date_bin(interval '1 hour', $columna,
         timestamptz '2000-01-01 00:00:00+00') AS h, count(*) AS n FROM $t WHERE $filtro GROUP BY 1) x ORDER BY 1") \
       || { echo "FALLO repaso $t $dia"; fallos=$((fallos+1)); continue; }
     bien=1
@@ -161,16 +171,18 @@ repasa() {
         echo "repaso $t: $n horas con menos filas en la base que en su linea ($antes): podadas o danadas, no se tocan"; continue
       fi
       [ $hechas -lt "$MAX_HORAS" ] || { bien=0; break; }
-      if [ "$n" = "$antes" ]; then echo "repaso $t $h: sus $n filas se reescribieron despues de su linea; se archiva la version $v"
+      deshecha=
+      if [ "$n" -lt "$antes" ]; then deshecha=$n; echo "repaso $t $h: una reposicion o su deshacer la dejo en $n filas despues de su linea, de $antes; se archiva la version $v"
+      elif [ "$n" = "$antes" ]; then echo "repaso $t $h: sus $n filas se reescribieron despues de su linea; se archiva la version $v"
       else echo "repaso $t $h: la base tiene $n filas y su linea $antes; se archiva la version $v"; fi
-      if una "$t" "$h" "$v"; then hechas=$((hechas+1)); else fallos=$((fallos+1)); bien=0; fi
+      if una "$t" "$h" "$v" "$deshecha"; then hechas=$((hechas+1)); else fallos=$((fallos+1)); bien=0; fi
     done 8< <(tr '|' '\t' <<< "$horas" | awk -F'\t' -v OFS='\t' -v t="$t" -v d="$dia" '
       NR == FNR { if ($1 == t && (d == "-" || substr($2, 1, 10) == d)) { filas[$2] = $3; veces[$2]++; sellada[$2] = $6 } next }
       $1 == "" { next }
       { base[$1] = $2; mirado[substr($1, 1, 10)]; if (primera == "") primera = $1 }
-      ($1 in filas) && ($2 + 0 > filas[$1] + 0 || $2 + 0 == filas[$1] + 0 && $3 > sellada[$1]) { print $1, $2, filas[$1], veces[$1] + 1 }
+      ($1 in filas) && ($2 + 0 > filas[$1] + 0 || ($2 + 0 == filas[$1] + 0 || $4 == "t") && $3 > sellada[$1]) { print $1, $2, filas[$1], veces[$1] + 1; sale[$1] }
       # sin particiones, la poda quita filas sueltas: hasta la primera hora que queda, incluida, tener menos es lo normal
-      END { for (h in filas) if (filas[h] + 0 > base[h] + 0 && (d != "-" || (h > primera && substr(h, 1, 10) in mirado))) {
+      END { for (h in filas) if (filas[h] + 0 > base[h] + 0 && !(h in sale) && (d != "-" || (h > primera && substr(h, 1, 10) in mirado))) {
               menos++; if (cual == "" || h < cual) cual = h }
             if (menos) print "menos", menos, "la primera, " cual ": base " base[cual] + 0 ", linea " filas[cual], 0 }' "$M" -)
     [ $bien = 1 ] || continue
