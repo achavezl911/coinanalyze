@@ -72,6 +72,8 @@ async def presion_viva(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         """,
         symbol, ESCRITO,
     )
+    if f is None:  # la consulta siempre trae una fila; sin ella no hay nada que decir, como antes de TAB-1
+        return {}
     normal = optional_finite(f["normal_volume"])
     entero = cobertura_suficiente(f["oidos"], TRAMO_S)
     volume, delta = (optional_finite(f[k]) if entero else None for k in ("volume", "delta"))
