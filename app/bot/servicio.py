@@ -48,6 +48,7 @@ from app.bot.errores import limpia, nombra, texto_error
 from app.datos import bot as B
 
 log = logging.getLogger("app.bot")
+SIN_CLAVE = "sin BYBIT_API_KEY/BYBIT_API_SECRET"  # estado.bybit.error de un bot sin clave: no leer es lo suyo (vigia)
 VEREDICTOS = ("A FAVOR", "EN CONTRA", "NO EVALUABLE")
 PARTE_HORA_UTC = calidad.PARTE_HORA_UTC  # 13: 07:00 en Ciudad de Mexico; vive en calidad, que cuenta los partes que tocaban
 # lo de bot_estado que solo el bot sabe y carga() recupera: sin cargar no se escribe encima (remate 9)
@@ -441,7 +442,7 @@ class Bot:
             "arranque": ahora_iso(), "version": os.path.basename(os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))),
             "telegram": "ok" if self.tg else "sin Telegram (faltan TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID)",
             "bybit": {"activo": False, "solo_lectura": None, "ip_ok": None, "ips": None, "dias_clave": None, "expira": None,
-                      "error": None if self.bybit else "sin BYBIT_API_KEY/BYBIT_API_SECRET"},
+                      "error": None if self.bybit else SIN_CLAVE},
             "anthropic": {"clave": bool(e.get("ANTHROPIC_API_KEY")), "tope_usd": self.tope, "esfuerzo": self.esfuerzo},
             "datos": None, "api": None, "validacion": None, "informe": None, "errores": {},
         }
