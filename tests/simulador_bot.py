@@ -597,7 +597,7 @@ class Simulacion:
                               set(reg.ultima or ())))
             await evalua(p, motivo)
 
-        async def escala(p, alerta):
+        async def escala(p, alerta, *_otras):
             reg.pagos.append((self.reloj[0], "escala", dict(p), set(reg.ultima or ())))
 
         anota = b.anota
