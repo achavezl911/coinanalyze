@@ -1417,6 +1417,8 @@ vuelta_en_disco(){
 
 # Ninguna release de la que corra una unidad viva se borra, este donde este en el orden; si de una unidad viva no se
 # sabe de que release corre, no se poda nada (no se sabe cual protege).
+# prune_releases <activo> <anterior>: ninguno de los dos se borra (OPE1-N9): los intentos que fallan dejan aqui su carpeta, mas nueva que
+# la del anterior, y con cuatro se iba el release al que rollback vuelve. Cada borrado deja su linea.
 prune_releases(){
   local d r u kept=0 all=() units=() vivos=" "
   lee_lista units deploy_units || { log "prune skipped: no se pudieron listar las unidades del despliegue"; return 0; }
@@ -1432,6 +1434,8 @@ prune_releases(){
     [ "$kept" -gt "$KEEP_RELEASES" ] || continue
     r="${d%/}"; r="${r##*/}"
     case "$vivos" in *" $r "*) log "prune: keeping $r (a running service executes it)"; continue ;; esac
+    case " $* " in *" $r "*) log "prune: keeping $r (rollback returns to it)"; continue ;; esac
+    log "prune: deleting release $r"
     rm -rf "$d"
     rm -f "$(lista_de "${d%/}")" "$(paquete_de "${d%/}")" "$(marca_de "${d%/}")" "$(guardado_de "${d%/}")"
   done
@@ -3005,7 +3009,7 @@ cmd_deploy(){
   quedan_paradas enteras || true
   write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)${CAPTURAS_AVISO:+; $CAPTURAS_AVISO}" \
     || die "deployment.json no se pudo escribir" 12
-  prune_releases || log "WARNING: la poda de releases fallo"
+  prune_releases "$commit" "$prev" || log "WARNING: la poda de releases fallo"
 
   log "DEPLOY OK $commit (previous $prev)"
   echo "DEPLOY_OK $commit"
