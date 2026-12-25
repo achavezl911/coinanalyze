@@ -414,13 +414,20 @@ def _phase(
     low, high = detected["low"], detected["high"]
     last = all_bars[-3:]
     closes = [number(bar["close"]) for bar in last]
-    if len(closes) >= 2 and all(close > high for close in closes[-2:]):
+    # CONSECUTIVOS = UN DIA ENTRE LOS DOS (OJO6-12). Son las dos ultimas velas que hay, y entre ellas puede faltar alguna.
+    fechas = [_bar_date(bar) for bar in last[-2:]]
+    seguidos = len(fechas) == 2 and None not in fechas and (fechas[1] - fechas[0]).days == 1
+    fuera = len(closes) >= 2 and (min(closes[-2:]) > high or max(closes[-2:]) < low)
+    salto = "" if seguidos or not fuera else (
+        f"Los dos ultimos cierres estan fuera del rango, pero son del {fechas[0]} y del {fechas[1]}: no son dias seguidos y no "
+        "confirman la salida.")
+    if seguidos and all(close > high for close in closes[-2:]):
         return {
             "code": "E",
             "state": "markup_fuera_del_rango",
             "explanation": "Dos cierres diarios consecutivos estan sobre la resistencia automatica.",
         }
-    if len(closes) >= 2 and all(close < low for close in closes[-2:]):
+    if seguidos and all(close < low for close in closes[-2:]):
         return {
             "code": "E",
             "state": "markdown_fuera_del_rango",
@@ -432,25 +439,25 @@ def _phase(
         return {
             "code": "C",
             "state": "prueba_spring" if latest["type"] == "spring" else "prueba_upthrust",
-            "explanation": latest["detail"],
+            "explanation": f"{latest['detail']} {salto}".strip(),
         }
     position = _clamp((closes[-1] - low) / (high - low), 0, 1) if closes else 0.5
     if bias["bias"] == "bullish" and position >= 0.60:
         return {
             "code": "D",
             "state": "demanda_toma_control",
-            "explanation": "El balance es alcista y el precio trabaja en el 40% superior del rango.",
+            "explanation": salto or "El balance es alcista y el precio trabaja en el 40% superior del rango.",
         }
     if bias["bias"] == "bearish" and position <= 0.40:
         return {
             "code": "D",
             "state": "oferta_toma_control",
-            "explanation": "El balance es bajista y el precio trabaja en el 40% inferior del rango.",
+            "explanation": salto or "El balance es bajista y el precio trabaja en el 40% inferior del rango.",
         }
     return {
         "code": "B",
         "state": "construccion_de_causa",
-        "explanation": "El precio sigue rotando dentro del rango sin ruptura confirmada.",
+        "explanation": salto or "El precio sigue rotando dentro del rango sin ruptura confirmada.",
     }
 
 
