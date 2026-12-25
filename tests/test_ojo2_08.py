@@ -5,7 +5,7 @@ import os
 import subprocess
 
 import pytest
-from banco_ojo2 import ADMIN, RAIZ, arnes, de_verdad, ejecutable, psql
+from banco_ojo2 import ADMIN, DIR_SOCKET, RAIZ, arnes, de_verdad, ejecutable, psql
 
 SQL = """CREATE TABLE cinta_p20261220(ts timestamptz, x int); CREATE TABLE cinta_p20261221(ts timestamptz, x int);
 CREATE TABLE plan_registry(id int, plan text);
@@ -16,7 +16,7 @@ INSERT INTO plan_registry SELECT i, 'plan' FROM generate_series(1,50) i;"""
 
 def _corre(tmp, estropea="SELECT 1", calla=""):
     prod, copia, prueba = (f"ojo2_{os.getpid()}_{x}" for x in ("prod", "copia", "k01b"))
-    dsn = {n: f"postgresql:///{n}?host=/var/run/postgresql" for n in (prod, copia)}
+    dsn = {n: f"postgresql:///{n}?host={DIR_SOCKET}" for n in (prod, copia)}
     try:
         for n in dsn:
             psql(ADMIN, f'CREATE DATABASE "{n}"')
@@ -30,7 +30,7 @@ def _corre(tmp, estropea="SELECT 1", calla=""):
         (h / "estado").mkdir()
         guion = (RAIZ / "harness/checks/K01b-respaldo-cifrado.sh").read_text(encoding="utf-8")
         g = ejecutable(tmp / "K01b.sh", guion.replace("/srv/coinanalyze/harness", str(h)).replace("/tmp/k01b", str(tmp / "k01b")))
-        r = subprocess.run(["bash", str(g)], env={**os.environ, "PGHOST": "/var/run/postgresql", "K01B_RESTAURA": "1", "K01B_FECHA": "20261225",
+        r = subprocess.run(["bash", str(g)], env={**os.environ, "PGHOST": DIR_SOCKET, "K01B_RESTAURA": "1", "K01B_FECHA": "20261225",
                            "K01B_DUMP": str(tmp / "v.dump"), "K01B_REG": str(tmp / "k01b.tsv"), "K01B_BASE": prueba}, capture_output=True, text=True)
         return r.returncode, r.stdout
     finally:
