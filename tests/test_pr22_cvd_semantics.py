@@ -860,7 +860,7 @@ async def test_pr22_ai_bundle_shares_cvd_flow_as_of(monkeypatch) -> None:
     monkeypatch.setattr(ai_context, "resolve_matrix_as_of", fixed_as_of)
     monkeypatch.setattr(ventana_corta, "delta_matrix", fake_delta)
     for name in (
-        "cvd",  # LEC-1: la de app/ventana_corta.py
+        "matriz_cvd",  # LEC-1: la de app/ventana_corta.py
         "market_structure",
         "_passive_flow",
         "_trend_matrix",
