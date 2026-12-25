@@ -33,7 +33,8 @@ COMPRA, VENTA = 2_019_999.25, 1_520_300.25
 async def pool(base_propia, monkeypatch):  # noqa: F811
     p = await asyncpg.create_pool(base_propia, min_size=1, max_size=4, server_settings={"timezone": "UTC"})
     await p.execute(f"TRUNCATE {TABLAS}")
-    for t in ("orderflow_celda", "orderflow_cinta"):
+    # M es una fecha fija: el esquema solo parte de ayer en adelante, y sin esto la prueba caducaba a los dos dias
+    for t in ("orderflow_celda", "orderflow_cinta", "futures_trades_realtime", "spot_trades_realtime"):
         await p.execute(f"CREATE TABLE IF NOT EXISTS {t}_cap4 PARTITION OF {t} DEFAULT")
     monkeypatch.setattr(sc, "TRADE_STORE", type(sc.TRADE_STORE)())
     monkeypatch.setattr(ws, "STORE", type(ws.STORE)())

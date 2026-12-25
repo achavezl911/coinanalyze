@@ -53,7 +53,8 @@ def _con_las_tres(tmp_path) -> None:
 
 
 async def test_el_caso_del_23_de_diciembre_en_las_tres_monedas(web, tmp_path):  # noqa: F811
-    minutos, dia = _minutos(), V._seg(T.HOY - T.UN_DIA)
+    # dos dias: la vela diaria de ayer no se compara hasta las 02:00Z, y sin otra K137 diria ademas que no hay pareja entera
+    minutos, dia = _minutos(2), V._seg(T.HOY - T.UN_DIA)
     async with esquema() as c, con_check(c, web, tmp_path) as pasa:
         _con_las_tres(tmp_path)
         await _siembra(c, minutos)
