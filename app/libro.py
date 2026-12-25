@@ -57,6 +57,7 @@ import httpx
 from websockets.asyncio.client import connect
 
 from app import conexiones
+from app import respuestas_venue as RV
 from app.config import get_settings
 from app.datos import data_gap as DG
 from app.db import (
@@ -1044,9 +1045,38 @@ async def _pinga(ws: Any, texto: str, cada: float) -> None:
             await ws.send(texto)
 
 
+# CAB-2 (N22) · el freno de respuestas_venue para las fotos REST: tras un 403, 418 o 429 no se le pide otra a ese venue hasta que pase lo que diga
+# Retry-After, o FOTO_FRENO_S. Pedirla cada 2 s con cada moneda es lo que convierte un 429 en un veto (418), y el veto es de la direccion.
+FOTO_FRENO_S = 60.0
+FOTO_FRENADA: dict[str, float] = {}  # venue -> hasta cuando
+
+
+def _frena_foto(venue: str, exc: BaseException, ahora: float) -> bool:
+    """Apunta el freno si esa respuesta lo es."""
+    if not isinstance(exc, httpx.HTTPStatusError) or not RV.frena(venue, http=exc.response.status_code):
+        return False
+    dice = exc.response.headers.get("Retry-After", "")
+    espera = float(dice) if dice.isascii() and dice.isdigit() else FOTO_FRENO_S
+    FOTO_FRENADA[venue] = max(FOTO_FRENADA.get(venue, 0.0), ahora + espera)
+    LOGGER.warning("libro_foto_rest_freno venue=%s http=%d espera=%.0fs", venue, exc.response.status_code, espera)
+    return True
+
+
+async def _espera_freno(v: Venue, lib: Libro) -> None:
+    """Hasta que se le pueda pedir otra foto a ese venue. Mientras, la conexion sigue: sin foto no es culpa suya (`sin_rest`)."""
+    while (falta := FOTO_FRENADA.get(v.venue, 0.0) - time.time()) > 0:
+        lib.sin_rest = True
+        await asyncio.sleep(min(falta, 60.0))
+
+
 async def _foto_rest(cliente: httpx.AsyncClient, v: Venue, lib: Libro, refresco: bool) -> None:
     """La marca `pidiendo` la pone quien crea la tarea, ANTES: si no, el mensaje siguiente pediria otra foto."""
     try:
+        if not refresco:
+            await _espera_freno(v, lib)
+        elif FOTO_FRENADA.get(v.venue, 0.0) > time.time():  # el libro vale: se queda como esta, sin guardar diferencias mientras
+            lib.refresco = None
+            return
         r = await cliente.get(v.rest.format(inst=v.instrumentos[lib.activo]), timeout=15)  # type: ignore[union-attr]
         r.raise_for_status()
         snap = r.json()
@@ -1071,7 +1101,8 @@ async def _foto_rest(cliente: httpx.AsyncClient, v: Venue, lib: Libro, refresco:
                        lib.activo, exc, len(lib.buffer), lib.descartadas)
         if refresco:
             lib.refresco = None
-        await asyncio.sleep(2)
+        if not _frena_foto(v.venue, exc, time.time()):
+            await asyncio.sleep(2)
     finally:
         lib.pidiendo = False
 
