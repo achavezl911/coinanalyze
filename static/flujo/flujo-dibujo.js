@@ -470,7 +470,9 @@ function creaLienzo(canvas, op) {
     ctx.font = '9px ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const marca = { abierta: 'en curso', hueco: 'hueco', vacia: '0 ops' }[v.estado] ||
+    // (PAG-1 F7) en curso y ya con minutos perdidos: se dice como en una incompleta
+    const perdidos = v.estado === 'abierta' && v.faltan > 0;
+    const marca = { abierta: 'en curso' + (perdidos ? ' · faltan ' + v.faltan + '/' + v.esperados : ''), hueco: 'hueco', vacia: '0 ops' }[v.estado] ||
       (v.estado === 'incompleta' ? 'faltan ' + v.faltan + '/' + v.esperados : null);
     if (v.estado === 'hueco') {
       ctx.setLineDash([3, 3]);
@@ -480,7 +482,7 @@ function creaLienzo(canvas, op) {
       r.contorno = { x0, x1: x0 + w, y0: g.arriba, y1: g.abajo, estilo: 'hueco' };
     } else if (v.estado === 'incompleta' || v.estado === 'abierta') {
       ctx.setLineDash(v.estado === 'abierta' ? [2, 3] : []);
-      ctx.strokeStyle = v.estado === 'abierta' ? COLOR.eje : COLOR.ambar;
+      ctx.strokeStyle = v.estado === 'abierta' && !perdidos ? COLOR.eje : COLOR.ambar;
       ctx.strokeRect(x0 - 1.5, yTop - 1.5, w + 3, yBot - yTop + 3);
       ctx.setLineDash([]);
       r.contorno = { x0: x0 - 2, x1: x0 + w + 2, y0: yTop - 2, y1: yBot + 2, estilo: v.estado };
@@ -491,7 +493,7 @@ function creaLienzo(canvas, op) {
       r.contorno = { x0: x0 - 1, x1: x0 + w + 1, y0: yTop - 1, y1: yBot + 1, estilo: 'contorno' };
     }
     if (marca) {
-      ctx.fillStyle = v.estado === 'incompleta' ? COLOR.ambar : COLOR.mudo;
+      ctx.fillStyle = v.estado === 'incompleta' || perdidos ? COLOR.ambar : COLOR.mudo;
       ctx.fillRect(xc - 2, 2, 4, 4);
       if (w >= ctx.measureText(marca).width + 4) {
         ctx.fillText(marca, xc, LZ.CABEZA / 2 + 3);
@@ -822,7 +824,8 @@ function creaLienzo(canvas, op) {
       const v = b.v;
       const pin = (window.FLUJO_PINTADO.velas || []).find((x) => x.ts === v.ts);
       const fila = b.nivel !== null && pin ? pin.niveles.find((x) => Number(x.nivel) === Number(b.nivel)) : null;
-      const cob = { abierta: 'en curso', hueco: 'HUECO: nadie la escuchó', vacia: 'escuchada entera, sin operaciones',
+      const cob = { abierta: 'en curso' + (v.faltan > 0 ? ' · INCOMPLETA: de lo ya pasado faltan ' + v.faltan
+                    + ' minutos-venue (de los ' + v.esperados + ' de la vela)' : ''), hueco: 'HUECO: nadie la escuchó', vacia: 'escuchada entera, sin operaciones',
                     completa: 'completa', incompleta: 'INCOMPLETA: faltan ' + v.faltan + ' de ' + v.esperados
                     + ' minutos-venue' }[v.estado];
       const lineas = [v.ts.slice(5, 16).replace('T', ' ') + 'Z · ' + cob];
@@ -890,7 +893,7 @@ function creaLienzo(canvas, op) {
       const v = m.velas[i];
       if (v.estado === 'hueco') huecos += 1;
       else vol += entero(v.total, e);
-      if (v.estado === 'incompleta') incompletas += 1;
+      if (v.estado === 'incompleta' || (v.estado === 'abierta' && v.faltan > 0)) incompletas += 1;
     }
     const mMs = FLUJO_MARCOS[m.marco] * 60000;
     const dec = (String(m.paso).split('.')[1] || '').length;

@@ -50,7 +50,7 @@ function cvdDe(velas) {
   let acum = 0n;
   let origen = null;
   return velas.map((v) => {
-    if (v.estado === 'hueco') {
+    if (v.estado === 'hueco' || sinOir(v)) {
       origen = null;
       return { ts: v.ts, valor: null, origen: null };
     }
@@ -295,7 +295,7 @@ function pintaDelta(ctx, caja, g, m, i0, i1) {
     const v = m.velas[i];
     const w = Math.max(1, Math.floor(g.bs * 0.86));
     const x0 = Math.round(g.x(i) - w / 2);
-    if (v.estado === 'hueco') {
+    if (v.estado === 'hueco' || sinOir(v)) {
       pintaHueco(ctx, caja, x0, x0 + w, 'hueco');
       caja.huecos[caja.huecos.length - 1].ts = v.ts;
       continue;
@@ -307,7 +307,7 @@ function pintaDelta(ctx, caja, g, m, i0, i1) {
     ctx.fillRect(x0, ya, w, Math.max(1, yb - ya));
     if (v.estado === 'incompleta' || v.estado === 'abierta') {
       ctx.setLineDash(v.estado === 'abierta' ? [2, 2] : []);
-      ctx.strokeStyle = v.estado === 'abierta' ? COLOR.eje : IND_COLOR.ambar;
+      ctx.strokeStyle = v.estado === 'abierta' && !(v.faltan > 0) ? COLOR.eje : IND_COLOR.ambar;
       ctx.strokeRect(x0 - 0.5, ya - 0.5, w + 1, Math.max(1, yb - ya) + 1);
       ctx.setLineDash([]);
     }
@@ -339,13 +339,13 @@ function pintaCvd(ctx, caja, g, m, i0, i1) {
     if (!abierto || p.origen === p.ts) ctx.moveTo(x, yy);
     else ctx.lineTo(x, yy);
     abierto = true;
-    caja.puntos.push({ ts: v.ts, x, valor: p.valor, y: yy, estado: v.estado, origen: p.origen });
+    caja.puntos.push({ ts: v.ts, x, valor: p.valor, y: yy, estado: v.estado, origen: p.origen, falta: v.faltan > 0 });
   }
   ctx.stroke();
   ctx.lineWidth = 1;
   caja.puntos.forEach((p) => {
     if (p.estado !== 'incompleta' && p.estado !== 'abierta') return;
-    ctx.fillStyle = p.estado === 'abierta' ? COLOR.eje : IND_COLOR.ambar;
+    ctx.fillStyle = p.estado === 'abierta' && !p.falta ? COLOR.eje : IND_COLOR.ambar;
     ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
     caja.marcas.push({ ts: p.ts, que: p.estado });
   });
