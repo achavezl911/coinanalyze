@@ -953,11 +953,17 @@ h1 {
 }
 
 @media (max-width: 640px) {
+  #decide {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .decide-der,
   .resumen-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .marca-instante {
+    display: block;
+    width: fit-content;
+    margin-left: 0;
     white-space: normal;
   }
 }

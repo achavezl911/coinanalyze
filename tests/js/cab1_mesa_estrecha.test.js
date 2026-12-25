@@ -16,6 +16,8 @@ test('en estrecho: una columna, la tabla se desliza en su caja y la cabecera par
   assert.ok(regla('\\.grid-3', 'grid-template-columns: minmax\\(0, 1fr\\)'));
   assert.ok(regla('table\\.rejilla', 'overflow-x: auto'));
   assert.ok(regla('\\.cabecera', 'flex-wrap: wrap'));
+  assert.ok(regla('#decide', 'minmax\\(0, 1fr\\)', 360));
+  assert.ok(regla('\\.marca-instante', 'display: block; width: fit-content', 360));
   assert.ok(regla('\\.resumen-4', 'repeat\\(2, minmax\\(0, 1fr\\)\\)', 360));
 });
 
