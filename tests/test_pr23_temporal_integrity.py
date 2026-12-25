@@ -62,7 +62,7 @@ async def test_future_binance_book_is_dropped_and_requests_resync(
                 "data": {
                     "e": "depthUpdate",
                     "s": "BTCUSDT",
-                    "E": reception_ms + 1,
+                    "E": reception_ms + 2_001,  # CAB-2: hasta 2 s, como las operaciones
                     "b": [["100", "2"]],
                     "a": [["101", "2"]],
                 },
@@ -94,7 +94,7 @@ async def test_future_bybit_book_is_dropped_and_requests_resync(
             {
                 "topic": "orderbook.50.BTCUSDT",
                 "type": "snapshot",
-                "ts": reception_ms + 1,
+                "ts": reception_ms + 2_001,
                 "data": {
                     "u": 11,
                     "seq": 101,
