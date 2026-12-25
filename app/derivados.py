@@ -11,6 +11,8 @@ UNA MUESTRA es la lectura completa de una serie en una vuelta. En Binance, OI y 
 dos falla, la vuelta no da muestra (nunca un OI viejo junto a una marca nueva). Su ts es el reloj del exchange: en
 Binance la hora mas reciente de las dos (el OI trae la del dato: 5-6 s antes de la respuesta el 12-14; la prima, la de
 la marca); en Bybit la de la respuesta, que no da otra. Una respuesta que no se entiende (Rota) no da muestra.
+CAP-9: tampoco si una de las dos de Binance trae una hora de mas de OI_ATRAS_S (OI_ATRAS_TRIM_S en un trimestral) antes que la
+otra: su motor contesta pero ya no actualiza ese dato. Lo dice la HORA del dato, no que la cifra se repita. Sin hora no hay muestra.
 
 UNA FILA por serie como mucho cada FILA_S, con su ultima muestra, SOLO si la muestra es nueva desde la fila anterior y
 algun valor cambio: un valor que no cambio no se escribe, ni con la ts del sondeo ni con ninguna. oi_base en monedas
@@ -81,6 +83,10 @@ FILA_S = 5
 CORTE_S = 2.5  # el corte de cada cubo de FILA_S va a mitad, lejos de los sondeos (que caen en el borde)
 VIEJO_S = 15.0
 HUECO_S = 20.0  # Bybit: cuatro sondeos seguidos sin muestra; Binance: diez
+# CAP-9: lo mas que el OI puede ir por detras de su marca, por las horas de Binance. En 24 h de 140 el OI de los perpetuos cambia cada ~5 s y
+# nunca paso de 14 s quieto, y su hora va 5-6 s por detras de la respuesta: 20 s es lo peor visto y aqui caben tres veces. Un trimestral
+# llega a 840 s quieto sin que falle nada, porque nadie opera: caben dos veces. La marca se calcula cada segundo, opere alguien o no.
+OI_ATRAS_S, OI_ATRAS_TRIM_S, MARCA_ATRAS_S = 60.0, 1800.0, 60.0
 AVISO_S = 1.0  # como mucho un NOTIFY por serie y segundo
 TIMEOUT_S = 3.0
 FRENO_S = 60.0  # un «pides de mas» o un veto (RV.TABLA) para el venue entero este tiempo (o el Retry-After si lo da)
@@ -176,13 +182,24 @@ def _dict(x: Any, que: str) -> dict[str, Any]:
     return x
 
 
+def _hora(oi: dict[str, Any], prima: dict[str, Any], tope_s: float) -> int:
+    """La ts de la muestra: la mas reciente de las dos, si ninguna es de otro momento. El texto no lleva los segundos: con ellos cada
+    lectura seria un motivo distinto y los de un hueco no se juntarian (RV.suma_motivo)."""
+    t_oi, t_marca = _ms(oi, "time"), _ms(prima, "time")
+    if t_marca - t_oi > tope_s * 1000:
+        raise Rota(f"el OI de la respuesta es de mas de {tope_s:.0f} s antes que su marca")
+    if t_oi - t_marca > MARCA_ATRAS_S * 1000:
+        raise Rota(f"la marca de la respuesta es de mas de {MARCA_ATRAS_S:.0f} s antes que su OI")
+    return max(t_oi, t_marca)
+
+
 def binance(oi: Any, prima: Any, activo: str, recibido: float) -> Muestra:
     """openInterest + premiumIndex de UN simbolo, de la misma vuelta."""
     oi, prima = _dict(oi, "openInterest"), _dict(prima, "premiumIndex")
     for x in (oi, prima):
         if x.get("symbol") != PAR[activo]:
             raise Rota(f"symbol {x.get('symbol')!r}, se esperaba {PAR[activo]}")
-    return Muestra("binance_usdm", activo, max(_ms(oi, "time"), _ms(prima, "time")), recibido,
+    return Muestra("binance_usdm", activo, _hora(oi, prima, OI_ATRAS_S), recibido,
                    _num(oi, "openInterest", Decimal(0)), _num(prima, "markPrice", Decimal(0), True),
                    _num(prima, "indexPrice", Decimal(0), True), _num(prima, "lastFundingRate"),
                    _ms(prima, "nextFundingTime"))
@@ -289,7 +306,7 @@ def binance_contrato(oi: Any, prima: Any, c: Contrato, recibido: float) -> Muest
     for x in (oi, prima):
         if x.get("symbol") != c.symbol:
             raise Rota(f"symbol {x.get('symbol')!r}, se esperaba {c.symbol}")
-    return _de_contrato(c, max(_ms(oi, "time"), _ms(prima, "time")), recibido,
+    return _de_contrato(c, _hora(oi, prima, OI_ATRAS_TRIM_S), recibido,
                         _num(oi, "openInterest", Decimal(0)), prima)
 
 
