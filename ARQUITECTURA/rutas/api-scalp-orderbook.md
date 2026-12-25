@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_orderbook` · `app/rutas/scalp.py:229` (cuerpo hasta la 241) · decorador en la linea 228.
+Handler `scalp_orderbook` · `app/rutas/scalp.py:222` (cuerpo hasta la 234) · decorador en la linea 221.
 
 ## Parametros de entrada
 
@@ -19,13 +19,13 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:229` (cuerpo hasta la 241) · d
 
 | campo | de donde sale |
 |---|---|
-| `freshness` | literal en app/rutas/scalp.py:240 |
+| `freshness` | literal en app/rutas/scalp.py:233 |
 | `freshness.age_seconds` | literal en app/ai_context.py:737 |
 | `freshness.as_of` | literal en app/ai_context.py:736 |
 | `freshness.max_age_seconds` | literal en app/ai_context.py:738 |
 | `freshness.status` | literal en app/ai_context.py:735 |
-| `rows` | literal en app/rutas/scalp.py:239 |
-| `symbol` | literal en app/rutas/scalp.py:238 |
+| `rows` | literal en app/rutas/scalp.py:232 |
+| `symbol` | literal en app/rutas/scalp.py:231 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -76,7 +76,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K13-vacio-o-rancio.sh:32`, `harness/checks/K13-vacio-o-rancio.sh:33`, `harness/checks/K13-vacio-o-rancio.sh:92`, `harness/checks/K13-vacio-o-rancio.sh:94` _(+4)_ | `harness/checks/K13-vacio-o-rancio.sh:2`, `harness/checks/K43-foto-unica.sh:45` |
-| **panel-sobre** | `static/js/02-canal.js:96` | — |
+| **panel-sobre** | `static/js/02-canal.js:114` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:138` | `tests/js/libro_vacio_o_rancio.test.js:4`, `tests/test_orderbook_frescura.py:1`, `tests/test_orderbook_frescura.py:121` |
 
 **La llama el panel: es superficie de producto.**

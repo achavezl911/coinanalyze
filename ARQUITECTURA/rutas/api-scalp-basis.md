@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_basis` · `app/rutas/scalp.py:412` (cuerpo hasta la 415) · decorador en la linea 411.
+Handler `scalp_basis` · `app/rutas/scalp.py:405` (cuerpo hasta la 408) · decorador en la linea 404.
 
 ## Parametros de entrada
 
@@ -57,8 +57,8 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:264`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:266`
 
 </details>
 
@@ -85,7 +85,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:226` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:521` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:523` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:157`, `tests/test_v121_hardening.py:40` | — |
 
 **La llama el panel: es superficie de producto.**
@@ -126,7 +126,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_basis` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.scalp.scalp_basis` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |

@@ -126,8 +126,8 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:304`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1151`
-- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1168`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1145`
+- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1162`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`
@@ -168,7 +168,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K02-cobertura-hueco.sh:56`, `harness/checks/K31-cubos.py:40`, `harness/checks/K88-control.bash:470`, `harness/checks/K88-control.bash:512` |
-| **tests** | `tests/test_duenos_tabla_2.py:275`, `tests/test_rutas_mercado.py:42`, `tests/test_whale_delta_minutes_postgres.py:294` | `tests/test_l34c_series.py:1`, `tests/test_whale_delta_minutes_postgres.py:202`, `tests/test_whale_delta_minutes_postgres.py:276` |
+| **tests** | `tests/test_duenos_tabla_2.py:276`, `tests/test_rutas_mercado.py:42`, `tests/test_whale_delta_minutes_postgres.py:294` | `tests/test_l34c_series.py:1`, `tests/test_whale_delta_minutes_postgres.py:202`, `tests/test_whale_delta_minutes_postgres.py:276` |
 
 **No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

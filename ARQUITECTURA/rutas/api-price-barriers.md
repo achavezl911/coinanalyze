@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1446 |
-| `available` | literal en app/interpretation.py:1443 |
-| `current_price` | literal en app/interpretation.py:1444 |
-| `decision` | literal en app/interpretation.py:1445 |
-| `intraday_source_interval` | literal en app/scalp_logic.py:1414 |
-| `live_pressure` | literal en app/interpretation.py:1449 |
-| `long_case` | literal en app/interpretation.py:1470 |
-| `method` | literal en app/interpretation.py:1484 |
-| `nearest_resistance` | literal en app/interpretation.py:1448 |
-| `nearest_support` | literal en app/interpretation.py:1447 |
-| `reason` | literal en app/interpretation.py:1330 |
-| `short_case` | literal en app/interpretation.py:1477 |
-| `symbol` | literal en app/scalp_logic.py:1413 |
-| `warning` | literal en app/interpretation.py:1506 |
-| `warnings` | literal en app/interpretation.py:1497 |
+| `active_zone` | literal en app/interpretation.py:1454 |
+| `available` | literal en app/interpretation.py:1451 |
+| `current_price` | literal en app/interpretation.py:1452 |
+| `decision` | literal en app/interpretation.py:1453 |
+| `intraday_source_interval` | literal en app/scalp_logic.py:1418 |
+| `live_pressure` | literal en app/interpretation.py:1457 |
+| `long_case` | literal en app/interpretation.py:1478 |
+| `method` | literal en app/interpretation.py:1492 |
+| `nearest_resistance` | literal en app/interpretation.py:1456 |
+| `nearest_support` | literal en app/interpretation.py:1455 |
+| `reason` | literal en app/interpretation.py:1338 |
+| `short_case` | literal en app/interpretation.py:1485 |
+| `symbol` | literal en app/scalp_logic.py:1417 |
+| `warning` | literal en app/interpretation.py:1514 |
+| `warnings` | literal en app/interpretation.py:1505 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -83,30 +83,31 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1355`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1357`
 
-<details><summary>Alcanzables de forma indirecta (14)</summary>
+<details><summary>Alcanzables de forma indirecta (15)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.edad.es_actual` — `app/edad.py:18`
-- `app.edad.precio_actual` — `app/edad.py:22`
+- `app.edad.vela_actual` — `app/edad.py:22`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:1128`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:1223`
+- `app.interpretation._por_rechazo` — `app/interpretation.py:1321`
 - `app.interpretation.number` — `app/interpretation.py:14`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1321`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1328`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
 - `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:47`
 - `app.presion.presion_viva` — `app/presion.py:34`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1278`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1280`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -169,18 +170,19 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.edad.es_actual` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-edad.md) |
-| `app.edad.precio_actual` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-edad.md) |
+| `app.edad.vela_actual` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-edad.md) |
+| `app.metrics.segundos_cubiertos_sql` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation._barrier_candidates` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._barrier_zones` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation._por_rechazo` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.price_barrier_read` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |
-| `app.metrics.segundos_cubiertos_sql` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-metrics.md) |
 | `app.presion.presion_viva` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-presion.md) |
 | `app.scalp_logic.price_barriers` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.price_barriers_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |

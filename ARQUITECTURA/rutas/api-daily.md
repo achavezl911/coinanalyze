@@ -78,7 +78,7 @@ Llamadas directas del handler:
 
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1925`
 - `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:929`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:1041`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:1042`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:223`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:82`
@@ -99,15 +99,15 @@ Llamadas directas del handler:
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:155`
 - `app.interpretation.number` — `app/interpretation.py:14`
 - `app.interpretation.racha_diaria` — `app/interpretation.py:191`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1108`
-- `app.metrics._de_un_feed` — `app/metrics.py:1005`
-- `app.metrics._minutos_tocados` — `app/metrics.py:1018`
-- `app.metrics._recordado` — `app/metrics.py:1036`
-- `app.metrics._recuerda` — `app/metrics.py:1030`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:1013`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1109`
+- `app.metrics._de_un_feed` — `app/metrics.py:1006`
+- `app.metrics._minutos_tocados` — `app/metrics.py:1019`
+- `app.metrics._recordado` — `app/metrics.py:1037`
+- `app.metrics._recuerda` — `app/metrics.py:1031`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:1014`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
 - `app.rutas.comun.records` — `app/rutas/comun.py:37`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -146,7 +146,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:361`, `static/js/07-decision-y-ciclos.js:463`, `static/js/07-decision-y-ciclos.js:573` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:361`, `static/js/07-decision-y-ciclos.js:465`, `static/js/07-decision-y-ciclos.js:575` | — |
 | **tests** | `tests/js/racha_sin_dato.test.js:33`, `tests/pool1_carga.py:35`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124` _(+3)_ | `tests/js/racha_sin_dato.test.js:2`, `tests/test_data_gaps.py:129`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+14)_ |
 
 **La llama el panel: es superficie de producto.**
@@ -185,7 +185,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.metrics.session_bounds` | 6 | **0** | 55 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |

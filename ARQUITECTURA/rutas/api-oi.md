@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `oi` · `app/rutas/series.py:1266` (cuerpo hasta la 1328) · decorador en la linea 1265.
+Handler `oi` · `app/rutas/series.py:1270` (cuerpo hasta la 1332) · decorador en la linea 1269.
 
 ## Parametros de entrada
 
@@ -133,8 +133,8 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:304`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1151`
-- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1168`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1145`
+- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1162`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`
@@ -173,9 +173,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K72-campos.js:64` | `harness/checks/K43-control.bash:246`, `harness/checks/K43-foto-unica.sh:45`, `harness/checks/K43-foto-unica.sh:128` |
-| **panel** | `static/js/07-decision-y-ciclos.js:461`, `static/js/07-decision-y-ciclos.js:520`, `static/js/09-ejecucion-y-calidad.js:119`, `static/js/09-ejecucion-y-calidad.js:120` | `static/js/07-decision-y-ciclos.js:529`, `static/js/09-ejecucion-y-calidad.js:104` |
+| **panel** | `static/js/07-decision-y-ciclos.js:463`, `static/js/07-decision-y-ciclos.js:522`, `static/js/09-ejecucion-y-calidad.js:119`, `static/js/09-ejecucion-y-calidad.js:120` | `static/js/07-decision-y-ciclos.js:531`, `static/js/09-ejecucion-y-calidad.js:104` |
 | **panel-html** | — | `static/index.html:494` |
-| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:617`, `tests/test_l34c_series.py:267` |
+| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:625`, `tests/test_l34c_series.py:267` |
 
 **La llama el panel: es superficie de producto.**
 

@@ -124,8 +124,8 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.metrics.barrido_de_liquidaciones` — `app/metrics.py:304`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1151`
-- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1168`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1145`
+- `app.orderflow_lectura.barrido_del_simbolo` — `app/orderflow_lectura.py:1162`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:275`

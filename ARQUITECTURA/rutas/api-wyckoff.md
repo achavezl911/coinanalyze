@@ -27,7 +27,7 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:360` (cuerpo hasta la 364
 | `method` | literal en app/wyckoff.py:523 |
 | `phase` | literal en app/wyckoff.py:501 |
 | `range` | literal en app/wyckoff.py:499 |
-| `symbol` | literal en app/scalp_logic.py:1689 |
+| `symbol` | literal en app/scalp_logic.py:1688 |
 | `trade_map` | literal en app/wyckoff.py:508 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
@@ -63,7 +63,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
-- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1667`
+- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1666`
 
 <details><summary>Alcanzables de forma indirecta (25)</summary>
 
@@ -118,7 +118,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:187`, `harness/checks/K43-foto-unica.sh:159`, `harness/checks/K43-foto-unica.sh:223`, `harness/checks/K44-control.bash:259` _(+9)_ | `harness/checks/K44-control.bash:256`, `harness/checks/K44-control.bash:586` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:360`, `static/js/07-decision-y-ciclos.js:500` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:360`, `static/js/07-decision-y-ciclos.js:502` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:170`, `tests/test_wyckoff.py:112` | `tests/test_l40_wyckoff_dos_bordes.py:1`, `tests/test_wyc1_aviso_wyckoff.py:4` |
 
 **La llama el panel: es superficie de producto.**

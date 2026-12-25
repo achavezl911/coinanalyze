@@ -19,23 +19,23 @@ Handler `oi_context_endpoint` · `app/rutas/contexto.py:320` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:3102 |
-| `by_venue` | literal en app/scalp_logic.py:3114 |
-| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3115 |
-| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3116 |
-| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3119 |
-| `by_venue.note` | literal en app/scalp_logic.py:3120 |
-| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3118 |
-| `coverage` | literal en app/scalp_logic.py:3111 |
-| `freshness` | literal en app/scalp_logic.py:3109 |
-| `oi_latest_ts` | literal en app/scalp_logic.py:3107 |
-| `oi_total_usd` | literal en app/scalp_logic.py:3103 |
-| `percentile_1y` | literal en app/scalp_logic.py:3112 |
-| `price_latest_ts` | literal en app/scalp_logic.py:3108 |
-| `quadrant_note` | literal en app/scalp_logic.py:3124 |
-| `symbol` | literal en app/scalp_logic.py:3101 |
-| `windows` | literal en app/scalp_logic.py:3110 |
-| `zscore_1y` | literal en app/scalp_logic.py:3113 |
+| `available` | literal en app/scalp_logic.py:3101 |
+| `by_venue` | literal en app/scalp_logic.py:3113 |
+| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3114 |
+| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3115 |
+| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3118 |
+| `by_venue.note` | literal en app/scalp_logic.py:3119 |
+| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3117 |
+| `coverage` | literal en app/scalp_logic.py:3110 |
+| `freshness` | literal en app/scalp_logic.py:3108 |
+| `oi_latest_ts` | literal en app/scalp_logic.py:3106 |
+| `oi_total_usd` | literal en app/scalp_logic.py:3102 |
+| `percentile_1y` | literal en app/scalp_logic.py:3111 |
+| `price_latest_ts` | literal en app/scalp_logic.py:3107 |
+| `quadrant_note` | literal en app/scalp_logic.py:3123 |
+| `symbol` | literal en app/scalp_logic.py:3100 |
+| `windows` | literal en app/scalp_logic.py:3109 |
+| `zscore_1y` | literal en app/scalp_logic.py:3112 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -76,7 +76,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
-- `app.scalp_logic.oi_context` — `app/scalp_logic.py:2993`
+- `app.scalp_logic.oi_context` — `app/scalp_logic.py:2992`
 
 <details><summary>Alcanzables de forma indirecta (15)</summary>
 
@@ -91,10 +91,10 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:2962`
-- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:2974`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1841`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:2961`
+- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:2973`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1840`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 
 </details>
 
@@ -158,7 +158,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._validated_window` | 17 | **0** | 37 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |

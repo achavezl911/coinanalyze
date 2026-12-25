@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_delta_matrix` · `app/rutas/scalp.py:59` (cuerpo hasta la 91) · decorador en la linea 58.
+Handler `scalp_delta_matrix` · `app/rutas/scalp.py:58` (cuerpo hasta la 84) · decorador en la linea 57.
 
 ## Parametros de entrada
 
@@ -109,18 +109,16 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-37 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+38 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4177`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2371`
-- `app.ventana_corta.a_la_lectura` — `app/ventana_corta.py:47`
-- `app.ventana_corta.fin_servido` — `app/ventana_corta.py:37`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.ventana_corta.matriz` — `app/ventana_corta.py:66`
 
-<details><summary>Alcanzables de forma indirecta (32)</summary>
+<details><summary>Alcanzables de forma indirecta (35)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:93`
@@ -140,28 +138,30 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct_sql` — `app/oi_monedas.py:69`
 - `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2365`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2398`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2383`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2391`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2431`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4166`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4087`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:183`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2687`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:207`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4043`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2662`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2642`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2397`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2382`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2390`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2430`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4164`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4085`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:185`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4175`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2686`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:209`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4041`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2661`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2641`
+- `app.ventana_corta.a_la_lectura` — `app/ventana_corta.py:48`
+- `app.ventana_corta.fin_servido` — `app/ventana_corta.py:38`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (2)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `dict`
 - `request.app.state.pool.acquire`
 
 </details>
@@ -181,8 +181,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:154`, `harness/checks/K43-foto-unica.sh:214`, `harness/checks/K44-control.bash:113`, `harness/checks/K44-control.bash:279` _(+15)_ | `harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:79`, `harness/checks/K84-dos-matrices-una-cifra.sh:13` |
-| **panel** | `static/js/07-decision-y-ciclos.js:468` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:124` | `tests/test_pan3_ventana_corta.py:1` |
+| **panel** | `static/js/07-decision-y-ciclos.js:470` | — |
+| **tests** | `tests/js/mesa_f12a.test.js:124` | `tests/test_cab1_ventanas.py:1`, `tests/test_pan3_ventana_corta.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -217,14 +217,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
-| `app.metrics.optional_finite` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.metrics.cobertura_suficiente` | 20 | **0** | 9 ↑ | **20** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
@@ -241,7 +241,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._flow_coverage_reason` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.spot_flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 13 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 14 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

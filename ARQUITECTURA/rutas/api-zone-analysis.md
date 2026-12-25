@@ -61,7 +61,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1430`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1429`
 
 <details><summary>Alcanzables de forma indirecta (17)</summary>
 
@@ -72,8 +72,8 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:145`
-- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1424`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:987`
+- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1423`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
 - `app.zones._atr_pct` — `app/zones.py:105`
 - `app.zones._clamp` — `app/zones.py:101`
 - `app.zones._effort_result` — `app/zones.py:129`
@@ -154,7 +154,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |

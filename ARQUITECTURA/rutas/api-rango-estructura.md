@@ -21,19 +21,19 @@ Handler `rango_estructura` · `app/rutas/estructura.py:368` (cuerpo hasta la 391
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rango.py:402 |
-| `control` | literal en app/rango.py:398 |
-| `fin_abierto` | literal en app/rango.py:399 |
-| `pruebas` | literal en app/rango.py:400 |
-| `symbol` | literal en app/rango.py:396 |
-| `ventana` | literal en app/rango.py:397 |
-| `veredicto` | literal en app/rango.py:401 |
-| `veredicto.estructura` | literal en app/rango.py:371 |
-| `veredicto.no_es_prediccion` | literal en app/rango.py:378 |
-| `veredicto.porque` | literal en app/rango.py:372 |
-| `veredicto.pruebas_que_votan` | literal en app/rango.py:373 |
-| `veredicto.pruebas_totales` | literal en app/rango.py:374 |
-| `veredicto.reparto` | literal en app/rango.py:375 |
+| `as_of` | literal en app/rango.py:426 |
+| `control` | literal en app/rango.py:422 |
+| `fin_abierto` | literal en app/rango.py:423 |
+| `pruebas` | literal en app/rango.py:424 |
+| `symbol` | literal en app/rango.py:420 |
+| `ventana` | literal en app/rango.py:421 |
+| `veredicto` | literal en app/rango.py:425 |
+| `veredicto.estructura` | literal en app/rango.py:395 |
+| `veredicto.no_es_prediccion` | literal en app/rango.py:402 |
+| `veredicto.porque` | literal en app/rango.py:396 |
+| `veredicto.pruebas_que_votan` | literal en app/rango.py:397 |
+| `veredicto.pruebas_totales` | literal en app/rango.py:398 |
+| `veredicto.reparto` | literal en app/rango.py:399 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -74,30 +74,35 @@ LEE:
 
 ## Funciones que la componen
 
-16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+21 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rango.estructura_de_rango` — `app/rango.py:383`
+- `app.rango.estructura_de_rango` — `app/rango.py:407`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:152`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
 
-<details><summary>Alcanzables de forma indirecta (12)</summary>
+<details><summary>Alcanzables de forma indirecta (17)</summary>
 
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
+- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:47`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.rango._hechos` — `app/rango.py:307`
-- `app.rango._minutos_esperados` — `app/rango.py:61`
-- `app.rango._prueba` — `app/rango.py:163`
-- `app.rango._pruebas` — `app/rango.py:167`
-- `app.rango._redondea` — `app/rango.py:77`
-- `app.rango._sobre_minutos` — `app/rango.py:69`
-- `app.rango._ventana` — `app/rango.py:95`
-- `app.rango._veredicto` — `app/rango.py:328`
+- `app.rango._hechos` — `app/rango.py:331`
+- `app.rango._minutos` — `app/rango.py:105`
+- `app.rango._minutos_esperados` — `app/rango.py:64`
+- `app.rango._oido` — `app/rango.py:79`
+- `app.rango._prueba` — `app/rango.py:185`
+- `app.rango._pruebas` — `app/rango.py:189`
+- `app.rango._redondea` — `app/rango.py:85`
+- `app.rango._sobre_minutos` — `app/rango.py:71`
+- `app.rango._ventana` — `app/rango.py:110`
+- `app.rango._veredicto` — `app/rango.py:352`
 
 </details>
 
@@ -133,7 +138,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K20-control.bash:70`, `harness/checks/K43-foto-unica.sh:168`, `harness/checks/K43-foto-unica.sh:462` | `harness/checks/K20-control.bash:5`, `harness/checks/K20-rellena.py:7`, `harness/checks/K43-foto-unica.sh:98` |
 | **panel** | `static/js/07-decision-y-ciclos.js:368`, `static/js/10-contexto-y-estructura.js:718` | — |
-| **tests** | `tests/test_funding_una_sola_escala.py:89` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:154`, `tests/test_l38_rango_empate_y_cierre.py:1` _(+1)_ |
+| **tests** | `tests/test_funding_una_sola_escala.py:89` | `tests/test_cab1_oido.py:50`, `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:154` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -173,12 +178,17 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.metrics.optional_finite` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.metrics.cobertura_suficiente` | 23 | **0** | 9 ↑ | **23** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.oi_monedas.precio_de_barra_sql` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.metrics.segundos_cubiertos_sql` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-metrics.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rango._hechos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
+| `app.rango._minutos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._minutos_esperados` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
+| `app.rango._oido` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._prueba` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._pruebas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._redondea` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |

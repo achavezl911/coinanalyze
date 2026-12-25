@@ -30,7 +30,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 3 | 7 | 0 |
-| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
+| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 18 | 0 |
 | [`liquidations`](#liquidations) | 2 | 8 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 3 | 3 | 0 |
@@ -53,7 +53,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_outcome_final_visibility`](#signal-outcome-final-visibility) | 1 | 1 | 0 |
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 9 | 13 | 0 |
-| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 14 | 0 |
+| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 15 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -215,7 +215,7 @@ solape un reinicio pasa por completo), que leen las paradas del journal y no de 
 
 ### bot_estado
 
-`sql/schema.sql:3815`, 3 columnas.
+`sql/schema.sql:3816`, 3 columnas.
 
 La escriben:
 
@@ -366,7 +366,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3504`, 10 columnas.
+`sql/schema.sql:3505`, 10 columnas.
 
 La escriben:
 
@@ -378,7 +378,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2959`, 8 columnas.
+`sql/schema.sql:2960`, 8 columnas.
 
 La escriben:
 
@@ -391,7 +391,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2922`, 26 columnas.
+`sql/schema.sql:2923`, 26 columnas.
 
 La escriben:
 
@@ -404,7 +404,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2912`, 6 columnas.
+`sql/schema.sql:2913`, 6 columnas.
 
 La escriben:
 
@@ -417,7 +417,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3101`, 12 columnas.
+`sql/schema.sql:3102`, 12 columnas.
 
 La escriben:
 
@@ -492,7 +492,7 @@ La escriben:
 
 - `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:805`
 
-**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
+**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 18 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -501,6 +501,7 @@ La escriben:
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
 - [`/api/mesa/decide`](rutas/api-mesa-decide.md)
+- [`/api/profile`](rutas/api-profile.md)
 - [`/api/quality/feeds`](rutas/api-quality-feeds.md)
 - [`/api/scalp/absorption`](rutas/api-scalp-absorption.md)
 - [`/api/scalp/alerts`](rutas/api-scalp-alerts.md)
@@ -818,7 +819,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3179`, 2 columnas.
+`sql/schema.sql:3180`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -937,7 +938,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2724`, 8 columnas.
+`sql/schema.sql:2725`, 8 columnas.
 
 La escriben:
 
@@ -1000,7 +1001,7 @@ La escriben:
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:484`
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:504`
 
-**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 14 rutas lo notan:**
+**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 15 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -1009,6 +1010,7 @@ La escriben:
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
 - [`/api/mesa/decide`](rutas/api-mesa-decide.md)
+- [`/api/profile`](rutas/api-profile.md)
 - [`/api/quality/feeds`](rutas/api-quality-feeds.md)
 - [`/api/scalp/alerts`](rutas/api-scalp-alerts.md)
 - [`/api/scalp/basis`](rutas/api-scalp-basis.md)

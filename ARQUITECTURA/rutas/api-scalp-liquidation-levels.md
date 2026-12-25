@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_levels` · `app/rutas/scalp.py:419` (cuerpo hasta la 476) · decorador en la linea 418.
+Handler `liquidation_levels` · `app/rutas/scalp.py:412` (cuerpo hasta la 469) · decorador en la linea 411.
 
 ## Parametros de entrada
 
@@ -22,13 +22,13 @@ Handler `liquidation_levels` · `app/rutas/scalp.py:419` (cuerpo hasta la 476) �
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/scalp.py:472 |
-| `bucket_bps` | literal en app/rutas/scalp.py:471 |
-| `minutes` | literal en app/rutas/scalp.py:470 |
-| `rows` | literal en app/rutas/scalp.py:475 |
-| `symbol` | literal en app/rutas/scalp.py:469 |
-| `window_end` | literal en app/rutas/scalp.py:474 |
-| `window_start` | literal en app/rutas/scalp.py:473 |
+| `as_of` | literal en app/rutas/scalp.py:465 |
+| `bucket_bps` | literal en app/rutas/scalp.py:464 |
+| `minutes` | literal en app/rutas/scalp.py:463 |
+| `rows` | literal en app/rutas/scalp.py:468 |
+| `symbol` | literal en app/rutas/scalp.py:462 |
+| `window_end` | literal en app/rutas/scalp.py:467 |
+| `window_start` | literal en app/rutas/scalp.py:466 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -90,7 +90,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:154`, `harness/checks/K43-foto-unica.sh:215`, `harness/checks/K44-control.bash:113`, `harness/checks/K44-control.bash:393` _(+4)_ | `harness/checks/K44-control.bash:362` |
-| **panel** | `static/js/07-decision-y-ciclos.js:526` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:528` | — |
 | **tests** | `tests/test_v121_hardening.py:36` | — |
 
 **La llama el panel: es superficie de producto.**

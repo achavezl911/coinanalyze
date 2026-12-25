@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_signals` · `app/rutas/scalp.py:369` (cuerpo hasta la 408) · decorador en la linea 368.
+Handler `scalp_signals` · `app/rutas/scalp.py:362` (cuerpo hasta la 401) · decorador en la linea 361.
 
 ## Parametros de entrada
 
@@ -20,15 +20,15 @@ Handler `scalp_signals` · `app/rutas/scalp.py:369` (cuerpo hasta la 408) · dec
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/scalp.py:406 |
-| `count` | literal en app/rutas/scalp.py:401 |
-| `limit` | literal en app/rutas/scalp.py:400 |
-| `rows` | literal en app/rutas/scalp.py:407 |
-| `servida_desde` | literal en app/rutas/scalp.py:403 |
-| `servida_hasta` | literal en app/rutas/scalp.py:404 |
-| `symbol` | literal en app/rutas/scalp.py:399 |
-| `truncated` | literal en app/rutas/scalp.py:402 |
-| `ventana_maxima_h` | literal en app/rutas/scalp.py:405 |
+| `as_of` | literal en app/rutas/scalp.py:399 |
+| `count` | literal en app/rutas/scalp.py:394 |
+| `limit` | literal en app/rutas/scalp.py:393 |
+| `rows` | literal en app/rutas/scalp.py:400 |
+| `servida_desde` | literal en app/rutas/scalp.py:396 |
+| `servida_hasta` | literal en app/rutas/scalp.py:397 |
+| `symbol` | literal en app/rutas/scalp.py:392 |
+| `truncated` | literal en app/rutas/scalp.py:395 |
+| `ventana_maxima_h` | literal en app/rutas/scalp.py:398 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -80,7 +80,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K106-plantados.py:461`, `harness/checks/K106-plantados.py:462`, `harness/checks/K43-control.bash:29`, `harness/checks/K43-control.bash:74` _(+2)_ | — |
 | **herramientas** | `tools/dato_sintetico.py:62` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:565` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:567` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:117`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:118`, `tests/test_compara_rutas.py:163` | `tests/test_dashboard_layout.py:160` |
 
 **La llama el panel: es superficie de producto.**

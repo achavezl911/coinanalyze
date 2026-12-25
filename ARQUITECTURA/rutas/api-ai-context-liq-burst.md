@@ -49,7 +49,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:28`
-- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1796`
+- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1795`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 

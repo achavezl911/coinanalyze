@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_liquidations` · `app/rutas/scalp.py:254` (cuerpo hasta la 257) · decorador en la linea 253.
+Handler `scalp_liquidations` · `app/rutas/scalp.py:247` (cuerpo hasta la 250) · decorador en la linea 246.
 
 ## Parametros de entrada
 
@@ -87,7 +87,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:227`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:171`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:172` _(+1)_ | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:522` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:524` | — |
 | **tests** | `tests/canales_que_fallan.py:185`, `tests/pool1_carga.py:35` | — |
 
 **La llama el panel: es superficie de producto.**
