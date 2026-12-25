@@ -1832,10 +1832,10 @@ async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
             async with fenced_transaction(conn, own):
                 await conn.execute(UMBRAL_CERROJO)
                 antes = await suelos(conn, activo)
-                corte, dias = lunes, [semana + timedelta(days=i) for i in range(DIAS_SEMANA)]
-                if umbral_movil():
-                    corte, desde, dias = await dias_del_umbral(conn, activo, hoy)
-                await _umbrales_activo(conn, activo, dias, corte, desde, out)
+                dias = [semana + timedelta(days=i) for i in range(DIAS_SEMANA)]
+                if umbral_movil():  # su corte se mueve si se repara un dia usado: lo de «una vez por semana» va con el lunes (CAP10-N8)
+                    _, desde, dias = await dias_del_umbral(conn, activo, hoy)
+                await _umbrales_activo(conn, activo, dias, lunes, desde, out)
                 if await suelos(conn, activo) != antes:
                     # T41-R1 C1: las horas desde `desde` ya sumadas con el suelo viejo se vuelven a sumar con el nuevo
                     # (la cinta aun las tiene; las que ya no, se quedan como estan)

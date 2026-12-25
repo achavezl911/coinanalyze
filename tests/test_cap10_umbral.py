@@ -188,6 +188,19 @@ async def test_a_un_dia_que_nunca_se_suma_deja_de_esperarse(c, encendido):
     assert {f[5] for f in await _filas(c) if f[0] == "BTC" and f[6] is None} == {datetime(2026, 12, 22, tzinfo=UTC)}
 
 
+async def test_a_reparar_un_dia_usado_no_lo_cambia_otra_vez_esa_semana(c, encendido):
+    """CAP10-N8. Se calibra el viernes con corte en el jueves 24; al 23 le reponen un hueco (crecen sus minutos y no su histograma), deja de
+    estar completo y el corte pasa al 25, con el 24 dentro. Antes eso cambiaba el U por segunda vez en la semana."""
+    await _siembra(c, [d for d in BUENOS if d != 24], PERDIDOS)
+    await _dia(c, date(2026, 12, 24), escalones={"perp": {56: TOTAL}, "spot": {55: TOTAL}})
+    assert await _recalcula(c, 25) == NUEVO
+    filas = await _filas(c)
+    await c.execute("UPDATE orderflow_minuto SET compra_usd = compra_usd * 1.05 WHERE ts >= '2026-12-23 00:00Z' AND ts < '2026-12-24 00:00Z'")
+    corte, _, dias = await oj.dias_del_umbral(c, "BTC", date(2026, 12, 25))
+    assert (corte, dias[-1]) == (date(2026, 12, 25), date(2026, 12, 24))  # control: los dias si cambiaron
+    assert await _recalcula(c, 25, 2) == HECHA and await _filas(c) == filas
+
+
 async def test_a_con_la_semana_entera_sale_lo_mismo_que_con_la_regla_de_siempre(c, monkeypatch):
     """Diferencial: los siete dias de la semana, marcados en desorden, dejan las mismas filas con el interruptor y sin el."""
     async def corre():
@@ -214,11 +227,12 @@ async def test_a_apagado_es_la_regla_de_siempre(c, monkeypatch, valor):
 
 # ------------------------------------------------------------------------------------- lo que dicen las lecturas de U
 async def _u(c, *tramos, tipo="spot", nivel="grande") -> None:
-    """Las filas de orderflow_umbral de un tipo y nivel de BTC: (escalon, desde, hasta)."""
+    """Las filas de orderflow_umbral de un tipo y nivel de BTC: (escalon, desde, hasta). `creada`, la de su `desde`: las lecturas de REV-3
+    cuentan el U semanal desde que se calculo, y con el reloj de hoy el cambio caia fuera del rango."""
     await c.execute("DELETE FROM orderflow_umbral WHERE symbol='BTC' AND tipo=$1 AND nivel=$2", tipo, nivel)
     for k, desde, hasta in tramos:
-        await c.execute("INSERT INTO orderflow_umbral(symbol,tipo,nivel,usd,escalon,desde,hasta,origen,dias,calibrada) "
-                        "VALUES ('BTC',$1,$2,$3,$4,$5,$6,'semanal',7,true)", tipo, nivel, of.borde_usd(k), k, desde, hasta)
+        await c.execute("INSERT INTO orderflow_umbral(symbol,tipo,nivel,usd,escalon,desde,hasta,origen,dias,calibrada,creada) "
+                        "VALUES ('BTC',$1,$2,$3,$4,$5,$6,'semanal',7,true,$5)", tipo, nivel, of.borde_usd(k), k, desde, hasta)
 
 
 CAMBIO = datetime(2026, 12, 21, tzinfo=UTC)
