@@ -98,6 +98,7 @@ async def test_un_cubo_vacio_con_un_suceso_nuestro_falta_y_sin_el_no() -> None:
     assert not any((await _faltan({BTC: {50}})).tramos.values())
     assert (await _faltan({BTC: {50}}, (BTC, 50))).tramos == {BTC: [_tramo(51, 50)], ETH: [], SOL: []}
     assert not any((await _faltan({BTC: {50}}, (ETH, 50), (BTC, 51))).tramos.values()), "el suceso es de otro activo, o de otro cubo"
+    assert (await _faltan({BTC: {50}, ETH: {50}}, (ETH, 50))).tramos == {BTC: [], ETH: [_tramo(51, 50)], SOL: []}, "cada uno, por lo suyo"
     assert (await _faltan({BTC: {50, 51, 52, 60}}, (BTC, 51), (BTC, 51))).tramos[BTC] == [_tramo(53, 50)], "la racha entera, y solo esa"
 
 
