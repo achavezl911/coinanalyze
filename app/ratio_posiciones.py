@@ -60,6 +60,12 @@ SUMA_TOL = Decimal("0.5")  # pct_largo + pct_corto = 100 +- 0,5
 RATIO_TOL = Decimal("0.01")  # ratio = pct_largo / pct_corto +- 1 %
 # Un bucket que la fuente no da y es mas viejo que esto ya no llegara: se cuenta como perdido y no se pide mas.
 PERDIDO_TRAS = timedelta(hours=1)
+# OJO3-05 · una respuesta 200 sin NI UNA fila de un tramo de varios buckets no dice que la fuente no los tenga: puede contestar vacio
+# estando enferma, y darlos por perdidos ahi es para siempre (solo guarda 30 dias). Se vuelve a pedir, VACIAS_MAX veces en total y cada
+# vez mas tarde: a los 15 min (la vuelta siguiente), y luego tras 40 min, 2 h 40 min y 10 h 40 min; casi 15 h en total. Un bucket suelto que
+# la fuente no da, o el que se salta entre otros que si da, se pierde a la primera, como siempre.
+VACIAS_MAX = 5
+VACIA_PAUSA = timedelta(minutes=10)
 
 FALTAN_SQL = """
 SELECT g.ts FROM generate_series($2::timestamptz, $3::timestamptz, interval '5 minutes') AS g(ts)
@@ -71,6 +77,8 @@ ON CONFLICT (symbol, venue, ts) DO NOTHING"""
 
 # Estado del proceso: los buckets que la fuente no dio (no se piden mas) y la pausa que pidio un 429/418.
 _perdidos: set[tuple[str, datetime]] = set()
+# Las respuestas vacias que lleva cada bucket y desde cuando se puede volver a pedir (OJO3-05).
+_vacios: dict[tuple[str, datetime], tuple[int, datetime]] = {}
 _pausa_hasta = 0.0
 
 
@@ -218,6 +226,8 @@ async def vuelta(
     desde = borde(ahora - timedelta(days=DIAS))  # DIAS x 288 buckets
     for clave in [k for k in _perdidos if k[1] < desde]:
         _perdidos.discard(clave)
+    for clave in [k for k in _vacios if k[1] < desde]:
+        del _vacios[clave]
     propio = client is None
     if client is None:
         client = httpx.AsyncClient(timeout=TIMEOUT_S, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
@@ -225,7 +235,8 @@ async def vuelta(
         for simbolo in SIMBOLOS:
             async with pool.acquire() as conn:
                 faltan = [r["ts"] for r in await conn.fetch(FALTAN_SQL, simbolo, desde, hasta, VENUE)]
-            faltan = [ts for ts in faltan if (simbolo, ts) not in _perdidos]
+            faltan = [ts for ts in faltan if (simbolo, ts) not in _perdidos
+                      and ((simbolo, ts) not in _vacios or _vacios[simbolo, ts][1] <= ahora)]
             res["n"] += len(faltan)
             for ini, fin in tramos(faltan):
                 if res["llamadas"] >= MAX_LLAMADAS:
@@ -260,12 +271,18 @@ async def vuelta(
                 # T41-R1 C5: perdido es solo el bucket que la fuente NO devolvio; el que devolvio y se descarto (o
                 # cualquiera del tramo, si una fila no deja leer su bucket) se vuelve a pedir en la vuelta siguiente
                 vistos = {f[0] for f in filas}
+                sin_nada = fin > ini and dados is not None and not any(ini <= ts <= fin for ts in dados)
                 ts = ini
                 while ts <= fin:
                     if ts not in vistos and ts <= ahora - PERDIDO_TRAS:
+                        veces = 1 + (_vacios[simbolo, ts][0] if (simbolo, ts) in _vacios else 0)
                         if dados is None or ts in dados:
                             res["reintento"] += 1
+                        elif sin_nada and veces < VACIAS_MAX:
+                            _vacios[simbolo, ts] = (veces, ahora + VACIA_PAUSA * 4 ** (veces - 1))
+                            res["reintento"] += 1
                         else:
+                            _vacios.pop((simbolo, ts), None)
                             _perdidos.add((simbolo, ts))
                             res["perdidos"] += 1
                     ts += PASO
@@ -274,6 +291,8 @@ async def vuelta(
             await client.aclose()
         if res["descartadas"]:
             LOGGER.warning("ratio_posiciones_descartadas n=%d reintento=%d", res["descartadas"], res["reintento"])
+        elif res["reintento"]:
+            LOGGER.warning("ratio_posiciones_vacia n=%d: la fuente contesto sin filas y se vuelve a pedir", res["reintento"])
         if res["perdidos"]:
             LOGGER.warning("ratio_posiciones_perdido n=%d", res["perdidos"])
         LOGGER.info("ratio_posiciones n=%d filas=%d llamadas=%d max_s=%.2f",
