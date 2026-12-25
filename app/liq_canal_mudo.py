@@ -30,6 +30,7 @@ from typing import Any
 import asyncpg
 
 from app.data_gaps import record_event_stream_loss
+from app.metrics import barrido_de_liquidaciones
 
 LOGGER = logging.getLogger(__name__)
 
@@ -53,7 +54,8 @@ CUBO = timedelta(minutes=5)
 MARGEN_CUBO = timedelta(minutes=1)
 # La hora solo se juzga cuando su agregado esta completo. NO se cuentan sus 12 filas de 5 min: Coinalyze no publica
 # el cubo sin liquidaciones (en 140, de las 35 horas >= 250 k dentro de las dos caidas solo 9 tienen los 12 cubos).
-# La completitud la certifica el barrido de la ingesta: su latido, `ok`, con source_cutoff_ts >= el fin de la hora.
+# La completitud la certifica el barrido de la ingesta: su latido, `ok`, con source_cutoff_ts >= el fin de la hora. Y solo la de las
+# monedas que pidio (REV2-N6): la regla es la de todos, metrics.barrido_de_liquidaciones. Lo de las demas no entra en el agregado de la hora.
 LATIDO_AGREGADO = "ingest:liquidations_history"
 FUENTE = "liq_canal_mudo"
 HORA = timedelta(hours=1)
@@ -62,9 +64,11 @@ HORA = timedelta(hours=1)
 MIRA_ATRAS = timedelta(hours=74)
 ORIGEN = datetime(2000, 1, 1, tzinfo=UTC)
 
+# Solo el corte, para scripts/recupera_huecos.py; quien juzga una hora usa `certificado`, que ademas dice de que monedas es.
 CORTE_SQL = """
 SELECT CASE WHEN status = 'ok' THEN to_timestamp((detail::jsonb ->> 'source_cutoff_ts')::bigint) END
   FROM pipeline_heartbeat WHERE service = $1"""
+BARRIDO_SQL = "SELECT updated_at, status, detail FROM pipeline_heartbeat WHERE service = $1"
 
 PARTICIONES_SQL = """
 SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
@@ -76,7 +80,7 @@ HORAS_SQL = """
 WITH agg AS (
   SELECT date_bin('1 hour', ts, $7) AS hora, sum(long_liq + short_liq) AS usd
     FROM liquidations
-   WHERE interval = '5min' AND symbol = ANY($3::text[]) AND ts >= $1 AND ts < $2
+   WHERE interval = '5min' AND symbol = ANY($8::text[]) AND ts >= $1 AND ts < $2
    GROUP BY 1
 ), ev AS (
   SELECT exchange, date_bin('1 hour', ts, $7) AS hora, count(*) AS n
@@ -130,6 +134,7 @@ class HoraMuda:
     exchange: str
     usd: float
     eventos: int
+    monedas: int | None = None  # de cuantas es el agregado; None, de todas las que se juzgan
 
 
 @dataclass(frozen=True)
@@ -143,6 +148,14 @@ class CuboMudo:
 
 def _hora(t: datetime) -> datetime:
     return t - (t - ORIGEN) % HORA
+
+
+async def certificado(conn: asyncpg.Connection, symbols: Sequence[str]) -> tuple[datetime | None, list[str]]:
+    """Hasta cuando certifica el ultimo barrido, y cuales de `symbols` pidio. Sin ninguna, el barrido no dice nada de ellas."""
+    fila = await conn.fetchrow(BARRIDO_SQL, LATIDO_AGREGADO)
+    barrido = barrido_de_liquidaciones(fila) if fila else None
+    suyas = [s for s in symbols if barrido and s in barrido[1]]
+    return (barrido[0].source_cutoff_at if barrido and suyas else None), suyas
 
 
 async def primer_evento(conn: asyncpg.Connection) -> datetime | None:
@@ -171,17 +184,17 @@ async def horas_mudas(
 
     Las tres cosas, sobre los mismos `symbols` (Z2-13): con varios colectores, el hueco de uno no dice nada del canal
     de otro, y con el filtro por venue a secas el segundo ni declaraba su hora ni reconectaba."""
-    corte = await conn.fetchval(CORTE_SQL, LATIDO_AGREGADO)
+    corte, suyas = await certificado(conn, symbols)
     primero = await primer_evento(conn)
-    if corte is None or primero is None or not symbols:
+    if corte is None or primero is None:
         return []
     ini = max(_hora(desde) + (HORA if desde != _hora(desde) else timedelta(0)), _hora(primero))
     fin = min(_hora(hasta), _hora(corte), _hora(ahora))
     if ini >= fin:
         return []
     filas = await conn.fetch(HORAS_SQL, ini, fin, list(symbols), list(VENUES), UMBRAL_AGREGADO_USD, EVENTOS_MUDO,
-                             ORIGEN)
-    return [HoraMuda(f["hora"], f["exchange"], float(f["usd"]), int(f["eventos"])) for f in filas]
+                             ORIGEN, suyas)
+    return [HoraMuda(f["hora"], f["exchange"], float(f["usd"]), int(f["eventos"]), len(suyas)) for f in filas]
 
 
 async def cubos_mudos(
@@ -214,7 +227,7 @@ async def _escribe(conn: asyncpg.Connection, exchange: str, inicio: datetime, fi
 
 async def escribe_hora(conn: asyncpg.Connection, h: HoraMuda, symbols: Sequence[str]) -> int:
     motivo = (
-        f"liquidation channel mute: 5min aggregate {h.usd:.0f} USD in the hour ({len(symbols)} symbols, long+short) "
+        f"liquidation channel mute: 5min aggregate {h.usd:.0f} USD in the hour ({h.monedas or len(symbols)} symbols, long+short) "
         f">= {UMBRAL_AGREGADO_USD:.0f} with {h.eventos} {h.exchange} realtime events"
     )
     return await _escribe(conn, h.exchange, h.hora, h.hora + HORA, motivo, symbols)
@@ -282,13 +295,13 @@ async def _main(args: argparse.Namespace) -> int:
         "timezone": "UTC", "statement_timeout": "120s", "lock_timeout": "3s",
         "application_name": "liq_canal_mudo"})
     try:
-        corte = await conn.fetchval(CORTE_SQL, LATIDO_AGREGADO)
-        primero = await primer_evento(conn)
         symbols = tuple(settings.SYMBOLS)
+        corte, suyas = await certificado(conn, symbols)
+        primero = await primer_evento(conn)
         horas = await historico(conn, _dia(args.desde), _dia(args.hasta), symbols, escribe=args.escribe)
     finally:
         await conn.close()
-    print(json.dumps({"agregado_certificado_hasta": corte and corte.isoformat(),
+    print(json.dumps({"agregado_certificado_hasta": corte and corte.isoformat(), "certificadas": suyas,
                       "primer_evento": primero and primero.isoformat(), "simbolos": list(symbols),
                       "umbral_usd": UMBRAL_AGREGADO_USD, "escribe": args.escribe}))
     for h in horas:
