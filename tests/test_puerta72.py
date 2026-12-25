@@ -19,6 +19,7 @@ import pytest
 
 from tests.puerta72_banco import (
     AHORA,
+    CONTROLES,
     GUION,
     NADA,
     SCALP,
@@ -1028,8 +1029,14 @@ def test_9_cada_noche_tiene_que_tener_su_tabla_entera(corre, banco):
     solo_falla(corre()[1], 9, "no se puede contestar")
 
 
-def _controles(verdes: int, sin_medir: int, rojos: int = 0) -> list[tuple[str, str]]:
-    return [(f"K{i}-x", e) for i, e in enumerate(["VERDE"] * verdes + ["NOMED"] * sin_medir + ["ROJO"] * rojos)]
+def _controles(banco, noche: str, verdes: int, sin_medir: int, rojos: int = 0) -> None:
+    """La noche de un release con esos controles y ninguno mas."""
+    banco.noches[noche] = [(f"K{i}-x", e) for i, e in enumerate(["VERDE"] * verdes + ["NOMED"] * sin_medir + ["ROJO"] * rojos)]
+    banco.release[noche] = tuple(c for c, _ in banco.noches[noche])
+
+
+def _explica(*checks: str, hasta: str = "2026-12-28") -> str:
+    return "".join(f"{c}\tCER2\t{hasta}\tno mide y se sabe por que\n" for c in checks)
 
 
 @pytest.mark.parametrize("verdes,sin_medir,bien", [(83, 12, True), (76, 19, True), (75, 20, False), (4, 1, True), (3, 1, False),
@@ -1037,8 +1044,9 @@ def _controles(verdes: int, sin_medir: int, rojos: int = 0) -> list[tuple[str, s
 def test_lg2rc_n1_una_noche_con_mas_de_la_quinta_parte_sin_medir_no_se_puede_contestar(corre, texto, banco, verdes, sin_medir, bien):
     """12 de unos 95 es lo de todas las noches; 19 de 95, la quinta parte justa. Basta con que pase una de las tres noches."""
     for noche in ("2026-12-26", "2026-12-28"):
-        banco.noches[noche] = _controles(83, 12)
-    banco.noches["2026-12-27"] = _controles(verdes, sin_medir)
+        _controles(banco, noche, 83, 12)
+    _controles(banco, "2026-12-27", verdes, sin_medir)
+    banco.nomed = _explica(*(f"K{i}-x" for i in range(83, 95)))  # los doce que no miden ninguna noche, con su razon (CTL1 F1)
     rc, d = corre()
     solo_falla(d, 0 if bien else 9, "no se puede contestar")
     assert rc == (0 if bien else 2) and d["condiciones"][8]["datos"]["sin_medir"] == max(12, sin_medir)
@@ -1050,29 +1058,105 @@ def test_lg2rc_n1_una_noche_con_mas_de_la_quinta_parte_sin_medir_no_se_puede_con
 def test_lg2rc_n1_un_rojo_de_una_noche_casi_sin_medir_sigue_siendo_un_no(corre, banco):
     """Los rojos cuentan entre los que midieron; una noche asi y otra sin tabla se dicen las dos; y con la misma noche en las dos
     carpetas, una entera basta."""
-    banco.noches["2026-12-27"] = _controles(3, 2, 5)
+    _controles(banco, "2026-12-27", 3, 2, 5)
     solo_falla(corre()[1], 9)  # 2 de 10: la noche vale, y sus rojos tambien
-    banco.noches["2026-12-27"] = _controles(1, 90, 1)
+    _controles(banco, "2026-12-27", 1, 90, 1)
     _, d = corre()
     solo_falla(d, 9)
     assert d["condiciones"][8]["datos"]["sueltos"] == ["K91-x"]
-    banco.noches["2026-12-27"] = _controles(1, 90)
+    _controles(banco, "2026-12-27", 1, 90)
     del banco.noches["2026-12-26"]
     _, d = corre()
     solo_falla(d, 9, "no se puede contestar")
     assert d["condiciones"][8]["peor"] == "sin una tabla entera de la noche del 26-12; la noche del 27-12, 90 de 91 controles sin medir"
     root = banco.tmp / "sin-constancia"
     root.mkdir()
-    banco.noches["2026-12-26"] = _controles(9, 1)
+    _controles(banco, "2026-12-26", 90, 1)
+    _controles(banco, "2026-12-28", 91, 0)  # el que callo dos noches midio la tercera
     (root / "verify-2026-12-27.tsv").write_text(banco._tabla("2026-12-26").replace("2026-12-26", "2026-12-27"), encoding="utf-8")
     solo_falla(corre()[1], 0)
 
 
 def test_9_los_que_no_pudieron_medir_se_dicen_y_no_son_rojos(corre, banco):
-    banco.noches["2026-12-27"] = _controles(4, 1)
+    for noche, sin_medir in (("2026-12-26", 0), ("2026-12-27", 1), ("2026-12-28", 0)):
+        _controles(banco, noche, 5 - sin_medir, sin_medir)
     _, d = corre()
     solo_falla(d, 0)
     assert d["condiciones"][8]["datos"]["sin_medir"] == 1
+
+
+# ---- CTL1 F1 · lo que falta en una noche, y quien no midio ninguna de las tres
+N26, N27, N28 = "2026-12-26", "2026-12-27", "2026-12-28"
+CALLADO, OTRO = CONTROLES[20], CONTROLES[33]
+
+
+def _nueve(d: dict) -> dict:
+    return d["condiciones"][8]
+
+
+@pytest.mark.parametrize("cuantos", [1, 2, 40])
+def test_ctl1_f1_a_la_noche_que_le_falta_un_control_de_su_release_no_se_le_contesta(corre, texto, banco, cuantos):
+    fuera = list(CONTROLES[20:20 + cuantos])
+    banco.noches[N27] = [f for f in banco.noches[N27] if f[0] not in fuera]
+    rc, d = corre()
+    solo_falla(d, 9, "no se puede contestar")
+    assert rc == 2 and _nueve(d)["datos"]["sin_correr"] == {N27: fuera}
+    assert _nueve(d)["peor"].startswith(f"la noche del 27-12, sin {cuantos} de los {len(CONTROLES)} controles de su release: {fuera[0]}")
+    assert fuera[0] in "\n".join(texto()[1])
+    largo = " ".join(" ".join(texto("--detalle")[1]).split())
+    assert all(c in largo for c in fuera)
+    banco.noches[N27].append(("K01a-espejo", "ROJO"))  # y con un rojo, un no: lo que falta no lo tapa
+    solo_falla(corre()[1], 9)
+
+
+def test_ctl1_f1_el_release_que_manda_es_el_de_cada_noche(corre, banco):
+    """Un control que entro entre dos noches no le falta a la de antes; el que el release nuevo quito, tampoco a la de despues."""
+    banco.release[N26] = CONTROLES[1:]
+    banco.noches[N26] = [(c, "VERDE") for c in CONTROLES[1:]]
+    banco.release[N28] = CONTROLES[:-1]
+    banco.noches[N28] = [(c, "VERDE") for c in CONTROLES[:-1]]
+    rc, d = corre()
+    assert rc == 0 and _nueve(d)["datos"]["sin_correr"] == {}
+    banco.release[N26] = CONTROLES
+    assert corre()[0] == 2
+
+
+@pytest.mark.parametrize("head", ["?", "0123456789abcdef0123456789abcdef01234567", "HEAD", "--output=x"])
+def test_ctl1_f1_sin_saber_que_controles_tenia_el_release_no_se_contesta(corre, banco, monkeypatch, head):
+    tabla = banco._tabla
+    monkeypatch.setattr(banco, "_tabla", lambda f: re.sub(r" head=\S+", f" head={head}", tabla(f)) if f == N27 else tabla(f))
+    rc, d = corre()
+    solo_falla(d, 9, "no se puede contestar")
+    assert rc == 2 and f"no sé qué controles tenía su release {head[:12]}" in _nueve(d)["peor"]
+
+
+@pytest.mark.parametrize("nomed,bien", [("", False), (_explica(CALLADO), True), (_explica(CALLADO, hasta=N27), False), (_explica(OTRO), False),
+                                        (f"{CALLADO}\t\t2027-01-10\tsin tarea\n", False)],
+                         ids=["sin_linea", "con_su_razon", "caducada_una_noche_antes", "la_de_otro", "sin_tarea"])
+def test_ctl1_f1_quien_no_midio_ninguna_de_las_tres_noches_se_nombra_siempre(corre, texto, banco, nomed, bien):
+    banco.nomed = nomed
+    for n in (N26, N27, N28):
+        banco.noches[n] = [(c, "NOMED" if c == CALLADO else "VERDE") for c in CONTROLES]
+    rc, d = corre()
+    solo_falla(d, 0 if bien else 9, "no se puede contestar")
+    assert rc == (0 if bien else 2) and _nueve(d)["datos"]["sin_medir_ninguna_noche"] == {CALLADO: "CER2" if bien else None}
+    dice = f"{CALLADO} ({'CER2' if bien else 'sin razón'})"
+    assert f"Sin medir ninguna de las tres noches: {dice}." in texto()[1]
+    assert dice in " ".join(texto("--detalle")[1]).split("Rojos con su tarea")[1]
+
+
+def test_ctl1_f1_con_dos_noches_mudas_y_un_veredicto_no_se_nombra_a_nadie(corre, texto, banco):
+    for n in (N26, N28):
+        banco.noches[n] = [(c, "NOMED" if c == CALLADO else "VERDE") for c in CONTROLES]
+    rc, d = corre()
+    assert rc == 0 and _nueve(d)["datos"]["sin_medir_ninguna_noche"] == {} and CALLADO not in "\n".join(texto()[1])
+
+
+def test_ctl1_f1_sin_la_lista_de_los_que_no_miden_no_se_contesta(corre, banco, capsys):
+    banco.escribe()
+    (banco.tmp / "nomed.tsv").unlink()
+    assert p72.main(banco.args("--json"), AHORA) == 2
+    solo_falla(json.loads(capsys.readouterr().out), 9, "no se puede contestar")
 
 
 def test_9_la_lista_del_repo_se_entiende_y_solo_trae_lo_probado():
@@ -1822,7 +1906,7 @@ def test_f5_m06_lo_medido_no_baja_de_los_segundos_declarados(corre, banco):
 
 def test_f5_m09_el_resumen_de_la_noche_tiene_que_cuadrar_con_sus_filas(corre, banco, monkeypatch):
     tabla = banco._tabla
-    monkeypatch.setattr(banco, "_tabla", lambda f: tabla(f).replace("# resumen 2 0 0", "# resumen 90 3 0"))
+    monkeypatch.setattr(banco, "_tabla", lambda f: tabla(f).replace("# resumen ", "# resumen 1"))
     solo_falla(corre()[1], 9, "no se puede contestar")
 
 

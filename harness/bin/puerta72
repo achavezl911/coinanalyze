@@ -20,7 +20,8 @@ DE DONDE LEE
   140, por harness/bin/prod: el diario (journalctl) de los colectores, de systemd y de la copia, y systemctl is-active de
     las unidades (is-enabled, solo de la de derivados y solo si esta parada). El de systemd se lee desde VUELTA_S antes de la ventana hasta ahora mismo (como mucho, SYSTEMD_LINEAS).
   Ninguna orden lleva comillas ni barras verticales: los literales van entre $$ y las horas, en epoca.
-  143: harness/estado/{healthz-serie.jsonl, copia-fuera.tsv, noche/verify-*.tsv} y harness/checks/rojos-explicados.tsv.
+  143: harness/estado/{healthz-serie.jsonl, copia-fuera.tsv, noche/verify-*.tsv}, harness/checks/{rojos,nomed}-explicados.tsv y
+    git ls-tree de este arbol: los K*.sh del release (head=) que escribio cada noche. A la noche que le falte uno no se le contesta.
 Cada respuesta de prodsql acaba en una fila «fin» con su cuenta: sin ella, o si no cuadra, esta cortada y no vale.
 PUERTA72_PROD y PUERTA72_PRODSQL cambian los dos canales (pruebas). Biblioteca estandar y nada mas."""
 
@@ -53,6 +54,7 @@ RAIZ = AQUI.parents[1]
 ESTADO = pathlib.Path("/srv/coinanalyze/harness/estado")
 NOCHE_ROOT = pathlib.Path("/var/lib/coinalyze-verify-noche")  # la constancia de root de tools/verify_noche.py
 LISTA = RAIZ / "harness/checks/rojos-explicados.tsv"
+NOMED = RAIZ / "harness/checks/nomed-explicados.tsv"
 CDMX = ZoneInfo("America/Mexico_City")
 NY = ZoneInfo("America/New_York")
 
@@ -1382,7 +1384,7 @@ def cond_fuera(lineas: list[str], b: int, cf) -> Condicion:
 
 
 # ---- 9 · los controles rojos ----
-def lee_explicados(texto: str) -> tuple[dict[str, list[tuple[date, str]]], list[str]]:
+def lee_explicados(texto: str, nombre: str = LISTA.name) -> tuple[dict[str, list[tuple[date, str]]], list[str]]:
     """check -> [(hasta, tarea)], y las lineas que no valen (sin tarea, sin fecha o sin razon no explican nada)."""
     out, malas = defaultdict(list), []
     for n, ln in enumerate(texto.splitlines(), 1):
@@ -1394,15 +1396,31 @@ def lee_explicados(texto: str) -> tuple[dict[str, list[tuple[date, str]]], list[
                 raise ValueError
             out[c[0]].append((date.fromisoformat(c[2]), c[1]))
         except ValueError:
-            malas.append(f"{LISTA.name}:{n}")
+            malas.append(f"{nombre}:{n}")
     return out, malas
 
 
-def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -> Condicion:
-    """tablas: lo que da lee_tabla de tools/verify_noche.py. Cada noche que tocaba tiene que tener una tabla entera, y que no
-    deje sin medir a mas de SIN_MEDIR de sus controles: sus rojos valen, que no tenga mas no se sabe."""
+def controles_de(head: str, repo: pathlib.Path) -> frozenset[str] | None:
+    """Los K*.sh del commit con el que corrio una noche (CTL1 F1). None: no se sabe, y entonces no se sabe si le falta alguno.
+    ls-tree no corre nada del arbol; safe.directory, porque el clon es de otro usuario; y sin traer nada de la red."""
+    if not re.fullmatch(r"[0-9a-f]{7,40}", head):
+        return None
+    try:
+        r = subprocess.run(["git", "-c", "safe.directory=*", "-C", str(repo), "ls-tree", "--name-only", "-z", head, "harness/checks/"],
+                           capture_output=True, timeout=10, check=False, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    nombres = (pathlib.PurePosixPath(x) for x in r.stdout.decode("utf-8", "replace").split("\0"))
+    return frozenset(x.stem for x in nombres if x.suffix == ".sh" and x.name.startswith("K")) or None if r.returncode == 0 else None
+
+
+def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int, mudos: dict, controles) -> Condicion:
+    """tablas: lo que da lee_tabla de tools/verify_noche.py. Cada noche que tocaba tiene que tener una tabla entera, con todos los
+    controles de su release -controles(head)-, y que no deje sin medir a mas de SIN_MEDIR: sus rojos valen, que no tenga mas no se
+    sabe. mudos: nomed-explicados.tsv. El control que no dio veredicto ninguna de las tres noches se nombra, y sin razon ahi no hay si."""
     noches = [d for d, _ in citas(b, VERIFY_HORA, UTC, VERIFY_PLAZO_S)]
-    enteras, sueltos, con, sin_medir, a_medias = set(), {}, {}, 0, {}
+    enteras, sueltos, con, sin_medir, a_medias, sin_correr = set(), {}, {}, 0, {}, {}
+    juzgados, mirados = defaultdict(set), defaultdict(set)  # noche -> los que dieron veredicto, y todos los que debian
     for t in tablas:
         try:
             noche = date.fromisoformat(t["cab"]["fecha"])
@@ -1413,8 +1431,18 @@ def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -
         cuenta = [sum(f[1] == e for f in t["filas"]) for e in ("VERDE", "ROJO", "NOMED")]
         if t["cab"].get("rc") in ("0", "1") and t["resumen"] == tuple(cuenta) and sum(cuenta[:2]):
             sin_medir = max(sin_medir, cuenta[2])
+            suyos, head = {f[0] for f in t["filas"] if f[1] in ("VERDE", "ROJO", "NOMED")}, t["cab"].get("head", "?")
+            debian = controles(head)
+            mirados[noche] |= suyos | (debian or set())
+            juzgados[noche] |= {f[0] for f in t["filas"] if f[1] in ("VERDE", "ROJO")}
             if cuenta[2] > SIN_MEDIR * sum(cuenta):
                 a_medias[noche] = f"la noche del {noche:%d-%m}, {cuenta[2]} de {sum(cuenta)} controles sin medir"
+            elif debian is None:
+                a_medias[noche] = f"la noche del {noche:%d-%m}, no sé qué controles tenía su release {head[:12]}"
+            elif debian - suyos:
+                sin_correr[noche] = sorted(debian - suyos)
+                a_medias[noche] = (f"la noche del {noche:%d-%m}, sin {len(sin_correr[noche])} de los {len(debian)} controles de su release: "
+                                   + ", ".join(sin_correr[noche]))
             else:
                 enteras.add(noche)
         for f in t["filas"]:
@@ -1425,14 +1453,19 @@ def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -
                 else:
                     con[f[0]] = tarea
     faltan = [n for n in noches if n not in enteras]
-    peor = _unos(sorted(sueltos))
-    if faltan and not sueltos:
+    # sin veredicto en ninguna de las tres: solo se puede decir con las tres noches delante
+    callan = (set().union(*mirados.values()) - set().union(*juzgados.values())) if all(n in mirados for n in noches) else set()
+    callados = {c: next((x for hasta, x in mudos.get(c, ()) if noches[-1] <= hasta), None) for c in sorted(callan)}
+    sin_razon = [c for c, tarea in callados.items() if tarea is None]
+    peor, partes = _unos(sorted(sueltos)), sorted(sueltos)
+    if (faltan or sin_razon) and not sueltos:
         sin = [f"{n:%d-%m}" for n in faltan if n not in a_medias]
-        peor = "; ".join([*([f"sin una tabla entera de la noche del {', '.join(sin)}"] if sin else []),
-                          *(a_medias[n] for n in faltan if n in a_medias)])
-    return Condicion(9, "Controles rojos sin su tarea", junta(bool(sueltos), bool(faltan)), str(len(sueltos)), "0", peor,
-                     {"sueltos": sorted(sueltos), "con_tarea": con, "sin_medir": sin_medir, "lineas_malas": malas},
-                     sorted(sueltos))
+        partes = [*([f"sin una tabla entera de la noche del {', '.join(sin)}"] if sin else []), *(a_medias[n] for n in faltan if n in a_medias),
+                  *([f"sin medir ninguna de las tres noches y sin razón en {NOMED.name}: {', '.join(sin_razon)}"] if sin_razon else [])]
+        peor = "; ".join(partes)
+    return Condicion(9, "Controles rojos sin su tarea", junta(bool(sueltos), bool(faltan or sin_razon)), str(len(sueltos)), "0", peor,
+                     {"sueltos": sorted(sueltos), "con_tarea": con, "sin_medir": sin_medir, "lineas_malas": malas,
+                      "sin_medir_ninguna_noche": callados, "sin_correr": {n.isoformat(): x for n, x in sorted(sin_correr.items())}}, partes)
 
 
 # ---- juntarlo todo ----
@@ -1505,7 +1538,7 @@ def _llega(nombre: str, desde: int | None, a: int) -> None:
 
 
 def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path, lista: pathlib.Path,
-           ahora: float | None = None) -> Puerta:
+           ahora: float | None = None, nomed: pathlib.Path = NOMED, repo: pathlib.Path = RAIZ) -> Puerta:
     """ahora: el reloj de quien pregunta (dice que se pudo podar ya); sin el, b es lo ultimo que esta escrito entero."""
     a, r = b - VENTANA_S, Recogida()
     ahora = b + ESCRITO_S if ahora is None else ahora
@@ -1626,7 +1659,9 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     def rojos() -> Condicion:
         vn = _modulo("verify_noche")
         explicados, malas = lee_explicados(_lee(lista).decode("utf-8", "replace"))
-        return cond_rojos(_tablas(vn, (estado / "noche", noche_root)), explicados, malas, b)
+        mudos, malas_nomed = lee_explicados(_lee(nomed).decode("utf-8", "replace"), NOMED.name)
+        return cond_rojos(_tablas(vn, (estado / "noche", noche_root)), explicados, malas + malas_nomed, b, mudos,
+                          lambda head: controles_de(head, repo))
 
     cs = [
         condicion(1, "Hueco nuestro más largo", lambda: cond_hueco(m, largos)),
@@ -1725,7 +1760,10 @@ def resumen(p: Puerta) -> list[str]:
     tres = "Ajeno, aparte: " + ", ".join(fuera) + ". Sin tarea: " + (
         "sin dato" if rojos is None or (not rojos and c[9].veredicto == NC) else rojos[0] if len(rojos) == 1 else f"{len(rojos)} controles rojos" if rojos
         else "ningún control rojo") + "."
-    return [uno, dos, tres, *lo_que_falla(p)]
+    # con su nombre tambien cuando es un si: que no haya rojos no dice nada de quien no midio (CTL1 F1)
+    callados = c[9].datos.get("sin_medir_ninguna_noche") or {}
+    cuatro = ["Sin medir ninguna de las tres noches: " + ", ".join(f"{k} ({t or 'sin razón'})" for k, t in callados.items()) + "."]
+    return [uno, dos, tres, *(cuatro if callados else []), *lo_que_falla(p)]
 
 
 def nuestros_largos(p: Puerta) -> list[Largo]:
@@ -1767,7 +1805,9 @@ def detalle(p: Puerta) -> list[str]:
     c9, c5 = p.condiciones[8].datos, p.condiciones[4].datos
     if c9:
         out.append("Rojos con su tarea: " + (", ".join(f"{k} ({v})" for k, v in sorted(c9["con_tarea"].items())) or "ninguno")
-                   + f". Controles que no pudieron medir: {c9['sin_medir']}."
+                   + f". Controles que no pudieron medir: {c9['sin_medir']}. Ninguna de las tres noches: "
+                   + (", ".join(f"{k} ({t or 'sin razón'})" for k, t in c9["sin_medir_ninguna_noche"].items()) or "ninguno") + "."
+                   + "".join(f" No corrieron el {n[8:]}-{n[5:7]}: {', '.join(x)}." for n, x in c9["sin_correr"].items())
                    + (f" Líneas que no valen: {', '.join(c9['lineas_malas'])}." if c9["lineas_malas"] else ""))
     if c5:
         out.append(f"Minutos de salud degradada por el proveedor: {c5['minutos_proveedor']}.")
@@ -1818,12 +1858,14 @@ def main(argv: list[str] | None = None, ahora: float | None = None) -> int:
     p.add_argument("--estado", type=pathlib.Path, default=ESTADO, help=argparse.SUPPRESS)
     p.add_argument("--noche-root", type=pathlib.Path, default=NOCHE_ROOT, help=argparse.SUPPRESS)
     p.add_argument("--lista", type=pathlib.Path, default=LISTA, help=argparse.SUPPRESS)
+    p.add_argument("--nomed", type=pathlib.Path, default=NOMED, help=argparse.SUPPRESS)
+    p.add_argument("--repo", type=pathlib.Path, default=RAIZ, help=argparse.SUPPRESS)
     o = p.parse_args(argv)
     ahora = time.time() if ahora is None else ahora
     tope = int(ahora - ESCRITO_S) // 60 * 60
     if o.hasta is not None and o.hasta > tope:
         p.error(f"--hasta: lo último que ya está escrito entero es {cdmx(tope)} (CDMX)")
-    r = puerta(o.hasta if o.hasta is not None else tope, Canal(), o.estado, o.noche_root, o.lista, ahora)
+    r = puerta(o.hasta if o.hasta is not None else tope, Canal(), o.estado, o.noche_root, o.lista, ahora, o.nomed, o.repo)
     if o.json:
         print(json.dumps(en_json(r), ensure_ascii=False))
     else:
