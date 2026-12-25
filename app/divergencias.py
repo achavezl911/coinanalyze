@@ -143,9 +143,10 @@ async def intraday_divergences(conn: asyncpg.Connection, symbol: str, ws_symbol:
     rows = await conn.fetch(
         """
         WITH bound AS (
-          SELECT MAX(p.ts) AS complete_until FROM ohlcv p JOIN spot_trades_agg s ON s.ts=p.ts
+          SELECT p.ts AS complete_until FROM ohlcv p JOIN spot_trades_agg s ON s.ts=p.ts
           WHERE p.symbol=$1 AND p.interval='1min' AND p.ts >= now()-interval '17 hours'
             AND s.symbol=$2 AND s.exchange='combined' AND s.venue_count=2 AND s.interval='1min' AND s.ts >= now()-interval '17 hours'
+          ORDER BY p.ts DESC LIMIT 1  -- desde el final: con MAX cruzaba los 1.020 minutos, dos tercios de la consulta
         ), desde AS (  -- con el ultimo minuto viejo, la ventana de 16 h empieza antes de las 17 h de siempre
           SELECT LEAST(now()-interval '17 hours', complete_until-interval '16 hours') AS ts FROM bound
         ), px AS (
