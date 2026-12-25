@@ -24,6 +24,7 @@ class Condition:
     text: str
     weight: int
     predicate: Callable[[dict[str, Any]], bool]
+    mira: tuple[str, ...]  # los datos que mira: si falta uno, la condicion no se evalua (TAB-1, OJO6-08)
 
 
 SETUPS: tuple[dict[str, Any], ...] = (
@@ -33,18 +34,21 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "bias": "SHORT de mediano plazo",
         "horizon": "mediano plazo",
         "conditions": (
-            Condition("CVD spot 24h vendedor", 25, lambda c: number(c.get("cvd_spot_24h")) < 0),
+            Condition("CVD spot 24h vendedor", 25, lambda c: number(c.get("cvd_spot_24h")) < 0, ("cvd_spot_24h",)),
             Condition(
-                "Precio lateral o subiendo", 20, lambda c: number(c.get("price_dir_1h")) >= 0
+                "Precio lateral o subiendo", 20, lambda c: number(c.get("price_dir_1h")) >= 0,
+                ("price_dir_1h",),
             ),
             Condition(
-                "Racha de CVD spot vendedor ≥3", 20, lambda c: number(c.get("daily_streak")) <= -3
+                "Racha de CVD spot vendedor ≥3", 20, lambda c: number(c.get("daily_streak")) <= -3,
+                ("daily_streak",),
             ),
-            Condition("CVD spot acumulado bajista", 20, lambda c: number(c.get("daily_slope")) < 0),
+            Condition("CVD spot acumulado bajista", 20, lambda c: number(c.get("daily_slope")) < 0, ("daily_slope",)),
             Condition(
                 "OI sube con funding positivo",
                 15,
                 lambda c: number(c.get("oi_chg_24h_pct")) > 0 and number(c.get("fr_avg")) > 0,
+                ("oi_chg_24h_pct", "fr_avg"),
             ),
         ),
         "reading": "El spot vende mientras el precio o el apalancamiento sostienen la cotización.",
@@ -56,18 +60,20 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "bias": "LONG de mediano plazo",
         "horizon": "mediano plazo",
         "conditions": (
-            Condition("CVD spot 24h comprador", 25, lambda c: number(c.get("cvd_spot_24h")) > 0),
-            Condition("Precio lateral o débil", 20, lambda c: number(c.get("price_dir_1h")) <= 0),
+            Condition("CVD spot 24h comprador", 25, lambda c: number(c.get("cvd_spot_24h")) > 0, ("cvd_spot_24h",)),
+            Condition("Precio lateral o débil", 20, lambda c: number(c.get("price_dir_1h")) <= 0, ("price_dir_1h",)),
             Condition(
-                "Racha de CVD spot comprador ≥3", 20, lambda c: number(c.get("daily_streak")) >= 3
+                "Racha de CVD spot comprador ≥3", 20, lambda c: number(c.get("daily_streak")) >= 3,
+                ("daily_streak",),
             ),
-            Condition("CVD spot acumulado alcista", 20, lambda c: number(c.get("daily_slope")) > 0),
+            Condition("CVD spot acumulado alcista", 20, lambda c: number(c.get("daily_slope")) > 0, ("daily_slope",)),
             Condition(
                 "Funding neutro/negativo y OI no acelerado",
                 15,
                 lambda c: (
                     number(c.get("fr_avg")) <= 0.01 and number(c.get("oi_chg_24h_pct")) <= 1.0
                 ),
+                ("fr_avg", "oi_chg_24h_pct"),
             ),
         ),
         "reading": "Demanda spot absorbe oferta sin que el precio refleje aún toda la presión.",
@@ -79,22 +85,25 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "bias": "LONG de corto plazo",
         "horizon": "corto plazo",
         "conditions": (
-            Condition("Funding negativo", 25, lambda c: number(c.get("fr_avg")) < 0),
+            Condition("Funding negativo", 25, lambda c: number(c.get("fr_avg")) < 0, ("fr_avg",)),
             Condition(
                 "Predomina liquidación de shorts",
                 20,
                 lambda c: 0 < number(c.get("liq_ratio_24h"), 1) < 1,
+                ("liq_ratio_24h",),
             ),
             Condition(
-                "Mercado cargado de OI", 15, lambda c: number(c.get("oi_vol_24h_ratio")) >= 0.5
+                "Mercado cargado de OI", 15, lambda c: number(c.get("oi_vol_24h_ratio")) >= 0.5,
+                ("oi_vol_24h_ratio",),
             ),
-            Condition("Precio rebotando", 15, lambda c: number(c.get("price_dir_1h")) > 0),
+            Condition("Precio rebotando", 15, lambda c: number(c.get("price_dir_1h")) > 0, ("price_dir_1h",)),
             Condition(
                 "Participación compradora acelera",
                 25,
                 lambda c: (
                     number(c.get("btr_15m")) > number(c.get("btr_1h")) > number(c.get("btr_24h"))
                 ),
+                ("btr_15m", "btr_1h", "btr_24h"),
             ),
         ),
         "reading": "Exceso de cortos vulnerable a liquidación en cascada.",
@@ -106,15 +115,17 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "bias": "Reducir LONG / SHORT táctico",
         "horizon": "corto plazo",
         "conditions": (
-            Condition("Funding elevado", 25, lambda c: number(c.get("fr_avg")) >= 0.03),
+            Condition("Funding elevado", 25, lambda c: number(c.get("fr_avg")) >= 0.03, ("fr_avg",)),
             Condition(
                 "OI y precio suben",
                 25,
                 lambda c: number(c.get("oi_chg_24h_pct")) > 1 and number(c.get("price_dir_1h")) > 0,
+                ("oi_chg_24h_pct", "price_dir_1h"),
             ),
-            Condition("CVD spot no confirma", 25, lambda c: number(c.get("cvd_spot_24h")) <= 0),
+            Condition("CVD spot no confirma", 25, lambda c: number(c.get("cvd_spot_24h")) <= 0, ("cvd_spot_24h",)),
             Condition(
-                "Longs comienzan a liquidarse", 25, lambda c: number(c.get("liq_ratio_24h"), 1) > 1
+                "Longs comienzan a liquidarse", 25, lambda c: number(c.get("liq_ratio_24h"), 1) > 1,
+                ("liq_ratio_24h",),
             ),
         ),
         "reading": "Alza apalancada sin respaldo spot, vulnerable a corrección violenta.",
@@ -127,12 +138,13 @@ SETUPS: tuple[dict[str, Any], ...] = (
         "horizon": "corto plazo",
         "conditions": (
             Condition(
-                "Long liquidations dominantes", 25, lambda c: number(c.get("liq_ratio_24h"), 1) >= 2
+                "Long liquidations dominantes", 25, lambda c: number(c.get("liq_ratio_24h"), 1) >= 2,
+                ("liq_ratio_24h",),
             ),
-            Condition("OI cae con fuerza", 20, lambda c: number(c.get("oi_chg_24h_pct")) <= -2),
-            Condition("Spot CVD gira comprador", 25, lambda c: number(c.get("cvd_spot_24h")) > 0),
-            Condition("Precio aún débil", 15, lambda c: number(c.get("price_dir_1h")) <= 0),
-            Condition("Funding neutro o negativo", 15, lambda c: number(c.get("fr_avg")) <= 0),
+            Condition("OI cae con fuerza", 20, lambda c: number(c.get("oi_chg_24h_pct")) <= -2, ("oi_chg_24h_pct",)),
+            Condition("Spot CVD gira comprador", 25, lambda c: number(c.get("cvd_spot_24h")) > 0, ("cvd_spot_24h",)),
+            Condition("Precio aún débil", 15, lambda c: number(c.get("price_dir_1h")) <= 0, ("price_dir_1h",)),
+            Condition("Funding neutro o negativo", 15, lambda c: number(c.get("fr_avg")) <= 0, ("fr_avg",)),
         ),
         "reading": "Desapalancamiento forzado con indicios de compra spot institucional.",
         "invalidation": "Continúan liquidaciones sin acumulación spot.",
@@ -155,7 +167,7 @@ def _flujo_sin_medir(daily_rows: list[dict[str, Any]], slope: float | None) -> s
     if not math.isfinite(number(daily_rows[-1].get("cvd_spot_usd"))):
         return f" · racha y pendiente sin dato: la última sesión{f' ({session})' if session else ''} no tiene CVD spot"
     if slope is None:
-        return " · pendiente sin dato: hacen falta 2 sesiones seguidas con CVD spot y solo lo tiene la última"
+        return " · pendiente sin dato: hacen falta 2 sesiones de fechas seguidas con CVD spot y la última va sola"
     return ""
 
 
@@ -167,30 +179,40 @@ def _pendiente_corta(daily_rows: list[dict[str, Any]], seguidas: int | None) -> 
     if seguidas is None or seguidas >= min(PENDIENTE_SESIONES, len(daily_rows)):
         return ""
     primera, mala = (str(daily_rows[-seguidas - k].get("session_date") or "sin fecha")[:10] for k in (0, 1))
+    corte = _session_days(daily_rows)[-seguidas - 1 :][:2]
+    if None not in corte and corte[1] - corte[0] > timedelta(days=1):
+        mala, porque = str(corte[1] - timedelta(days=1)), "no esta"
+    else:
+        porque = "no tiene CVD spot"
     return (f" · pendiente sobre {seguidas} sesiones y no {PENDIENTE_SESIONES}: el acumulado vuelve a empezar en la"
-            f" {primera}, porque la {mala} no tiene CVD spot")
+            f" {primera}, porque la {mala} {porque}")
+
+
+def racha_diaria(rows: list[dict[str, Any]]) -> int:
+    """Sesiones seguidas del mismo signo de CVD spot que acaban en la ultima. Se corta en un cero, en una sin medir y donde dos filas no son
+    de dos fechas seguidas (TAB-1, OJO6-07 y F9): de la sesion que no esta nadie sabe que hizo el contado."""
+    sign = 0
+    streak = 0
+    for row in reversed(rows[-_consecutive_run(_session_days(rows))[-1] :] if rows else []):
+        spot = number(row.get("cvd_spot_usd"))
+        suyo = 1 if spot > 0 else -1 if spot < 0 else 0
+        if suyo == 0 or suyo == -sign:
+            break
+        sign = suyo
+        streak += sign
+    return streak
 
 
 def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
     # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana.
     measured = bool(daily_rows) and math.isfinite(number(daily_rows[-1].get("cvd_spot_usd")))
-    streak: int | None = 0 if measured else None
-    for row in reversed(daily_rows if measured else []):
-        spot = number(row.get("cvd_spot_usd"))
-        sign = 1 if spot > 0 else -1 if spot < 0 else 0
-        if sign == 0:
-            break
-        if streak == 0:
-            streak = sign
-        elif (streak > 0 and sign > 0) or (streak < 0 and sign < 0):
-            streak += sign
-        else:
-            break
+    streak = racha_diaria(daily_rows) if measured else None
+    seguidas = _consecutive_run(_session_days(daily_rows))[-1] if daily_rows else 0  # las de fechas seguidas que acaban en la ultima
 
     # PR20 segmenta cumulative_spot al encontrar un hueco. Usar todos los valores finitos
     # reconectaba segmentos separados y fabricaba una pendiente a traves de evidencia ausente.
     cumulative: list[float] = []
-    for row in reversed(daily_rows):
+    for row in reversed(daily_rows[-seguidas:]):  # tampoco cruza una fecha sin fila
         value = number(row.get("cumulative_spot"))
         if not math.isfinite(value):
             break
@@ -209,35 +231,40 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
     for setup in SETUPS:
         matched: list[str] = []
         missing: list[str] = []
+        sin_dato: list[str] = []
         score = 0
         for condition in setup["conditions"]:
-            if condition.predicate(context):
+            if not all(math.isfinite(number(context.get(dato))) for dato in condition.mira):
+                sin_dato.append(condition.text)
+            elif condition.predicate(context):
                 matched.append(condition.text)
                 score += condition.weight
             else:
                 missing.append(condition.text)
-        state = "activo" if score >= 70 else "vigilancia" if score >= 50 else "inactivo"
+        evaluada = bool(matched or missing)  # sin una sola condicion que se pudiera mirar no hay confianza 0: no hay confianza
+        state = None if not evaluada else "activo" if score >= 70 else "vigilancia" if score >= 50 else "inactivo"
         evaluations.append(
             {
                 "id": setup["id"],
                 "name": setup["name"],
                 "bias": setup["bias"],
                 "horizon": setup["horizon"],
-                "confidence": score,
+                "confidence": score if evaluada else None,
                 "state": state,
                 "matched": matched,
                 "missing": missing,
+                "sin_dato": sin_dato,
                 "reading": setup["reading"],
                 "invalidation": setup["invalidation"],
             }
         )
-    evaluations.sort(key=lambda item: item["confidence"], reverse=True)
+    evaluations.sort(key=lambda item: -1 if item["confidence"] is None else item["confidence"], reverse=True)
     return {
         "daily_streak": streak,
         "daily_slope": slope,
         "daily_flow_source": "cvd_spot_usd (Binance+Bybit)" + _flujo_sin_medir(daily_rows, slope)
         + _pendiente_corta(daily_rows, len(cumulative) if slope is not None else None),
-        "primary": evaluations[0] if evaluations else None,
+        "primary": evaluations[0] if evaluations and evaluations[0]["confidence"] is not None else None,
         "setups": evaluations,
         "warning": "Sesgo probabilístico. No constituye señal mecánica ni recomendación financiera.",
     }

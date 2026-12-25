@@ -187,7 +187,10 @@ function renderMarketReading(result, trend, swing, divergences, confidence, setu
   else noteTexts.push(`Estructura 4h/8h/1d ${trend.medium_term_alignment || 'sin dato'}; ${confirmed ? 'el cierre confirma' : 'falta confirmación del cierre'} para ${signal}.`);
   noteTexts.push(`Swing de fondo: ${['LONG', 'SHORT', 'NEUTRAL'].includes(swing.bias) ? `${swing.bias} (${swing.conviction || 'sin convicción'})` : 'sin dato'}. Divergencias: ${String(divergences.summary || 'sin lectura').replaceAll('_', ' ')}.`);
   const primary = setup && setup.primary;
-  if (primary) noteTexts.push(`Setup principal: ${primary.name} · ${primary.state} · ${primary.confidence}/100.`);
+  if (primary) {
+    const ciegas = safeArray(primary.sin_dato);
+    noteTexts.push(`Setup principal: ${primary.name} · ${primary.state} · ${primary.confidence}/100.${ciegas.length ? ` Sin dato: ${ciegas.join(', ')}.` : ''}`);
+  } else if (setup && setup.setups) noteTexts.push('Setup principal: sin dato para evaluar ninguno.');
   if (signal === 'LONG') noteTexts.push(`Confirmación: cierre sobre ${money(levels.confirm_above, 2)}. ${result.invalidation}`);
   else if (signal === 'SHORT') noteTexts.push(`Confirmación: cierre bajo ${money(levels.confirm_below, 2)}. ${result.invalidation}`);
   else noteTexts.push(result.invalidation);
