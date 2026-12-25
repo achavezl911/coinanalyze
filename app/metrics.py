@@ -629,6 +629,12 @@ async def compute_snapshot(
             "perpetual", symbol, metrics_cutoff - timedelta(hours=24), metrics_cutoff,
         ),
     ]
+    if liquidations_until is not None:
+        # OJO3-02: el historico de 5 min del proveedor, no el canal en directo (feed «liquidations»).
+        requirements.append(GapRequirement(
+            "liquidations_24h", "liquidations_history", "binance", "perpetual", symbol,
+            liquidations_until - timedelta(hours=24), liquidations_until,
+        ))
     # LA APERTURA DE SESION CAE EN UNA FRONTERA DE MINUTO EXACTA. current_nyse_start()
     # devuelve las 09:30 de Nueva York -13:30Z en EDT, 14:30Z en EST- y price_cutoff es el
     # minuto CERRADO, o sea floor(now, 60 s). Durante los 60 s de [apertura, apertura+1min)
@@ -653,6 +659,8 @@ async def compute_snapshot(
             )
         )
     blocked = await blocking_requirement_keys(conn, requirements)
+    if "liquidations_24h" in blocked:
+        liquidations_measured = False
     for campo, edad, calla in CADUCAN:
         if data.get(campo) is not None and price_cutoff - data[campo] > edad:
             blocked.update(calla)
