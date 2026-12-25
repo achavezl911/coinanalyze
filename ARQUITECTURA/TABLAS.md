@@ -21,7 +21,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_session_agg`](#daily-session-agg) | 4 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 38 | 19 | 0 |
+| [`data_gap`](#data-gap) | 40 | 19 | 0 |
 | [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
@@ -133,7 +133,7 @@ distinguir un periodo vacio de uno no medido:
 
 ### Columnas que NO estan en su `CREATE TABLE`
 
-**32 columnas en 7 tablas** se añaden con
+**33 columnas en 8 tablas** se añaden con
 `ALTER TABLE ... ADD COLUMN`. Un instrumento que lea solo los `CREATE` no las ve — y
 **este generador no las veia hasta F4**: `daily_session_agg` figuraba con 14 columnas
 y tiene 37, y entre las que faltaban estaba **`covered_seconds`**, que es justamente
@@ -143,6 +143,7 @@ la columna con la que el sistema declara si un minuto se midio entero.
 - `futures_trades_agg` — 2: `covered_seconds`, `venue_count`
 - `futures_trades_realtime` — 1: `venue_count`
 - `orderbook_snapshot` — 2: `venue_count`, `oldest_source_ts`
+- `orderflow_orden_hecha` — 1: `falta`
 - `pipeline_heartbeat` — 1: `release`
 - `spot_trades_agg` — 2: `covered_seconds`, `venue_count`
 - `spot_trades_realtime` — 1: `venue_count`
@@ -191,7 +192,7 @@ Y que bucle duerme con cual:
 |---|---|---|---|
 | `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:907` |
 | `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:633` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1545` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1553` |
 
 ## EL BUCKET CORTO DEL LADO DE LA PARADA · cerrado
 
@@ -215,7 +216,7 @@ solape un reinicio pasa por completo), que leen las paradas del journal y no de 
 
 ### bot_estado
 
-`sql/schema.sql:4066`, 3 columnas.
+`sql/schema.sql:4069`, 3 columnas.
 
 La escriben:
 
@@ -338,7 +339,9 @@ La escriben:
 - `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:583`
 - `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:592`
 - `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:593`
-- `app.datos.data_gap.quita_marcas_velas` — **DELETE** en `app/datos/data_gap.py:614`
+- `app.datos.data_gap.declara_libro_parado` — **INSERT** en `app/datos/data_gap.py:617`
+- `app.datos.data_gap.adjunta_prueba` — **UPDATE** en `app/datos/data_gap.py:629`
+- `app.datos.data_gap.quita_marcas_velas` — **DELETE** en `app/datos/data_gap.py:636`
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:68`
 - `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:88`
 
@@ -366,7 +369,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3609`, 10 columnas.
+`sql/schema.sql:3612`, 10 columnas.
 
 La escriben:
 
@@ -470,7 +473,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1810`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1818`
 - `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:846`
 - `app.scalp_collector._write_enteros` — **INSERT** en `app/scalp_collector.py:875`
 
@@ -876,7 +879,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1603`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1611`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -1032,8 +1035,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1182`, `app/daily_agg.py:824`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
-- `libro_cobertura` — la escriben 2: `app/libro.py:1273`, `app/libro.py:1551`
-- `libro_foto` — la escriben 1: `app/libro.py:1269`
+- `libro_cobertura` — la escriben 4: `app/libro.py:1304`, `app/libro.py:1332`, `app/libro.py:1340`, `app/libro.py:1598`
+- `libro_foto` — la escriben 1: `app/libro.py:1300`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:195`
 - `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
 - `libro_reposicion` — la escriben 1: `app/libro_reposicion.py:30`
@@ -1042,18 +1045,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:194`, `app/opciones_oi.py:63`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:273`, `app/opciones_oi.py:68`
 - `open_interest_daily` — la escriben 3: `app/daily_agg.py:1015`, `app/daily_agg.py:1015`, `app/daily_agg.py:1053`
-- `orderflow_celda` — la escriben 8: `app/orderflow.py:1017`, `app/orderflow.py:1022`, `app/orderflow.py:791`, `app/orderflow.py:794`
-- `orderflow_celda_hora` — la escriben 5: `app/orderflow.py:1049`, `app/orderflow.py:1068`, `app/orderflow.py:1109`, `app/orderflow.py:1552`
-- `orderflow_cobertura` — la escriben 11: `app/orderflow.py:1025`, `app/orderflow.py:1032`, `app/orderflow.py:1114`, `app/orderflow.py:1171`
-- `orderflow_grande` — la escriben 5: `app/orderflow.py:1036`, `app/orderflow.py:1507`, `app/orderflow.py:952`, `app/orderflow.py:952`
-- `orderflow_hora_hecha` — la escriben 4: `app/orderflow.py:1058`, `app/orderflow.py:1093`, `app/orderflow.py:1515`, `app/orderflow.py:188`
-- `orderflow_minuto` — la escriben 5: `app/orderflow.py:1043`, `app/orderflow.py:1066`, `app/orderflow.py:1066`, `app/orderflow.py:1105`
-- `orderflow_minuto_hecha` — la escriben 5: `app/orderflow.py:1063`, `app/orderflow.py:1063`, `app/orderflow.py:1094`, `app/orderflow.py:1519`
-- `orderflow_orden` — la escriben 3: `app/orderflow.py:1615`, `app/orderflow.py:986`, `app/orderflow.py:988`
-- `orderflow_orden_hecha` — la escriben 3: `app/orderflow.py:1523`, `app/orderflow.py:296`, `app/orderflow.py:300`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1659`, `app/orderflow.py:347`
+- `orderflow_celda` — la escriben 8: `app/orderflow.py:1018`, `app/orderflow.py:1023`, `app/orderflow.py:791`, `app/orderflow.py:794`
+- `orderflow_celda_hora` — la escriben 5: `app/orderflow.py:1050`, `app/orderflow.py:1069`, `app/orderflow.py:1110`, `app/orderflow.py:1553`
+- `orderflow_cobertura` — la escriben 11: `app/orderflow.py:1026`, `app/orderflow.py:1033`, `app/orderflow.py:1115`, `app/orderflow.py:1172`
+- `orderflow_grande` — la escriben 5: `app/orderflow.py:1037`, `app/orderflow.py:1508`, `app/orderflow.py:952`, `app/orderflow.py:952`
+- `orderflow_hora_hecha` — la escriben 4: `app/orderflow.py:1059`, `app/orderflow.py:1094`, `app/orderflow.py:1516`, `app/orderflow.py:188`
+- `orderflow_minuto` — la escriben 5: `app/orderflow.py:1044`, `app/orderflow.py:1067`, `app/orderflow.py:1067`, `app/orderflow.py:1106`
+- `orderflow_minuto_hecha` — la escriben 5: `app/orderflow.py:1064`, `app/orderflow.py:1064`, `app/orderflow.py:1095`, `app/orderflow.py:1520`
+- `orderflow_orden` — la escriben 3: `app/orderflow.py:1616`, `app/orderflow.py:987`, `app/orderflow.py:989`
+- `orderflow_orden_hecha` — la escriben 3: `app/orderflow.py:1524`, `app/orderflow.py:296`, `app/orderflow.py:300`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1660`, `app/orderflow.py:347`
 - `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:329`, `app/orderflow.py:351`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1867`, `app/orderflow.py:1870`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1868`, `app/orderflow.py:1871`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 2: `app/db.py:404`, `app/db.py:410`

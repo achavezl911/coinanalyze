@@ -8,20 +8,20 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_evidencia`](#-evidencia) | 1298 | 0 | **0** | 19 ↑ | **0** |
-| [`_hasta`](#-hasta) | 1215 | 0 | **0** | 19 ↑ | **0** |
-| [`_olvida`](#-olvida) | 1360 | 0 | **0** | 19 ↑ | **0** |
-| [`_segundos`](#-segundos) | 1220 | 0 | **0** | 19 ↑ | **0** |
-| [`_ts`](#-ts) | 1286 | 0 | **0** | 19 ↑ | **0** |
-| [`declara_hueco`](#declara-hueco) | 1290 | 0 | **19** | 19 | **19** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 1414 | 0 | **0** | 19 ↑ | **0** |
-| [`escribe_minuto`](#escribe-minuto) | 1307 | 0 | **0** | 19 ↑ | **0** |
-| [`recoge_reposicion`](#recoge-reposicion) | 1340 | 0 | **0** | 19 ↑ | **0** |
-| [`vuelca`](#vuelca) | 1375 | 0 | **0** | 19 ↑ | **0** |
+| [`_evidencia`](#-evidencia) | 1345 | 0 | **0** | 19 ↑ | **0** |
+| [`_hasta`](#-hasta) | 1246 | 0 | **0** | 19 ↑ | **0** |
+| [`_olvida`](#-olvida) | 1407 | 0 | **0** | 19 ↑ | **0** |
+| [`_segundos`](#-segundos) | 1251 | 0 | **0** | 19 ↑ | **0** |
+| [`_ts`](#-ts) | 1317 | 0 | **0** | 19 ↑ | **0** |
+| [`declara_hueco`](#declara-hueco) | 1321 | 0 | **19** | 19 | **19** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 1461 | 0 | **0** | 19 ↑ | **0** |
+| [`escribe_minuto`](#escribe-minuto) | 1354 | 0 | **0** | 19 ↑ | **0** |
+| [`recoge_reposicion`](#recoge-reposicion) | 1387 | 0 | **0** | 19 ↑ | **0** |
+| [`vuelca`](#vuelca) | 1422 | 0 | **0** | 19 ↑ | **0** |
 
 ## _evidencia
 
-`app/libro.py:1298` · clave completa `app.libro._evidencia`
+`app/libro.py:1345` · clave completa `app.libro._evidencia`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -97,7 +97,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _hasta
 
-`app/libro.py:1215` · clave completa `app.libro._hasta`
+`app/libro.py:1246` · clave completa `app.libro._hasta`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -175,7 +175,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _olvida
 
-`app/libro.py:1360` · clave completa `app.libro._olvida`
+`app/libro.py:1407` · clave completa `app.libro._olvida`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -253,7 +253,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _segundos
 
-`app/libro.py:1220` · clave completa `app.libro._segundos`
+`app/libro.py:1251` · clave completa `app.libro._segundos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -329,7 +329,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/libro.py:1286` · clave completa `app.libro._ts`
+`app/libro.py:1317` · clave completa `app.libro._ts`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -407,7 +407,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_hueco
 
-`app/libro.py:1290` · clave completa `app.libro.declara_hueco`
+`app/libro.py:1321` · clave completa `app.libro.declara_hueco`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -502,7 +502,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/libro.py:1414` · clave completa `app.libro.declara_parada_anterior`
+`app/libro.py:1461` · clave completa `app.libro.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -579,7 +579,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minuto
 
-`app/libro.py:1307` · clave completa `app.libro.escribe_minuto`
+`app/libro.py:1354` · clave completa `app.libro.escribe_minuto`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -660,7 +660,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recoge_reposicion
 
-`app/libro.py:1340` · clave completa `app.libro.recoge_reposicion`
+`app/libro.py:1387` · clave completa `app.libro.recoge_reposicion`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -738,7 +738,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## vuelca
 
-`app/libro.py:1375` · clave completa `app.libro.vuelca`
+`app/libro.py:1422` · clave completa `app.libro.vuelca`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 

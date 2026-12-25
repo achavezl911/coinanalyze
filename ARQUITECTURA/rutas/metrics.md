@@ -43,7 +43,7 @@ LEE:
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:602`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:675`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1603`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1611`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
