@@ -46,10 +46,11 @@ rm -rf "$SANO/app/__pycache__" "$SANO/tests/__pycache__" 2>/dev/null
 # porque un gate que no puede medir no es un gate que pasa.
 contar() {
   local arbol="$1" verde=0 rc salida c
+  : > "$DIR/verdes"
   for c in $CHECKS; do
     salida=$(REPO="$arbol" VENV_PY="$VENV" bash "$ORIG/$c" 2>&1); rc=$?
     case "$rc" in
-      0) verde=$((verde + 1)) ;;
+      0) verde=$((verde + 1)); basename "$c" .sh >> "$DIR/verdes" ;;
       1) ;;
       2) printf '%s\n' 99; return ;;
       *) printf '%s\n' 99; return ;;
@@ -71,7 +72,8 @@ printf '%s\n' $CHECKS | sed 's/^/    /'
 echo
 
 echo "EL SUELO · el arbol sano tiene que dar el maximo"
-base=$(contar "$SANO")
+base=$(contar "$SANO"); sort "$DIR/verdes" > "$DIR/verdes-sano"
+caidos() { sort "$DIR/verdes" | comm -23 "$DIR/verdes-sano" - | cut -d- -f1 | tr '\n' ' ' | sed 's/ $//'; }
 caso "G1 el arbol sano da VERDE en los $n_checks" "$n_checks" "$base"
 
 echo
@@ -83,6 +85,8 @@ f=$(ls "$ROTO1"/ARQUITECTURA/rutas/*.md | head -1)
 printf '\nlinea anadida a mano que el generador no produce\n' >> "$f"
 v=$(contar "$ROTO1")
 caso "G2 una ficha derivada editada a mano baja la cuenta" "$((n_checks - 1))" "$v"
+# NOMBRE A NOMBRE (CTL1 F11), como el gate: la cuenta igual no dice que sean los mismos
+caso "G2b y el que cae se nombra" "K88" "$(caidos)"
 
 # G3 · y se rompe lo que K02 vigila: una ruta de serie que deja de publicar data_gaps.
 # EL OBJETIVO SE BUSCA POR CONTENIDO, no por linea ni por fichero: la funcion de la serie diaria
@@ -140,6 +144,7 @@ python3 "$ROTO2/harness/bin/arquitectura" --repo "$ROTO2" >/dev/null 2>&1 \
 echo "    G3 rompe $donde y regenera ARQUITECTURA/ en la copia"
 v=$(contar "$ROTO2")
 caso "G3 una serie sin data_gaps baja la cuenta" "$((n_checks - 1))" "$v"
+caso "G3b y el que cae se nombra" "K02" "$(caidos)"
 
 echo
 echo "ANTI-FANTASMA · un gate que no puede medir no pasa"
