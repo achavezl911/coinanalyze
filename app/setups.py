@@ -411,7 +411,8 @@ def _eval_ruptura(ctx: dict[str, Any], signo: int) -> list[dict[str, Any]]:
         _req(
             "volumen de empuje",
             NO_EVALUABLE if multiplo is None else (CUMPLE if multiplo >= VOLUME_PUSH_MULTIPLE else NO_CUMPLE),
-            "sin baseline de volumen"
+            ("sin baseline de volumen" if ctx.get("volume_baseline") is None  # TAB1-N18: con mediana, lo que falta es lo de ahora
+             else "sin volumen medido de los ultimos 15 min")
             if multiplo is None
             else f"{multiplo:.2f}x la mediana de 15 m (minimo {VOLUME_PUSH_MULTIPLE:g}x)",
             nivel=CONFIRMATION,
@@ -1324,6 +1325,7 @@ def build_setup_context(
             else activa is not None
         ),
         "volume_multiple": presion.get("volume_multiple_15m"),
+        "volume_baseline": presion.get("normal_volume_15m_usd"),
         "spot_delta": scalp.get("spot_delta_3m"),
         "fut_delta": scalp.get("fut_delta_3m"),
         "oi_chg_pct": scalp.get("oi_chg_15m_pct"),
