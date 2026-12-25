@@ -38,7 +38,8 @@ NOMBRES = sorted(n for n in dir(F) if n.endswith("_SQL"))
 VIEJO = {" ".join(getattr(F, n).split()): n for n in NOMBRES}
 # L32-P la cambio a proposito (declarar dos veces el mismo hueco no abre otra fila): el texto no es el de 5c3a4305; lo que
 # deja en la tabla con huecos sin repetir si lo es, y eso lo sigue mirando test_b. Lo demas, en test_l53r_volcado.py.
-CAMBIADOS = {"HUECO_ORDERFLOW_SQL"}
+# ING1-N8: y la del libro, por lo mismo; lo demas, en test_ing1_hueco_libro.py.
+CAMBIADOS = {"HUECO_LIBRO_SQL", "HUECO_ORDERFLOW_SQL"}
 
 
 def colapsa(sql: str) -> str:
