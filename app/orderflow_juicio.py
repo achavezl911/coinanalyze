@@ -4,15 +4,19 @@ y JUICIO_TAMANO_SQL vinieron despues (CIN-1), y juzga_dia y PENDIENTES_TAMANO_SQ
 
 from __future__ import annotations
 
+import logging
 import math
+import os
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
 from app.orderflow_cobertura import AJENOS
 
+LOGGER = logging.getLogger("app.orderflow")
 ZERO = Decimal(0)
 # L3b · lo que un dia necesita para poder juzgarse: sus 24 horas sumadas en orderflow_minuto y velas de sus minutos.
 # `velas` son las que hay, las mismas que cuenta JUICIO_TAMANO_SQL; 0 si ninguna tiene volumen, que no pesan nada.
@@ -168,3 +172,100 @@ def juzga_dia(filas: Iterable[Mapping[str, Any]], cinta: Mapping[str, Decimal], 
     fallan = [k for k, v in por.items()
               if v is not None and v.total > Fraction(max_venue if k in venues else max_tipo)]
     return por, fallan
+
+
+# --------------------------------------------------------------------------------------------- los dias del umbral
+DIAS_SEMANA = 7
+COMPLETO = Decimal("0.98")  # V-12: la COBERTURA_MINIMA de app/metrics.py; el colector no carga ese modulo por una cifra
+DIAS_ATRAS = 14  # CAP-10: hasta donde se buscan los DIAS_SEMANA dias completos
+ESPERA_MARCA = timedelta(days=2)  # un dia cerrado hace menos puede estar aun sin sumar: se le espera
+# Los escalones de unos dias de un activo, por venue; y cuantos de esos dias tienen su histograma.
+ESCALONES_SQL = """
+SELECT t.venue, t.escalon, sum(t.usd) AS usd
+  FROM orderflow_tamano t
+ WHERE t.symbol = $1 AND t.dia = ANY($2::date[])
+ GROUP BY 1, 2"""
+DIAS_COMPLETOS_SQL = """
+SELECT count(*) FROM orderflow_tamano_hecha
+ WHERE symbol = $1 AND dia = ANY($2::date[]) AND NOT perdida"""
+# CAP-10 · los USD del histograma y los de orderflow_minuto, por dia de [$2, $3) y tipo. Lo que se repone de un hueco entra en los
+# minutos y no en la cinta de la que sale el histograma: un dia reparado se queda corto y su marca no lo dice.
+CUADRE_TAMANO_SQL = """
+WITH h AS (
+    SELECT dia, venue = ANY($4::text[]) AS spot, sum(usd) AS usd FROM orderflow_tamano
+     WHERE symbol = $1 AND dia >= $2::date AND dia < $3::date GROUP BY 1, 2
+), m AS (
+    SELECT (ts AT TIME ZONE 'UTC')::date AS dia, venue = ANY($4::text[]) AS spot, sum(compra_usd + venta_usd) AS usd
+      FROM orderflow_minuto
+     WHERE symbol = $1 AND ts >= $2::date::timestamp AT TIME ZONE 'UTC' AND ts < $3::date::timestamp AT TIME ZONE 'UTC'
+     GROUP BY 1, 2
+)
+SELECT m.dia, m.spot, coalesce(h.usd, 0) AS histograma, m.usd AS minuto
+  FROM m LEFT JOIN h ON h.dia = m.dia AND h.spot = m.spot
+ ORDER BY 1, 2"""
+SEGUNDOS_DIA_SQL = """
+SELECT (ts AT TIME ZONE 'UTC')::date AS dia, venue = ANY($4::text[]) AS spot, sum(segundos) AS segundos
+  FROM orderflow_cobertura
+ WHERE symbol = $1 AND ts >= $2::date::timestamp AT TIME ZONE 'UTC' AND ts < $3::date::timestamp AT TIME ZONE 'UTC'
+ GROUP BY 1, 2"""
+_DICHO: dict[str, str] = {}  # activo -> lo ultimo que se dijo de sus dias: la cuenta se repite cada hora y el journal no
+
+
+def umbral_movil() -> bool:
+    """CAP-10 · APAGADO salvo ORDERFLOW_UMBRAL_7_DIAS=1. Calibrar mueve los umbrales de arranque mas de un 20 % en lo que se pinta
+    (hasta +281 % de ordenes muy grandes en el perpetuo de BTC, y -70 % de grandes en el contado de ETH, con tres dias de cinta): encenderlo es
+    decision del operador."""
+    return os.environ.get("ORDERFLOW_UMBRAL_7_DIAS") == "1"
+
+
+async def _incompletos(conn: Any, activo: str, a: date, b: date) -> dict[date, str]:
+    """Por que no cuenta cada dia de [a, b); '' si esta completo. Completo (V-12): su histograma tiene COMPLETO de los USD de
+    orderflow_minuto y se oyo COMPLETO de sus segundos, en perp y en spot."""
+    from app.orderflow import MERCADOS, VENUES_SPOT  # tarde: app.orderflow importa este modulo
+    spot = [v for v in MERCADOS if v in VENUES_SPOT]
+    marcas = {f["dia"]: f["perdida"] for f in await conn.fetch(
+        "SELECT dia, perdida FROM orderflow_tamano_hecha WHERE symbol = $1 AND dia >= $2 AND dia < $3", activo, a, b)}
+    usd = {(f["dia"], f["spot"]): f for f in await conn.fetch(CUADRE_TAMANO_SQL, activo, a, b, spot)}
+    oidos = {(f["dia"], f["spot"]): f["segundos"] for f in await conn.fetch(SEGUNDOS_DIA_SQL, activo, a, b, spot)}
+    out: dict[date, str] = {}
+    for dia in (a + timedelta(days=i) for i in range((b - a).days)):
+        mal = [] if marcas.get(dia) is False else ["sin_sumar" if marcas.get(dia) is None else "perdido"]
+        for tipo, es_spot, n in () if mal else (("perp", False, len(MERCADOS) - len(spot)), ("spot", True, len(spot))):
+            f, s = usd.get((dia, es_spot)), oidos.get((dia, es_spot))
+            if f is None or f["histograma"] < COMPLETO * f["minuto"]:
+                mal.append(f"{tipo}:sin_minutos" if f is None else f"{tipo}:usd={100 * f['histograma'] / f['minuto']:.2f}%")
+            if s is None or s < COMPLETO * 86400 * n:
+                mal.append(f"{tipo}:sin_cobertura" if s is None else f"{tipo}:segundos={100 * s / (86400 * n):.2f}%")
+        out[dia] = "+".join(mal)
+    return out
+
+
+async def dias_del_umbral(conn: Any, activo: str, hoy: date) -> tuple[date, datetime, list[date]]:
+    """CAP-10 · (corte, desde, dias): los DIAS_SEMANA dias completos mas recientes de los DIAS_ATRAS anteriores a `corte`, el primer dia
+    de esta semana (desde el lunes) en que ya los hay. Asi el U sigue cambiando una vez por semana y, con la semana anterior entera,
+    sale lo mismo que con la regla de la semana natural. Menos de DIAS_SEMANA: no los hay, y el U de antes sigue. Un dia recien cerrado
+    que aun no se ha sumado se espera, para que no decida la hora de la vuelta. `desde` no pasa de ayer, que es lo
+    que la cinta puede volver a sumar con el suelo nuevo."""
+    lunes = hoy - timedelta(days=hoy.weekday())
+    mal = await _incompletos(conn, activo, lunes - timedelta(days=DIAS_ATRAS), hoy)
+    corte, dias, espera = lunes, [], False
+    for corte in (lunes + timedelta(days=i) for i in range((hoy - lunes).days + 1)):
+        dias, espera = [], False
+        for dia in (corte - timedelta(days=i) for i in range(1, DIAS_ATRAS + 1)):
+            if espera := mal[dia] == "sin_sumar" and hoy - dia <= ESPERA_MARCA:
+                break
+            if not mal[dia]:
+                dias.append(dia)
+            if len(dias) == DIAS_SEMANA:
+                break
+        if espera or len(dias) == DIAS_SEMANA:
+            break
+    fuera = ",".join(f"{d.isoformat()}({x})" for d, x in sorted(mal.items()) if x and corte - timedelta(days=DIAS_ATRAS) <= d < corte)
+    texto = (f"corte={corte.isoformat()} usa={','.join(d.isoformat() for d in sorted(dias)) or '-'} fuera={fuera or '-'}"
+             + ("" if len(dias) == DIAS_SEMANA else f" hay={len(dias)} de {DIAS_SEMANA}: "
+                + ("se espera al dia que falta por sumar" if espera else "el umbral sigue como estaba")))
+    if _DICHO.get(activo) != texto:
+        _DICHO[activo] = texto
+        LOGGER.info("orderflow_umbral_dias symbol=%s %s", activo, texto)
+    desde = max(corte, hoy - timedelta(days=1))
+    return corte, datetime(desde.year, desde.month, desde.day, tzinfo=UTC), sorted(dias)
