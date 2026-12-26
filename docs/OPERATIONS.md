@@ -564,12 +564,16 @@ queda: ni el proveedor ni la ingesta la vuelven a cambiar. Solo toca lo que sigu
 
 - Si alguien escribió después ese minuto, no hace nada. Deshacer dos veces, tampoco.
 - La de 5 minutos vuelve a la de antes si nadie la ha tocado. Si después se sumó otra vez (otra corrección del mismo tramo, u otro minuto que mejoró
-  el proveedor), se suma con el minuto devuelto y se queda lo demás; nunca baja de como estaba antes de la primera corrección. Si es otra cosa, o la
-  puso `coin-op repone-velas`, se queda como está.
+  el proveedor), se suma con el minuto devuelto y se queda lo demás, sin bajar de como estaba antes de la primera corrección. Si esa otra suma ya la
+  había bajado de ahí, no la vuelve a subir. Si para no bajar habría que perder lo de otro minuto, si es otra cosa, o si la puso
+  `coin-op repone-velas`, se queda como está.
 
 Contesta cuántas velas de 1 minuto, cuántas de 5 y cuántas marcas ha cambiado: `1|1|1`, `1|0|1` si la de 5 se queda, o `0|0|0` si no había nada que
 deshacer. Con un lote de `coin-op repone-velas` es distinto: `--deshace` quita sus marcas, y si alguno de sus minutos de 1min tiene menos de 48 horas
 y vuelve a quedar corto, la ingesta lo corrige otra vez a los pocos minutos. Si no se quiere, primero se apaga (abajo).
+
+Si se deshace un minuto de hace pocas horas, K24 puede salir rojo esa noche: compara los marcos de una de las cinco últimas horas con las velas, y los
+que se guardaron entre la corrección y el deshacer vieron la corregida.
 
 ```sql
 BEGIN;
@@ -594,8 +598,13 @@ cinco AS (  -- lo que le toca a la de 5 minutos; NULL, si no es cosa de la corre
            WHEN to_jsonb(o) @> (c.r->'puesto'->'5min') THEN coalesce(nullif(c.r->'antes'->'5min', 'null'), to_jsonb(q))
            WHEN (o.open, o.high, o.low, o.close, o.tx, o.btx) = (h.open, h.high, h.low, h.close, h.tx, h.btx)
                 AND abs(o.volume - h.volume) <= 1e-9 * h.volume AND abs(o.buy_volume - h.buy_volume) <= 1e-9 * h.volume
-           THEN CASE WHEN f.high > q.high OR f.low < q.low OR f.tx > q.tx OR f.btx > q.btx OR f.volume > q.volume * (1 + 1e-6)
-                     THEN to_jsonb(f) ELSE to_jsonb(q) END
+           THEN CASE WHEN f.high > o.high OR f.low < o.low OR f.tx > o.tx OR f.btx > o.btx OR f.volume > o.volume * (1 + 1e-6)
+                     THEN to_jsonb(q)  -- la otra suma ya la habia bajado: no se sube
+                     WHEN f.high > q.high OR f.low < q.low OR f.tx > q.tx OR f.btx > q.btx OR f.volume > q.volume * (1 + 1e-6)
+                     THEN CASE WHEN q.high > f.high OR q.low < f.low OR q.tx > f.tx OR q.btx > f.btx OR q.volume > f.volume * (1 + 1e-6)
+                               THEN NULL  -- ninguna de las dos lo tiene todo: se queda
+                               ELSE to_jsonb(f) END
+                     ELSE to_jsonb(q) END
          END AS fila
     FROM marca c JOIN ohlcv o ON o.symbol = c.symbol AND o.interval = '5min' AND o.ts = c.tramo
          LEFT JOIN suma h ON h.como = 'hoy' LEFT JOIN suma q ON q.como = 'vuelta'

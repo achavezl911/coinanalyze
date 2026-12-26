@@ -907,6 +907,31 @@ async def test_sumada_otra_vez_despues_no_baja_de_como_estaba_antes_de_corregir(
     assert await m.vela() == corta and await m.vela(t=_tramo(), intervalo="5min") == entera
 
 
+async def test_deshacer_no_vuelve_a_subir_la_de_cinco_que_otra_suma_ya_bajo(m):
+    """VEL3-N11: decia 9.000.000 y la correccion la respeto; despues la ingesta la volvio a sumar. Deshacer la devolvia a 9.000.000."""
+    _, corta = await m.tramo()
+    await m.pon(9e6, _tramo(), "5min")
+    await m.v.pasada()
+    await ohlcv.rollup_5m(m.c, [ETH], int(_tramo().timestamp()), int(_tramo().timestamp()) + 299, False)
+    assert await _deshace(m, await m.id_de(T0)) == "1|1|1"
+    ya = await B.velas_de(m.c)
+    assert ya[ETH, "1min", T0] == corta and ya[ETH, "5min", _tramo()] == _sumada(ya)
+
+
+async def test_deshacer_una_no_se_lleva_de_la_de_cinco_lo_que_puso_la_otra(m):
+    """VEL3-N12: la de 5 ya tenia entero uno de los dos minutos. Al deshacer ese volvia a la de antes de los dos, sin lo del otro, que sigue corregido.
+    Ni la de antes ni la suma lo tienen todo: se queda, y lo dice."""
+    t, _ = await _dos(m)
+    corto = await m.vela(t=t)
+    await ohlcv.repone(m.c, [(t, ETH, "1min", *B.de(m.suyas(ETH, t)))])
+    await ohlcv.rollup_5m(m.c, [ETH], int(_tramo().timestamp()), int(_tramo().timestamp()) + 299, False)
+    await ohlcv.repone(m.c, [(t, ETH, "1min", *corto)])
+    assert (await m.v.pasada()).corregidas == 2
+    con_las_dos = await m.vela(t=_tramo(), intervalo="5min")
+    assert await _deshace(m, await m.id_de(t)) == "1|0|1"
+    assert await m.vela(t=t) == corto and await m.vela(t=_tramo(), intervalo="5min") == con_las_dos
+
+
 async def test_la_de_cinco_que_puso_repone_velas_despues_se_queda_aunque_diga_lo_mismo(m):
     await m.tramo()
     await m.v.pasada()
