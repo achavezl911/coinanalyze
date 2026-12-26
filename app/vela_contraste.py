@@ -26,7 +26,7 @@ sobrar maximo, minimo, volumen de compra o de venta, ni cuenta. Esa se cuenta (`
 Lo que no se puede probar no se escribe, se cuenta, y se vuelve a pedir a los 10 minutos, a los 20, a los 40... hasta que cumple MIRA.
 
 QUE ESCRIBE. En una transaccion con testigo: la marca que deja repone_velas (data_gap, recovered, y dentro la fila de antes entera, la de 1min y
-la de 5min), la vela de 1min y la de 5min que la contiene, sumada otra vez de sus cinco minutos (ohlcv.rollup_5m). La marca hace que la siguiente
+la de 5min, y las dos como quedan), la vela de 1min y la de 5min que la contiene, sumada otra vez (ohlcv.rollup_5m). La marca hace que la siguiente
 respuesta del proveedor no la deshaga (ohlcv.UPSERT_SQL). Las de 4hour y daily no se tocan. Como se deshace una: docs/OPERATIONS.md.
 
 LA CUOTA. Produccion, sus capturas y otras maquinas salen a internet por la misma direccion. Una peticion cada PAUSA_S, de una en una, y PESO_MAX
@@ -388,6 +388,10 @@ class Espera:
     por: str
 
 
+class _YaRepuesta(Exception):
+    """Otro acaba de reponer ese minuto: no se escribe nada."""
+
+
 class _CincoMenor(Exception):
     """La de 5min sumada otra vez diria menos que la guardada: se queda como estaba."""
 
@@ -541,11 +545,18 @@ class Contraste:
                 vieja_5m = await conn.fetchrow(GUARDADA_SQL, c.symbol, "5min", cinco)
                 meta = {"lote": QUIEN, "quien": QUIEN, "fuente": BOLSA + ORDENES, "ordenes": [leido.antes, leido.despues], "prueba": prueba,
                         "antes": {"1min": json.loads(vieja["entera"]), "5min": json.loads(vieja_5m["entera"]) if vieja_5m else None}}
-                if not await data_gap.marca_velas(conn, "ohlcv_1min", c.symbol, "1min", c.ts, c.ts + timedelta(minutes=1), FUENTE,
-                                                  json.dumps(meta), RAZON):
-                    return False  # la acaba de reponer otro
-                await ohlcv.repone(conn, [(c.ts, c.symbol, "1min", *leido.fila)])
-                await self._suma_la_de_cinco(conn, c.symbol, cinco, vieja_5m)
+                try:
+                    async with conn.transaction():
+                        await ohlcv.repone(conn, [(c.ts, c.symbol, "1min", *leido.fila)])
+                        await self._suma_la_de_cinco(conn, c.symbol, cinco, vieja_5m)
+                        # Lo que deja, para que al deshacer se sepa que sigue siendo lo suyo (VEL3-N10).
+                        quedan = {k: await conn.fetchrow(GUARDADA_SQL, c.symbol, k, t) for k, t in (("1min", c.ts), ("5min", cinco))}
+                        meta["puesto"] = {k: {x: f[x] for x in CAMPOS} if f else None for k, f in quedan.items()}
+                        if not await data_gap.marca_velas(conn, "ohlcv_1min", c.symbol, "1min", c.ts, c.ts + timedelta(minutes=1), FUENTE,
+                                                          json.dumps(meta), RAZON):
+                            raise _YaRepuesta
+                except _YaRepuesta:
+                    return False
         self.esperas.pop((c.symbol, c.ts), None)
         LOGGER.info("vela_corregida symbol=%s minuto=%s antes=%s despues=%s prueba=%s", c.symbol, f"{c.ts:%Y-%m-%dT%H:%MZ}", _texto(vieja),
                     _texto(nueva), next(iter(prueba)))

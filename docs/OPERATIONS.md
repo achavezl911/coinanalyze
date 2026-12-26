@@ -559,33 +559,65 @@ SELECT g.id, g.symbol, g.start_ts, g.recovery_metadata->'repone'->'antes'->'1min
  ORDER BY g.start_ts DESC;
 ```
 
-**Cómo deshacer una.** Con su `id`, en `psql -v ON_ERROR_STOP=1 -v id=...`. Devuelve la vela de 1 minuto como estaba, vuelve a sumar la de 5 y lo
-apunta en la marca, que se queda: ni el proveedor ni la ingesta la vuelven a cambiar. Deshacer dos veces no hace nada. Con un lote de
-`coin-op repone-velas` es distinto: `--deshace` quita sus marcas, y si alguno de sus minutos de 1min tiene menos de 48 horas y vuelve a quedar
-corto, la ingesta lo corrige otra vez a los pocos minutos. Si no se quiere, primero se apaga (abajo).
+**Cómo deshacer una.** Con su `id`, en `psql -v ON_ERROR_STOP=1 -v id=...`. Devuelve la vela de 1 minuto como estaba y lo apunta en la marca, que se
+queda: ni el proveedor ni la ingesta la vuelven a cambiar. Solo toca lo que sigue siendo lo que puso la corrección, que también está en la marca:
+
+- Si alguien escribió después ese minuto, no hace nada. Deshacer dos veces, tampoco.
+- La de 5 minutos vuelve a la de antes si nadie la ha tocado. Si después se sumó otra vez (otra corrección del mismo tramo, u otro minuto que mejoró
+  el proveedor), se suma con el minuto devuelto y se queda lo demás; nunca baja de como estaba antes de la primera corrección. Si es otra cosa, o la
+  puso `coin-op repone-velas`, se queda como está.
+
+Contesta cuántas velas de 1 minuto, cuántas de 5 y cuántas marcas ha cambiado: `1|1|1`, `1|0|1` si la de 5 se queda, o `0|0|0` si no había nada que
+deshacer. Con un lote de `coin-op repone-velas` es distinto: `--deshace` quita sus marcas, y si alguno de sus minutos de 1min tiene menos de 48 horas
+y vuelve a quedar corto, la ingesta lo corrige otra vez a los pocos minutos. Si no se quiere, primero se apaga (abajo).
 
 ```sql
 BEGIN;
 SET LOCAL lock_timeout = '2s';
 LOCK TABLE ohlcv IN SHARE ROW EXCLUSIVE MODE;
-WITH marca AS (
-  UPDATE data_gap SET recovery_metadata = jsonb_set(recovery_metadata, '{repone,deshecha}', to_jsonb(now()))
-   WHERE id = :id AND recovery_metadata->'repone'->>'quien' = 'app.vela_contraste' AND NOT recovery_metadata->'repone' ? 'deshecha'
-  RETURNING recovery_metadata->'repone'->'antes'->'1min' AS fila)
-UPDATE ohlcv o SET open = v.open, high = v.high, low = v.low, close = v.close, volume = v.volume, buy_volume = v.buy_volume, tx = v.tx, btx = v.btx
-  FROM marca CROSS JOIN LATERAL jsonb_populate_record(NULL::ohlcv, marca.fila) v
- WHERE o.symbol = v.symbol AND o.interval = '1min' AND o.ts = v.ts;
-UPDATE ohlcv o SET open = v.open, high = v.high, low = v.low, close = v.close, volume = v.volume, buy_volume = v.buy_volume, tx = v.tx, btx = v.btx
-  FROM (SELECT m.symbol, date_bin('5 minutes', m.ts, 'epoch') AS ts, (array_agg(m.open ORDER BY m.ts))[1] AS open, max(m.high) AS high,
-               min(m.low) AS low, (array_agg(m.close ORDER BY m.ts DESC))[1] AS close, sum(m.volume ORDER BY m.ts) AS volume,
-               sum(m.buy_volume ORDER BY m.ts) AS buy_volume, sum(m.tx)::bigint AS tx, sum(m.btx)::bigint AS btx
-          FROM data_gap g JOIN ohlcv m ON m.symbol = g.symbol AND m.interval = '1min' AND m.ts >= date_bin('5 minutes', g.start_ts, 'epoch')
-                                      AND m.ts < date_bin('5 minutes', g.start_ts, 'epoch') + interval '5 minutes'
-         WHERE g.id = :id AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste'
-         GROUP BY 1, 2 HAVING count(*) = 5) v
- WHERE o.symbol = v.symbol AND o.interval = '5min' AND o.ts = v.ts
-   AND NOT EXISTS (SELECT 1 FROM data_gap r WHERE r.feed = 'ohlcv_5min' AND r.symbol = v.symbol AND r.start_ts <= v.ts AND r.end_ts > v.ts
-                      AND r.status = 'recovered' AND r.detection_source = 'tools.archivo.repone_velas');
+WITH marca AS (  -- si su vela de 1 minuto es todavia la que puso
+  SELECT g.id, g.symbol, g.start_ts AS ts, date_bin('5 minutes', g.start_ts, 'epoch') AS tramo, g.recovery_metadata->'repone' AS r
+    FROM data_gap g JOIN ohlcv o ON o.symbol = g.symbol AND o.interval = '1min' AND o.ts = g.start_ts
+   WHERE g.id = :id AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste' AND NOT g.recovery_metadata->'repone' ? 'deshecha'
+     AND to_jsonb(o) @> (g.recovery_metadata->'repone'->'puesto'->'1min')),
+suma AS (  -- sus cinco minutos sumados: como estan (hoy) y con el de antes en su sitio (vuelta)
+  SELECT x.como, (array_agg(v.open ORDER BY v.ts))[1] AS open, max(v.high) AS high, min(v.low) AS low,
+         (array_agg(v.close ORDER BY v.ts DESC))[1] AS close, sum(v.volume ORDER BY v.ts) AS volume, sum(v.buy_volume ORDER BY v.ts) AS buy_volume,
+         sum(v.tx)::bigint AS tx, sum(v.btx)::bigint AS btx
+    FROM marca c JOIN ohlcv m ON m.symbol = c.symbol AND m.interval = '1min' AND m.ts >= c.tramo AND m.ts < c.tramo + interval '5 minutes'
+                             AND m.ts = date_trunc('minute', m.ts)
+         CROSS JOIN (VALUES ('hoy'), ('vuelta')) x(como)
+         CROSS JOIN LATERAL jsonb_populate_record(m, CASE WHEN x.como = 'vuelta' AND m.ts = c.ts THEN c.r->'antes'->'1min' ELSE '{}' END) v
+   GROUP BY x.como HAVING count(*) = 5),
+cinco AS (  -- lo que le toca a la de 5 minutos; NULL, si no es cosa de la correccion
+  SELECT c.symbol, c.tramo, CASE
+           WHEN to_jsonb(o) @> (c.r->'puesto'->'5min') THEN coalesce(nullif(c.r->'antes'->'5min', 'null'), to_jsonb(q))
+           WHEN (o.open, o.high, o.low, o.close, o.tx, o.btx) = (h.open, h.high, h.low, h.close, h.tx, h.btx)
+                AND abs(o.volume - h.volume) <= 1e-9 * h.volume AND abs(o.buy_volume - h.buy_volume) <= 1e-9 * h.volume
+           THEN CASE WHEN f.high > q.high OR f.low < q.low OR f.tx > q.tx OR f.btx > q.btx OR f.volume > q.volume * (1 + 1e-6)
+                     THEN to_jsonb(f) ELSE to_jsonb(q) END
+         END AS fila
+    FROM marca c JOIN ohlcv o ON o.symbol = c.symbol AND o.interval = '5min' AND o.ts = c.tramo
+         LEFT JOIN suma h ON h.como = 'hoy' LEFT JOIN suma q ON q.como = 'vuelta'
+         LEFT JOIN LATERAL (SELECT a.* FROM data_gap d CROSS JOIN LATERAL jsonb_populate_record(NULL::ohlcv,
+                                   nullif(d.recovery_metadata->'repone'->'antes'->'5min', 'null')) a
+                             WHERE d.feed = 'ohlcv_1min' AND d.symbol = c.symbol AND d.start_ts >= c.tramo AND d.start_ts < c.tramo + interval '5 minutes'
+                               AND d.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste' ORDER BY d.id LIMIT 1) f ON true
+   WHERE NOT EXISTS (SELECT 1 FROM data_gap r WHERE r.feed = 'ohlcv_5min' AND r.symbol = c.symbol AND r.start_ts <= c.tramo AND r.end_ts > c.tramo
+                        AND r.status = 'recovered' AND r.detection_source = 'tools.archivo.repone_velas')),
+de_una AS (
+  UPDATE ohlcv o SET (open, high, low, close, volume, buy_volume, tx, btx) = (v.open, v.high, v.low, v.close, v.volume, v.buy_volume, v.tx, v.btx)
+    FROM marca c CROSS JOIN LATERAL jsonb_populate_record(NULL::ohlcv, c.r->'antes'->'1min') v
+   WHERE o.symbol = c.symbol AND o.interval = '1min' AND o.ts = c.ts RETURNING 1),
+de_cinco AS (
+  UPDATE ohlcv o SET (open, high, low, close, volume, buy_volume, tx, btx) = (v.open, v.high, v.low, v.close, v.volume, v.buy_volume, v.tx, v.btx)
+    FROM cinco c CROSS JOIN LATERAL jsonb_populate_record(NULL::ohlcv, c.fila) v
+   WHERE c.fila IS NOT NULL AND o.symbol = c.symbol AND o.interval = '5min' AND o.ts = c.tramo
+     AND (o.open, o.high, o.low, o.close, o.volume, o.buy_volume, o.tx, o.btx) <> (v.open, v.high, v.low, v.close, v.volume, v.buy_volume, v.tx, v.btx)
+  RETURNING 1),
+apunta AS (
+  UPDATE data_gap g SET recovery_metadata = jsonb_set(g.recovery_metadata, '{repone,deshecha}', to_jsonb(now())) FROM marca c WHERE g.id = c.id RETURNING 1)
+SELECT (SELECT count(*) FROM de_una) AS de_un_minuto, (SELECT count(*) FROM de_cinco) AS de_cinco, (SELECT count(*) FROM apunta) AS marcas;
 COMMIT;
 ```
 

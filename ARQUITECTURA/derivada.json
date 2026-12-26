@@ -66766,7 +66766,7 @@
           "/api/wyckoff",
           "/api/zone/analysis"
         ],
-        "sitio": "app/vela_contraste.py:526",
+        "sitio": "app/vela_contraste.py:530",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -66929,7 +66929,7 @@
           "/api/wyckoff",
           "/api/zone/analysis"
         ],
-        "sitio": "app/vela_contraste.py:554",
+        "sitio": "app/vela_contraste.py:565",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -67009,7 +67009,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/vela_contraste.py:592",
+        "sitio": "app/vela_contraste.py:603",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -67302,7 +67302,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/vela_contraste.py:613",
+        "sitio": "app/vela_contraste.py:624",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -69924,8 +69924,8 @@
             "harness/checks/K44-el-sobre-que-nadie-pide.sh:237",
             "harness/checks/K44-el-sobre-que-nadie-pide.sh:800",
             "harness/checks/K72-campos.js:33",
-            "harness/checks/K84-dos-matrices-una-cifra.sh:203",
-            "harness/checks/K84-dos-matrices-una-cifra.sh:257"
+            "harness/checks/K84-dos-matrices-una-cifra.sh:222",
+            "harness/checks/K84-dos-matrices-una-cifra.sh:276"
           ],
           "menciones": [
             "harness/checks/K101-un-nombre-dos-cosas.sh:26",
@@ -72003,8 +72003,8 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_ctr1_noche.py:267",
-            "tests/test_ctr1_noche.py:269"
+            "tests/test_ctr1_noche.py:268",
+            "tests/test_ctr1_noche.py:270"
           ],
           "menciones": [
             "tests/test_lec1_cvd.py:1"

@@ -22,6 +22,7 @@ from app import liq_escucha
 K104 = next(CHECKS.glob("K104-*.sh")).name
 K70 = "K70-metricas-mudas.sh"
 K80 = "K80-la-matriz-cambia-de-universo.sh"
+K84 = "K84-dos-matrices-una-cifra.sh"
 PRODSQL = SQL_DE_VERDAD.replace('-c "$1"\n', """-c "$(printf '%s' "$1" | sed "s/nspname='public'/nspname=current_schema()/")"\n""")
 PROD = "#!/bin/sh\nexit 1\n"
 HACE = datetime(2026, 1, 1, tzinfo=UTC)  # lo pone al dia _instante_de_la_prueba, al empezar cada una
@@ -349,3 +350,60 @@ async def test_k80_control_no_culpa_al_criterio_de_un_apagon_declarado(tmp_path,
         p = subprocess.run(["bash", str(CHECKS / "K80-control.bash")], capture_output=True, text=True, timeout=120,
                            env={**os.environ, "K80_HARNESS": str(h), "BANCO_DSN": dsn})
     assert (p.returncode, "[FALLA] N4 " in p.stdout or "[FALLA] N4b" in p.stdout) == ((0, False) if declarado else (1, True)), p.stdout + p.stderr
+
+
+# CTR1-N19: desde PAN-3 la ventana de 1 minuto de delta_matrix acaba en el ultimo tramo servido, y la de cvd_matrix, en la lectura
+LECTURA = "2026-12-26T06:20:30+00:00"
+
+
+def _sobre(uno: dict | None = None, cinco: dict | None = None, estado: dict | None = None, cvd_uno: float | None = 100.0) -> dict:
+    """Un sobre con las ventanas de 1 y de 5 minutos: iguales en las dos matrices, salvo lo que se cambie."""
+    def fila(w: str, mas: dict | None) -> dict:
+        return {"window": w, "as_of": LECTURA, "spot_delta": 100.0, "fut_delta": -50.0, "spot_end_gap_seconds": 10.5, "futures_end_gap_seconds": 10.5,
+                "spot_coverage_status": "complete", "futures_coverage_status": "complete", "spot_coverage_reason": None, "futures_coverage_reason": None,
+                **(mas or {})}
+
+    def ventana(segundos: int, spot: float | None) -> dict:
+        return {"window_seconds": segundos, "spot": spot, "futures": -50.0, "spot_status": estado or {"reason": None}, "futures_status": {"reason": None}}
+
+    return {"symbol": "BTCUSDT_PERP.A", "envelope_cut": {"snapshot": "repeatable_read"}, "delta_matrix": [fila("1m", uno), fila("5m", cinco)],
+            "cvd_matrix": {"as_of": LECTURA, "windows": {"1m": ventana(60, cvd_uno), "5m": ventana(300, 100.0)}},
+            "structure_horizons": {"1h": {"structure": "bullish", "close": 1.0, "close_bar_start": None}},
+            "structure_detail": {"horizons": {"1h": {"state": "bullish", "close": 1.0, "close_bar_start": None}}}}
+
+
+def _k84(tmp_path, sobre: dict) -> tuple[int, str]:
+    arnes(tmp_path, prodsql=PROD, api=canal(tmp_path, "api", [("ai/context", 0, json.dumps(sobre))]))
+    return corre(tmp_path, K84, PY=sys.executable, K84_SIMBOLOS="BTCUSDT_PERP.A")
+
+
+@pytest.mark.parametrize(("cambios", "rc_debido", "dice"), [
+    ({}, 0, "2 de hasta 1 minuto aparte"),
+    ({"uno": {"spot_delta": 777.0, "fut_delta": 3.0}}, 0, "2 de hasta 1 minuto aparte"),  # lo de la noche del 26: otras filas, otra cifra
+    ({"uno": {"spot_delta": 777.0, "spot_end_gap_seconds": 5.0}}, 1, "1m/1m(60s).spot"),  # acaba en la lectura: son las mismas filas
+    ({"uno": {"spot_delta": 777.0, "spot_end_gap_seconds": None}}, 1, "1m/1m(60s).spot"),  # no dice donde acaba
+    ({"uno": {"spot_delta": 777.0, "as_of": "2026-12-26T06:20:25+00:00"}}, 1, "1m/1m(60s).spot"),  # de otra lectura
+    ({"cinco": {"spot_delta": 777.0}}, 1, "5m/5m(300s).spot"),  # las largas acaban en la lectura en las dos
+    ({"uno": {"spot_delta": None, "spot_coverage_reason": "span_incomplete"}}, 0, "2 de hasta 1 minuto aparte"),
+    ({"uno": {"spot_delta": None}}, 1, "C · BTCUSDT_PERP.A 1m/1m(60s).spot"),  # calla y no dice por que
+    ({"cvd_uno": None, "estado": {"reason": "stale"}}, 0, "2 de hasta 1 minuto aparte"),
+    ({"cvd_uno": None}, 1, "C · BTCUSDT_PERP.A 1m/1m(60s).spot"),
+    ({"cinco": {"spot_delta": None, "spot_coverage_reason": "span_incomplete"}}, 1, "C · BTCUSDT_PERP.A 5m/5m(300s).spot"),
+])
+def test_k84_solo_aparta_la_ventana_corta_que_declara_otro_final(tmp_path, cambios, rc_debido, dice):
+    rc, sale = _k84(tmp_path, _sobre(**cambios))
+    assert rc == rc_debido and dice in sale, sale
+
+
+def test_k84_con_solo_ventanas_apartadas_no_hay_veredicto(tmp_path):
+    sobre = _sobre()
+    sobre["delta_matrix"].pop()
+    rc, sale = _k84(tmp_path, sobre)
+    assert rc == 2 and "NINGUNA de las 2 parejas trae cifra" in sale, sale
+
+
+def test_k84_aparta_lo_mismo_que_acorta_la_matriz():
+    from app import ventana_corta
+
+    texto = (CHECKS / K84).read_text(encoding="utf-8")
+    assert f"CORTA, TRAMO = {ventana_corta.CORTA}, {ventana_corta.TRAMO.seconds} " in texto

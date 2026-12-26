@@ -94,7 +94,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 |---|---|---|---|---|---|
 | [`app.rutas.comun.validate_symbol`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:29` | 68 | **0** | 0 | **68** |
 | [`app.daily_agg.apply_retention`](impacto/app-daily_agg.md) | `app/daily_agg.py:1257` | 0 | **57** | 58 ↑ | **57** |
-| [`app.vela_contraste.Contraste._escribe`](impacto/app-vela_contraste.md) | `app/vela_contraste.py:526` | 0 | **47** | 47 | **47** |
+| [`app.vela_contraste.Contraste._escribe`](impacto/app-vela_contraste.md) | `app/vela_contraste.py:530` | 0 | **47** | 47 | **47** |
 | [`app.datos.ohlcv.retencion`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:359` | 0 | **44** | 57 ↑ | **44** |
 | [`app.daily_agg.asienta`](impacto/app-daily_agg.md) | `app/daily_agg.py:1530` | 0 | **44** | 52 ↑ | **44** |
 | [`app.datos.ohlcv.pon_rehechas`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:270` | 0 | **44** | 52 ↑ | **44** |
@@ -104,7 +104,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.ingest.rollup_ohlcv_5m`](impacto/app-ingest.md) | `app/ingest.py:246` | 0 | **44** | 52 ↑ | **44** |
 | [`app.ingest.upsert_ohlcv`](impacto/app-ingest.md) | `app/ingest.py:173` | 0 | **44** | 52 ↑ | **44** |
 | [`app.datos.ohlcv.repone`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:328` | 0 | **44** | 47 ↑ | **44** |
-| [`app.vela_contraste.Contraste._suma_la_de_cinco`](impacto/app-vela_contraste.md) | `app/vela_contraste.py:554` | 0 | **44** | 44 | **44** |
+| [`app.vela_contraste.Contraste._suma_la_de_cinco`](impacto/app-vela_contraste.md) | `app/vela_contraste.py:565` | 0 | **44** | 44 | **44** |
 | [`app.scalp_logic.as_float`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:992` | 37 | **0** | 11 ↑ | **37** |
 | [`app.rutas.comun.rechaza_parametros_desconocidos`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:153` | 34 | **0** | 0 | **34** |
 | [`app.rutas.comun._utc_iso`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:146` | 32 | **0** | 0 | **32** |
@@ -1131,8 +1131,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rutas_marcadas.vuelca`](impacto/app-rutas_marcadas.md) | `app/rutas_marcadas.py:109` | 0 | **0** | 14 ↑ | **0** |
 | [`app.scalp_collector.reconecta_liquidaciones`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1820` | 0 | **0** | 14 ↑ | **0** |
 | [`app.signal_visibility.aviso_de_atraso`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:255` | 0 | **0** | 14 ↑ | **0** |
-| [`app.vela_contraste.Contraste.late`](impacto/app-vela_contraste.md) | `app/vela_contraste.py:592` | 0 | **0** | 14 ↑ | **0** |
-| [`app.vela_contraste.despide`](impacto/app-vela_contraste.md) | `app/vela_contraste.py:613` | 0 | **0** | 14 ↑ | **0** |
+| [`app.vela_contraste.Contraste.late`](impacto/app-vela_contraste.md) | `app/vela_contraste.py:603` | 0 | **0** | 14 ↑ | **0** |
+| [`app.vela_contraste.despide`](impacto/app-vela_contraste.md) | `app/vela_contraste.py:624` | 0 | **0** | 14 ↑ | **0** |
 | [`app.datos.market_feed_health.shard`](impacto/app-datos-market_feed_health.md) | `app/datos/market_feed_health.py:156` | 0 | **0** | 13 ↑ | **0** |
 | [`app.datos.spot_trades_agg._con_callados`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:141` | 0 | **0** | 13 ↑ | **0** |
 | [`app.db.mark_feed_degraded`](impacto/app-db.md) | `app/db.py:745` | 0 | **0** | 13 ↑ | **0** |

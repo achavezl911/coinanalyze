@@ -229,9 +229,11 @@ det = []
 for sec in sorted(set(c) & set(d)):
     cl, cw = c[sec]
     dl, dr = d[sec]
-    for pata, cv, dv in (('spot', cw.get('spot'), dr.get('spot_delta')),
-                         ('fut', cw.get('futures'), dr.get('fut_delta'))):
+    for pata, cv, dv, hueco in (('spot', cw.get('spot'), dr.get('spot_delta'), dr.get('spot_end_gap_seconds')),
+                                ('fut', cw.get('futures'), dr.get('fut_delta'), dr.get('futures_end_gap_seconds'))):
         parejas += 1
+        if sec <= 60 and (hueco or 0) > 5 and dr.get('as_of') == cvd.get('as_of'):
+            continue  # PAN-3: otro final, y lo dice; K84 tampoco las compara
         if (cv is None) != (dv is None):
             presencia += 1
             det.append('%s.%s presencia cvd=%s delta=%s'

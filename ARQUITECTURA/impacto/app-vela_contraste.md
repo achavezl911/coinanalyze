@@ -8,16 +8,16 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_escribe`](#-escribe) | 526 | 0 | **47** | 47 | **47** |
+| [`_escribe`](#-escribe) | 530 | 0 | **47** | 47 | **47** |
 | [`_texto`](#-texto) | 358 | 0 | **0** | 47 ↑ | **0** |
 | [`cabe`](#cabe) | 349 | 0 | **0** | 47 ↑ | **0** |
-| [`_suma_la_de_cinco`](#-suma-la-de-cinco) | 554 | 0 | **44** | 44 | **44** |
-| [`late`](#late) | 592 | 0 | **0** | 14 ↑ | **0** |
-| [`despide`](#despide) | 613 | 0 | **0** | 14 ↑ | **0** |
+| [`_suma_la_de_cinco`](#-suma-la-de-cinco) | 565 | 0 | **44** | 44 | **44** |
+| [`late`](#late) | 603 | 0 | **0** | 14 ↑ | **0** |
+| [`despide`](#despide) | 624 | 0 | **0** | 14 ↑ | **0** |
 
 ## _escribe
 
-`app/vela_contraste.py:526` · clave completa `app.vela_contraste.Contraste._escribe`
+`app/vela_contraste.py:530` · clave completa `app.vela_contraste.Contraste._escribe`
 
 **Radio exacto: 47 rutas** de 105 · **cota superior: 47** (igual al exacto)
 
@@ -455,7 +455,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _suma_la_de_cinco
 
-`app/vela_contraste.py:554` · clave completa `app.vela_contraste.Contraste._suma_la_de_cinco`
+`app/vela_contraste.py:565` · clave completa `app.vela_contraste.Contraste._suma_la_de_cinco`
 
 **Radio exacto: 44 rutas** de 105 · **cota superior: 44** (igual al exacto)
 
@@ -621,7 +621,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## late
 
-`app/vela_contraste.py:592` · clave completa `app.vela_contraste.Contraste.late`
+`app/vela_contraste.py:603` · clave completa `app.vela_contraste.Contraste.late`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -685,7 +685,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## despide
 
-`app/vela_contraste.py:613` · clave completa `app.vela_contraste.despide`
+`app/vela_contraste.py:624` · clave completa `app.vela_contraste.despide`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 

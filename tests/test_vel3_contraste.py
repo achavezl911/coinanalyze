@@ -68,6 +68,14 @@ class Mundo:
     async def vela(self, symbol: str = ETH, t: datetime | None = None, intervalo: str = "1min") -> tuple:
         return (await B.velas_de(self.c))[symbol, intervalo, t or T0]
 
+    async def id_de(self, t: datetime) -> int:
+        return await self.c.fetchval("SELECT id FROM data_gap WHERE feed = 'ohlcv_1min' AND start_ts = $1", t)
+
+    async def pon(self, volumen: float, t: datetime | None = None, intervalo: str = "1min") -> tuple:
+        """Otro escribe esa vela despues."""
+        await self.c.execute("UPDATE ohlcv SET volume = $3::float8, buy_volume = $3::float8 / 2 WHERE interval = $1 AND ts = $2", intervalo, t or T0, volumen)
+        return await self.vela(t=t, intervalo=intervalo)
+
     async def marcas(self) -> int:
         return await self.c.fetchval("SELECT count(*) FROM data_gap")
 
@@ -680,11 +688,13 @@ async def test_sin_sus_cinco_minutos_la_de_cinco_se_queda_como_estaba(m):
 
 async def test_la_de_cinco_que_ya_dice_mas_no_baja(m):
     """La puso repone_velas del fichero, con otro de sus minutos aun corto."""
-    verdad, _ = await m.tramo()
+    verdad, corta = await m.tramo()
     cinco = T0.replace(minute=15)
     await m.c.execute("UPDATE ohlcv SET volume = 9e6 WHERE interval = '5min' AND ts = $1", cinco)
     antes = await m.vela(t=cinco, intervalo="5min")
     assert (await m.v.pasada()).corregidas == 1 and await m.vela() == verdad and await m.vela(t=cinco, intervalo="5min") == antes
+    assert await _deshace(m, await m.id_de(T0)) == "1|0|1"  # VEL3-N10: tampoco al deshacer, que la volvia a sumar con el minuto corto
+    assert await m.vela() == corta and await m.vela(t=cinco, intervalo="5min") == antes
 
 
 async def test_dos_minutos_del_mismo_tramo_y_las_de_4_horas_y_del_dia_quietas(m):
@@ -700,14 +710,18 @@ async def test_dos_minutos_del_mismo_tramo_y_las_de_4_horas_y_del_dia_quietas(m)
 
 
 # ------------------------------------------------------------------------------------------- deshacer, con lo que dice el manual
+async def _marca_de_cinco(m, ini: datetime, fin: datetime) -> None:
+    await m.c.execute("INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,"
+                      "detection_source,status,resolved_at,recovered_at,resolution_reason) VALUES ('ohlcv_5min','event_stream','binance',"
+                      "'perpetual',$1,'5min',$2,$3,'source_failure','x',$4,'recovered',now(),now(),'x')", ETH, ini, fin, V.FUENTE)
+
+
 async def test_la_de_cinco_que_puso_repone_velas_no_se_toca_ni_al_deshacer(m):
     """Ya esta entera. Sumada otra vez cambiaria en el ultimo decimal, y al deshacer el minuto se quedaria corta; con cualquiera de las dos,
     `coin-op repone-velas --deshace` de su lote se niega."""
     verdad, corta = await m.tramo()
     cinco = T0.replace(minute=15)
-    await m.c.execute("INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,"
-                      "detection_source,status,resolved_at,recovered_at,resolution_reason) VALUES ('ohlcv_5min','event_stream','binance',"
-                      "'perpetual',$1,'5min',$2,$3,'source_failure','x',$4,'recovered',now(),now(),'x')", ETH, cinco - 10 * MIN, cinco + 5 * MIN, V.FUENTE)
+    await _marca_de_cinco(m, cinco - 10 * MIN, cinco + 5 * MIN)
     await m.c.execute("UPDATE ohlcv SET volume = volume * 0.9, buy_volume = buy_volume * 0.5 WHERE interval = '5min' AND ts = $1", cinco)  # que se note
     antes = await m.vela(t=cinco, intervalo="5min")
     assert (await m.v.pasada()).corregidas == 1 and await m.vela() == verdad and await m.vela(t=cinco, intervalo="5min") == antes
@@ -720,10 +734,16 @@ def _manual() -> str:
     return (RAIZ / "docs/OPERATIONS.md").read_text(encoding="utf-8").split("(VEL-3)\n", 1)[1].split("\n### ", 1)[0]
 
 
-async def _psql(c, orden: str, *mas: str) -> str:
+async def _deshace(m, uno: int, zona: str = "UTC") -> str:
+    """La orden del manual, tal cual. Lo que contesta: velas de 1 minuto, velas de 5 y marcas que ha cambiado."""
+    orden = next(b for b in re.findall(r"```sql\n(.*?)```", _manual(), re.S) if b.startswith("BEGIN"))
+    return next((x for x in (await _psql(m.c, orden, "-v", f"id={uno}", zona=zona)).splitlines() if "|" in x), "")
+
+
+async def _psql(c, orden: str, *mas: str, zona: str = "UTC") -> str:
     p = await asyncio.to_thread(subprocess.run, ["psql", "-X", "-At", "-v", "ON_ERROR_STOP=1", *mas, "-d", dsn()], input=orden, text=True,
                                 capture_output=True, timeout=60, env={"PATH": "/usr/bin:/bin", "PGOPTIONS":
-                                f"-c search_path={await c.fetchval('SELECT current_schema()')},public -c timezone=UTC"})
+                                f"-c search_path={await c.fetchval('SELECT current_schema()')},public -c timezone={zona}"})
     assert p.returncode == 0, p.stderr
     return p.stdout
 
@@ -748,6 +768,151 @@ async def test_se_deshace_con_la_orden_del_manual_y_nadie_la_vuelve_a_cambiar(m)
     assert (await m.otro().pasada()).pendientes == 0 and await m.vela() == corta and await m.marcas() == 2
     await m.v.late()
     assert "corregidas_24h=1 " in await m.c.fetchval("SELECT detail FROM pipeline_heartbeat")
+
+
+# VEL3-N10: deshacer solo toca lo que sigue siendo lo que puso la correccion
+def _tramo() -> datetime:
+    return T0.replace(minute=15)
+
+
+@pytest.mark.parametrize("zona", ["UTC", "America/Mexico_City", "Asia/Kolkata"])
+async def test_deshacer_dos_veces_no_pisa_lo_que_se_escribio_despues(m, zona):
+    _, corta = await m.tramo()
+    antes = await m.vela(t=_tramo(), intervalo="5min")
+    await m.v.pasada()
+    uno = await m.id_de(T0)
+    assert await m.vela(t=_tramo(), intervalo="5min") != antes
+    assert await _deshace(m, uno, zona) == "1|1|1"
+    assert await m.vela() == corta and await m.vela(t=_tramo(), intervalo="5min") == antes  # las dos, byte a byte
+    una, cinco = await m.pon(900.0), await m.pon(9000.0, _tramo(), "5min")
+    assert await _deshace(m, uno, zona) == "0|0|0"
+    assert await m.vela() == una and await m.vela(t=_tramo(), intervalo="5min") == cinco
+
+
+async def test_si_otro_escribio_el_minuto_despues_no_se_deshace_nada(m):
+    await m.tramo()
+    await m.v.pasada()
+    una, cinco = await m.pon(900.0), await m.vela(t=_tramo(), intervalo="5min")
+    assert await _deshace(m, await m.id_de(T0)) == "0|0|0"
+    assert await m.vela() == una and await m.vela(t=_tramo(), intervalo="5min") == cinco
+    assert not await m.c.fetchval("SELECT recovery_metadata->'repone' ? 'deshecha' FROM data_gap WHERE id = $1", await m.id_de(T0))
+
+
+@pytest.mark.parametrize("parte", [3.0, 1.001, 1.000001])
+async def test_si_otro_escribio_la_de_cinco_despues_vuelve_el_minuto_y_ella_se_queda(m, parte):
+    _, corta = await m.tramo()
+    await m.v.pasada()
+    await m.c.execute("UPDATE ohlcv SET volume = volume * $1 WHERE interval = '5min' AND ts = $2", parte, _tramo())
+    cinco = await m.vela(t=_tramo(), intervalo="5min")
+    assert await _deshace(m, await m.id_de(T0)) == "1|0|1"
+    assert await m.vela() == corta and await m.vela(t=_tramo(), intervalo="5min") == cinco
+
+
+async def _dos(m) -> tuple[datetime, dict]:
+    """El segundo minuto corto del mismo tramo, y como estaba todo antes de corregir los dos."""
+    await m.tramo()
+    t = T0 + MIN
+    await m.c.execute("UPDATE ohlcv SET volume = 1, buy_volume = 0, tx = 1, btx = 0 WHERE interval = '1min' AND ts = $1", t)
+    await m.c.execute("DELETE FROM ohlcv WHERE interval = '5min' AND ts = $1", _tramo())
+    await ohlcv.rollup_5m(m.c, [ETH], int(_tramo().timestamp()), int(_tramo().timestamp()) + 299, False)
+    return t, await B.velas_de(m.c)
+
+
+def _sumada(velas: dict) -> tuple:
+    return pytest.approx(B.junta([velas[ETH, "1min", _tramo() + i * MIN] for i in range(5)]), abs=1e-6)
+
+
+@pytest.mark.parametrize("orden", [(0, 1), (1, 0)])
+async def test_dos_correcciones_del_mismo_tramo_se_deshacen_en_cualquier_orden(m, orden):
+    t, antes = await _dos(m)
+    assert (await m.v.pasada()).corregidas == 2
+    con_las_dos, minutos = await B.velas_de(m.c), (T0, t)
+    una, otra = (minutos[i] for i in orden)
+    assert await _deshace(m, await m.id_de(una)) == "1|1|1"
+    ya = await B.velas_de(m.c)
+    assert ya[ETH, "1min", una] == antes[ETH, "1min", una] and ya[ETH, "1min", otra] == con_las_dos[ETH, "1min", otra]
+    assert ya[ETH, "5min", _tramo()] == _sumada(ya) and antes[ETH, "5min", _tramo()][4] < ya[ETH, "5min", _tramo()][4] < con_las_dos[ETH, "5min", _tramo()][4]
+    assert await _deshace(m, await m.id_de(una)) == "0|0|0" and await B.velas_de(m.c) == ya
+    assert await _deshace(m, await m.id_de(otra)) == "1|1|1"
+    assert await B.velas_de(m.c) == {**antes, (ETH, "5min", _tramo()): pytest.approx(antes[ETH, "5min", _tramo()], rel=1e-12)}
+
+
+@pytest.mark.parametrize("orden", [(0, 1), (1, 0)])
+async def test_la_de_cinco_que_ya_estaba_entera_no_baja_se_deshaga_cual_se_deshaga(m, orden):
+    """Con los dos minutos corregidos la suma da justo lo que ya decia: la correccion la reescribe igual, y deshacer una no la puede dejar corta."""
+    verdad, _ = await m.tramo()
+    t = T0 + MIN
+    buena = await m.vela(t=t)
+    await ohlcv.repone(m.c, [(T0, ETH, "1min", *verdad)])
+    await ohlcv.rollup_5m(m.c, [ETH], int(_tramo().timestamp()), int(_tramo().timestamp()) + 299, False)
+    entera = await m.vela(t=_tramo(), intervalo="5min")
+    for x, v in ((T0, verdad), (t, buena)):
+        await ohlcv.repone(m.c, [(x, ETH, "1min", v[0], v[1], v[2], v[3], v[4] / 10, v[5] / 10, v[6] // 10, v[7] // 10)])
+    assert (await m.v.pasada()).corregidas == 2 and await m.vela(t=_tramo(), intervalo="5min") == pytest.approx(entera, rel=1e-12)
+    for i in orden:
+        assert (await _deshace(m, await m.id_de((T0, t)[i]))).startswith("1|")
+        assert await m.vela(t=_tramo(), intervalo="5min") == pytest.approx(entera, rel=1e-12)
+
+
+async def test_otro_minuto_del_tramo_que_mejoro_el_proveedor_no_se_pierde_al_deshacer(m):
+    _, corta = await m.tramo()
+    await m.v.pasada()
+    otro = _tramo() if _tramo() != T0 else _tramo() + MIN
+    mejor = await m.pon((await m.vela(t=otro))[4] * 2, otro)
+    await ohlcv.rollup_5m(m.c, [ETH], int(_tramo().timestamp()), int(_tramo().timestamp()) + 299, False)  # como cada pasada de la ingesta
+    assert await _deshace(m, await m.id_de(T0)) == "1|1|1"
+    ya = await B.velas_de(m.c)
+    assert ya[ETH, "1min", T0] == corta and ya[ETH, "1min", otro] == mejor and ya[ETH, "5min", _tramo()] == _sumada(ya)
+
+
+async def test_sin_vela_de_cinco_antes_se_queda_la_suma_con_el_minuto_de_antes(m):
+    _, corta = await m.tramo()
+    await m.c.execute("DELETE FROM ohlcv WHERE interval = '5min' AND ts = $1", _tramo())
+    await m.v.pasada()
+    assert await _deshace(m, await m.id_de(T0)) == "1|1|1"
+    ya = await B.velas_de(m.c)
+    assert ya[ETH, "1min", T0] == corta and ya[ETH, "5min", _tramo()] == _sumada(ya)
+
+
+async def test_si_despues_de_deshacer_alguien_puso_lo_mismo_la_segunda_vez_no_lo_quita(m):
+    """Lo que puso la correccion es lo que dice la bolsa: `coin-op repone-velas` puede escribir justo eso despues, y ya no es de la correccion."""
+    await m.tramo()
+    await m.v.pasada()
+    puesta = await m.vela()
+    uno = await m.id_de(T0)
+    assert await _deshace(m, uno) == "1|1|1"
+    await ohlcv.repone(m.c, [(T0, ETH, "1min", *puesta)])
+    assert await _deshace(m, uno) == "0|0|0" and await m.vela() == puesta
+
+
+async def test_la_de_cinco_vuelve_a_ser_la_de_antes_aunque_no_fuera_la_suma(m):
+    """La de 5 podia ser mas vieja que sus minutos: se devuelve la que habia, no la suma."""
+    await m.tramo()
+    vieja = await m.pon((await m.vela(t=_tramo(), intervalo="5min"))[4] / 2, _tramo(), "5min")
+    await m.v.pasada()
+    assert (await m.vela(t=_tramo(), intervalo="5min"))[4] > vieja[4]
+    assert await _deshace(m, await m.id_de(T0)) == "1|1|1" and await m.vela(t=_tramo(), intervalo="5min") == vieja
+
+
+async def test_sumada_otra_vez_despues_no_baja_de_como_estaba_antes_de_corregir(m):
+    """La de 5 estaba entera y su minuto no. Despues mejoro otro minuto y se volvio a sumar: sin el minuto corregido, la suma dice menos que al empezar."""
+    verdad, corta = await m.tramo()
+    entera = await m.pon((await m.vela(t=_tramo(), intervalo="5min"))[4] - corta[4] + verdad[4], _tramo(), "5min")
+    await m.v.pasada()
+    otro = _tramo() if _tramo() != T0 else _tramo() + MIN
+    await m.pon((await m.vela(t=otro))[4] * 1.01, otro)
+    await ohlcv.rollup_5m(m.c, [ETH], int(_tramo().timestamp()), int(_tramo().timestamp()) + 299, False)
+    assert (await m.vela(t=_tramo(), intervalo="5min"))[4] > entera[4]
+    assert await _deshace(m, await m.id_de(T0)) == "1|1|1"
+    assert await m.vela() == corta and await m.vela(t=_tramo(), intervalo="5min") == entera
+
+
+async def test_la_de_cinco_que_puso_repone_velas_despues_se_queda_aunque_diga_lo_mismo(m):
+    await m.tramo()
+    await m.v.pasada()
+    cinco = await m.vela(t=_tramo(), intervalo="5min")
+    await _marca_de_cinco(m, _tramo(), _tramo() + 5 * MIN)
+    assert await _deshace(m, await m.id_de(T0)) == "1|0|1" and await m.vela(t=_tramo(), intervalo="5min") == cinco
 
 
 async def test_se_apaga_y_se_enciende_con_las_ordenes_del_manual(m, monkeypatch):
