@@ -69924,8 +69924,8 @@
             "harness/checks/K44-el-sobre-que-nadie-pide.sh:237",
             "harness/checks/K44-el-sobre-que-nadie-pide.sh:800",
             "harness/checks/K72-campos.js:33",
-            "harness/checks/K84-dos-matrices-una-cifra.sh:222",
-            "harness/checks/K84-dos-matrices-una-cifra.sh:276"
+            "harness/checks/K84-dos-matrices-una-cifra.sh:206",
+            "harness/checks/K84-dos-matrices-una-cifra.sh:260"
           ],
           "menciones": [
             "harness/checks/K101-un-nombre-dos-cosas.sh:26",
