@@ -629,7 +629,7 @@ def esperado_mapa(vio: dict, e: dict) -> dict | None:
         hd = epoch_ms(urllib.parse.parse_qs(urllib.parse.urlparse(p["url"]).query)["desde"][0])
         velas = [x for x in velas if epoch_ms(x["ts"]) < hd] + list(p["cuerpo"].get("velas") or [])
         hay = True
-    return {"q": q, "d": d0, "cols": cols, "honda": honda, "huella": {"velas": velas} if hay else None}
+    return {"q": q, "d": d0, "servido": resp[0]["cuerpo"], "cols": cols, "honda": honda, "huella": {"velas": velas} if hay else None}
 
 
 def juez_puntos(vio: dict) -> list[list[int]]:
@@ -1505,7 +1505,7 @@ def juzga_vista(vista: str, vio: dict, rojos: list, nomed: list, info: list, cas
         juzga_vivo(vio, e, rojos, nomed, info, pref, casa)
         juzga_honda_vivo(vio, e, rojos, info, pref)
         juzga_raton(vio, rojos, info, pref)
-    return {"e": e, "q": q, "d": esp["d"], "K110": K110}
+    return {"e": e, "q": q, "servido": esp["servido"], "K110": K110}
 
 
 def juzga_honda_vivo(vio: dict, e: dict, rojos: list, info: list, pref: str) -> None:
@@ -1638,8 +1638,9 @@ def juzga_vivo(vio: dict, e: dict, rojos: list, nomed: list, info: list, pref: s
 
 
 def juzga_servido(x: dict, rojos: list, nomed: list, info: list) -> None:
-    """(S) lo servido == lo recalculado de libro_foto para la peticion de la pagina (solo lo ya escrito)."""
-    e, q, d, K110 = x["e"], x["q"], x["d"], x["K110"]
+    """(S) lo servido == lo recalculado de libro_foto para la peticion de la pagina (solo lo ya escrito). Lo servido tal como llego, al
+    paso que se pidio: la pagina lo agrupa despues al de su vista, y eso lo juzga (F) (CTR1-N3)."""
+    e, q, d, K110 = x["e"], x["q"], x["servido"], x["K110"]
     pref = f"[{e['activo']} {e['familia']}]"
     as_of = epoch_ms(d["as_of"])
     escrito = (as_of - ESCRITO_S * 1000) // 60000 * 60000  # lo anterior a este minuto ya estaba escrito al servirse

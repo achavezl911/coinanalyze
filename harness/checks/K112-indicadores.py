@@ -337,7 +337,7 @@ def titulo(clave: str, d: dict | None, e: dict, origen: str) -> str:
     if clave == "cvd":
         return f"CVD · {rotulo} · desde {origen} (inicio de la ventana) · tras un hueco vuelve a 0"
     if clave in ("oi", "oib"):
-        return f"{FUENTES[SERIE[clave][0]]} · {esc} · en USD · barras: su cambio"
+        return f"{FUENTES[SERIE[clave][0]]} · {esc} · nivel en USD · barras: su cambio en monedas"
     if clave == "funding":
         return f"{FUENTES['funding']} · y el predicho (discontinuo) · {esc} · % por periodo de funding"
     if clave == "ls":
@@ -590,7 +590,7 @@ def juzga_vista(vista: str, vio: dict, rojos: list, nomed: list, info: list, cas
         elif clave == "liq":
             puntos_ok += juzga_liq(caja, d, xT, ancho, y_de, malos["F"])
         else:
-            puntos_ok += juzga_serie(clave, caja, d, xT, ancho, y_de, malos["F"])
+            puntos_ok += juzga_serie(clave, caja, d, xT, ancho, y_de, malos["F"], velas, marco_ms)
     # las grandes, en su vela, a su hora y a su precio
     grandes_ok = 0
     if "grandes" in e["ind"]:
@@ -707,7 +707,19 @@ def parte_cubo(c: dict) -> float:
     return 1.0 if c["estado"] == "completo" or not de else (c.get("puntos") or 0) / de
 
 
-def juzga_serie(clave: str, caja: dict, d: dict, xT, ancho: float, y_de, malos: list) -> int:
+def cambios_oi(cubos: list[dict], velas: list[dict], marco_ms: int, c_ms: int) -> list[tuple]:
+    """(PAN-2, CTR1-N4) (ts, cambio, nivel) de cada cubo, en MONEDAS: el nivel en USD entre el cierre de la vela que acaba con su cubo,
+    menos el del cubo anterior. None si uno de los dos no es completo o ninguna vela cerrada acaba con el."""
+    cierres = {ms(v["ts"]) + marco_ms: D(v["cierre"]) for v in velas if v["_est"][0] != "abierta" and v.get("cierre") and D(v["cierre"]) > 0}
+    monedas = []
+    for c in cubos:
+        precio = cierres.get(ms(c["ts"]) + c_ms)
+        monedas.append(D(c["valores"]["oi"]) / precio if c["estado"] == "completo" and c["valores"] and precio else None)
+    return [(c["ts"], None if not i or monedas[i] is None or monedas[i - 1] is None else monedas[i] - monedas[i - 1], monedas[i])
+            for i, c in enumerate(cubos)]
+
+
+def juzga_serie(clave: str, caja: dict, d: dict, xT, ancho: float, y_de, malos: list, velas: list[dict], marco_ms: int) -> int:
     c_ms = d["cubo_minutos"] * 60000
     campo, n = CAMPO[clave], 0
     pintados = {(p["serie"], p["ts"]): p for p in caja["puntos"]}
@@ -747,20 +759,19 @@ def juzga_serie(clave: str, caja: dict, d: dict, xT, ancho: float, y_de, malos: 
                 n += 1
     if pintados:
         malos.append(f"{clave}: pinta puntos que no se sirvieron: {sorted(pintados)[:2]}")
-    if clave in ("oi", "oib"):  # el cambio, de cubo a cubo con dato
-        cubos = d["series"][SERIE[clave][0]]["cubos"]
-        quiero = {}
-        for a, b in zip(cubos, cubos[1:], strict=False):
-            t = ms(b["ts"])
-            if a["valores"] and b["valores"] and _visible(xT, t, t + c_ms, ancho, -0.5):
-                quiero[b["ts"]] = D(b["valores"]["oi"]) - D(a["valores"]["oi"])
-        pint = {x["ts"]: D(x["valor"]) for x in caja["cambios"]}
-        faltan = [t for t in quiero if pint.get(t) != quiero[t]]
-        sobran = [t for t in pint if t not in quiero and not any(c["ts"] == t and c["valores"] for c in cubos)]
-        if faltan or sobran:
-            t = (faltan or sobran)[0]
-            malos.append(f"{clave}: el cambio del OI en {t[5:16]} se pinta {pint.get(t)} y lo servido da {quiero.get(t)}")
-        n += len(quiero)
+    if clave in ("oi", "oib"):  # las barras: el cambio en monedas, de cubo a cubo; donde no se puede medir, ninguna
+        pint = {x["ts"]: x["valor"] for x in caja["cambios"]}
+        for ts, quiero, nivel in cambios_oi(d["series"][SERIE[clave][0]]["cubos"], velas, marco_ms, c_ms):
+            tiene = pint.pop(ts, None)
+            if quiero is None and tiene is None or tiene is None and not _visible(xT, ms(ts), ms(ts) + c_ms, ancho, -0.5):
+                continue
+            if quiero is None or tiene is None or abs(D(tiene) - quiero) > abs(nivel) * Decimal("1e-9"):
+                malos.append(f"{clave}: el cambio del OI en {ts[5:16]} se pinta {tiene} y lo servido da "
+                             f"{None if quiero is None else round(quiero, 4)} monedas")
+            else:
+                n += 1
+        if pint:
+            malos.append(f"{clave}: pinta cambios de cubos que no se sirvieron: {sorted(pint)[:2]}")
     return n
 
 

@@ -9,11 +9,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`latido`](#latido) | 650 | 0 | **2** | 2 | **2** |
-| [`_sin_nul`](#-sin-nul) | 157 | 0 | **0** | 2 ↑ | **0** |
-| [`cierres_abiertos`](#cierres-abiertos) | 317 | 0 | **0** | 2 ↑ | **0** |
-| [`errores_vigentes`](#errores-vigentes) | 298 | 0 | **0** | 2 ↑ | **0** |
-| [`js`](#js) | 167 | 0 | **0** | 2 ↑ | **0** |
-| [`semana_iso`](#semana-iso) | 283 | 0 | **0** | 2 ↑ | **0** |
+| [`_sin_nul`](#-sin-nul) | 156 | 0 | **0** | 2 ↑ | **0** |
+| [`cierres_abiertos`](#cierres-abiertos) | 316 | 0 | **0** | 2 ↑ | **0** |
+| [`errores_vigentes`](#errores-vigentes) | 297 | 0 | **0** | 2 ↑ | **0** |
+| [`js`](#js) | 166 | 0 | **0** | 2 ↑ | **0** |
+| [`semana_iso`](#semana-iso) | 282 | 0 | **0** | 2 ↑ | **0** |
 
 ## latido
 
@@ -57,7 +57,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _sin_nul
 
-`app/bot/servicio.py:157` · clave completa `app.bot.servicio._sin_nul`
+`app/bot/servicio.py:156` · clave completa `app.bot.servicio._sin_nul`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -102,7 +102,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cierres_abiertos
 
-`app/bot/servicio.py:317` · clave completa `app.bot.servicio.cierres_abiertos`
+`app/bot/servicio.py:316` · clave completa `app.bot.servicio.cierres_abiertos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -142,7 +142,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## errores_vigentes
 
-`app/bot/servicio.py:298` · clave completa `app.bot.servicio.errores_vigentes`
+`app/bot/servicio.py:297` · clave completa `app.bot.servicio.errores_vigentes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -182,7 +182,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## js
 
-`app/bot/servicio.py:167` · clave completa `app.bot.servicio.js`
+`app/bot/servicio.py:166` · clave completa `app.bot.servicio.js`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -227,7 +227,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## semana_iso
 
-`app/bot/servicio.py:283` · clave completa `app.bot.servicio.semana_iso`
+`app/bot/servicio.py:282` · clave completa `app.bot.servicio.semana_iso`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 

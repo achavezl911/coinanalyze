@@ -114,6 +114,9 @@ REPO_LOCAL=${REPO:-/srv/coinanalyze/repo}
 # los 7 no esta garantizado. Lo protege la guarda de COBERTURA de mas abajo: si min(ts) no
 # llega a cubrir los dias declarados, la serie sale NO MEDIDO con su nombre, nunca VERDE.
 #
+# DIAS+ESPERA (6+1) = los dias que mide y los ultimos dias cerrados que NO mira todavia: los de un feed que se completa
+# con un fichero diario que sale despues de esta comprobacion. No se absuelven: se juzgan la noche siguiente.
+#
 # NA = la ausencia de fila NO es atribuible en este feed, asi que no hay tasa que
 # medir. NA no es "no lo miro": es una afirmacion medida, y esta escrita. Pasar de NA
 # a una cifra es lo que cierra el feed, y necesita una medicion en hechos.tsv.
@@ -125,7 +128,7 @@ REPO_LOCAL=${REPO:-/srv/coinanalyze/repo}
 # SOLA: si el simbolo baja al techo base, el check falla pidiendo que se quite, para
 # que una excepcion vieja no siga cubriendo un fallo nuevo.
 DECLARACION='
-long_short_ratio|long_short_ratio|5min|300|1.00|SOLUSDT_PERP.A=10.00|7||BTC 0.50 y ETH 0.55 en la MISMA ventana y el mismo proveedor: el techo es el doble de lo que este feed ya consigue. SOL va aparte porque LA FUENTE lo publica mas escaso, y esta medido pidiendole a la API las MISMAS 24 h para los dos en UNA sola peticion el 2026-08-26T00:55Z: devolvio 288 de 289 buckets para BTC y 266 de 289 para SOL, 23 que trae para BTC y no para SOL. Nuestra base tenia 266 de SOL y 287 de BTC, o sea EXACTAMENTE lo que llego (a BTC le faltaba el bucket de las 00:55 que el proveedor acababa de publicar): no tiramos nada. Techo 10.00 sobre un 8.04 medido en 7 dias y un maximo diario de 8.68
+long_short_ratio|long_short_ratio|5min|300|1.00||6+1||mide 0.00 en los tres simbolos en cuanto el dia tiene su fichero (CTR1-N9). El proveedor deja sin publicar de 18 a 32 buckets diarios de SOL (BTC y ETH, de 0 a 2) y desde CER-1 se rellenan con el fichero diario de Binance, que sale entre las 06:47 y las 07:40Z del dia siguiente (del 09 al 24 de diciembre de 2026), despues de esta comprobacion, que corre a las 06:20Z. Con el ultimo dia dentro, SOL media de 0.9 a 1.6 segun la noche, a los dos lados del techo. Hasta el 2026-12-25 llevaba una excepcion de 10.00, de cuando nadie los rellenaba
 funding_rate|funding_rate|5min|300|1.00||7||mide 0.00 en los tres simbolos
 open_interest|open_interest|5min|300|1.00||7||mide 0.00 en los tres simbolos
 oi_bybit|oi_bybit|5min|300|1.00||7||mide 0.00 en los tres simbolos
@@ -153,7 +156,7 @@ liquidations|liquidations|5min|300|NA||7||NO SE SABE si vacio es perdida: no esc
 #     una perdida pegada al suelo se leia como «el dato no llega» segun la hora.
 # Por eso un feed podado DECLARA de que tabla sin poda salen su universo y su nacimiento
 # (columna `poda`), y el de aqui es el unico `min(ts)` que se lee.
-ramas=""; tablas_declaradas=""; feeds_declarados=""; podados=""; univ_sql=""
+ramas=""; tablas_declaradas=""; feeds_declarados=""; podados=""; univ_sql=""; esperan=""
 while IFS='|' read -r feed tabla ivl cad techo excepciones dias poda _motivo; do
   [ -n "${feed:-}" ] || continue
   tablas_declaradas="${tablas_declaradas:+$tablas_declaradas,}'$tabla'"
@@ -161,11 +164,15 @@ while IFS='|' read -r feed tabla ivl cad techo excepciones dias poda _motivo; do
   # LA DECLARACION SE VALIDA ANTES DE CONSTRUIR NADA. Un `dias` vacio o no numerico haria
   # una consulta con `interval ' days'` y el check saldria NO MEDIDO por el canal, que es
   # el sitio equivocado para enterarse de que la tabla de arriba esta mal escrita.
+  espera=0
+  case "${dias:-}" in *+*) espera=${dias#*+}; dias=${dias%%+*} ;; esac
+  case "$espera" in ''|*[!0-9]*) dias="" ;; esac
   case "${dias:-}" in
     ''|*[!0-9]*) echo "NO MEDIDO: el feed '$feed' no declara un numero de dias valido ('${dias:-}')"; exit 2 ;;
   esac
   [ "$dias" -ge 1 ] || { echo "NO MEDIDO: el feed '$feed' declara $dias dias de ventana"; exit 2; }
   feeds_declarados="${feeds_declarados:+$feeds_declarados,}('$feed')"
+  [ "$espera" = 0 ] || esperan="${esperan:+$esperan, }$feed no mira aun $espera dia(s): espera(n) a su fichero diario"
   # DE DONDE SALE EL UNIVERSO Y EL NACIMIENTO. Sin `poda` declarada, de la propia tabla: ahi
   # nadie borra, asi que su `min(ts)` es el nacimiento de verdad. Con `poda`, de la tabla que
   # se declare -que tiene que guardar los 30 dias del universo, y se comprueba-.
@@ -175,7 +182,7 @@ while IFS='|' read -r feed tabla ivl cad techo excepciones dias poda _motivo; do
     case "$univ_tabla" in
       ''|*[!a-z0-9_]*) echo "NO MEDIDO: el feed '$feed' declara una tabla de universo rara ('$univ_tabla')"; exit 2 ;;
     esac
-    podados="${podados:+$podados }$feed:$univ_tabla:$ajuste:$dias"
+    podados="${podados:+$podados }$feed:$univ_tabla:$ajuste:$((dias + espera))"
     # LA FUENTE DEL UNIVERSO TIENE QUE GUARDAR LOS 30 DIAS QUE EL UNIVERSO DICE MIRAR. Si un dia
     # alguien la poda tambien, un simbolo mudo volveria a desaparecer del conteo en silencio, que
     # es justo el defecto que esta columna vino a quitar. Solo emite fila cuando se queda corta.
@@ -215,15 +222,15 @@ while IFS='|' read -r feed tabla ivl cad techo excepciones dias poda _motivo; do
          ($dias * 86400 / $cad)::int esp,
          $cad::int cad, $techo_sql::numeric techo, $techo::numeric techo_base,
          (b.symbol IN ($lista_exc)) exceptuado,
-         (w.fin - interval '$dias days') desde, b.nac,
-         (b.nac > w.fin - interval '$dias days') descubierta
+         (w.fin - interval '$((dias + espera)) days') desde, b.nac,
+         (b.nac > w.fin - interval '$((dias + espera)) days') descubierta
     FROM w,
          (SELECT symbol, min(ts) nac FROM $univ_tabla
            WHERE interval='$ivl' AND ts >= now()-interval '30 days' GROUP BY 1) b
     LEFT JOIN (SELECT t.symbol, count(DISTINCT t.ts) obs
                  FROM $tabla t, w w2
                 WHERE t.interval='$ivl'
-                  AND t.ts >= w2.fin - interval '$dias days' AND t.ts < w2.fin
+                  AND t.ts >= w2.fin - interval '$((dias + espera)) days' AND t.ts < w2.fin - interval '$espera days'
                 GROUP BY 1) o
       ON o.symbol = b.symbol"
 done <<EOF
@@ -300,6 +307,7 @@ recortes=$(printf '%s\n' "$salida" | sed -n 's/^DESDE|//p' |
   awk -F'|' '{printf "%s%s desde %s (%s dias declarados)", (NR>1 ? ", " : ""), $1, $2, $3}')
 DIAS="7 dias UTC cerrados, ${ventana:-ventana no declarada}"
 [ -z "$recortes" ] || DIAS="$DIAS · ventana declarada mas corta: $recortes"
+[ -z "$esperan" ] || DIAS="$DIAS · $esperan"
 
 fallos=""
 if [ "$series" -gt 0 ]; then

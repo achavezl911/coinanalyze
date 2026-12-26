@@ -7,5 +7,5 @@ K92-el-minuto-que-miente	CER2	2027-01-05	hacen falta 7 minutos con una parada de
 K92b-el-minuto-que-miente-en-futuros	CER2	2027-01-05	lo mismo que K92 con las paradas de coinalyze-scalp: menos de las 7 que hacen falta; corre desde el 24-12
 K109-lo-pintado-es-lo-servido	CER2	2027-01-05	ninguna ventana de SOL 5m contado traia todo lo que la vista tiene que ensenar (SIN VISTA, 23 y 24-12) y el 22-12 no habia dato en la ventana fija: desde CER-2 mira la que menos le falta
 K119-la-sombra-es-el-estudio	CER2	2026-12-29	la noche no veia su muestra: entra en DATOS con CER-2
-K123-el-espacio-de-varios-graficos	CER2	2026-12-29	nginx rechazaba peticiones de la propia pagina y dos graficos no se pintaban: curado en tren9 (MED6-03); si sigue sin medir, hay otra causa
 K128-despliegue-sin-hueco	CER2	2027-01-05	los ultimos despliegues reiniciaron los dos colectores: solo se juzga uno que deje vivo a orderflow o a libro (SIN OCASION)
+K95-la-tasa-base-que-se-pinta	SEN1	2027-01-05	la regla scalp-summary-v3 empezo el 12-25 a las 13:26Z: la tarjeta dice «Sin medida» hasta los 30 bloques de una hora con senal y base a la vez, y este control no compara con menos de 100

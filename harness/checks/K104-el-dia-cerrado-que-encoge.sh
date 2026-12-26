@@ -26,6 +26,10 @@
 # K104-tablas.tsv, que declara columna, retencion y fuente. Una tabla del catalogo que no
 # este declarada SALE NOMBRADA en cada corrida, para que nadie la juzgue por omision.
 #
+# UNA TABLA DE LA QUE SI SE BORRA A PROPOSITO se juzga por las filas que no (CTR1-N10): quinta columna de K104-tablas.tsv,
+# «nombre=condicion SQL». Sale y se guarda como tabla(nombre): al ponerla o cambiarla de nombre empieza su marca de agua de cero.
+# Lo que queda fuera de toda condicion no lo mira nadie: solo va fuera lo que se borra en la marcha normal (CTR1-N16).
+#
 #   K104_SUJETO=produccion                 (por omision) 140 por bin/prodsql
 #   K104_SUJETO=local K104_BASE=<base>     una base de 143 (el control, y las copias)
 #   K104_RETENCIONES=<fichero>             VAR=valor; OBLIGATORIO con sujeto local
@@ -119,7 +123,8 @@ done
 # D >= date(ahora - H horas) + 1 dia. Con H=12 no hay NINGUN dia cerrado que quepa, y eso se
 # dice en vez de juzgarlo a medias.
 PLAN=""; SIN_DIA=""; NO_JUZGADAS=""
-while IFS=$'\t' read -r t col ret _; do
+declare -A COND=()
+while IFS=$'\t' read -r t col ret _ solo; do
   case "$t" in ''|'#'*) continue ;; esac
   case $'\n'"$CAT"$'\n' in *$'\n'"$t"$'\n'*) ;; *) continue ;; esac
   case "$ret" in
@@ -152,10 +157,16 @@ while IFS=$'\t' read -r t col ret _; do
   if [ "$piso" \> "$(date -u -d "$HOY -1 day" +%F)" ]; then
     SIN_DIA="$SIN_DIA $t(ventana ${ret#*:}, ni un dia cerrado entero)"; continue
   fi
+  if [ -n "${solo:-}" ]; then
+    case "${solo%%=*}" in
+      ''|*[!a-z_]*) NO_JUZGADAS="$NO_JUZGADAS $t(quinta columna ilegible)"; continue ;;
+    esac
+    t="$t(${solo%%=*})"; COND[$t]=${solo#*=}
+  fi
   PLAN="$PLAN
 $t|$col|$piso"
 done < "$DECL"
-N_PLAN=$(printf '%s\n' "$PLAN" | grep -c '|')
+N_PLAN=$(printf '%s\n' "$PLAN" | sed -n 's/[(|].*//p' | sort -u | grep -c .)  # tablas: una puede ir en varias partes
 [ "$N_PLAN" -gt 0 ] || { echo "NO MEDIDO: ninguna tabla declarada tiene un dia cerrado que juzgar en $QUIEN"; exit 2; }
 
 # --- 4 · EL CENSO ------------------------------------------------------------------------
@@ -163,8 +174,8 @@ N_PLAN=$(printf '%s\n' "$PLAN" | grep -c '|')
 # count(*) y Postgres rechaza agrupar por un agregado («aggregate functions are not allowed in
 # GROUP BY»). Con el error tapado por el 2>/dev/null, el censo salia de 0 parejas y el check
 # -por suerte- decia NO MEDIDO en vez de VERDE.
-sent() { printf "SELECT 'C|%s|'||to_char(%s::date,'YYYY-MM-DD')||'|'||count(*) FROM %s WHERE %s >= '%s'::date AND %s < '%s'::date GROUP BY %s::date;\n" \
-                "$1" "$2" "$1" "$2" "$3" "$2" "$HOY" "$2"; }
+sent() { printf "SELECT 'C|%s|'||to_char(%s::date,'YYYY-MM-DD')||'|'||count(*) FROM %s WHERE %s >= '%s'::date AND %s < '%s'::date AND (%s) GROUP BY %s::date;\n" \
+                "$1" "$2" "${1%%(*}" "$2" "$3" "$2" "$HOY" "${COND[$1]:-true}" "$2"; }
 LOTE=""
 while IFS='|' read -r t col piso; do
   [ -n "$t" ] || continue
@@ -229,6 +240,7 @@ RES=$(printf '%s\n' "$PLAN" "===" "$PREVIO" "===" "$ACTUAL" "===" "$SIN_CONTAR" 
 import sys
 plan, previo, actual, muda, idas = {}, {}, {}, set(), set()
 modo = 0
+tabla = lambda t: t.split("(")[0]          # data_gap(originales) es de data_gap: si la tabla se va, sus dias tambien se guardan
 for l in sys.stdin.read().splitlines():
     l = l.strip()
     if l == "===":
@@ -258,15 +270,15 @@ perdidas, nuevo = [], {}
 # La marca de agua solo vive mientras el dia cabe en la ventana de HOY: un dia que salio de
 # su retencion se olvida, porque ahi encoger es el oficio de la poda y no una perdida.
 for (t, d), n in previo.items():
-    if t in idas or t in plan and d >= plan[t]:
+    if tabla(t) in idas or t in plan and d >= plan[t]:
         nuevo[(t, d)] = n
 for (t, d), n in actual.items():
     if nuevo.get((t, d), -1) < n:
         nuevo[(t, d)] = n
-for t in sorted(idas & {t for t, _ in nuevo}):
-    print("IDA|%s|%d" % (t, sum(x == t for x, _ in nuevo)))
+for t in sorted(idas & {tabla(t) for t, _ in nuevo}):
+    print("IDA|%s|%d" % (t, len({d for x, d in nuevo if tabla(x) == t})))
 for (t, d), antes in sorted(nuevo.items()):
-    if t in muda or t in idas: continue
+    if t in muda or tabla(t) in idas: continue
     hoy = actual.get((t, d), 0)
     if hoy < antes:
         perdidas.append((t, d, antes, hoy))

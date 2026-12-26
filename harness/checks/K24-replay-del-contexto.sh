@@ -67,6 +67,10 @@
 # tipico, no define la frontera.
 #
 # QUE SE LE EXIGE A CADA CLASE:
+#   Y LA VELA QUE SE CORRIGE SOLA (CRUZ3-N1). Desde VEL-3 la ingesta corrige la vela de 1 min corta de 6 a 16 minutos
+#     despues (app/vela_contraste.py), y el marco guarda la que se vio al decidir. Esta hora es siempre de las ultimas
+#     cinco, asi que sin mas saldria roja sin que nada este mal. Vale la de hoy o la que habia antes, que guarda entera la
+#     marca de esa correccion, y solo si la correccion es posterior al marco. Cualquier otra diferencia sigue siendo roja.
 #   A LAS TRES, el invariante universal: bars(hoy) >= bars_15m(congelado), porque ohlcv
 #     solo se rellena hacia adelante. Un frame que hubiera visto MAS velas de las que hoy
 #     existen seria perdida de datos: 0 casos de 1800. En none es TRIVIAL (bars_15m=0),
@@ -127,7 +131,7 @@ LIBRO=$(mktemp) || { echo "NO MEDIDO: no se pudo crear el fichero del ledger"; e
 trap 'rm -f "$ORIGEN" "$CUERPO" "$LIBRO"' EXIT
 
 TODO=1 "$B/bin/prodsql" "
-  SELECT fr.observation_id, fr.context_hash, px.ref_px, w.first_open, w.last_close, w.bars
+  SELECT fr.observation_id, fr.context_hash, px.ref_px, w.first_open, w.last_close, w.bars, a.ref_px, a.first_open, a.last_close
   FROM signal_replay_frame fr
   JOIN signal_observation o USING (observation_id)
   LEFT JOIN LATERAL (
@@ -144,6 +148,19 @@ TODO=1 "$B/bin/prodsql" "
       AND ts >= (fr.context->>'oi_window_start')::timestamptz
       AND ts <  (fr.context->>'oi_window_end')::timestamptz
   ) w ON true
+  LEFT JOIN LATERAL (
+    SELECT max((g.vela->>'close')::float8) FILTER (WHERE g.start_ts = q.precio)  AS ref_px,
+           max((g.vela->>'open')::float8)  FILTER (WHERE g.start_ts = q.primera) AS first_open,
+           max((g.vela->>'close')::float8) FILTER (WHERE g.start_ts = q.ultima)  AS last_close
+    FROM (SELECT (fr.context->>'ohlcv_price_at')::timestamptz - interval '1 minute' AS precio,
+                 (fr.context->>'oi_window_start')::timestamptz AS primera,
+                 (fr.context->>'oi_window_end')::timestamptz - interval '1 minute' AS ultima) q
+    JOIN LATERAL (SELECT d.start_ts, d.recovery_metadata->'repone'->'antes'->'1min' AS vela FROM data_gap d
+      WHERE d.feed='ohlcv_1min' AND d.exchange='binance' AND d.market='perpetual' AND d.symbol=o.symbol AND d.granularity='1min'
+        AND d.start_ts IN (q.precio, q.primera, q.ultima) AND d.status='recovered'
+        AND d.recovery_metadata->'repone'->>'quien'='app.vela_contraste'
+        AND d.detected_at > fr.context_as_of - interval '1 minute') g ON true
+  ) a ON true
   WHERE o.symbol='$simbolo' AND fr.context_as_of >= timestamptz '$desde'
     AND fr.context_as_of < timestamptz '$hasta'" 2>/dev/null \
   | grep -E '^[0-9]+\|' > "$ORIGEN"
@@ -215,8 +232,8 @@ def hora(v):
 origen = {}
 for linea in open(camino_origen):
     partes = linea.rstrip("\n").split("|")
-    if len(partes) < 6: continue
-    origen[int(partes[0])] = partes[1:6]
+    if len(partes) < 9: continue
+    origen[int(partes[0])] = partes[1:9]
 
 libro = json.loads(open(camino_libro).read())
 if not isinstance(libro, dict) or "observations" not in libro:
@@ -224,6 +241,15 @@ if not isinstance(libro, dict) or "observations" not in libro:
 ledger = {o["observation_id"]: o for o in libro["observations"]}
 
 fallos, replicados, anclados, cruzados, completos = [], 0, 0, 0, 0
+antes_de_corregir = set()
+
+def vio(oid, congelado, hoy, antes):
+    # La vela de hoy o, si la ingesta la corrigio despues del marco, la de antes que guarda su marca (CRUZ3-N1). Ninguna otra.
+    if casi(congelado, float(hoy) if hoy else None): return True
+    if antes and casi(congelado, float(antes)):
+        antes_de_corregir.add(oid)
+        return True
+    return False
 CAMPOS = ("state","confidence","reason","long_score","short_score","evidence_coverage_pct")
 
 for f in filas:
@@ -283,11 +309,11 @@ for f in filas:
     # --- CAPA 3: los insumos contra ohlcv, no contra si mismos --------------------------
     if o is None:
         continue
-    ref_px, first_open, last_close, bars = o[1], o[2], o[3], o[4]
+    ref_px, first_open, last_close, bars, ref_px_antes, first_open_antes, last_close_antes = o[1:8]
     cobertura = ctx.get("price_move_15m_coverage")
     if ref_px != "":
         anclados += 1
-        if not casi(ctx.get("ohlcv_price"), float(ref_px)):
+        if not vio(oid, ctx.get("ohlcv_price"), ref_px, ref_px_antes):
             fallos.append(f"frame {oid}: ohlcv_price congelado {ctx.get("ohlcv_price")} y ohlcv dice {ref_px}")
     if bars != "":
         if int(bars) < int(ctx.get("bars_15m") or 0):
@@ -296,9 +322,9 @@ for f in filas:
             completos += 1
             if int(bars) != int(ctx.get("bars_15m") or -1):
                 fallos.append(f"frame {oid}: declara completo con {ctx.get("bars_15m")} velas y ohlcv tiene {bars}")
-            if not casi(ctx.get("first_px_15m"), float(first_open) if first_open else None):
+            if not vio(oid, ctx.get("first_px_15m"), first_open, first_open_antes):
                 fallos.append(f"frame {oid}: first_px_15m {ctx.get("first_px_15m")} y el open de la primera vela es {first_open}")
-            if not casi(ctx.get("last_px_15m"), float(last_close) if last_close else None):
+            if not vio(oid, ctx.get("last_px_15m"), last_close, last_close_antes):
                 fallos.append(f"frame {oid}: last_px_15m {ctx.get("last_px_15m")} y el close de la ultima vela es {last_close}")
 
 if fallos:
@@ -328,6 +354,6 @@ if descuadres:
 if len(filas) != esperadas:
     print(f"la ruta sirve {len(filas)} frames y la hora tiene {esperadas}"); sys.exit(1)
 
-print(f"{replicados} decisiones REPLICADAS desde su context congelado y identicas a la evidence guardada + {cruzados} cruzadas contra el ledger en 12 campos + {anclados} insumos contra ohlcv y {completos} ventanas de 15 min recalculadas + {len(NOMBRES)} conteos: {simbolo} {desde}, {len(filas)} frames enteros. ABIERTO a proposito: libro, liquidaciones, OI y deltas del context, que este check no ancla")
+print(f"{replicados} decisiones REPLICADAS desde su context congelado y identicas a la evidence guardada + {cruzados} cruzadas contra el ledger en 12 campos + {anclados} insumos contra ohlcv y {completos} ventanas de 15 min recalculadas + {len(NOMBRES)} conteos: {simbolo} {desde}, {len(filas)} frames enteros. ABIERTO a proposito: libro, liquidaciones, OI y deltas del context, que este check no ancla" + (f" · {len(antes_de_corregir)} marcos vieron una vela corta que la ingesta corrigio despues (data_gap guarda la de antes)" if antes_de_corregir else ""))
 ' "$ref" "$simbolo" "$desde" "$esperadas" "$RUTA" "$CUERPO" "$ORIGEN" "$LIBRO"
 exit $?

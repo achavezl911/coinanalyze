@@ -30,7 +30,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 3 | 7 | 0 |
-| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 18 | 0 |
+| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 19 | 0 |
 | [`liquidations`](#liquidations) | 2 | 8 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 3 | 3 | 0 |
@@ -44,7 +44,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
 | [`orderbook_snapshot`](#orderbook-snapshot) | 2 | 15 | 0 |
 | [`orderflow_paso`](#orderflow-paso) | **0 · PENDIENTE** | 1 | 0 |
-| [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
+| [`pipeline_heartbeat`](#pipeline-heartbeat) | 4 | 14 | 1 |
 | [`predicted_funding_rate`](#predicted-funding-rate) | 2 | 3 | 0 |
 | [`scalp_signal_snapshot`](#scalp-signal-snapshot) | 1 | 5 | 0 |
 | [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 1 | 0 |
@@ -53,7 +53,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_outcome_final_visibility`](#signal-outcome-final-visibility) | 1 | 1 | 0 |
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 9 | 13 | 0 |
-| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 15 | 0 |
+| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 16 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -439,8 +439,8 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:1361`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1382`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:1408`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1429`
 
 **Si cambia el contenido o el esquema de `external_macro_observation`, estas 3 rutas lo notan:**
 
@@ -495,10 +495,11 @@ La escriben:
 
 - `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:805`
 
-**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 18 rutas lo notan:**
+**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 19 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/cvd-matrix`](rutas/api-cvd-matrix.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](rutas/api-data-confidence.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
@@ -586,8 +587,8 @@ La escriben:
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:1372`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1385`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:1419`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1432`
 
 **Si cambia el contenido o el esquema de `macro_event`, estas 3 rutas lo notan:**
 
@@ -839,8 +840,9 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 La escriben:
 
 - `app.db.heartbeat` — **INSERT** en `app/db.py:558`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:614`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:687`
+- `app.db.retira_latido` — **DELETE** en `app/db.py:575`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:619`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:692`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -1003,10 +1005,11 @@ La escriben:
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:484`
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:504`
 
-**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 15 rutas lo notan:**
+**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 16 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/cvd-matrix`](rutas/api-cvd-matrix.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](rutas/api-data-confidence.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
@@ -1028,15 +1031,15 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1120`, `app/bot/servicio.py:1128`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1317`, `app/bot/servicio.py:1375`, `app/bot/servicio.py:1423`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1122`, `app/bot/servicio.py:1130`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1319`, `app/bot/servicio.py:1377`, `app/bot/servicio.py:1425`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
 - `bot_llamada` — la escriben 1: `app/bot/servicio.py:737`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1220`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1222`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1292`, `app/daily_agg.py:872`
-- `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
+- `external_api_rate_event` — la escriben 3: `app/coinalyze.py:121`, `app/coinalyze.py:75`, `app/coinalyze.py:94`
 - `libro_cobertura` — la escriben 5: `app/libro.py:1354`, `app/libro.py:1382`, `app/libro.py:1391`, `app/libro.py:1480`
 - `libro_foto` — la escriben 1: `app/libro.py:1350`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:195`
@@ -1047,18 +1050,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:204`, `app/opciones_oi.py:63`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:295`, `app/opciones_oi.py:68`
 - `open_interest_daily` — la escriben 3: `app/daily_agg.py:1066`, `app/daily_agg.py:1066`, `app/daily_agg.py:1104`
-- `orderflow_celda` — la escriben 8: `app/orderflow.py:1026`, `app/orderflow.py:1031`, `app/orderflow.py:796`, `app/orderflow.py:799`
-- `orderflow_celda_hora` — la escriben 5: `app/orderflow.py:1064`, `app/orderflow.py:1083`, `app/orderflow.py:1124`, `app/orderflow.py:1556`
-- `orderflow_cobertura` — la escriben 11: `app/orderflow.py:1035`, `app/orderflow.py:1040`, `app/orderflow.py:1129`, `app/orderflow.py:1186`
-- `orderflow_grande` — la escriben 5: `app/orderflow.py:1051`, `app/orderflow.py:1511`, `app/orderflow.py:960`, `app/orderflow.py:960`
-- `orderflow_hora_hecha` — la escriben 4: `app/orderflow.py:1073`, `app/orderflow.py:1108`, `app/orderflow.py:1519`, `app/orderflow.py:199`
-- `orderflow_minuto` — la escriben 5: `app/orderflow.py:1058`, `app/orderflow.py:1081`, `app/orderflow.py:1081`, `app/orderflow.py:1120`
-- `orderflow_minuto_hecha` — la escriben 5: `app/orderflow.py:1078`, `app/orderflow.py:1078`, `app/orderflow.py:1109`, `app/orderflow.py:1523`
-- `orderflow_orden` — la escriben 3: `app/orderflow.py:1619`, `app/orderflow.py:995`, `app/orderflow.py:997`
-- `orderflow_orden_hecha` — la escriben 3: `app/orderflow.py:1527`, `app/orderflow.py:307`, `app/orderflow.py:311`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1663`, `app/orderflow.py:357`
-- `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:339`, `app/orderflow.py:361`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1875`, `app/orderflow.py:1878`
+- `orderflow_celda` — la escriben 8: `app/orderflow.py:1027`, `app/orderflow.py:1032`, `app/orderflow.py:797`, `app/orderflow.py:800`
+- `orderflow_celda_hora` — la escriben 5: `app/orderflow.py:1065`, `app/orderflow.py:1084`, `app/orderflow.py:1125`, `app/orderflow.py:1557`
+- `orderflow_cobertura` — la escriben 11: `app/orderflow.py:1036`, `app/orderflow.py:1041`, `app/orderflow.py:1130`, `app/orderflow.py:1187`
+- `orderflow_grande` — la escriben 5: `app/orderflow.py:1052`, `app/orderflow.py:1512`, `app/orderflow.py:961`, `app/orderflow.py:961`
+- `orderflow_hora_hecha` — la escriben 4: `app/orderflow.py:1074`, `app/orderflow.py:1109`, `app/orderflow.py:1520`, `app/orderflow.py:200`
+- `orderflow_minuto` — la escriben 5: `app/orderflow.py:1059`, `app/orderflow.py:1082`, `app/orderflow.py:1082`, `app/orderflow.py:1121`
+- `orderflow_minuto_hecha` — la escriben 5: `app/orderflow.py:1079`, `app/orderflow.py:1079`, `app/orderflow.py:1110`, `app/orderflow.py:1524`
+- `orderflow_orden` — la escriben 3: `app/orderflow.py:1620`, `app/orderflow.py:996`, `app/orderflow.py:998`
+- `orderflow_orden_hecha` — la escriben 3: `app/orderflow.py:1528`, `app/orderflow.py:308`, `app/orderflow.py:312`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1664`, `app/orderflow.py:358`
+- `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:340`, `app/orderflow.py:362`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1876`, `app/orderflow.py:1879`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:75`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 2: `app/db.py:404`, `app/db.py:410`

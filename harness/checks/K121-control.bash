@@ -21,6 +21,8 @@
 set -u
 AQUI=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || { echo "control: no resuelvo mi directorio"; exit 2; }
 REPO=$(cd -- "$AQUI/../.." && pwd -P)
+# El comprobador, sin esto, juzga con el ayudante de /srv/coinanalyze/repo: el control prueba el de SU arbol (CTR1-N7).
+export K121_REPO="$REPO"
 CHK="$AQUI/K121-los-trazos-donde-se-pusieron.sh"
 BANCO="$AQUI/K112-banco.py"
 PY="$REPO/.venv/bin/python"

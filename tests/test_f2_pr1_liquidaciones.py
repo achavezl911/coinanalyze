@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
 import logging
 import os
 import sys
@@ -19,6 +18,7 @@ from typing import Any
 
 import asyncpg
 import pytest
+from base_barrido import detalle
 
 import app.liq_canal_mudo as mudo
 import app.scalp_collector as scalp
@@ -71,8 +71,8 @@ def _hora_actual() -> datetime:
 
 async def _certifica(conn: asyncpg.Connection, hasta: datetime, status: str = "ok") -> None:
     """El latido del barrido de la ingesta (app/ingest.py _liquidation_history_observation)."""
-    detail = json.dumps({"source_start_ts": int((hasta - timedelta(hours=74)).timestamp()),
-                         "source_cutoff_ts": int(hasta.timestamp()), "reason": "complete_observation"})
+    # con las listas de monedas que escribe la ingesta: sin ellas el barrido no dice de quien es la hora (LEC-1, REV2-N6)
+    _, detail = detalle(hasta - timedelta(hours=74), hasta, SIMBOLOS)
     await conn.execute(
         "INSERT INTO pipeline_heartbeat(service, updated_at, status, detail) VALUES($1, now(), $2, $3) "
         "ON CONFLICT (service) DO UPDATE SET status=EXCLUDED.status, detail=EXCLUDED.detail",

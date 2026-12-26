@@ -22,6 +22,8 @@
 set -u
 AQUI=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 2
 REPO=$(cd -- "$AQUI/../.." && pwd -P) || exit 2
+# El comprobador, sin esto, juzga con el ayudante de /srv/coinanalyze/repo: el control prueba el de SU arbol (CTR1-N7).
+export K110_REPO="$REPO" PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"  # el .venv puede llevar instalada la app de otro arbol
 CHK="$AQUI/K110-el-libro.sh"
 PY="$REPO/.venv/bin/python"
 H=/var/run/postgresql

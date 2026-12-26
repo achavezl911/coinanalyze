@@ -244,17 +244,22 @@ def sql_rellenada(w: str, f_: str, n_s: int) -> str:
     y su segundo no se cubre: no cuenta como foto de mas. Y al reves: si se leyo tarde, sus segundos no pueden estar contados. Lo
     prueba la foto de mas de 10 + n_s s cuyo libro avanzo desde la anterior: ese cambio se leyo hace n_s s como mucho, o sea a mas
     de 10, y desde la anterior el libro no estuvo a tiempo. Una que no avanza es un libro quieto, y cuenta (L67). De 10 a 10 + n_s
-    las filas no dicen si iba tarde o quieto."""
+    las filas no dicen si iba tarde o quieto.
+
+    CTR1-N5: una parada en medio de un minuto lo deja en dos tramos, y en cada uno cabe una foto mas que segundos / n_s (la de su primer
+    segundo, que tambien se conto). Vale UN salto por minuto, haya los que haya: con uno por cada salto, rellenar una si y una no pasaba
+    por bueno hasta sin un solo segundo contado."""
     return f"""
-        WITH y AS (SELECT venue, symbol, ts, ts - ts_libro AS edad, ts_libro > lag(ts_libro) OVER v AS avanza FROM libro_foto
+        WITH y AS (SELECT venue, symbol, ts, ts - ts_libro AS edad, ts_libro > lag(ts_libro) OVER v AS avanza,
+                          lag(ts) OVER v >= date_trunc('minute', ts) AND ts - lag(ts) OVER v > interval '{n_s} seconds' AS salto FROM libro_foto
                     WHERE ts >= '{w}' AND ts < '{f_}' WINDOW v AS (PARTITION BY venue, symbol ORDER BY ts)),
         x AS (SELECT venue, symbol, date_trunc('minute', ts) AS ts, count(*) AS n,
-                          count(*) FILTER (WHERE edad <= interval '10 seconds') AS al_dia,
+                          count(*) FILTER (WHERE edad <= interval '10 seconds') AS al_dia, count(*) FILTER (WHERE salto) AS cortes,
                           count(*) FILTER (WHERE avanza AND edad > interval '1 second' * (10 + {n_s})) AS tarde
                 FROM y GROUP BY 1, 2, 3),
         c AS (SELECT * FROM libro_cobertura WHERE ts >= '{w}' AND ts < '{f_}')
         SELECT (SELECT count(*) FROM c LEFT JOIN x USING (venue, symbol, ts) WHERE coalesce(x.n, 0) <> c.fotos),
-               (SELECT count(*) FROM c JOIN x USING (venue, symbol, ts) WHERE x.al_dia > c.segundos / {n_s} + 1),
+               (SELECT count(*) FROM c JOIN x USING (venue, symbol, ts) WHERE (x.al_dia - 1 - least(x.cortes, 1)) * {n_s} + least(x.cortes, 1) > c.segundos),
                (SELECT count(*) FROM c WHERE segundos = 60 AND fotos <> 60 / {n_s}),
                (SELECT count(*) FROM x LEFT JOIN c USING (venue, symbol, ts) WHERE c.ts IS NULL),
                (SELECT count(*) FROM c WHERE segundos = 60 AND EXISTS (

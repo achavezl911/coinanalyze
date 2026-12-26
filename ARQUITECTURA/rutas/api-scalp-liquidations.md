@@ -19,9 +19,9 @@ Handler `scalp_liquidations` · `app/rutas/scalp.py:246` (cuerpo hasta la 249) �
 
 | campo | de donde sale |
 |---|---|
-| `matrix` | literal en app/scalp_logic.py:5349 |
-| `recent` | literal en app/scalp_logic.py:5349 |
-| `symbol` | literal en app/scalp_logic.py:5349 |
+| `matrix` | literal en app/scalp_logic.py:5356 |
+| `recent` | literal en app/scalp_logic.py:5356 |
+| `symbol` | literal en app/scalp_logic.py:5356 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -48,7 +48,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.scalp_liquidations` — `app/scalp_logic.py:5292`
+- `app.scalp_logic.scalp_liquidations` — `app/scalp_logic.py:5299`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
@@ -86,7 +86,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:227`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:171`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:172` _(+1)_ | — |
+| **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:227`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:189`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:190` _(+1)_ | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:524` | — |
 | **tests** | `tests/canales_que_fallan.py:185`, `tests/pool1_carga.py:35` | — |
 

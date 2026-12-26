@@ -71,3 +71,22 @@ async def _defectos(c, edades: list[float], segundos: int) -> dict[str, int]:
 async def test_un_libro_leido_tarde_no_puede_contar_sus_segundos(edades, segundos, rojo, base):
     malos = {k for k, n in (await _defectos(base, edades, segundos)).items() if n}
     assert malos == ({rojo} if rojo else set())
+
+
+@pytest.mark.parametrize(("quedan", "segundos", "rojo"), [
+    ([0, 1, 2, 3, 6, 7, 8, 9, 10, 11], 44, False),      # el despliegue del 2026-12-25 a las 13:26Z: fotos hasta :15 y desde :30, 44 s
+    ([0, 1, 2, 3, 6, 7, 8, 9, 10, 11], 39, True),       # y con cinco segundos menos ya no caben
+    ([0, 3, 4, 8, 9, 10, 11], 26, False), ([0, 3, 4, 8, 9, 10, 11], 19, True),  # dos paradas en el mismo minuto
+    (list(range(12)), 44, True),                        # sin ningun salto no hubo parada: son fotos rellenadas
+    (list(range(2, 12)), 44, True), (list(range(10)), 44, True),  # la parada al principio o al final no parte el minuto
+    ([0, 1, 2, 3, 6, 7, 8, 9, 10, 11], 41, False), ([0, 1, 2, 3, 6, 7, 8, 9, 10, 11], 40, True),  # el borde: 16 + 26 s, menos el que cabe
+    # rellenadas dejando saltos (auditoria): ocho de verdad y dos de mas; cuatro y cuatro; seis sin un segundo contado
+    ([0, 1, 2, 3, 4, 5, 6, 7, 8, 10], 40, True), ([0, 1, 2, 3, 5, 7, 9, 11], 20, True), ([0, 2, 4, 6, 8, 10], 0, True), ([0, 2, 4, 6, 8, 10], 1, True),
+])
+async def test_una_parada_en_medio_de_un_minuto_lo_deja_en_dos_tramos(quedan, segundos, rojo, base):
+    antes, este = M, M + timedelta(minutes=1)
+    fotos = [antes + timedelta(seconds=5 * i) for i in range(12)] + [este + timedelta(seconds=5 * i) for i in quedan]
+    await base.executemany("INSERT INTO libro_foto VALUES ($1, 'okx_swap', 'BTC', $2)", [(t, t - timedelta(seconds=0.2)) for t in fotos])
+    await base.executemany("INSERT INTO libro_cobertura VALUES ($1, 'okx_swap', 'BTC', $2, $3)", [(antes, 60, 12), (este, segundos, len(quedan))])
+    fila = await base.fetchrow(_k110().sql_rellenada(antes.isoformat(), (este + timedelta(minutes=1)).isoformat(), 5))
+    assert list(fila) == [0, int(rojo), 0, 0, 0, 0]

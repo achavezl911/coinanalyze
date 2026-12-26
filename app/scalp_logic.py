@@ -8,7 +8,7 @@ from typing import Any
 
 import asyncpg
 
-from app import impacto, liq_escucha
+from app import impacto, liq_escucha, llegada
 from app.breakout import breakout_read
 from app.config import (
     CLOCK_TOLERANCE_SECONDS,
@@ -40,7 +40,7 @@ from app.direccion import (
     voto_funding,
 )
 from app.divergencias import MIN_SLOPE_SESSIONS, intraday_divergences, slope_pct
-from app.edad import funding_actual, funding_previsto, precio_actual, vela_actual
+from app.edad import funding_actual, funding_previsto, sin_precio, vela_actual, vela_cerrada
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
 from app.flujo_ventana import evento_hasta as _evento_hasta
 from app.flujo_ventana import ultimo_cubo as _ultimo_cubo
@@ -462,7 +462,7 @@ async def scalp_context(
             AND ts >= $5
             AND ts <  $6
         ), vwap AS (
-          SELECT SUM(close*volume)/NULLIF(SUM(volume),0) AS session_vwap
+          SELECT SUM(close*volume)/NULLIF(SUM(volume),0) AS session_vwap,(COUNT(*) FILTER (WHERE ts <= $10))::int AS vwap_minutos
           FROM ohlcv
           WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts <= $8::timestamptz-interval '1 minute'  -- cerrada, como price (Z3-05)
         ), liq_feed AS (
@@ -501,7 +501,7 @@ async def scalp_context(
                  ELSE 'stale'
                END AS book_status,
                EXTRACT(EPOCH FROM $8::timestamptz-COALESCE(book.oldest_source_ts,book.ts))::float8 AS book_lag_seconds,
-               liq.long_liq,liq.short_liq,oi.oi_now,oi.oi_start,oi.oi_px_now,oi.oi_px_start,vwap.session_vwap,
+               liq.long_liq,liq.short_liq,oi.oi_now,oi.oi_start,oi.oi_px_now,oi.oi_px_start,vwap.session_vwap,vwap.vwap_minutos,
                $5::timestamptz AS oi_window_start,
                $6::timestamptz AS oi_window_end,
                oi.oi_samples AS oi_window_samples,
@@ -541,8 +541,10 @@ async def scalp_context(
         liquidation_window_start,
         cutoff,
         desde_minuto(cutoff, 180),
+        tope := llegada.tope_minutos(cutoff),
     )
     ctx = dict(row) if row else {}
+    ctx["session_vwap_coverage"] = llegada.minutos(session_start, tope, ctx.pop("vwap_minutos", None))
     reloj = ctx.pop("reloj", None)
     # CAP-3: una pata a la que le falta un minuto no entra: va sin dato, y no con la suma de lo que hay.
     for tabla, moneda, pata, etiquetas in (("futures_trades_realtime", symbol, "fut", {"1m": 60, "3m": 180}),
@@ -979,6 +981,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         "price_move_15m_coverage": coverage_15m,
         "oi_price_status": oi_price_status,
         "session_vwap": vwap,
+        **({"session_vwap_coverage": ctx["session_vwap_coverage"]} if "session_vwap_coverage" in ctx else {}),  # LEC1-N10
         "vwap_dist_pct": vwap_dist_pct,
         "absorption": absorption_label,
         "absorption_delta_ratio": round(delta_ratio_3m, 4) if delta_ratio_3m is not None else None,
@@ -2699,12 +2702,12 @@ async def _cvd_src(
     table: str,
     symbol: str,
     is_agg: bool,
-    as_of: datetime | None = None,
+    as_of: datetime | None = None, ventanas: tuple[tuple[str, int], ...] = _CVD_WINDOWS,
 ):
     """Net/gross flow per exchange, bounded by one explicit event-time cutoff."""
     cutoff = await resolve_matrix_as_of(conn, as_of)
     parts = []
-    for lab, sec in _CVD_WINDOWS:
+    for lab, sec in ventanas:
         parts.append(f"SUM(d) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' AND ts <= $2) AS w_{lab}")
         parts.append(f"SUM(gross) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' AND ts <= $2) AS v_{lab}")
         parts.append(
@@ -2738,7 +2741,7 @@ async def _cvd_src(
                 "volume": as_float(r[f"v_{lab}"]),
                 "n": int(r[f"n_{lab}"] or 0),
             }
-            for lab, _ in _CVD_WINDOWS
+            for lab, _ in ventanas
         }
         for r in rows
     }
@@ -2746,18 +2749,18 @@ async def _cvd_src(
 
 
 async def cvd_matrix(
-    conn: asyncpg.Connection, symbol: str, as_of: datetime | None = None
+    conn: asyncpg.Connection, symbol: str, as_of: datetime | None = None, ventanas: tuple[tuple[str, int], ...] = _CVD_WINDOWS
 ) -> dict[str, Any]:
     """CVD por ventana (1m-7d) spot/fut/diff por-venue. Ventanas cortas desde *_trades_realtime
     y spot largo desde agg 1min mas una cola realtime sin solapamiento."""
     ws = WS_SYMBOL_MAP[symbol]
     cutoff = await resolve_matrix_as_of(conn, as_of)
     rt_fut, rtf_lo, rtf_hi = await _cvd_src(
-        conn, "futures_trades_realtime", symbol, False, cutoff
+        conn, "futures_trades_realtime", symbol, False, cutoff, ventanas
     )
-    spot_flows = await spot_con_guarda(conn, ws, _CVD_WINDOWS, cutoff)
+    spot_flows = await spot_con_guarda(conn, ws, ventanas, cutoff)
     futures_requirements: list[GapRequirement] = []
-    for label, seconds in _CVD_WINDOWS:
+    for label, seconds in ventanas:
         start = cutoff - timedelta(seconds=seconds)
         for exchange in ("binance", "bybit"):
             futures_requirements.append(
@@ -2794,11 +2797,11 @@ async def cvd_matrix(
     # esta misma cola de realtime cubre. Ahora la ventana que el realtime no alcanza cae al
     # MISMO empalme que usa el spot. Lo que el realtime SI cubre no cambia de fuente ni de
     # cifra: solo se rellena lo que hoy es null.
-    fut_flows = await futures_flow_windows(conn, symbol, _CVD_WINDOWS, cutoff)
+    fut_flows = await futures_flow_windows(conn, symbol, ventanas, cutoff)
     # Las dos matrices viajan en el mismo /api/ai/context y deciden con la misma regla (app/flujo_ventana.py): medido en 140 el
     # 2026-09-01, SOL 8h daba -47 951 783 aqui y null alli. El hueco se publica como un hecho; ya no decide nada.
     fut_huecos = {lab: await max_internal_gap(conn, "futures_trades_realtime", symbol, "combined", sec, cutoff)
-                  for lab, sec in _CVD_WINDOWS if rtf_obs >= sec}
+                  for lab, sec in ventanas if rtf_obs >= sec}
 
     def pick_fut(sec, lab):
         spliced = (fut_flows.get(lab) or {}).get("combined") or {}
@@ -2823,7 +2826,7 @@ async def cvd_matrix(
         return c.get("delta"), c.get("volume"), bool(c.get("complete")) and c.get("delta") is not None
 
     windows = {}
-    for lab, sec in _CVD_WINDOWS:
+    for lab, sec in ventanas:
         fgap, fsource, freason = pick_fut(sec, lab)
         # 'realtime' o el empalme; la distincion importa porque la precision no es la misma.
         from_agg = fsource is not None and fsource != "realtime"
@@ -3456,7 +3459,7 @@ async def liquidation_map(
 ) -> dict[str, Any]:
     """Densidad de liquidaciones YA EJECUTADAS (historico ultimas 3h), agregadas por precio.
     NO es un mapa proyectado de liquidaciones futuras."""
-    px = await precio_actual(conn, symbol, datetime.now(UTC))
+    px, px_ts = await vela_actual(conn, symbol, datetime.now(UTC))
     if not px:
         return {"symbol": symbol, "available": False}
     atr = _atr(await _resample_highs_lows(conn, symbol, 3600, 60), 3600)
@@ -3526,6 +3529,7 @@ async def liquidation_map(
         "available": True,
         "type": "historical_realized_density_3h",
         "current_price": px,
+        "current_price_ts": px_ts.isoformat(),  # la hora a la que empieza su vela (CAB1-N9)
         "atr_1h": round(atr, 4) if atr is not None else None,
         "as_of": window_end.isoformat(),
         "window_start": window_start.isoformat(),
@@ -3560,11 +3564,9 @@ async def volume_profile(
     day0 = cutoff.replace(hour=0, minute=0, second=0, microsecond=0)
     week0 = day0 - timedelta(days=day0.weekday())
     rows = await conn.fetch(
-        "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "  # velas CERRADAS al corte (Z3-05)
+        "SELECT ts, close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "  # velas CERRADAS al corte (Z3-05)
         "AND ts >= $2 AND ts <= $3::timestamptz-interval '1 minute' ORDER BY ts",
-        symbol,
-        day0,
-        cutoff,
+        symbol, day0, cutoff,
     )
     prices = [as_float(r["close"]) for r in rows]
     vols = [as_float(r["volume"]) or 0.0 for r in rows]
@@ -3576,11 +3578,9 @@ async def volume_profile(
         var = sum(v * (p - vwap_s) ** 2 for p, v in zip(prices, vols, strict=True) if p) / total
         sd = var**0.5
     wr = await conn.fetch(
-        "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "
+        "SELECT ts, close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "
         "AND ts >= $2 AND ts <= $3::timestamptz-interval '1 minute'",
-        symbol,
-        week0,
-        cutoff,
+        symbol, week0, cutoff,
     )
     wp = [as_float(r["close"]) for r in wr]
     wv = [as_float(r["volume"]) or 0.0 for r in wr]
@@ -3594,14 +3594,18 @@ async def volume_profile(
             "plus_2sigma": round(vwap_s + 2 * sd, 2),
             "minus_2sigma": round(vwap_s - 2 * sd, 2),
         }
+    tope = llegada.tope_minutos(cutoff)  # TAB1-N17: la cifra se queda como esta, y dice con cuantos minutos salio
+    dia, semana = (llegada.minutos(t0, tope, sum(r["ts"] <= tope for r in velas)) for t0, velas in ((day0, rows), (week0, wr)))
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
         "available": prof is not None,
+        **dia,
         "session": prof,
         "vwap": {
             "utc_day": round(vwap_s, 2) if vwap_s else None,
             "weekly": round(vwap_w, 2) if vwap_w else None,
+            "weekly_coverage": semana,
             "bands": bands,
             "market": "futures (close de velas 1min)",
             "session_convention": "dia UTC 00:00",
@@ -3748,6 +3752,9 @@ async def feed_quality(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
             muestras = None
         latencia = round((now - ultimo).total_seconds(), 1) if ultimo else None
         esperadas = ventana // spec["interval_seconds"] if spec["interval_seconds"] else None
+        juzgadas = muestras  # TAB1-N19: el estado lo decide lo de siempre; la cobertura, las barras que ya se han podido escribir
+        if esperadas:
+            muestras = await llegada.barras(conn, spec["table"], spec["filter"], sym, spec["interval_seconds"], ventana, now, muestras)
         cobertura = (
             round(min(muestras / esperadas, 1.0) * 100, 1)
             if esperadas and muestras is not None
@@ -3790,7 +3797,7 @@ async def feed_quality(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
                 spec,
                 heartbeats,
                 latencia,
-                muestras,
+                juzgadas,
                 ausentes,
             )
         filas.append(
@@ -5652,13 +5659,7 @@ async def passive_flow(
     vp = await volume_profile(conn, symbol, cutoff)
     prof = (vp or {}).get("session") or {}
     poc, vah, val = prof.get("poc"), prof.get("vah"), prof.get("val")
-    px_now = as_float(
-        await conn.fetchval(
-            "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-            "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-            symbol, cutoff,
-        )
-    )
+    px_now, px_ts = await vela_cerrada(conn, symbol, cutoff)  # REV1-N4: pasados tres minutos no hay precio, ni lo que sale de el
     if px_now and poc is not None and vah is not None and val is not None:
         loc = "alto_valor" if px_now >= vah else ("bajo_valor" if px_now <= val else "en_valor")
         if px_now == vah == val:  # todo el dia a un precio: ese precio es el area entera
@@ -5732,6 +5733,7 @@ async def passive_flow(
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
         "price": px_now,
+        "price_reason": sin_precio(px_now, px_ts),
         "location": loc,
         "value_area": {"poc": poc, "vah": vah, "val": val},
         "horizons": out,
@@ -5787,13 +5789,9 @@ async def trend_matrix(
 ) -> dict[str, Any]:
     cutoff = await resolve_matrix_as_of(conn, as_of)
     ws = WS_SYMBOL_MAP[symbol]
-    px_now = as_float(await conn.fetchval(
-        "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-        symbol, cutoff,
-    ))
-    # Su hora dice si hay una vela en cada ventana: que falte la del principio quita el momentum y no los pivotes (REV-1)
-    ultima = await conn.fetchval("SELECT MAX(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2::timestamptz-interval '1 minute'", symbol, cutoff)
+    # Su hora dice si hay una vela en cada ventana: que falte la del principio quita el momentum y no los pivotes (REV-1). Pasados tres
+    # minutos no hay precio, y con el se van los momentum intradia (REV1-N4)
+    px_now, ultima = await vela_cerrada(conn, symbol, cutoff)
     drows = [
         dict(r)
         for r in await conn.fetch(
@@ -5903,6 +5901,7 @@ async def trend_matrix(
         "as_of": cutoff.isoformat(),
         "timeframes": tfs,
         "medium_term_alignment": align,
+        "price_reason": sin_precio(px_now, ultima),  # por que no hay momentum en 15m-8h, o null
         "note": "sesgo por marco = estructura(pivotes)+flujo+momentum. En 1d/3d el flujo es "
         "CVD spot; intradia vota por el SIGNO de ambas patas (spot y futuros) y marca "
         "conflicto cuando discrepan, en vez de votar por el diferencial spot-futuros, que "

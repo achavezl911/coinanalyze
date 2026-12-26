@@ -23,7 +23,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 | `available` | literal en app/interpretation.py:1462 |
 | `current_price` | literal en app/interpretation.py:1463 |
 | `decision` | literal en app/interpretation.py:1464 |
-| `intraday_source_interval` | literal en app/scalp_logic.py:1418 |
+| `intraday_source_interval` | literal en app/scalp_logic.py:1421 |
 | `live_pressure` | literal en app/interpretation.py:1468 |
 | `long_case` | literal en app/interpretation.py:1489 |
 | `method` | literal en app/interpretation.py:1503 |
@@ -31,7 +31,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 | `nearest_support` | literal en app/interpretation.py:1466 |
 | `reason` | literal en app/interpretation.py:1349 |
 | `short_case` | literal en app/interpretation.py:1496 |
-| `symbol` | literal en app/scalp_logic.py:1417 |
+| `symbol` | literal en app/scalp_logic.py:1420 |
 | `warning` | literal en app/interpretation.py:1528 |
 | `warnings` | literal en app/interpretation.py:1516 |
 
@@ -84,18 +84,19 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+18 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1357`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1360`
 
-<details><summary>Alcanzables de forma indirecta (15)</summary>
+<details><summary>Alcanzables de forma indirecta (16)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:205`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:238`
+- `app.edad._vela` — `app/edad.py:35`
 - `app.edad.es_actual` — `app/edad.py:18`
 - `app.edad.vela_actual` — `app/edad.py:22`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:1139`
@@ -107,8 +108,8 @@ Llamadas directas del handler:
 - `app.metrics.optional_finite` — `app/metrics.py:104`
 - `app.metrics.segundos_cubiertos_sql` — `app/metrics.py:49`
 - `app.presion.presion_viva` — `app/presion.py:34`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1280`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1283`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 
 </details>
 
@@ -172,12 +173,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.edad.es_actual` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-edad.md) |
+| `app.edad.es_actual` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-edad.md) |
+| `app.edad._vela` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-edad.md) |
 | `app.edad.vela_actual` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-edad.md) |
 | `app.metrics.segundos_cubiertos_sql` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation._barrier_candidates` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |

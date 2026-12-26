@@ -23,6 +23,8 @@
 set -u
 AQUI=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 2
 REPO=$(cd -- "$AQUI/../.." && pwd -P) || exit 2
+# El comprobador, sin esto, juzga con el ayudante de /srv/coinanalyze/repo: el control prueba el de SU arbol (CTR1-N7).
+export K108_REPO="$REPO"
 CHK="$AQUI/K108-el-dato-del-order-flow.sh"
 PY="$REPO/.venv/bin/python"
 H=/var/run/postgresql

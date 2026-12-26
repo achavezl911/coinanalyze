@@ -165,3 +165,51 @@ def test_w1_sin_estar_lista_es_no_medido_solo_si_espera_al_servidor(m, monkeypat
     assert m.juzga() == rc
     sale = capsys.readouterr().out
     assert dice in sale and sale.startswith("ROJO" if contesta else "NO MEDIDO")
+
+
+# ---- CTR1-N6: con la referencia de su sesion, el color puede cambiar porque crecio la vela en curso
+def _pin(ver: float, pasos: list[int], ultima: str) -> dict:
+    """Dos velas: la de los `pasos` de color, que no cambia de cifras, y la que esta en curso."""
+    vieja = {"ts": "2026-12-25T13:30:00Z", "niveles": [{"nivel": str(100 + i), "paso_color": k, "compra": "1", "venta": "2"} for i, k in enumerate(pasos)]}
+    viva = {"ts": "2026-12-25T13:31:00Z", "niveles": [{"nivel": "100", "paso_color": 1, "compra": ultima, "venta": "0"}]}
+    return {"ver": ver, "fin": 9.0, "n": 2, "escala": {"fila": 9.0, "modo": "manual"}, "velas": [vieja, viva]}
+
+
+def _color(m, sesion: list[dict], refs=None) -> tuple[list[str], int]:
+    """Lo que condena F-04 cuando las cosechas con «su sesion» son esas (la ultima se repite), y cuantas pidio. `refs`: el p98 de
+    la sesion en cada una; sin el, se mueve con la vela en curso."""
+    cosechas = {"visible": [_pin(9, [1, 1], "1"), _pin(6, [2, 1], "1")], "sesion": sesion}
+    pedidas = {"visible": 0, "sesion": 0}
+
+    async def nada(*_a, **_k):
+        return None
+
+    async def paso(nombre):
+        ref = "sesion" if "sesion" in nombre else "visible"
+        i, pedidas[ref] = pedidas[ref], pedidas[ref] + 1
+        pin = cosechas[ref][min(i, len(cosechas[ref]) - 1)]
+        return {"c": {"pin": pin}, "refs": {"dia": refs[min(i, len(refs) - 1)] if refs else pin["velas"][-1]["niveles"][0]["compra"]}}
+    v = SimpleNamespace(clic_en=nada, tecla=nada, clic=nada, rueda=nada, s=SimpleNamespace(drena=nada))
+    J, nomed = m.Juez(), []
+    asyncio.run(m.recorrido_color(v, {"pasos": []}, {"J": J, "pref": "[x]", "nomed": nomed}, paso, lambda *a: a, {"ancho": 500}, 9, 9))
+    assert nomed == []
+    return J.malos["E"], pedidas["sesion"]
+
+
+def test_si_crecio_la_vela_en_curso_se_vuelve_a_mirar_y_un_color_quieto_es_verde(m):
+    malos, n = _color(m, [_pin(9, [1, 1], "1"), _pin(9, [2, 1], "7"), _pin(9, [2, 1], "7")])
+    assert malos == [] and n >= 3
+
+
+@pytest.mark.parametrize("vivas", [["1"] * 8, list("12345678")])
+def test_un_color_que_cambia_con_lo_que_se_ve_sigue_siendo_rojo_crezca_o_no_la_vela_en_curso(m, vivas):
+    malos, _n = _color(m, [_pin(9, [1 + i % 2, 1], u) for i, u in enumerate(vivas)])
+    assert len(malos) == 1 and "cambio el color de 1 celdas (F-04)" in malos[0]
+
+
+def test_si_la_vela_crece_y_la_referencia_de_su_sesion_no_se_mueve_no_hay_excusa(m):
+    """Auditoria: con BTC al presente la vela en curso crece en casi cada mirada; si eso bastara, un color que depende del acercamiento
+    -y no del desplazamiento, el gesto de los ultimos intentos- pasaba por bueno."""
+    pines = [_pin(9, [1, 1], "1"), _pin(7, [2, 1], "2"), _pin(6, [3, 1], "3"), _pin(5, [4, 1], "4"), _pin(5, [4, 1], "5"), _pin(5, [4, 1], "6")]
+    malos, _n = _color(m, pines, refs=[7.0])
+    assert len(malos) == 1 and "cambio el color de 1 celdas (F-04)" in malos[0]

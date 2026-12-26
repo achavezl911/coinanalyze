@@ -41,6 +41,8 @@
 set -u
 AQUI=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || { echo "control: no resuelvo mi directorio"; exit 2; }
 REPO=$(cd -- "$AQUI/../.." && pwd -P)
+# El comprobador, sin esto, juzga con el ayudante de /srv/coinanalyze/repo: el control prueba el de SU arbol (CTR1-N7).
+export K111_REPO="$REPO"
 CHK="$AQUI/K111-el-libro-pintado-es-el-servido.sh"
 BANCO="$AQUI/K111-banco.py"
 PY="$REPO/.venv/bin/python"
@@ -222,7 +224,8 @@ planta_pagina libro/libro-calculo.js 's/^const HONDA_RANCIA_S = 75;/const HONDA_
 juzga_plantado honda_rancia_pintada F "\[BTC perp\] el mapa no pinta lo servido: (capa honda: la pagina dice|R1: ensena los niveles|columna .* nivel )" $m "la foto honda de hace mas de 75 s, pintada"
 planta_pagina libro/libro-calculo.js 's/    const k = Math\.floor(ks \/ m);/    const k = Math.round(ks \/ m);/' 1; m=$?
 juzga_plantado honda_de_otro_paso F "\[ETH okx_swap\] el mapa no pinta lo servido: (R1: ensena los niveles|columna .* nivel )" $m "la capa honda agrupada al paso de la vista por redondeo y no por suelo"
-planta_pagina libro/libro-calculo.js 's/^    if (L && (lado === 0 ? k >= L\.lo : k <= L\.hi)) return;$/    if (L \&\& false) return;/' 1; m=$?
+# (tren 16) las DOS guardas de nivelesHondos: PAG-1 F1 puso la segunda, al paso guardado, y quitar solo la primera ya no pinta nada distinto
+planta_pagina libro/libro-calculo.js 's/^    if (L && (lado === 0 ? k >= L\.lo : k <= L\.hi)) return;$/    if (L \&\& false) return;/; s/^    if (vivo && (lado === 0 ? ks >= vivo\[0\] : ks <= vivo\[1\])) return;/    if (vivo \&\& false) return;/' 2; m=$?
 juzga_plantado honda_pisa_el_vivo F "el mapa no pinta lo servido: columna .* nivel .*(de capa honda; lo servido|pinta compra)" $m "la capa honda sumada dentro del alcance del vivo"
 planta_pagina libro/libro-mapa.js 's/ctx\.drawImage(L\.bmp, 2 \* ja, /ctx.drawImage(L.bmp, 2 * (ja - 1), /' 1; m=$?
 juzga_plantado extension_de_otra_columna F "el mapa no pinta lo servido: «ahora» nivel .*tenia que ser" $m "«ahora» estira la columna de antes"

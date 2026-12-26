@@ -52,9 +52,11 @@ v_t AS (SELECT (SUM(long_liq)+SUM(short_liq))::numeric v FROM liquidations
         WHERE interval='5min' AND ts >= now()-interval '4 hours'),
 v_r AS (SELECT (SUM(notional_usd))::numeric v FROM liquidations_realtime
         WHERE exchange='binance' AND ts >= now()-interval '4 hours'),
--- TODAS las ventanas de 4 h que caben ENTERAS en el horizonte de retencion
-bordes AS (SELECT generate_series(date_trunc('hour',(SELECT m FROM ret))+interval '5 hours',
-                                  date_trunc('hour',(SELECT x FROM ret)), interval '1 hour') e),
+-- las ventanas de 4 h de los DOS ULTIMOS DIAS, enteras y sin un corte declarado. Eran todas las retenidas cuando el stream guardaba 12 h;
+-- hoy guarda semanas, y ahi dentro hay apagones: con el directo parado los dos lados no pueden cuadrar, y N4 y P2 salian rojos por eso (CTR1-N15)
+bordes AS (SELECT e FROM generate_series(greatest(date_trunc('hour',(SELECT m FROM ret))+interval '5 hours', date_trunc('hour',(SELECT x FROM ret))-interval '48 hours'),
+                                  date_trunc('hour',(SELECT x FROM ret)), interval '1 hour') e
+           WHERE NOT EXISTS (SELECT 1 FROM data_gap g WHERE g.feed='liquidations' AND g.exchange='binance' AND g.start_ts < e AND g.end_ts > e-interval '4 hours')),
 par AS (
   SELECT b.e,
     (SELECT SUM(long_liq)+SUM(short_liq) FROM liquidations
@@ -97,7 +99,7 @@ banda() { python3 -c "print('dentro' if abs(100.0-float('$1'))<=15 else 'fuera')
 
 echo "K80-control · sujeto: el criterio del control D"
 echo "  ahora: nuevo=$NUEVO%  viejo=$VIEJO%  inyectado=$INYEC%  retraso=$LAG min  retencion=$CUBRE"
-echo "  sobre $NVEN ventana(s) de 4 h del horizonte de retencion:"
+echo "  sobre $NVEN ventana(s) de 4 h de los dos ultimos dias, sin corte declarado:"
 echo "    sin retraso        peor $PEORC%  mejor $MEJORC%"
 echo "    con 20 min         peor $RETR%"
 echo
@@ -105,7 +107,7 @@ echo
 # CERO VENTANAS UTILES NO ES CERO DEFECTOS: si la retencion se hubiera comido el horizonte,
 # "no encontre ninguna fuera de banda" seria indistinguible de "no he mirado nada".
 if [ "${NVEN:-0}" -lt 4 ]; then
-  echo "NO MEDIDO: solo $NVEN ventana(s) de 4 h caben en el horizonte de retencion; con menos de 4 los casos P1 y N4 no prueban nada"
+  echo "NO MEDIDO: solo $NVEN ventana(s) de 4 h de los dos ultimos dias no tienen un corte declarado; con menos de 4 los casos P1 y N4 no prueban nada"
   exit 2
 fi
 

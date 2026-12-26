@@ -30,6 +30,9 @@
 #       anterior al 2026-09-28, y el mensaje distingue «no esta arreglado» de «falta desplegar».
 #   B · VALOR. Emparejado por SEGUNDOS y no por etiqueta -las dos rutas llaman 24h y 1d a la
 #       misma ventana- y POR PATA: spot y futuros. Si las dos traen cifra, es LA MISMA.
+#       Tambien la de 1 minuto: en las dos acaba en el ultimo tramo de 5 s que ya han servido los
+#       dos mercados (app/ventana_corta.py, CAB1-N8). Con el tren 15 solo la de delta_matrix, y
+#       salia roja: tenia razon (CTR1-N19, N20).
 #   C · PRESENCIA, en LAS DOS PATAS. Hasta hoy este brazo solo miraba la de futuros (:118,:124
 #       de la version anterior), que es justo por donde se colo el defecto del spot.
 #   D · ESTRUCTURA. structure_horizons.<h> es copia de structure_detail.horizons.<h>: misma

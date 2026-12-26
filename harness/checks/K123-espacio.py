@@ -34,6 +34,7 @@ H = os.environ.get("K123_HARNESS", "/srv/coinanalyze/harness")
 BASE = os.environ.get("K123_BASE", "")  # sin ella: PRODUCCION
 HASTA = os.environ.get("K123_HASTA", "")
 ANCHO, ALTO = 1366, 768
+ALEJA = 6    # veces que se aleja el precio de cada una, BTC 1m y BTC 5m, hasta que sus rangos se tocan
 PLAZO = 1.0  # s: un cambio en un marco sale en los otros (trazos) y en el hash del espacio
 MARCOS = (("BTC", "1m"), ("BTC", "5m"), ("ETH", "5m"), ("BTC", "1h"))
 NOMBRE = [f"{a} {m}" for a, m in MARCOS]
@@ -55,6 +56,25 @@ class Canal(Exception):
 
 class NoMedido(Exception):
     pass
+
+
+def lo_comun(f: dict) -> tuple[float, float]:
+    """El tramo de precio que ensenan a la vez BTC 1m y BTC 5m; al reves (lo > hi) si no se tocan."""
+    e0, e1 = f["m"][0]["escala"], f["m"][1]["escala"]
+    return max(e0["lo"], e1["lo"]), min(e0["hi"], e1["hi"])
+
+
+async def junta_los_precios(f: dict, gesto, v) -> dict:
+    """CTR1-N12: la escala sigue a la ultima vela y ensena unas decenas de dolares; con el mercado movido, la de 1m y la de 5m no se tocan
+    (el 12-24 y el 12-25 se quedo sin medir por 24 y por 31 USD). Ctrl+rueda aleja el precio de una y otra, ALEJA veces cada una."""
+    for k in (0, 1) * ALEJA:
+        lo, hi = lo_comun(f)
+        if lo <= hi:
+            break
+        m = f["m"][k]
+        f = await gesto("alejar el precio", k, lambda m=m: v.rueda(
+            m["lz"][0] + m["ancho"] * 0.4, m["lz"][1] + (m["escala"]["arriba"] + m["escala"]["abajo"]) / 2, 240, "ctrl"))
+    return f
 
 
 def _env() -> dict:
@@ -238,8 +258,9 @@ async def recorrido(K, T, url: str, cab: dict, J: Juez, out: dict) -> None:  # n
                 m0 = f["m"][0]
                 await v.clic(m0["lz"][0] + m0["ancho"] * 0.4, m0["lz"][1] + (m0["escala"]["arriba"] + m0["escala"]["abajo"]) / 2)
                 f = await gesto("Fin", 0, lambda: v.tecla("End"))
+                f = await junta_los_precios(f, gesto, v)
                 m0, e0, e1 = f["m"][0], f["m"][0]["escala"], f["m"][1]["escala"]
-                lo, hi = max(e0["lo"], e1["lo"]), min(e0["hi"], e1["hi"])
+                lo, hi = lo_comun(f)
                 if lo > hi:
                     raise NoMedido(f"con BTC 1m y BTC 5m al presente sus rangos no se tocan ({e0['lo']}-{e0['hi']} y {e1['lo']}-{e1['hi']})")
                 yy = e0["arriba"] + (e0["hi"] - (lo + hi) / 2) / (e0["hi"] - e0["lo"]) * (e0["abajo"] - e0["arriba"])

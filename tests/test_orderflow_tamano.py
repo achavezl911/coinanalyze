@@ -439,6 +439,7 @@ async def test_r1_c1_lunes_con_u_que_baja_la_orden_de_70k_queda_guardada(conn, c
 
 async def test_r1_c1_la_vuelta_suma_tamanos_y_umbral_antes_que_ordenes(conn, monkeypatch) -> None:
     orden: list[str] = []
+    monkeypatch.setenv("ORDERFLOW_UMBRAL_SEMANA", "1")
 
     def anota(nombre, devuelve):
         async def f(*_a, **_k):

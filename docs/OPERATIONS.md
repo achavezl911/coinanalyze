@@ -536,6 +536,124 @@ puntos), de 16 a 45 s; 350 MB (lo mismo con 15), de 22 a 35 s; 730 MB (una hora 
 15 minutos), de 48 a más de 64 s. Por eso son 10 y no 15.
 Lo que tardó de verdad queda en el log de Postgres: `redo done at ... elapsed: N s`.
 
+### La vela de un minuto que llegó corta se corrige sola (VEL-3)
+
+Al proveedor de `ohlcv` se le escapan operaciones: unas dos veces cada tres días un minuto queda con menos volumen del que hubo, en las tres
+monedas a la vez, y sus respuestas siguientes vienen igual de cortas. La ingesta lo mira cada 10 minutos (`app/vela_contraste.py`), sobre los
+minutos cerrados de hace entre 5 minutos y 48 horas. Compara cada uno con lo que oyeron nuestras dos capturas y, donde no lo oyeron entero e
+igual, con la vela pública de Binance. Si le falta más del 0,5 %, pide a la bolsa las órdenes de ese minuto y, solo si prueban que está
+entero, pone la vela de 1 minuto y vuelve a sumar la de 5 minutos que la contiene (si esa la puso `coin-op repone-velas`, ya está entera y no la
+toca). Las de 4 horas y del día no las toca: si a una de esas le falta
+el máximo o el mínimo que estaba en el minuto corregido, K137 lo dice y la pone `coin-op repone-velas`. Un minuto que falta del todo no es
+suyo: es de `recupera_huecos.py`.
+
+**Cómo verlo.** Una línea por vela en el registro de `coinalyze-ingest`, `vela_corregida`, con la moneda, el minuto y sus ocho campos antes y
+después. Y el latido `ingest:velas`, con las corregidas en 24 horas, las pendientes, las que no se han podido probar y, si la bolsa pidió parar,
+hasta cuándo. Su estado es siempre `ok`: lo que quede mal lo dice K137. Las corregidas, con lo que había:
+
+```sql
+SELECT g.id, g.symbol, g.start_ts, g.recovery_metadata->'repone'->'antes'->'1min'->>'volume' AS antes, o.volume AS ahora,
+       g.recovery_metadata->'repone'->>'deshecha' AS deshecha
+  FROM data_gap g JOIN ohlcv o ON o.symbol = g.symbol AND o.interval = '1min' AND o.ts = g.start_ts
+ WHERE g.status = 'recovered' AND g.feed = 'ohlcv_1min' AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste'
+ ORDER BY g.start_ts DESC;
+```
+
+**Cómo deshacer una.** Con su `id`, en `psql -v ON_ERROR_STOP=1 -v id=...`. Devuelve la vela de 1 minuto como estaba y lo apunta en la marca, que se
+queda: ni el proveedor ni la ingesta la vuelven a cambiar. Solo toca lo que sigue siendo lo que puso la corrección, que también está en la marca:
+
+- Si alguien escribió después ese minuto, no hace nada. Deshacer dos veces, tampoco.
+- La de 5 minutos vuelve a la de antes si nadie la ha tocado. Si después se sumó otra vez (otra corrección del mismo tramo, u otro minuto que mejoró
+  el proveedor), se suma con el minuto devuelto y se queda lo demás, sin bajar de como estaba antes de la primera corrección. Si esa otra suma ya la
+  había bajado de ahí, no la vuelve a subir. Si para no bajar habría que perder lo de otro minuto, si es otra cosa, o si la puso
+  `coin-op repone-velas`, se queda como está.
+
+Contesta cuántas velas de 1 minuto, cuántas de 5 y cuántas marcas ha cambiado: `1|1|1`, `1|0|1` si la de 5 se queda, o `0|0|0` si no había nada que
+deshacer. Con un lote de `coin-op repone-velas` es distinto: `--deshace` quita sus marcas, y si alguno de sus minutos de 1min tiene menos de 48 horas
+y vuelve a quedar corto, la ingesta lo corrige otra vez a los pocos minutos. Si no se quiere, primero se apaga (abajo).
+
+Si se deshace un minuto de hace pocas horas, K24 puede salir rojo esa noche: compara los marcos de una de las cinco últimas horas con las velas, y los
+que se guardaron entre la corrección y el deshacer vieron la corregida.
+
+```sql
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+LOCK TABLE ohlcv IN SHARE ROW EXCLUSIVE MODE;
+WITH marca AS (  -- si su vela de 1 minuto es todavia la que puso
+  SELECT g.id, g.symbol, g.start_ts AS ts, date_bin('5 minutes', g.start_ts, 'epoch') AS tramo, g.recovery_metadata->'repone' AS r
+    FROM data_gap g JOIN ohlcv o ON o.symbol = g.symbol AND o.interval = '1min' AND o.ts = g.start_ts
+   WHERE g.id = :id AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste' AND NOT g.recovery_metadata->'repone' ? 'deshecha'
+     AND to_jsonb(o) @> (g.recovery_metadata->'repone'->'puesto'->'1min')),
+suma AS (  -- sus cinco minutos sumados: como estan (hoy) y con el de antes en su sitio (vuelta)
+  SELECT x.como, (array_agg(v.open ORDER BY v.ts))[1] AS open, max(v.high) AS high, min(v.low) AS low,
+         (array_agg(v.close ORDER BY v.ts DESC))[1] AS close, sum(v.volume ORDER BY v.ts) AS volume, sum(v.buy_volume ORDER BY v.ts) AS buy_volume,
+         sum(v.tx)::bigint AS tx, sum(v.btx)::bigint AS btx
+    FROM marca c JOIN ohlcv m ON m.symbol = c.symbol AND m.interval = '1min' AND m.ts >= c.tramo AND m.ts < c.tramo + interval '5 minutes'
+                             AND m.ts = date_trunc('minute', m.ts)
+         CROSS JOIN (VALUES ('hoy'), ('vuelta')) x(como)
+         CROSS JOIN LATERAL jsonb_populate_record(m, CASE WHEN x.como = 'vuelta' AND m.ts = c.ts THEN c.r->'antes'->'1min' ELSE '{}' END) v
+   GROUP BY x.como HAVING count(*) = 5),
+cinco AS (  -- lo que le toca a la de 5 minutos; NULL, si no es cosa de la correccion
+  SELECT c.symbol, c.tramo, CASE
+           WHEN to_jsonb(o) @> (c.r->'puesto'->'5min') THEN coalesce(nullif(c.r->'antes'->'5min', 'null'), to_jsonb(q))
+           WHEN (o.open, o.high, o.low, o.close, o.tx, o.btx) = (h.open, h.high, h.low, h.close, h.tx, h.btx)
+                AND abs(o.volume - h.volume) <= 1e-9 * h.volume AND abs(o.buy_volume - h.buy_volume) <= 1e-9 * h.volume
+           THEN CASE WHEN f.high > o.high OR f.low < o.low OR f.tx > o.tx OR f.btx > o.btx OR f.volume > o.volume * (1 + 1e-6)
+                     THEN to_jsonb(q)  -- la otra suma ya la habia bajado: no se sube
+                     WHEN f.high > q.high OR f.low < q.low OR f.tx > q.tx OR f.btx > q.btx OR f.volume > q.volume * (1 + 1e-6)
+                     THEN CASE WHEN q.high > f.high OR q.low < f.low OR q.tx > f.tx OR q.btx > f.btx OR q.volume > f.volume * (1 + 1e-6)
+                               THEN NULL  -- ninguna de las dos lo tiene todo: se queda
+                               ELSE to_jsonb(f) END
+                     ELSE to_jsonb(q) END
+         END AS fila
+    FROM marca c JOIN ohlcv o ON o.symbol = c.symbol AND o.interval = '5min' AND o.ts = c.tramo
+         LEFT JOIN suma h ON h.como = 'hoy' LEFT JOIN suma q ON q.como = 'vuelta'
+         LEFT JOIN LATERAL (SELECT a.* FROM data_gap d CROSS JOIN LATERAL jsonb_populate_record(NULL::ohlcv,
+                                   nullif(d.recovery_metadata->'repone'->'antes'->'5min', 'null')) a
+                             WHERE d.feed = 'ohlcv_1min' AND d.symbol = c.symbol AND d.start_ts >= c.tramo AND d.start_ts < c.tramo + interval '5 minutes'
+                               AND d.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste' ORDER BY d.id LIMIT 1) f ON true
+   WHERE NOT EXISTS (SELECT 1 FROM data_gap r WHERE r.feed = 'ohlcv_5min' AND r.symbol = c.symbol AND r.start_ts <= c.tramo AND r.end_ts > c.tramo
+                        AND r.status = 'recovered' AND r.detection_source = 'tools.archivo.repone_velas')),
+de_una AS (
+  UPDATE ohlcv o SET (open, high, low, close, volume, buy_volume, tx, btx) = (v.open, v.high, v.low, v.close, v.volume, v.buy_volume, v.tx, v.btx)
+    FROM marca c CROSS JOIN LATERAL jsonb_populate_record(NULL::ohlcv, c.r->'antes'->'1min') v
+   WHERE o.symbol = c.symbol AND o.interval = '1min' AND o.ts = c.ts RETURNING 1),
+de_cinco AS (
+  UPDATE ohlcv o SET (open, high, low, close, volume, buy_volume, tx, btx) = (v.open, v.high, v.low, v.close, v.volume, v.buy_volume, v.tx, v.btx)
+    FROM cinco c CROSS JOIN LATERAL jsonb_populate_record(NULL::ohlcv, c.fila) v
+   WHERE c.fila IS NOT NULL AND o.symbol = c.symbol AND o.interval = '5min' AND o.ts = c.tramo
+     AND (o.open, o.high, o.low, o.close, o.volume, o.buy_volume, o.tx, o.btx) <> (v.open, v.high, v.low, v.close, v.volume, v.buy_volume, v.tx, v.btx)
+  RETURNING 1),
+apunta AS (
+  UPDATE data_gap g SET recovery_metadata = jsonb_set(g.recovery_metadata, '{repone,deshecha}', to_jsonb(now())) FROM marca c WHERE g.id = c.id RETURNING 1)
+SELECT (SELECT count(*) FROM de_una) AS de_un_minuto, (SELECT count(*) FROM de_cinco) AS de_cinco, (SELECT count(*) FROM apunta) AS marcas;
+COMMIT;
+```
+
+**Los resultados ya guardados.** Los de las señales y los de las entradas esperan 42 minutos antes de guardarse, y la corrección llega normalmente
+antes de 17. Si llega más tarde (la bolsa no contestó, o pidió parar), un resultado guardado puede no salir igual al recalcularlo: K22 y K107 lo
+dirían. Los que tienen dentro un minuto corregido después de guardarse:
+
+```sql
+SELECT count(DISTINCT so.outcome_id) AS senales
+  FROM data_gap g JOIN signal_observation o ON o.symbol = g.symbol
+  JOIN signal_outcome so ON so.observation_id = o.observation_id AND so.window_start <= g.start_ts AND so.window_end > g.start_ts
+ WHERE g.status = 'recovered' AND g.feed = 'ohlcv_1min' AND g.recovery_metadata->'repone'->>'quien' = 'app.vela_contraste'
+   AND so.status = 'evaluated' AND so.finalized_at < g.recovered_at;
+```
+
+**La cuota.** Como mucho una petición cada 2 segundos y 300 de peso en 5 minutos. Con un 403, 418 o 429 para 30 minutos, o lo que pida la bolsa si es
+más, y un reinicio no la despierta antes. Para que no pregunte nada en 30 días, sin desplegar, y para que vuelva
+(si una pasada estaba esperando su cuota, hasta 5 minutos después):
+
+```sql
+INSERT INTO external_api_rate_event(provider, ts, units) VALUES ('binance_velas', now() + interval '30 days', 300);
+DELETE FROM external_api_rate_event WHERE provider = 'binance_velas' AND units >= 300;
+```
+
+**Si se vuelve a un release anterior.** Al parar bien, la ingesta quita su latido. Si la mataron sin dejarla parar, la fila se queda vieja y
+`/api/healthz` dice `degraded`: `DELETE FROM pipeline_heartbeat WHERE service = 'ingest:velas';`
+
 ### Si calla el proveedor de derivados: qué se rellena y qué no (PROV-1)
 
 `coinalyze-recupera` (cada 30 min) le pide al proveedor lo que falta. Si no lo da y al hueco le queda menos de un cuarto de su plazo
@@ -798,6 +916,8 @@ cada check y falla si alguno sigue en verde. Lo nuevo que puede salir en rojo po
 - K18 `…(ya_no_esta_en_produccion)` y K104 `TABLA QUE YA NO ESTA`: una tabla entera falta en 140. Si se quitó a propósito, K18 la lleva
   en `RETIRADAS` y K104 deja de pedirla al quitar su línea de `K104-tablas.tsv`; hasta entonces sigue en rojo cada noche.
 - K81 `falta SOL`: la sesión recién congelada no tiene la fila de una de las tres monedas, o la viva sigue sin ella dos horas después.
+- K80 `sin comparar`: el canal de liquidaciones se cortó dentro de la ventana y la ruta lo dice. Los cortes de hasta 90 s no se declaran, a
+  propósito; un corte largo que la captura no declarase saldría ahí y no en rojo: en Bybit no lo ve ningún otro control.
 - K80 `sobra N %`: la matriz sirve más de lo que se liquidó. K98 `por debajo del minimo`: queda menos de 1 GiB, haya o no suelo medido.
 - K119 `candidata ACTIVA y parada`: el cursor de la sombra va más de una hora por detrás de la cinta.
 - K125 `falta daemon-reload`: el fichero de la unidad es el bueno y systemd sigue con el de antes.
@@ -1161,8 +1281,8 @@ un `INSERT` a la vez que los minutos. Con la tabla cerrada: hasta 10 s de cerrar
 
 `ORDERFLOW_UMBRAL_7_DIAS=1` en `/etc/coinalyze/coinalyze.env`, y reiniciar `coinalyze-orderflow`, hace que el umbral se calibre con los últimos 7 días
 completos de los 14 anteriores, aunque no sean seguidos. Viene **apagado**: con los tres días de cinta medidos, lo que se pinta como grande o muy grande
-cambia más de un 20 %. Sin esa línea manda la regla de siempre, la semana natural entera, que también calibra (y mueve lo mismo) el primer lunes en
-que la tenga.
+cambia más de un 20 %. `ORDERFLOW_UMBRAL_SEMANA=1` enciende en su lugar la regla de la semana natural entera, que mueve lo mismo el primer lunes en que
+la tenga. Sin ninguna de las dos (así viene desde el tren 16, CTR1-N8) el umbral vigente no cambia: encender una es decisión del operador.
 
 - Completo es el 98 % (V-12) de los USD de `orderflow_minuto` en el histograma y de los segundos oídos, en perp y en spot.
 - `orderflow_umbral_dias` en el journal dice qué días usa y cuáles deja fuera y por qué; con menos de 7, `el umbral sigue como estaba`.

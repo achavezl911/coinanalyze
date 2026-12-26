@@ -49,15 +49,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.libro_lectura.ultimo` — `app/libro_lectura.py:835`
+- `app.libro_lectura.ultimo` — `app/libro_lectura.py:838`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:146`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:153`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.libro_lectura._escalera` — `app/libro_lectura.py:670`
-- `app.libro_lectura.mensaje` — `app/libro_lectura.py:687`
-- `app.libro_lectura.parametros` — `app/libro_lectura.py:698`
+- `app.libro_lectura._escalera` — `app/libro_lectura.py:673`
+- `app.libro_lectura.mensaje` — `app/libro_lectura.py:690`
+- `app.libro_lectura.parametros` — `app/libro_lectura.py:701`
 - `app.libro_lectura.paso_de` — `app/libro_lectura.py:83`
 - `app.libro_lectura.reagrega` — `app/libro_lectura.py:95`
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:73`
@@ -92,7 +92,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K110-control.bash:199`, `harness/checks/K110-control.bash:203` | `harness/checks/K110-libro.py:579`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
+| **checks** | `harness/checks/K110-control.bash:201`, `harness/checks/K110-control.bash:205` | `harness/checks/K110-libro.py:584`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
 | **herramientas** | `tools/compara_rutas.py:122` | — |
 | **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/js/vivo1_libro.test.js:25` _(+5)_ | `tests/test_t19_convenio_simbolo.py:70` |
 

@@ -796,6 +796,7 @@ def _btc_return_5d(btc_closes: Sequence[Mapping[str, Any]]) -> float | None:
     return _pct_change(closes, 5)
 
 
+VELA_CIERRE = timedelta(minutes=5)
 # Cierres de la bolsa de Nueva York que ninguna regla da: el 2025-01-09 fue duelo nacional.
 CIERRES_SUELTOS = frozenset({date(2025, 1, 9)})
 
@@ -829,16 +830,52 @@ def es_sesion_de_bolsa(dia: date) -> bool:
     return dia.weekday() < 5 and dia not in festivos_bolsa(dia.year) and dia not in CIERRES_SUELTOS
 
 
-def _flujo_de(flujos: Mapping[date, float], hasta: date, n: int) -> tuple[float | None, int]:
-    """Lo que suman las `n` ultimas sesiones de bolsa hasta `hasta`, y cuantas tienen dato. Si a alguna le falta, no hay suma:
-    la de las que quedan seria la de otro plazo (REV-2). Un festivo o un fin de semana no son un hueco."""
+def _sesiones_hasta(hasta: date, n: int) -> list[date]:
+    """Las `n` ultimas sesiones de bolsa hasta `hasta`, la mas nueva primero."""
     dias, dia = [], hasta
     while len(dias) < n:
         if es_sesion_de_bolsa(dia):
             dias.append(dia)
         dia -= timedelta(days=1)
-    hay = [flujos[d] for d in reversed(dias) if d in flujos]
+    return dias
+
+
+def _flujo_de(flujos: Mapping[date, float], hasta: date, n: int) -> tuple[float | None, int]:
+    """Lo que suman las `n` ultimas sesiones de bolsa hasta `hasta`, y cuantas tienen dato. Si a alguna le falta, no hay suma:
+    la de las que quedan seria la de otro plazo (REV-2). Un festivo o un fin de semana no son un hueco."""
+    hay = [flujos[d] for d in reversed(_sesiones_hasta(hasta, n)) if d in flujos]
     return (sum(hay) if len(hay) == n else None), len(hay)
+
+
+def cierre_de_bolsa(dia: date) -> datetime:
+    """A que hora cierra esa sesion: las 16:00 de Nueva York, o las 13:00 en las tres visperas que la bolsa acorta (el 3 de julio, el dia
+    siguiente a Accion de Gracias y el 24 de diciembre, cuando se opera)."""
+    corta = (dia.month, dia.day) in ((7, 3), (12, 24)) or (dia.month == 11 and dia.weekday() == 4 and 23 <= dia.day <= 29)
+    return datetime.combine(dia, time(13 if corta else 16), tzinfo=EASTERN).astimezone(UTC)
+
+
+def tramo_del_flujo(ultima: date) -> tuple[datetime, datetime]:
+    """REV2-N4: los dos instantes entre los que se mide BTC contra el flujo de cinco sesiones: el cierre de la bolsa anterior a la primera y
+    el de la ultima. No valen las filas de daily_session_agg: acaban a las 09:30 de Nueva York, cuando la sesion de los ETF empieza."""
+    *_, antes = _sesiones_hasta(ultima, 6)
+    return cierre_de_bolsa(antes), cierre_de_bolsa(ultima)
+
+
+def ultima_del_flujo(observations: Sequence[Mapping[str, Any]], hoy: date) -> date | None:
+    """La ultima sesion de bolsa con flujo de ETF, sin las de fecha posterior a hoy (L46)."""
+    dias = (d.date() if isinstance(d, datetime) else d for r in observations if r["series"] == "btc_etf_flow_usd" for d in (r["observed_on"],))
+    return max((d for d in dias if d <= hoy and es_sesion_de_bolsa(d)), default=None)
+
+
+async def cierres_del_flujo(conn: asyncpg.Connection, observations: Sequence[Mapping[str, Any]], hoy: date) -> dict[datetime, float]:
+    """El precio de BTC en los dos instantes de tramo_del_flujo: el cierre de la vela de 5 min que acaba justo ahi. El que falte no sale."""
+    ultima = ultima_del_flujo(observations, hoy)
+    if ultima is None:
+        return {}
+    filas = await conn.fetch(
+        "SELECT ts, close FROM ohlcv WHERE symbol = 'BTCUSDT_PERP.A' AND interval = '5min' AND ts = ANY($1::timestamptz[])",
+        [t - VELA_CIERRE for t in tramo_del_flujo(ultima)])
+    return {f["ts"] + VELA_CIERRE: float(f["close"]) for f in filas}
 
 
 def _direction(value: float | None, threshold: float, *, inverse: bool = False) -> int:
@@ -922,6 +959,7 @@ def build_external_macro_context(
     *,
     now: datetime | None = None,
     etf_configured: bool = False,
+    btc_cierres: Mapping[datetime, float] | None = None,
 ) -> dict[str, Any]:
     now = now or datetime.now(UTC)
     # L46: el corte es el dia UTC de `now`. observed_on es el dia UTC en DefiLlama y CoinGlass y el dia
@@ -1016,20 +1054,24 @@ def build_external_macro_context(
     # eso esta btc_closes_ausentes ahi abajo; no se convierte en excepcion.
     btc_closes_ausentes = sum(1 for row in btc_closes if row["price_close"] is None)
     btc_5d = _btc_return_5d(btc_closes)
+    # REV2-N4: lo que se cruza con el flujo es el retorno de BTC en SUS sesiones; btc_return_5d_pct son cinco dias naturales
+    desde_btc, hasta_btc = tramo_del_flujo(ultima) if ultima else (None, None)
+    antes, despues = ((btc_cierres or {}).get(t) for t in (desde_btc, hasta_btc))
+    btc_sesiones = (despues / antes - 1) * 100 if antes and despues else None
     if not etf_values:
         etf_interpretation = "Flujo ETF no conectado; no se usa para el régimen."
     elif flow_5d is None:
         etf_interpretation = f"Flujo ETF incompleto: hay {n_5d} de las 5 observaciones que hacen falta para sumarlo, y no se lee."
-    elif btc_5d is None:
+    elif btc_sesiones is None:
         # Sin retorno medido no se dice nada de como respondio el precio.
         if abs(flow_5d) < significant:
             flujo = "Flujo ETF de cinco sesiones sin desequilibrio material"
         else:
             flujo = f"{'Entradas' if flow_5d > 0 else 'Salidas'} ETF materiales en cinco sesiones"
         etf_interpretation = f"{flujo}; el precio de BTC en cinco sesiones no está medido."
-    elif flow_5d >= significant and btc_5d <= 0:
+    elif flow_5d >= significant and btc_sesiones <= 0:
         etf_interpretation = "Entradas ETF sin avance de BTC: la demanda está siendo absorbida por oferta; no confirma ruptura."
-    elif flow_5d <= -significant and btc_5d >= 0:
+    elif flow_5d <= -significant and btc_sesiones >= 0:
         etf_interpretation = "Salidas ETF sin caída de BTC: fortaleza relativa y demanda no visible en ese flujo."
     elif flow_5d >= significant:
         etf_interpretation = "Entradas ETF y precio respondiendo: demanda institucional confirmada por el precio."
@@ -1141,6 +1183,9 @@ def build_external_macro_context(
             "flow_5d_observaciones": n_5d,
             "flow_20d_observaciones": n_20d,
             "btc_return_5d_pct": btc_5d,
+            "btc_return_same_sessions_pct": btc_sesiones,
+            "btc_return_same_sessions_from": desde_btc.isoformat() if desde_btc else None,
+            "btc_return_same_sessions_to": hasta_btc.isoformat() if hasta_btc else None,
             "btc_closes_usados": len(btc_closes) - btc_closes_ausentes,
             "btc_closes_ausentes": btc_closes_ausentes,
             "materiality_threshold_usd": significant,
@@ -1152,6 +1197,7 @@ def build_external_macro_context(
             "next_event": next_event,
             "narrative": event_narrative,
             "upcoming": proximos,
+            "upcoming_total": len(upcoming),  # los que hay por delante; la lista lleva seis como mucho (REV2-N5)
         },
         "alignment": {"state": "pendiente", "reading": "Se requiere el sesgo interno del activo para evaluar alineación."},
         "limitations": limitations,
@@ -1219,6 +1265,7 @@ async def external_macro_context(
         events,
         list(reversed(btc_closes)),
         etf_configured=etf_configured,
+        btc_cierres=await cierres_del_flujo(conn, observations, datetime.now(UTC).date()),
     )
 
 

@@ -60,6 +60,10 @@ let CAPAS_FALLOS = [];
 let PENDIENTES = 0;
 const SEQ = {};
 const VISIBLE = { vista: null, pedida: null };
+/* (LEC-1) LA CAPA QUE FALLA se vuelve a pedir sin esperar a que nazca otra vela, que en 1d es un dia: a los 30 s, a los 60 s y despues
+ * cada 5 min, hasta que llega o se deja de querer. El TPO, igual si fallo al entrar; ya pintado, su latido lo pide cada TPO_VIVO_S. */
+const REINTENTO_CAPA_S = [30, 60, 300];
+const REINTENTOS = new Map(); // capa -> { n: fallos seguidos, toca: cuando, en reloj() }
 let COMPUESTO_MS = 0;
 Object.assign(window.FLUJO_HITOS, {
   capas: false,
@@ -95,7 +99,8 @@ async function cargaVistaIndicadores(mia) {
   const fin = Date.parse(MODELO.velas[MODELO.velas.length - 1].ts) + m;
   // (PAG-1 F14) sin pasar del tope de la ruta (app/orderflow_lectura.py TOPE_VELAS, 1500): el vivo anade velas y no quita
   // ninguna, y a las 21 h de abierta en 1m los paneles se quedaban en 422. Lo de antes sale rayado (sinPedir)
-  const w = { desde: isoZ(Math.max(Date.parse(MODELO.velas[0].ts), fin - 1500 * m)), hasta: isoZ(fin) };
+  // Ese tope no es de la ruta de las grandes (un ano): sus marcas se piden desde la primera vela pintada (LEC-1)
+  const w = { desde: isoZ(Math.max(Date.parse(MODELO.velas[0].ts), fin - 1500 * m)), hasta: isoZ(fin), primera: MODELO.velas[0].ts };
   await cargaIndicadores(VISTA, w, (s) => {
     apuntar(s);
     apunta(s); // solo llega aqui lo que se aplica (la ultima peticion de cada vista)
@@ -311,6 +316,7 @@ async function carga() {
   MODELO_TPO = null;
   FALLO_TPO = null;
   CAPAS_FALLOS = [];
+  REINTENTOS.clear();
   VISIBLE.vista = VISIBLE.pedida = null;
   window.FLUJO_HITOS.vista = escribeHash(VISTA);
   pintaSelectores();
@@ -709,12 +715,14 @@ async function cargaCapas(nombres) {
   await Promise.all(pide.map(async ([nombre, ruta, q]) => {
     SEQ[nombre] = (SEQ[nombre] || 0) + 1;
     const n = SEQ[nombre];
+    if (REINTENTOS.has(nombre)) REINTENTOS.get(nombre).toca = Infinity; // en camino, la pida quien la pida
     const sobre = await pedirFirme(ruta, q, () => carga === CARGA && n === SEQ[nombre]);
     PENDIENTES -= 1;
     apuntar(sobre);
     if (carga !== CARGA || !MODELO || n !== SEQ[nombre]) return;
     if (!peticionesCapas().some(([x]) => x === nombre)) return;
     CAPAS_FALLOS = CAPAS_FALLOS.filter(([x]) => x !== nombre);
+    apuntaIntento(nombre, sobre.ok);
     if (!sobre.ok) {
       delete MODELO.capas[nombre];
       CAPAS_FALLOS.push([nombre, sobre]);
@@ -733,6 +741,28 @@ async function cargaCapas(nombres) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!PENDIENTES && carga === CARGA) window.FLUJO_HITOS.capas = true;
   }));
+}
+
+function apuntaIntento(capa, ok) {
+  const n = ok ? 0 : ((REINTENTOS.get(capa) || { n: 0 }).n + 1);
+  if (ok) REINTENTOS.delete(capa);
+  else REINTENTOS.set(capa, { n, toca: reloj() + REINTENTO_CAPA_S[Math.min(n, REINTENTO_CAPA_S.length) - 1] * 1000 });
+}
+
+/* Cada segundo: lo que fallo y ya le toca. Lo que esta en camino no se pide dos veces: su hora se vuelve a poner cuando contesta. */
+function repasaFallos() {
+  if (document.hidden) return;
+  const toca = [...REINTENTOS].filter(([, r]) => reloj() >= r.toca);
+  if (!toca.length) return;
+  if (VISTA.modo === 'tpo') {
+    if (REINTENTOS.has('tpo')) lateTPO();
+    return;
+  }
+  if (!MODELO) return;
+  const quiere = new Set(peticionesCapas().map(([n]) => n));
+  toca.filter(([n]) => !quiere.has(n)).forEach(([n]) => REINTENTOS.delete(n));
+  const pide = toca.map(([n]) => n).filter((n) => quiere.has(n));
+  if (pide.length) cargaCapas(pide);
 }
 
 /* Una vela NUEVA: las capas que llegan al presente se vuelven a pedir (el compuesto, como mucho cada 5 min). */
@@ -808,6 +838,7 @@ async function cargaTPO() {
   FALLO = null;
   FALLO_TPO = null;
   MODELO_TPO = null;
+  REINTENTOS.clear();
   window.FLUJO_HITOS.listo = false;
   window.FLUJO_HITOS.capas = true;
   window.FLUJO_HITOS.arranques = true; // OF-6a: el TPO no lleva filas de resumen: no hay arranque que esperar
@@ -823,6 +854,7 @@ async function cargaTPO() {
   if (mia !== CARGA) return;
   if (!sobre.ok) {
     FALLO_TPO = sobre;
+    apuntaIntento('tpo', false);
     LIENZO_TPO.pon({ clave: 'vacio', sesiones: [], sin_dato: sinDato(sobre) });
   } else {
     ULTIMA = { asOfMs: Date.parse(sobre.datos.as_of), t: reloj() };
@@ -837,7 +869,7 @@ async function cargaTPO() {
 }
 
 async function lateTPO() {
-  if (!MODELO_TPO || PIDIENDO || document.hidden) return;
+  if ((!MODELO_TPO && !REINTENTOS.has('tpo')) || PIDIENDO || document.hidden) return;
   PIDIENDO = true;
   const mia = CARGA;
   const sobre = await pedir(RUTA_TPO, peticionTPO());
@@ -845,10 +877,12 @@ async function lateTPO() {
   apuntar(sobre);
   if (mia !== CARGA) return;
   FALLO_TPO = sobre.ok ? null : sobre;
+  if (!MODELO_TPO || sobre.ok) apuntaIntento('tpo', sobre.ok);
   if (sobre.ok) {
     ULTIMA = { asOfMs: Date.parse(sobre.datos.as_of), t: reloj() };
     MODELO_TPO = modeloTPO(sobre.datos);
     LIENZO_TPO.pon(MODELO_TPO);
+    if (LATIDO_TPO === null && !VISTA.hasta) LATIDO_TPO = setInterval(lateTPO, TPO_VIVO_S * 1000);
   }
   pintaEstado();
 }
@@ -994,6 +1028,7 @@ function arranca() {
   });
   seleccionFija();
   setInterval(vigilaVisible, 400);
+  setInterval(repasaFallos, 1000);
   aplicaHash();
 }
 

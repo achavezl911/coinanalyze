@@ -127,3 +127,11 @@ ruta /api/profile lee futures_trades_realtime
 ruta /api/profile lee spot_trades_realtime
 ruta /api/dashboard/state ya no lee signal_execution_snapshot  # CERT1-N1: la tasa base la cuenta vigila_tasa_base cada hora
 ruta /api/dashboard/state ya no lee signal_outcome  # CERT1-N1: lo mismo
+# LEC-1: la ventana de 1 minuto acaba en el ultimo cubo de 5 s comun, que mira app/ventana_corta.py
+ruta /api/cvd-matrix lee futures_trades_realtime
+ruta /api/cvd-matrix lee spot_trades_realtime
+funcion app.vela_contraste.Contraste._escribe escribe ohlcv # VEL-3: la vela de 1min que el proveedor dio corta, con las ordenes de la bolsa
+funcion app.vela_contraste.Contraste._escribe escribe data_gap # VEL-3: su marca, con la fila de antes, en la misma transaccion
+funcion app.vela_contraste.Contraste._suma_la_de_cinco escribe ohlcv # VEL-3: la de 5min que la contiene
+funcion app.coinalyze.PostgresSlidingWindowRateLimiter.frena escribe external_api_rate_event # VEL-3: la parada que pidio la bolsa, que sobrevive a un reinicio
+funcion app.db.retira_latido escribe pipeline_heartbeat # VEL-3: el latido ingest:velas se va al parar bien, y el release anterior no lo hereda

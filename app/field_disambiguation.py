@@ -380,7 +380,7 @@ def build(
                 "path": "operator_read.bias",
                 "measures": (
                     "lectura de scalp del instante, por diferencia de long_score y short_score; "
-                    "null si esas puntuaciones no se midieron"
+                    "null si esas puntuaciones no se midieron o si el libro no es de ahora"
                 ),
                 "values": ["Long", "Short", "No Trade", None],
             },

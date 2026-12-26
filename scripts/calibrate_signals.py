@@ -196,7 +196,7 @@ async def main() -> None:
     settings = get_settings()
     requested_days = int(args.days or settings.HARD_DATA_RETENTION_DAYS)
     effective_days = min(requested_days, settings.HARD_DATA_RETENTION_DAYS)
-    conn = await asyncpg.connect(settings.pg_dsn)
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"application_name": "calibrate_signals"})
     try:
         raw_rows, regla = await solo_regla_vigente(conn, await fetch_rows(conn, effective_days), effective_days)
     finally:

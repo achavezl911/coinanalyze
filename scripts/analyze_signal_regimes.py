@@ -117,7 +117,7 @@ async def _run(args: argparse.Namespace) -> None:
         outcome_version=args.outcome_version,
     )
 
-    conn = await asyncpg.connect(settings.pg_dsn)
+    conn = await asyncpg.connect(settings.pg_dsn, server_settings={"application_name": "analyze_signal_regimes"})
     try:
         async with conn.transaction(isolation="repeatable_read", readonly=True):
             report = await build_signal_regime_report(conn, options)

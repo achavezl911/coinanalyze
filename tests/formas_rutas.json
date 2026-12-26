@@ -180,12 +180,13 @@
     "event_risk": {
      "level,narrative": "texto",
      "next_event": {"event_at,source,title": "texto", "hours,importance": "num"},
-     "upcoming": {"[]": {"event_at,source,title": "texto", "hours,importance": "num"}}
+     "upcoming": {"[]": {"event_at,source,title": "texto", "hours,importance": "num"}},
+     "upcoming_total": "num"
     },
     "institutional_flows": {
      "available,configured": "bool",
      "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
-     "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
+     "btc_return_same_sessions_from,btc_return_same_sessions_pct,btc_return_same_sessions_to,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
      "interpretation": "texto"
     },
     "limitations,sources": {"[]": "texto"},
@@ -260,7 +261,7 @@
    "liq_burst": {"available": "bool", "baseline_5m,events,long_liq,short_liq,total": "num", "reason": "null", "window": "texto"},
    "liquidation_levels": {"[]": {"cluster_type": "texto", "events,long_liq,price_bucket,short_liq,total_notional": "num"}},
    "liquidation_map": {
-    "as_of,feed_reason,feed_status,note,symbol,type,window_end,window_start": "texto",
+    "as_of,current_price_ts,feed_reason,feed_status,note,symbol,type,window_end,window_start": "texto",
     "atr_1h,bucket_size,buckets_total,current_price,levels_shown,window_minutes,window_notional": "num",
     "available,feed_alive": "bool",
     "cumulative_within_band": {
@@ -357,6 +358,7 @@
      }
     },
     "price": "num",
+    "price_reason": "null",
     "value_area": {"poc,vah,val": "num"}
    },
    "positioning": {
@@ -423,7 +425,8 @@
     },
     "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto"}},
     "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-    "missing_components": "[]"
+    "missing_components": "[]",
+    "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected,minutes_found": "num"}
    },
    "scalp_liquidations": {
     "matrix": {"[]": {"events?,long_liq?,short_liq?": "num", "reason?,window": "texto", "venues": {"[]": "texto"}}},
@@ -509,6 +512,7 @@
    },
    "trend_matrix": {
     "as_of,bias_method,distinct_from,medium_term_alignment,note,structure_method,symbol": "texto",
+    "price_reason": "null",
     "timeframes": {
      "15m,1h": {
       "bias,flow_source,flow_state,flow_status,structure": "texto",
@@ -538,13 +542,15 @@
     "realized_vol_annualized_pct": {"1h,24h": "num", "7d": "null"}
    },
    "volume_profile": {
-    "as_of,note,symbol": "texto",
+    "as_of,coverage_status,note,symbol": "texto",
     "available": "bool",
+    "minutes_expected,minutes_found": "num",
     "session": {"hvn,lvn": {"[]": "num"}, "poc,vah,val": "num"},
     "vwap": {
      "bands": {"minus_1sigma,minus_2sigma,plus_1sigma,plus_2sigma": "num"},
      "distinct_from,market,session_convention": "texto",
-     "utc_day,weekly": "num"
+     "utc_day,weekly": "num",
+     "weekly_coverage": {"coverage_status": "texto", "minutes_expected,minutes_found": "num"}
     }
    },
    "wyckoff": {
@@ -799,11 +805,11 @@
     "available": "bool",
     "coverage_pct": 0,
     "data_confidence,method,regime,regime_label": "texto",
-    "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]"},
+    "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]", "upcoming_total": 0},
     "institutional_flows": {
      "available,configured": "bool",
      "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
-     "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
+     "btc_return_5d_pct,btc_return_same_sessions_from,btc_return_same_sessions_pct,btc_return_same_sessions_to,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
      "interpretation": "texto",
      "materiality_threshold_usd": 100000000.0
     },
@@ -1028,7 +1034,7 @@
     "freshness": {"age_seconds,as_of": "null", "max_age_seconds": 30, "status": "texto"}
    },
    "passive_flow": {
-    "as_of,location,note,reading_method,symbol": "texto",
+    "as_of,location,note,price_reason,reading_method,symbol": "texto",
     "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": 0},
     "horizons": {
      "15m,1h,4h,8h": {
@@ -1066,7 +1072,7 @@
      }
     }
    },
-   "rough_token_estimate": 24911,
+   "rough_token_estimate": 25037,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1075,7 +1081,8 @@
     "expected_weight": 100.0,
     "liquidation_feed_health": {"binance,bybit": "{}"},
     "liquidations_measured,oi_contributes_direction": "bool",
-    "missing_components": {"[]": "texto"}
+    "missing_components": {"[]": "texto"},
+    "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected": 35.0, "minutes_found": 0.0}
    },
    "scalp_liquidations": {"matrix": {"[]": {"reason,window": "texto", "venues": "[]"}}, "recent": "[]", "symbol": "texto"},
    "snapshot": "{}",
@@ -1123,7 +1130,7 @@
     "total_weight": 100
    },
    "trend_matrix": {
-    "as_of,bias_method,distinct_from,note,structure_method,symbol": "texto",
+    "as_of,bias_method,distinct_from,note,price_reason,structure_method,symbol": "texto",
     "medium_term_alignment": "null",
     "timeframes": {
      "15m,1d,1h,3d,4h,8h": {
@@ -1141,10 +1148,17 @@
     "realized_vol_annualized_pct": {"1h,24h,7d": "null"}
    },
    "volume_profile": {
-    "as_of,note,symbol": "texto",
+    "as_of,coverage_status,note,symbol": "texto",
     "available": "bool",
+    "minutes_expected": 905,
+    "minutes_found": 0,
     "session": "null",
-    "vwap": {"bands": "{}", "distinct_from,market,session_convention": "texto", "utc_day,weekly": "null"}
+    "vwap": {
+     "bands": "{}",
+     "distinct_from,market,session_convention": "texto",
+     "utc_day,weekly": "null",
+     "weekly_coverage": {"coverage_status": "texto", "minutes_expected": 3785, "minutes_found": 0}
+    }
    },
    "wyckoff": {"available": "bool", "method,reason,symbol": "texto"}
   }
@@ -1372,12 +1386,13 @@
       "event_risk": {
        "level,narrative": "texto",
        "next_event": {"event_at,source,title": "texto", "hours,importance": "num"},
-       "upcoming": {"[]": {"event_at,source,title": "texto", "hours,importance": "num"}}
+       "upcoming": {"[]": {"event_at,source,title": "texto", "hours,importance": "num"}},
+       "upcoming_total": "num"
       },
       "institutional_flows": {
        "available,configured": "bool",
        "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
-       "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
+       "btc_return_same_sessions_from,btc_return_same_sessions_pct,btc_return_same_sessions_to,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
        "interpretation": "texto"
       },
       "limitations,sources": {"[]": "texto"},
@@ -1437,7 +1452,7 @@
      "liq_burst": {"available": "bool", "baseline_5m,events,long_liq,short_liq,total": "num", "reason": "null", "window": "texto"},
      "liquidation_levels": {"(o)": "[]", "[]": {"cluster_type": "texto", "events,long_liq,price_bucket,short_liq,total_notional": "num"}},
      "liquidation_map": {
-      "as_of,feed_status,note,symbol,type,window_end,window_start": "texto",
+      "as_of,current_price_ts,feed_status,note,symbol,type,window_end,window_start": "texto",
       "atr_1h,bucket_size,buckets_total,current_price,levels_shown,window_minutes,window_notional": "num",
       "available,feed_alive": "bool",
       "cumulative_within_band": {
@@ -1513,9 +1528,11 @@
       }
      },
      "operator_read": {
-      "bias,confidence,spread_warning_note,state": "texto",
-      "edge,quality_score": "num",
+      "bias": "null|texto",
+      "confidence,spread_warning_note,state": "texto",
+      "edge": "null|num",
       "invalidates_long,invalidates_short,no_trade_reasons": {"[]": "texto"},
+      "quality_score": "num",
       "warnings": "[]"
      },
      "orderbook": {
@@ -1540,6 +1557,7 @@
        }
       },
       "price": "num",
+      "price_reason": "null",
       "summary": "null|texto",
       "value_area": {"poc,vah,val": "num"}
      },
@@ -1612,7 +1630,8 @@
       },
       "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto"}},
       "liquidations_measured,oi_contributes_direction,oi_new_positioning?": "bool",
-      "missing_components": {"(o)": "[]", "[]": "texto"}
+      "missing_components": {"(o)": "[]", "[]": "texto"},
+      "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected,minutes_found": "num"}
      },
      "scalp_liquidations": {
       "matrix": {"[]": {"events?,long_liq?,short_liq?": "num", "reason?,window": "texto", "venues": {"[]": "texto"}}},
@@ -1698,6 +1717,7 @@
      },
      "trend_matrix": {
       "as_of,bias_method,distinct_from,medium_term_alignment,note,structure_method,symbol": "texto",
+      "price_reason": "null",
       "timeframes": {
        "15m,1h": {
         "bias,flow_source,flow_state,flow_status,structure": "texto",
@@ -1732,13 +1752,15 @@
       "realized_vol_annualized_pct": {"1h,24h": "num", "7d": "null"}
      },
      "volume_profile": {
-      "as_of,note,symbol": "texto",
+      "as_of,coverage_status,note,symbol": "texto",
       "available": "bool",
+      "minutes_expected,minutes_found": "num",
       "session": {"hvn,lvn": {"[]": "num"}, "poc,vah,val": "num"},
       "vwap": {
        "bands": {"minus_1sigma,minus_2sigma,plus_1sigma,plus_2sigma": "num"},
        "distinct_from,market,session_convention": "texto",
-       "utc_day,weekly": "num"
+       "utc_day,weekly": "num",
+       "weekly_coverage": {"coverage_status": "texto", "minutes_expected,minutes_found": "num"}
       }
      },
      "wyckoff": {
@@ -1808,7 +1830,7 @@
      }
     }
    },
-   "rough_token_estimate": 42715,
+   "rough_token_estimate": 42959,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2024,11 +2046,11 @@
       "available": "bool",
       "coverage_pct": 0,
       "data_confidence,method,regime,regime_label": "texto",
-      "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]"},
+      "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]", "upcoming_total": 0},
       "institutional_flows": {
        "available,configured": "bool",
        "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
-       "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
+       "btc_return_5d_pct,btc_return_same_sessions_from,btc_return_same_sessions_pct,btc_return_same_sessions_to,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
        "interpretation": "texto",
        "materiality_threshold_usd": 100000000.0
       },
@@ -2238,7 +2260,7 @@
       "freshness": {"age_seconds,as_of": "null", "max_age_seconds": 30, "status": "texto"}
      },
      "passive_flow": {
-      "as_of,location,note,reading_method,symbol": "texto",
+      "as_of,location,note,price_reason,reading_method,symbol": "texto",
       "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": 0},
       "horizons": {
        "15m,1h,4h,8h": {
@@ -2276,7 +2298,7 @@
        }
       }
      },
-     "rough_token_estimate": 24911,
+     "rough_token_estimate": 25037,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -2285,7 +2307,8 @@
       "expected_weight": 100.0,
       "liquidation_feed_health": {"binance,bybit": "{}"},
       "liquidations_measured,oi_contributes_direction": "bool",
-      "missing_components": {"[]": "texto"}
+      "missing_components": {"[]": "texto"},
+      "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected": 35.0, "minutes_found": 0.0}
      },
      "scalp_liquidations": {"matrix": {"[]": {"reason,window": "texto", "venues": "[]"}}, "recent": "[]", "symbol": "texto"},
      "snapshot": "{}",
@@ -2333,7 +2356,7 @@
       "total_weight": 100
      },
      "trend_matrix": {
-      "as_of,bias_method,distinct_from,note,structure_method,symbol": "texto",
+      "as_of,bias_method,distinct_from,note,price_reason,structure_method,symbol": "texto",
       "medium_term_alignment": "null",
       "timeframes": {
        "15m,1d,1h,3d,4h,8h": {
@@ -2351,10 +2374,17 @@
       "realized_vol_annualized_pct": {"1h,24h,7d": "null"}
      },
      "volume_profile": {
-      "as_of,note,symbol": "texto",
+      "as_of,coverage_status,note,symbol": "texto",
       "available": "bool",
+      "minutes_expected": 905,
+      "minutes_found": 0,
       "session": "null",
-      "vwap": {"bands": "{}", "distinct_from,market,session_convention": "texto", "utc_day,weekly": "null"}
+      "vwap": {
+       "bands": "{}",
+       "distinct_from,market,session_convention": "texto",
+       "utc_day,weekly": "null",
+       "weekly_coverage": {"coverage_status": "texto", "minutes_expected": 3785, "minutes_found": 0}
+      }
      },
      "wyckoff": {"available": "bool", "method,reason,symbol": "texto"}
     }
@@ -2922,7 +2952,8 @@
     },
     "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
     "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-    "missing_components": "[]"
+    "missing_components": "[]",
+    "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected,minutes_found": "num"}
    },
    "scalp_persistence": {
     "as_of,etiqueta": "texto",
@@ -2976,7 +3007,8 @@
     "fut_buckets_3m,oi_window_samples": 0,
     "liquidation_feed_health": {"binance,bybit": {"healthy_since,last_loss_at,status,updated_at": "null"}},
     "liquidations_measured,oi_contributes_direction": "bool",
-    "missing_components": {"[]": "texto"}
+    "missing_components": {"[]": "texto"},
+    "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected": 35, "minutes_found": 0}
    },
    "scalp_persistence": {"as_of,motivo": "texto", "available": "bool", "dias": 30},
    "signal_base_rate": {
@@ -3162,10 +3194,12 @@
      },
      "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
      "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-     "missing_components": "[]"
+     "missing_components": "[]",
+     "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected,minutes_found": "num"}
     },
     "trend_matrix": {
      "as_of,bias_method,computed_at,distinct_from,medium_term_alignment,note,structure_method,symbol": "texto",
+     "price_reason": "null",
      "timeframes": {
       "15m,1h": {
        "bias,flow_source,flow_state,flow_status,structure": "texto",
@@ -3325,10 +3359,11 @@
      "fut_buckets_3m,oi_window_samples": 0,
      "liquidation_feed_health": {"binance,bybit": {"healthy_since,last_loss_at,status,updated_at": "null"}},
      "liquidations_measured,oi_contributes_direction": "bool",
-     "missing_components": {"[]": "texto"}
+     "missing_components": {"[]": "texto"},
+     "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected": 35, "minutes_found": 0}
     },
     "trend_matrix": {
-     "as_of,bias_method,computed_at,distinct_from,note,structure_method,symbol": "texto",
+     "as_of,bias_method,computed_at,distinct_from,note,price_reason,structure_method,symbol": "texto",
      "medium_term_alignment": "null",
      "timeframes": {
       "15m,1d,1h,3d,4h,8h": {
@@ -3722,12 +3757,13 @@
    "event_risk": {
     "level,narrative": "texto",
     "next_event": {"event_at,source,title": "texto", "hours,importance": "num"},
-    "upcoming": {"[]": {"event_at,source,title": "texto", "hours,importance": "num"}}
+    "upcoming": {"[]": {"event_at,source,title": "texto", "hours,importance": "num"}},
+    "upcoming_total": "num"
    },
    "institutional_flows": {
     "available,configured": "bool",
     "btc_closes_ausentes,btc_closes_usados,btc_return_5d_pct,flow_20d_observaciones,flow_5d_observaciones,materiality_threshold_usd": "num",
-    "flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
+    "btc_return_same_sessions_from,btc_return_same_sessions_pct,btc_return_same_sessions_to,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
     "interpretation": "texto"
    },
    "limitations,sources": {"[]": "texto"},
@@ -3751,11 +3787,11 @@
    "available": "bool",
    "coverage_pct": 0,
    "data_confidence,method,regime,regime_label": "texto",
-   "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]"},
+   "event_risk": {"level,narrative": "texto", "next_event": "null", "upcoming": "[]", "upcoming_total": 0},
    "institutional_flows": {
     "available,configured": "bool",
     "btc_closes_ausentes,btc_closes_usados,flow_20d_observaciones,flow_5d_observaciones": 0,
-    "btc_return_5d_pct,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
+    "btc_return_5d_pct,btc_return_same_sessions_from,btc_return_same_sessions_pct,btc_return_same_sessions_to,flow_1d_usd,flow_20d_usd,flow_5d_usd,observed_on": "null",
     "interpretation": "texto",
     "materiality_threshold_usd": 100000000.0
    },
@@ -4145,7 +4181,7 @@
  },
  "libro/mapa": {
   "con_dato": {
-   "alcance,as_of,aviso,dato_desde,desde,estadistica,hasta,marco,nivel,orden,paso,paso_base,que,regla_celdas,symbol,ultimo_dato,unidad,velas_alineadas": "texto",
+   "alcance,as_of,aviso,dato_desde,dato_desde_de,desde,estadistica,hasta,marco,nivel,orden,paso,paso_base,que,regla_celdas,symbol,ultimo_dato,unidad,velas_alineadas": "texto",
    "cada_s,celdas,edad_s,tope_celdas,tope_fotos,tope_velas": "num",
    "estado": {"velas_falta_dato,velas_hecho": "num"},
    "tramos_sin_dato": {"[]": {"desde,estado,hasta,motivo": "texto"}},
@@ -4164,7 +4200,7 @@
    "venues": {"[]": "texto"}
   },
   "vacia": {
-   "alcance,as_of,aviso,desde,estadistica,hasta,marco,nivel,orden,paso,paso_base,que,regla_celdas,symbol,unidad,velas_alineadas": "texto",
+   "alcance,as_of,aviso,dato_desde_de,desde,estadistica,hasta,marco,nivel,orden,paso,paso_base,que,regla_celdas,symbol,unidad,velas_alineadas": "texto",
    "cada_s": 30,
    "celdas": 0,
    "dato_desde,edad_s,ultimo_dato": "null",
@@ -4237,7 +4273,7 @@
  },
  "liquidation-map": {
   "con_dato": {
-   "as_of,feed_reason,feed_status,note,symbol,type,window_end,window_start": "texto",
+   "as_of,current_price_ts,feed_reason,feed_status,note,symbol,type,window_end,window_start": "texto",
    "atr_1h,bucket_size,buckets_total,current_price,levels_shown,window_minutes,window_notional": "num",
    "available,feed_alive": "bool",
    "cumulative_within_band": {
@@ -5343,10 +5379,11 @@
     }
    },
    "price": "num",
+   "price_reason": "null",
    "value_area": {"poc,vah,val": "num"}
   },
   "vacia": {
-   "as_of,location,note,reading_method,symbol": "texto",
+   "as_of,location,note,price_reason,reading_method,symbol": "texto",
    "counts": {"neutral,reacumulacion_silenciosa,redistribucion_silenciosa": 0},
    "horizons": {
     "15m,1h,4h,8h": {
@@ -5827,7 +5864,8 @@
    },
    "liquidation_feed_health": {"binance,bybit": {"healthy_since,status,updated_at": "texto", "last_loss_at": "null"}},
    "liquidations_measured,oi_contributes_direction,oi_new_positioning": "bool",
-   "missing_components": "[]"
+   "missing_components": "[]",
+   "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected,minutes_found": "num"}
   },
   "vacia": {
    "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state,symbol": "texto",
@@ -5843,7 +5881,8 @@
    "fut_buckets_3m,oi_window_samples": 0,
    "liquidation_feed_health": {"binance,bybit": {"healthy_since,last_loss_at,status,updated_at": "null"}},
    "liquidations_measured,oi_contributes_direction": "bool",
-   "missing_components": {"[]": "texto"}
+   "missing_components": {"[]": "texto"},
+   "session_vwap_coverage": {"coverage_status": "texto", "minutes_expected": 35, "minutes_found": 0}
   }
  },
  "setup": {
@@ -6102,6 +6141,7 @@
  "trend-matrix": {
   "con_dato": {
    "as_of,bias_method,distinct_from,medium_term_alignment,note,structure_method,symbol": "texto",
+   "price_reason": "null",
    "timeframes": {
     "15m,1h": {
      "bias,flow_source,flow_state,flow_status,structure": "texto",
@@ -6123,7 +6163,7 @@
    }
   },
   "vacia": {
-   "as_of,bias_method,distinct_from,note,structure_method,symbol": "texto",
+   "as_of,bias_method,distinct_from,note,price_reason,structure_method,symbol": "texto",
    "medium_term_alignment": "null",
    "timeframes": {
     "15m,1d,1h,3d,4h,8h": {
@@ -6180,20 +6220,29 @@
  },
  "volume-profile": {
   "con_dato": {
-   "as_of,note,symbol": "texto",
+   "as_of,coverage_status,note,symbol": "texto",
    "available": "bool",
+   "minutes_expected,minutes_found": "num",
    "session": {"hvn,lvn": {"[]": "num"}, "poc,vah,val": "num"},
    "vwap": {
     "bands": {"minus_1sigma,minus_2sigma,plus_1sigma,plus_2sigma": "num"},
     "distinct_from,market,session_convention": "texto",
-    "utc_day,weekly": "num"
+    "utc_day,weekly": "num",
+    "weekly_coverage": {"coverage_status": "texto", "minutes_expected,minutes_found": "num"}
    }
   },
   "vacia": {
-   "as_of,note,symbol": "texto",
+   "as_of,coverage_status,note,symbol": "texto",
    "available": "bool",
+   "minutes_expected": 905,
+   "minutes_found": 0,
    "session": "null",
-   "vwap": {"bands": "{}", "distinct_from,market,session_convention": "texto", "utc_day,weekly": "null"}
+   "vwap": {
+    "bands": "{}",
+    "distinct_from,market,session_convention": "texto",
+    "utc_day,weekly": "null",
+    "weekly_coverage": {"coverage_status": "texto", "minutes_expected": 3785, "minutes_found": 0}
+   }
   }
  },
  "whale/delta": {

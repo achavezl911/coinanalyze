@@ -35,7 +35,7 @@ import asyncpg
 import httpx
 
 from app import conexiones
-from app.bot import al_dia, auditor, calc, calidad, historial, llm, vidas
+from app.bot import al_dia, auditor, calc, calidad, entregas, historial, llm, vidas
 from app.bot import bybit as bb
 from app.bot import centinela as cen
 from app.bot import estructura as est
@@ -53,8 +53,7 @@ VEREDICTOS = ("A FAVOR", "EN CONTRA", "NO EVALUABLE")
 PARTE_HORA_UTC = calidad.PARTE_HORA_UTC  # 13: 07:00 en Ciudad de Mexico; vive en calidad, que cuenta los partes que tocaban
 # lo de bot_estado que solo el bot sabe y carga() recupera: sin cargar no se escribe encima (remate 9)
 GUARDADO = ("libro", "cursor_cierres", "errores_cierres", "cierres_pendientes", "correcciones_pendientes",
-            "clave_avisada", "estructura", "seguimiento", "cierres_dichos",
-            "centinela_desde")
+            "clave_avisada", "estructura", "seguimiento", "cierres_dichos", "centinela_desde", "entregas")
 UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegram avisa una vez al cruzar cada uno (R10)
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
 RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de la lectura ligera (AV-LIQ R5)
@@ -385,7 +384,7 @@ class Telegram:
         return out
 
 
-class Bot(al_dia.AlDia):
+class Bot(al_dia.AlDia, entregas.Entregas):
     def __init__(self, entorno: dict, db, http: httpx.AsyncClient):
         e = entorno
         self.e, self.db, self.http = e, db, http
@@ -450,6 +449,7 @@ class Bot(al_dia.AlDia):
             "anthropic": {"clave": bool(e.get("ANTHROPIC_API_KEY")), "tope_usd": self.tope, "esfuerzo": self.esfuerzo},
             "datos": None, "api": None, "validacion": None, "informe": None, "errores": {},
         }
+        self.nace_entregas(e.get("STATE_DIRECTORY"))  # su cola, en un fichero de la carpeta de la unidad
         # ESTRUCTURA R1: los avisos del bridge (app/bot/estructura.py), con BOT_ESTRUCTURA=apagado|sombra|enviar
         self.estructura_u, av = est.Umbrales.desde(e)
         self.estructura = self.estado["estructura"] = est.nuevo()
@@ -662,7 +662,7 @@ class Bot(al_dia.AlDia):
                   "cierres_pendientes": self.cierres_pendientes,
                   "correcciones_pendientes": self.correcciones_pendientes, "clave_avisada": self.clave_avisada,
                   "estructura": self.estructura, "seguimiento": self.seguimiento, "cierres_dichos": self.cierres_dichos,
-                  "centinela_desde": self.desde_minuto}
+                  "centinela_desde": self.desde_minuto, "entregas": self.entregas_estado()}
         for k in GUARDADO:
             if self.cargado:
                 self.estado[k] = propio[k]
@@ -812,7 +812,7 @@ class Bot(al_dia.AlDia):
                               detalle=det | {"entradas": entradas})
             ps, vieja = [p for p in self.pos.values() if p["symbol"] == a], self.lectura_vieja()
             if fresca and vieja and (ps or not (self.clave_rechazada() or self.aun_sin_leer())):  # (BOT-1) no se paga por lo que no se sabe
-                await self.manda(f"ESCALADO {a}: no evaluable: {vieja}")
+                await self.entrega(f"ESCALADO {a}: no evaluable: {vieja}", "escalado")
             elif fresca and ps:
                 self.lanza(self.escala(ps[0], cen.texto_rafaga(r), *ps[1:]), f"escala {a}")
         if r["clase"] and ("clase", a, m) not in self.vistos:
@@ -830,9 +830,9 @@ class Bot(al_dia.AlDia):
         try:
             ctx, dec = await self.sobre(p["symbol"])
         except LookupError as e:
-            return await self.manda(f"ESCALADO {quien}: {e}")
+            return await self.entrega(f"ESCALADO {quien}: {e}", "escalado")
         r = await self.opus("escala", mensaje("ESCALA", alerta=alerta, posicion=suyas if otras else p, dec=dec, ctx=ctx))
-        await self.manda(f"ESCALADO {quien} (propuesta, no orden):\n{r['texto'] or r['error']}")
+        await self.entrega(f"ESCALADO {quien} (propuesta, no orden):\n{r['texto'] or r['error']}", "escalado")
 
     # ---------- C2 y el historial de Bybit ----------
     async def lee_clave(self):
@@ -976,7 +976,7 @@ class Bot(al_dia.AlDia):
             self.anota("VIDAS", f"{clave} en suspenso: {err}", f"vidas {clave}")
         for clave in self.suspensas - set(r["suspensas"]):
             self.bien(f"vidas {clave}")
-        self.suspensas = set(r["suspensas"])
+        self.nueva_vuelta(r["suspensas"])
         vistas = {p["clave"]: p | {"visto": ahora_ms} for p in lista}
         # solo lo que ESTA lectura ensena y no esta en suspenso (I5: nada pagado sobre una ausente, cerrada o en suspenso)
         self.pos = {i: vistas[c] | {"id": i} | ({"reapertura": r["notas"][i]} if i in r["notas"] else {})
@@ -995,11 +995,13 @@ class Bot(al_dia.AlDia):
                     self.evaluando.add(i)
                     self.lanza(self.evalua_una(pe, "posicion nueva" + (f" · {p['reapertura']}" if p.get("reapertura") else "")),
                                f"evalua {i}")
+                self.al_volver(i, p)  # (LEC-1)
                 for clave, tipo, txt in disparados:  # el ESCALADO (pagado), solo sobre una vida presente y no en suspenso
                     if clave == p["clave"] and tipo != "sin_stop":
                         self.lanza(self.escala(p, txt), f"escala {i}")
             except Exception as e:
                 self.anota("VIDAS", f"{p['clave']}: {nombra(e)}", f"vidas {p['clave']}")
+                self.suspende(p["clave"], nombra(e))
                 self.pos.pop(i, None)
         for i, res in list(self.cierres_pendientes.items()):
             try:
@@ -1324,11 +1326,11 @@ class Bot(al_dia.AlDia):
             self.bien("registro veredicto")
         sesgo = ((dec.get("decide") or {}).get("bias") or {}).get("value")
         quien = f"{p['symbol']} {'LARGO' if p['lado'] > 0 else 'CORTO'}"
-        await self.manda(f"{linea_aud}\nOPUS: {de_opus}\nDECIDE: {sesgo} -> {v_dec}"
-                         f"\nEVALUACION {quien} ({motivo}) · VEREDICTO: {v} ({fuente}){liq}\n{texto or ''}")
+        await self.entrega(f"{linea_aud}\nOPUS: {de_opus}\nDECIDE: {sesgo} -> {v_dec}"
+                           f"\nEVALUACION {quien} ({motivo}) · VEREDICTO: {v} ({fuente}){liq}\n{texto or ''}", "evaluacion")
         malas = dictamen.riesgo() if dictamen else []
         if malas:  # respuesta 3 del dueno: alerta aparte SOLO si falla una regla de riesgo (A5, A6, A7)
-            await self.manda(f"ALERTA AUDITOR {quien}: " + "; ".join(f"{c.nombre} {c.razon}" for c in malas))
+            await self.entrega(f"ALERTA AUDITOR {quien}: " + "; ".join(f"{c.nombre} {c.razon}" for c in malas), "evaluacion")
 
     async def evalua_una(self, p: dict, motivo: str):
         """La evaluacion de una vida nueva. Si cae (la base, la red...), se reintenta con espera creciente -1, 2, 4... min,
@@ -1532,7 +1534,7 @@ class Bot(al_dia.AlDia):
             f"liquidacion de la calculadora: {calc.nota_validacion(v)}",
             f"alertas 24 h: {sum(al.values())} ({', '.join(f'{k} {n}' for k, n in al.items()) or 'ninguna'}) · ultima: {s['ultima_alerta']}",
             f"gasto API: hoy {s['gasto_hoy']:.2f} de {s['tope']:.2f} USD · ayer {s['gasto_ayer']:.2f} · esfuerzo {self.esfuerzo}",
-            f"Telegram: {s['telegram']} · informe semanal: {s['informe']}",
+            f"Telegram: {s['telegram']}{self.linea_entregas()} · informe semanal: {s['informe']}",
             self.texto_estructura(),
             self.texto_seguimiento(),
             f"errores: {errores}",
@@ -1600,7 +1602,7 @@ class Bot(al_dia.AlDia):
             self.sombra = sb.Sombra(self.db, self.e)
         for f in await self.sombra.tic():
             if sb.activa(self.e) and f["estado"] != "sin_dato":
-                await self.manda(await self.aviso_sombra(f))
+                await self.entrega(await self.aviso_sombra(f), "sombra")
 
     async def aviso_sombra(self, f: dict) -> str:
         c = next(x for x in self.sombra.candidatas if x.indice == f["indice"])
@@ -1681,10 +1683,7 @@ class Bot(al_dia.AlDia):
                     return "no evaluable: el estado del bot no esta cargado (lo reintento cada minuto); los avisos de seguridad siguen"
                 if vieja := self.lectura_vieja():
                     return f"no evaluable: {vieja}"
-                ps = [p for p in self.pos.values() if p["symbol"] == activo_de(texto, p["symbol"])]
-                for p in ps:
-                    await self.evalua(p, "a peticion")
-                return "" if ps else "no hay posicion abierta que evaluar"
+                return await self.evalua_a_peticion(activo_de(texto, "") or None)
             if orden in ("/entrada", "/entradas", "entrada"):
                 return (ENTRADAS + "\n" + await self.texto_sombra() + "\n" + await self.texto_sesgo() + "\n"
                         + self.texto_diario())
@@ -1960,7 +1959,7 @@ class Bot(al_dia.AlDia):
         if antes is not None and not antes.done():
             await asyncio.wait([antes])
         if respuesta:
-            await self.manda(respuesta)
+            await self.entrega(respuesta, "respuesta")
 
     async def corre(self):
         os.makedirs(self.informes, exist_ok=True)
@@ -1979,6 +1978,7 @@ class Bot(al_dia.AlDia):
                              self.cada("telegram", 1, self.tic_telegram),
                              self.cada("estructura", self.estructura_u.intervalo, self.tic_estructura),
                              self.cada("reintentos", 1, self.tic_reintentos),
+                             self.cada("entregas", 1, self.di_pendientes),
                              self.cada("liquidaciones", self.estructura_u.intervalo_liq, self.tic_liquidaciones),
                              self.cada("seguimiento", 60, self.tic_seguimiento))
 

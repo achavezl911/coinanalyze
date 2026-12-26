@@ -40,7 +40,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`lee_ojos`](#lee-ojos) | 909 | 0 | **0** | 2 ↑ | **0** |
 | [`lee_recupera`](#lee-recupera) | 817 | 0 | **0** | 2 ↑ | **0** |
 | [`lee_serie`](#lee-serie) | 783 | 0 | **0** | 2 ↑ | **0** |
-| [`linea_diario`](#linea-diario) | 1326 | 0 | **0** | 2 ↑ | **0** |
+| [`linea_diario`](#linea-diario) | 1327 | 0 | **0** | 2 ↑ | **0** |
 | [`mensajes`](#mensajes) | 703 | 0 | **0** | 2 ↑ | **0** |
 | [`mide_disco`](#mide-disco) | 801 | 0 | **0** | 2 ↑ | **0** |
 | [`mira_fuentes`](#mira-fuentes) | 1137 | 0 | **0** | 2 ↑ | **0** |
@@ -1375,7 +1375,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## linea_diario
 
-`app/bot/vigia.py:1326` · clave completa `app.bot.vigia.linea_diario`
+`app/bot/vigia.py:1327` · clave completa `app.bot.vigia.linea_diario`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 

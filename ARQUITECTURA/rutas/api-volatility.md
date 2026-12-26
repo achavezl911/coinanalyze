@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `volatility_endpoint` · `app/rutas/contexto.py:328` (cuerpo hasta la 331) · decorador en la linea 327.
+Handler `volatility_endpoint` · `app/rutas/contexto.py:327` (cuerpo hasta la 330) · decorador en la linea 326.
 
 ## Parametros de entrada
 
@@ -19,15 +19,15 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:328` (cuerpo hasta la 33
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3185 |
-| `compression_score` | literal en app/scalp_logic.py:3188 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3187 |
-| `note` | literal en app/scalp_logic.py:3191 |
-| `null_reasons` | literal en app/scalp_logic.py:3190 |
-| `null_reasons.compression` | asignado en app/scalp_logic.py:3153 |
-| `range_expansion` | literal en app/scalp_logic.py:3189 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3186 |
-| `symbol` | literal en app/scalp_logic.py:3184 |
+| `atr` | literal en app/scalp_logic.py:3188 |
+| `compression_score` | literal en app/scalp_logic.py:3191 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3190 |
+| `note` | literal en app/scalp_logic.py:3194 |
+| `null_reasons` | literal en app/scalp_logic.py:3193 |
+| `null_reasons.compression` | asignado en app/scalp_logic.py:3156 |
+| `range_expansion` | literal en app/scalp_logic.py:3192 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3189 |
+| `symbol` | literal en app/scalp_logic.py:3187 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -64,7 +64,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3127`
+- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3130`
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
@@ -83,9 +83,9 @@ Llamadas directas del handler:
 - `app.medidas_precio.vol_realizada` — `app/medidas_precio.py:90`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:58`
 - `app.metrics.optional_finite` — `app/metrics.py:104`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1840`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1280`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1843`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1283`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 
 </details>
 
@@ -150,10 +150,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps._aware_utc` | 22 | **0** | 19 ↑ | **22** | [impacto](../impacto/app-data_gaps.md) |
+| `app.metrics.cobertura_suficiente` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.align_down` | 17 | **0** | 0 | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.medidas_precio._entera` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |

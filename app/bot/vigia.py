@@ -1315,7 +1315,8 @@ async def principal():
     carpeta = pathlib.Path(os.environ.get("STATE_DIRECTORY") or "/var/lib/coinalyze-bot-vigia")
     async with httpx.AsyncClient() as http:
         ahora, uso = datetime.now(UTC), disco_raiz()
-        p = await pasada(dict(os.environ), http, unidad_bot(), lambda: asyncpg.connect(dsn, timeout=10), carpeta / "estado.json",
+        p = await pasada(dict(os.environ), http, unidad_bot(), lambda: asyncpg.connect(dsn, timeout=10, server_settings={"application_name": "bot-vigia"}),
+                         carpeta / "estado.json",
                          ahora, disco_libre=uso.free if uso else None, respaldo=unidad_respaldo(), nodo=lee_nodo(),
                          recupera=lee_recupera(), orderflow=True, ojos=True,
                          disco=mide_disco(carpeta / "disco.jsonl", ahora, uso), fuentes=True, arranque=lee_arranque(ahora),

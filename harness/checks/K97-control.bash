@@ -12,6 +12,8 @@ set -uo pipefail
 ORIG=${REPO:-/srv/coinanalyze/repo}
 CHK="$ORIG/harness/checks/K97-el-verde-sin-sujeto.sh"
 [ -r "$CHK" ] || { echo "NO MEDIDO: no encuentro el check en $CHK"; exit 2; }
+# El comprobador, sin esto, juzga los checks de /srv/coinanalyze/repo: el control prueba los de SU arbol (CTR1-N7).
+export K97_REPO="${K97_REPO:-$(cd -- "$(dirname -- "$CHK")/../.." && pwd -P)}"
 
 DIR=$(mktemp -d) || exit 2
 [ "${K97_CONTROL_GUARDA:-0}" = "1" ] || trap 'rm -rf "$DIR"' EXIT

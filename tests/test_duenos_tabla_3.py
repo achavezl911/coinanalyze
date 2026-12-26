@@ -272,9 +272,9 @@ def test_d_cierre_de_imports(tmp_path):
                                       "app/minuto_entero.py",  # CAP-4: rehace el minuto corto; lo escribe el colector
                                       "app/direccion.py"},  # PAN-1: lo importa app.scalp_logic; no lee la base
              "app.orderflow": {mfh},
-             # CAP-6: con app.daily_agg, que suma la sesion con las dos capturas; solo lee
-             "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py", "app/minuto_entero.py"},
-             "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py", "app/minuto_entero.py"}}
+             # CAP-6: con app.daily_agg, que suma la sesion con las dos capturas; solo lee. VEL-3: app/vela_contraste.py, con app.ingest
+             "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py", "app/minuto_entero.py", "app/vela_contraste.py"},
+             "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py", "app/minuto_entero.py", "app/vela_contraste.py"}}
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
         ganan[modulo] |= {"app/escucha.py"}  # L73-S: si una conexion callada sigue viva; no toca la base
@@ -286,12 +286,14 @@ def test_d_cierre_de_imports(tmp_path):
         ganan[modulo] |= {"app/direccion.py"}  # PAN-1: lo importa app.scalp_logic; no lee la base
         ganan[modulo] |= {"app/bot/errores.py"}  # LOG-1-R: el texto de un error; no toca la base
         ganan[modulo] |= {"app/bot/al_dia.py"}  # BOT-1: parte de Bot; solo lee bot_evaluacion
+        ganan[modulo] |= {"app/bot/entregas.py"}  # LEC-1: parte de Bot; guarda por Bot.latido
     for modulo in ("app.scalp_collector", "app.bot", "app.bot.vigia"):  # MOT-1: ATR, perfil y cuadrante; no lee la base
         ganan[modulo] |= {"app/medidas_precio.py"}
     for modulo in ("app.scalp_collector", "app.bot", "app.bot.vigia"):  # REV-1: las ventanas de minutos; solo lee
         ganan[modulo] |= {"app/divergencias.py"}
         ganan[modulo] |= {"app/edad.py", "app/presion.py", "app/giros.py"}  # TAB-1: salieron de app.scalp_logic; solo leen
         ganan[modulo] |= {"app/impacto.py", "app/razones_flujo.py", "app/sesiones_plaza.py", "app/ventana_corta.py"}  # CAB-1: los importa app.scalp_logic; la ultima lee el cubo de 5 s, las otras no tocan la base
+        ganan[modulo] |= {"app/llegada.py"}  # LEC-1: hasta que barra ya se ha podido escribir; solo lee
     for modulo in ganan:  # POOL-1: app.db abre el pool por aqui; no escribe nada
         ganan[modulo] |= {"app/conexiones.py"}
     for modulo in ("app.bot", "app.bot.vigia"):  # VIG-1: la ultima lectura buena de cada fuente informativa; solo lee

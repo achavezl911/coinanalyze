@@ -118,7 +118,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2370`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2373`
 - `app.ventana_corta.matriz` — `app/ventana_corta.py:66`
 
 <details><summary>Alcanzables de forma indirecta (35)</summary>
@@ -141,21 +141,21 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct_sql` — `app/oi_monedas.py:69`
 - `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2364`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2397`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2382`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2390`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2430`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4164`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4085`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2367`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2400`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2385`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2393`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2433`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4171`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4092`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:185`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4175`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2686`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4182`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2689`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:209`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4041`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2661`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2641`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4048`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2664`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2644`
 - `app.ventana_corta.a_la_lectura` — `app/ventana_corta.py:48`
 - `app.ventana_corta.fin_servido` — `app/ventana_corta.py:38`
 
@@ -221,10 +221,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 37 | **0** | 11 ↑ | **37** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 29 | **0** | 9 ↑ | **29** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.cobertura_suficiente` | 26 | **0** | 9 ↑ | **26** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
-| `app.metrics.optional_finite` | 25 | **0** | 9 ↑ | **25** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.cobertura_suficiente` | 22 | **0** | 9 ↑ | **22** | [impacto](../impacto/app-metrics.md) |
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |

@@ -355,5 +355,9 @@ async def test_quien_lee_la_tabla_ve_lo_mismo_menos_las_tres(banco):  # noqa: F8
     assert ventanas == {f[0] for f in FALSAS} and all(set(despues[t][0]) <= set(antes[t][0]) for t in antes)
     assert all(antes[t][3] == despues[t][3] for t in antes)
     # solo cambia un contexto que tenia delante una de las tres
+    # LEC-1 (REV2-N5): el total cuenta tambien las que no caben en la lista de seis, y baja justo en las que habia por delante
+    total = {t: [x[t][1]["event_risk"].pop("upcoming_total") for x in (antes, despues)] for t in antes}
+    assert all(a - b == sum(f[1] >= t for f in FALSAS) for t, (a, b) in total.items())
+    distintos = {t for t in distintos if antes[t] != despues[t]}
     assert distintos and all(any(f[1].isoformat() in json.dumps(antes[t][1]) for f in FALSAS) for t in distintos)
     assert all(antes[t][2] == despues[t][2] or antes[t][2] in {f[1].isoformat() for f in FALSAS} for t in antes)

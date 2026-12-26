@@ -19,7 +19,7 @@ Handler `scalp_basis` · `app/rutas/scalp.py:391` (cuerpo hasta la 394) · decor
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/scalp_logic.py:5384 |
+| `symbol` | literal en app/scalp_logic.py:5391 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -53,11 +53,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:29`
-- `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5352`
+- `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5359`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:989`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:992`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:266`
 
 </details>
