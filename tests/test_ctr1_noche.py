@@ -352,22 +352,26 @@ async def test_k80_control_no_culpa_al_criterio_de_un_apagon_declarado(tmp_path,
     assert (p.returncode, "[FALLA] N4 " in p.stdout or "[FALLA] N4b" in p.stdout) == ((0, False) if declarado else (1, True)), p.stdout + p.stderr
 
 
-# CTR1-N19: desde PAN-3 la ventana de 1 minuto de delta_matrix acaba en el ultimo tramo servido, y la de cvd_matrix, en la lectura
+# CTR1-N19 y N20: la ventana de 1 minuto acaba en las dos matrices en el ultimo tramo servido, y tambien tiene que ser la misma cifra
 LECTURA = "2026-12-26T06:20:30+00:00"
 
 
 def _sobre(uno: dict | None = None, cinco: dict | None = None, estado: dict | None = None, cvd_uno: float | None = 100.0) -> dict:
     """Un sobre con las ventanas de 1 y de 5 minutos: iguales en las dos matrices, salvo lo que se cambie."""
-    def fila(w: str, mas: dict | None) -> dict:
-        return {"window": w, "as_of": LECTURA, "spot_delta": 100.0, "fut_delta": -50.0, "spot_end_gap_seconds": 10.5, "futures_end_gap_seconds": 10.5,
+    def fila(w: str, hueco: float, mas: dict | None) -> dict:
+        return {"window": w, "as_of": LECTURA, "spot_delta": 100.0, "fut_delta": -50.0, "spot_end_gap_seconds": hueco, "futures_end_gap_seconds": hueco,
                 "spot_coverage_status": "complete", "futures_coverage_status": "complete", "spot_coverage_reason": None, "futures_coverage_reason": None,
                 **(mas or {})}
 
     def ventana(segundos: int, spot: float | None) -> dict:
         return {"window_seconds": segundos, "spot": spot, "futures": -50.0, "spot_status": estado or {"reason": None}, "futures_status": {"reason": None}}
 
-    return {"symbol": "BTCUSDT_PERP.A", "envelope_cut": {"snapshot": "repeatable_read"}, "delta_matrix": [fila("1m", uno), fila("5m", cinco)],
-            "cvd_matrix": {"as_of": LECTURA, "windows": {"1m": ventana(60, cvd_uno), "5m": ventana(300, 100.0)}},
+    return _con_estructura([fila("1m", 10.5, uno), fila("5m", 10.5, cinco)],
+                           {"as_of": LECTURA, "windows": {"1m": ventana(60, cvd_uno), "5m": ventana(300, 100.0)}})
+
+
+def _con_estructura(delta: list, cvd: dict) -> dict:
+    return {"symbol": "BTCUSDT_PERP.A", "envelope_cut": {"snapshot": "repeatable_read"}, "delta_matrix": delta, "cvd_matrix": cvd,
             "structure_horizons": {"1h": {"structure": "bullish", "close": 1.0, "close_bar_start": None}},
             "structure_detail": {"horizons": {"1h": {"state": "bullish", "close": 1.0, "close_bar_start": None}}}}
 
@@ -378,32 +382,36 @@ def _k84(tmp_path, sobre: dict) -> tuple[int, str]:
 
 
 @pytest.mark.parametrize(("cambios", "rc_debido", "dice"), [
-    ({}, 0, "2 de hasta 1 minuto aparte"),
-    ({"uno": {"spot_delta": 777.0, "fut_delta": 3.0}}, 0, "2 de hasta 1 minuto aparte"),  # lo de la noche del 26: otras filas, otra cifra
-    ({"uno": {"spot_delta": 777.0, "spot_end_gap_seconds": 5.0}}, 1, "1m/1m(60s).spot"),  # acaba en la lectura: son las mismas filas
-    ({"uno": {"spot_delta": 777.0, "spot_end_gap_seconds": None}}, 1, "1m/1m(60s).spot"),  # no dice donde acaba
-    ({"uno": {"spot_delta": 777.0, "as_of": "2026-12-26T06:20:25+00:00"}}, 1, "1m/1m(60s).spot"),  # de otra lectura
-    ({"cinco": {"spot_delta": 777.0}}, 1, "5m/5m(300s).spot"),  # las largas acaban en la lectura en las dos
-    ({"uno": {"spot_delta": None, "spot_coverage_reason": "span_incomplete"}}, 0, "2 de hasta 1 minuto aparte"),
-    ({"uno": {"spot_delta": None}}, 1, "C · BTCUSDT_PERP.A 1m/1m(60s).spot"),  # calla y no dice por que
-    ({"cvd_uno": None, "estado": {"reason": "stale"}}, 0, "2 de hasta 1 minuto aparte"),
-    ({"cvd_uno": None}, 1, "C · BTCUSDT_PERP.A 1m/1m(60s).spot"),
+    ({}, 0, "4 parejas ventana-pata, 4 con cifra en LAS DOS"),
+    ({"uno": {"spot_delta": 777.0}}, 1, "B · BTCUSDT_PERP.A 1m/1m(60s).spot"),
+    ({"uno": {"fut_delta": 3.0}}, 1, "B · BTCUSDT_PERP.A 1m/1m(60s).futuros"),
+    ({"uno": {"spot_delta": None, "spot_coverage_reason": "span_incomplete"}}, 1, "C · BTCUSDT_PERP.A 1m/1m(60s).spot"),
+    ({"cvd_uno": None, "estado": {"reason": "stale"}}, 1, "C · BTCUSDT_PERP.A 1m/1m(60s).spot"),
+    ({"cinco": {"spot_delta": 777.0}}, 1, "B · BTCUSDT_PERP.A 5m/5m(300s).spot"),
     ({"cinco": {"spot_delta": None, "spot_coverage_reason": "span_incomplete"}}, 1, "C · BTCUSDT_PERP.A 5m/5m(300s).spot"),
 ])
-def test_k84_solo_aparta_la_ventana_corta_que_declara_otro_final(tmp_path, cambios, rc_debido, dice):
+def test_k84_la_ventana_de_un_minuto_tambien_tiene_que_ser_la_misma(tmp_path, cambios, rc_debido, dice):
     rc, sale = _k84(tmp_path, _sobre(**cambios))
     assert rc == rc_debido and dice in sale, sale
 
 
-def test_k84_con_solo_ventanas_apartadas_no_hay_veredicto(tmp_path):
-    sobre = _sobre()
-    sobre["delta_matrix"].pop()
-    rc, sale = _k84(tmp_path, sobre)
-    assert rc == 2 and "NINGUNA de las 2 parejas trae cifra" in sale, sale
+@pytest.mark.parametrize("segundo", [1, 3.5])
+async def test_k84_las_dos_matrices_de_verdad_salen_verdes_y_ve_volver_cab1_n8(tmp_path, segundo):
+    """Con las funciones que arman el sobre: verde; y con la de CVD acabada otra vez en la lectura, rojo en la de 1 minuto y en ninguna mas."""
+    from sla_base import CONTADO, CORTE, FUTUROS, MIN, SEG, S, cubo, mercado
 
+    from app.scalp_logic import cvd_matrix
+    from app.ventana_corta import matriz, matriz_cvd
 
-def test_k84_aparta_lo_mismo_que_acorta_la_matriz():
-    from app import ventana_corta
-
-    texto = (CHECKS / K84).read_text(encoding="utf-8")
-    assert f"CORTA, TRAMO = {ventana_corta.CORTA}, {ventana_corta.TRAMO.seconds} " in texto
+    lectura = CORTE + timedelta(seconds=segundo)
+    async with mercado() as c:
+        for i in range(120):
+            for pata, parte in ((FUTUROS, 1.0), (CONTADO, 0.1)):
+                await cubo(c, CORTE - 10 * MIN + 5 * i * SEG, (1000.0 + i * i) * parte, 40.0, pata=pata)
+        delta = await matriz(c, S, [("1m", 60), ("5m", 300)], lectura)
+        buena, vieja = await matriz_cvd(c, S, lectura), await cvd_matrix(c, S, lectura)
+    rc, sale = _k84(tmp_path, _con_estructura(delta, buena))
+    assert rc == 0 and "4 con cifra en LAS DOS" in sale, sale
+    (tmp_path / "otra").mkdir()
+    rc, sale = _k84(tmp_path / "otra", _con_estructura(delta, vieja))
+    assert rc == 1 and "1m/1m(60s).spot" in sale and "1m/1m(60s).futuros" in sale and "5m/5m" not in sale, sale

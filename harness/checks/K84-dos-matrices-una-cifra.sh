@@ -30,14 +30,11 @@
 #       anterior al 2026-09-28, y el mensaje distingue «no esta arreglado» de «falta desplegar».
 #   B · VALOR. Emparejado por SEGUNDOS y no por etiqueta -las dos rutas llaman 24h y 1d a la
 #       misma ventana- y POR PATA: spot y futuros. Si las dos traen cifra, es LA MISMA.
-#       Salvo la de hasta 1 minuto que declara OTRO FINAL (PAN-3, app/ventana_corta.py): en
-#       delta_matrix acaba en el ultimo tramo de 5 s que ya han servido los dos mercados, y en
-#       cvd_matrix, en as_of. No son las mismas filas ni la misma cifra, y el sobre lo dice en
-#       envelope_cut.same_number_twice. El final sale de la fila: as_of - end_gap + 5 s. Si acaba
-#       en as_of, o no dice donde acaba, se juzga como las demas; y se cuentan las apartadas.
+#       Tambien la de 1 minuto: en las dos acaba en el ultimo tramo de 5 s que ya han servido los
+#       dos mercados (app/ventana_corta.py, CAB1-N8). Con el tren 15 solo la de delta_matrix, y
+#       salia roja: tenia razon (CTR1-N19, N20).
 #   C · PRESENCIA, en LAS DOS PATAS. Hasta hoy este brazo solo miraba la de futuros (:118,:124
-#       de la version anterior), que es justo por donde se colo el defecto del spot. En la de
-#       otro final puede callar una sola, si dice por que.
+#       de la version anterior), que es justo por donde se colo el defecto del spot.
 #   D · ESTRUCTURA. structure_horizons.<h> es copia de structure_detail.horizons.<h>: misma
 #       structure, mismo close y misma barra de cierre.
 #   E · BARRA CERRADA. Una barra que el sobre publica como cerrada tiene su ULTIMA vela de
@@ -81,15 +78,8 @@ SEG = {'15s':15,'30s':30,'1m':60,'3m':180,'5m':300,'15m':900,'18m':1080,'30m':18
 def igual(a, b):
     return abs(a - b) <= max(1e-6, 1e-9 * max(abs(a), abs(b)))
 
-CORTA, TRAMO = 60, 5  # app/ventana_corta.py
-def otro_final(sec, fila, pata, corte):
-    """La ventana corta de delta_matrix acaba antes que el corte, y lo dice."""
-    hueco, leida = fila.get(pata + '_end_gap_seconds'), fila.get('as_of')
-    return (sec <= CORTA and isinstance(hueco, (int, float)) and hueco > TRAMO
-            and leida is not None and leida == corte)
-
 rojos, lineas = [], []
-parejas = coinciden = horizontes = con_estructura = barras = aparte = 0
+parejas = coinciden = horizontes = con_estructura = barras = 0
 sin_corte = []
 
 for ruta in sys.argv[1:]:
@@ -126,17 +116,12 @@ for ruta in sys.argv[1:]:
         dl, dr = d[sec]
         patas = (
             ('spot', cw.get('spot'), dr.get('spot_delta'),
-             (cw.get('spot_status') or {}).get('reason'), dr.get('spot_coverage_status'),
-             otro_final(sec, dr, 'spot', cvd.get('as_of')), dr.get('spot_coverage_reason')),
+             (cw.get('spot_status') or {}).get('reason'), dr.get('spot_coverage_status')),
             ('futuros', cw.get('futures'), dr.get('fut_delta'),
-             (cw.get('futures_status') or {}).get('reason'), dr.get('futures_coverage_status'),
-             otro_final(sec, dr, 'futures', cvd.get('as_of')), dr.get('futures_coverage_reason')),
+             (cw.get('futures_status') or {}).get('reason'), dr.get('futures_coverage_status')),
         )
-        for pata, cv, dv, cr, dc, otro, dr_por in patas:
+        for pata, cv, dv, cr, dc in patas:
             parejas += 1
-            if otro and ((cv is None) == (dv is None) or (cr if cv is None else dr_por)):
-                aparte += 1
-                continue
             if (cv is None) != (dv is None):
                 # --- C · presencia
                 rojos.append('C · %s %s/%s(%ds).%s: cvd=%s delta=%s · el que calla dice %r/%r'
@@ -193,8 +178,7 @@ for ruta in sys.argv[1:]:
                          'es %s: el close es el de la vela anterior' % (sym, h, ini, secs, ult))
 
 lineas.append('A corte: %d sobre(s) sin instantanea unica' % len(sin_corte))
-lineas.append('B/C %d parejas ventana-pata, %d con cifra en LAS DOS; %d de hasta 1 minuto aparte, con otro final declarado'
-              % (parejas, coinciden, aparte))
+lineas.append('B/C %d parejas ventana-pata, %d con cifra en LAS DOS' % (parejas, coinciden))
 lineas.append('D %d horizontes emparejados, %d con estructura no nula' % (horizontes, con_estructura))
 lineas.append('E %d barra(s) intradia con su barra de cierre declarada' % barras)
 
